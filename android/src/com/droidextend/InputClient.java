@@ -31,22 +31,23 @@ public class InputClient {
     private static final String TAG = "DroidExtend";
 
     public static final int PORT = 27184;
-    public static final int DOWN = 1;
-    public static final int MOVE = 2;
-    public static final int UP = 3;
-    public static final int SCROLL = 4;
-    public static final int RCLICK = 5;
+
+    // The action codes and the queue itself live in InputQueue, which imports
+    // nothing from Android so android/test/InputQueueTest.java can exercise the
+    // overflow rules on a plain JVM. These aliases keep call sites unchanged.
+    public static final int DOWN = InputQueue.DOWN;
+    public static final int MOVE = InputQueue.MOVE;
+    public static final int UP = InputQueue.UP;
+    public static final int SCROLL = InputQueue.SCROLL;
+    public static final int RCLICK = InputQueue.RCLICK;
     /** Not input at all: the phone telling the PC something happened to it. */
-    public static final int NOTICE = 6;
+    public static final int NOTICE = InputQueue.NOTICE;
 
     public static final int SCREEN_OFF = 1;
     public static final int SCREEN_ON = 2;
     public static final int APP_GONE = 3;
 
     private static final int MAX_COORD = 65535;
-
-    /** Bounded so a stalled tunnel can never grow without limit. */
-    private static final int MAX_QUEUED = 256;
 
     /**
      * How often a position update may go out.
@@ -69,17 +70,13 @@ public class InputClient {
     private final String host;
     private final int port;
     private final Object lock = new Object();
-    private final java.util.ArrayDeque<byte[]> queue = new java.util.ArrayDeque<byte[]>();
+    /** Everything waiting for the wire, overflow policy included. Guarded by {@link #lock}. */
+    private final InputQueue queue = new InputQueue();
 
     private Socket socket;
     private OutputStream out;
     private volatile boolean running;
     private Thread worker;
-
-    /** Newest position that has not gone out yet.  Guarded by {@link #lock}. */
-    private byte[] pendingMove;
-    /** When a position update last left.  Guarded by {@link #lock}. */
-    private long lastMoveAt;
 
     public InputClient(String host, int port) {
         this.host = host;
@@ -141,28 +138,25 @@ public class InputClient {
                     continue;
                 }
                 long now = System.currentTimeMillis();
-                boolean moveDue = pendingMove != null
-                        && now - lastMoveAt >= MOVE_INTERVAL_MS;
-                if (queue.isEmpty() && !moveDue) {
-                    try {
-                        lock.wait(pendingMove == null
-                                ? 400
-                                : Math.max(1, MOVE_INTERVAL_MS - (now - lastMoveAt)));
-                    } catch (InterruptedException e) {
-                        return;
-                    }
-                    continue;
+                int dropped = queue.takeDropped();
+                if (dropped > 0) {
+                    // The tunnel stayed unusable long enough for the whole
+                    // backlog to go stale.  Those events never reached the PC, so
+                    // its idea of the gesture is half applied at best; the queue
+                    // now owes it one release, which goes out with this batch.
+                    Log.w(TAG, "input queue overflowed: " + dropped
+                            + " stale event(s) dropped, releasing the held press");
                 }
-                batch = drainLocked(moveDue);
+                batch = queue.drain(now, MOVE_INTERVAL_MS);
                 if (batch == null) {
                     try {
-                        lock.wait(MOVE_INTERVAL_MS);
+                        lock.wait(queue.waitMs(now, MOVE_INTERVAL_MS));
                     } catch (InterruptedException e) {
                         return;
                     }
                     continue;
                 }
-                records = batch.length / 9;
+                records = batch.length / InputQueue.SIZE;
                 sink = out;
             }
             // write outside the lock: the UI thread must never wait on the wire
@@ -188,50 +182,6 @@ public class InputClient {
         }
     }
 
-    /**
-     * Take what is waiting and hand it back as one buffer.
-     *
-     * Runs of MOVE collapse to the newest one, because a move carries an
-     * absolute position: every earlier position in the same batch is already
-     * stale, and the PC would only re-inject it while the next batch waits.
-     * Everything else -- down, up, scroll, right click, notice -- is an event,
-     * where dropping one changes what the PC does, so all of those are kept,
-     * in order.
-     *
-     * A position is only emitted when it is due, or as a free passenger on a
-     * batch that is going out anyway.
-     *
-     * Caller must hold {@link #lock}.
-     */
-    private byte[] drainLocked(boolean moveDue) {
-        ByteArrayOutputStream out = null;
-        while (!queue.isEmpty()) {
-            byte[] rec = queue.poll();
-            if (rec[0] == MOVE) {
-                pendingMove = rec;              // newest position wins
-                continue;
-            }
-            if (out == null) {
-                out = new ByteArrayOutputStream(64);
-            }
-            if (pendingMove != null) {
-                out.write(pendingMove, 0, 9);
-                pendingMove = null;
-                lastMoveAt = System.currentTimeMillis();
-            }
-            out.write(rec, 0, 9);
-        }
-        if (pendingMove != null && (moveDue || out != null)) {
-            if (out == null) {
-                out = new ByteArrayOutputStream(9);
-            }
-            out.write(pendingMove, 0, 9);
-            pendingMove = null;
-            lastMoveAt = System.currentTimeMillis();
-        }
-        return out == null ? null : out.toByteArray();
-    }
-
     private void connect() {
         try {
             Socket s = new Socket();
@@ -247,21 +197,8 @@ public class InputClient {
 
     /** Called from the UI thread: enqueue only, never touch the socket here. */
     private void send(int action, int x, int y, int z) {
-        byte[] rec = new byte[9];
-        rec[0] = (byte) (action & 0xFF);
-        rec[1] = (byte) (x & 0xFF);
-        rec[2] = (byte) ((x >> 8) & 0xFF);
-        rec[3] = (byte) (y & 0xFF);
-        rec[4] = (byte) ((y >> 8) & 0xFF);
-        rec[5] = (byte) (z & 0xFF);
-        rec[6] = (byte) ((z >> 8) & 0xFF);
-        rec[7] = (byte) ((z >> 16) & 0xFF);
-        rec[8] = (byte) ((z >> 24) & 0xFF);
         synchronized (lock) {
-            if (queue.size() >= MAX_QUEUED) {
-                queue.poll();
-            }
-            queue.add(rec);
+            queue.add(action, x, y, z);
             lock.notifyAll();
         }
     }

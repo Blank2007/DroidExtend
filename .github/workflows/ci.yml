@@ -17,8 +17,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 语法检查（host + tools） / Syntax check (host + tools)
-        run: python -m compileall -q host tools
+      - name: 语法检查（host + tools + tests） / Syntax check (host + tools + tests)
+        run: python -m compileall -q host tools tests
+
+      - name: Python 行为测试 / Python behaviour tests
+        # 只检查语法证明不了东西会按预期动：这一条真的把触摸通道的协议解析、
+        # 位置合并、断线释放、双击吸附和更新器的版本比较跑一遍。
+        # English: a syntax check proves nothing about behaviour; this step actually
+        # runs the touch channel (wire format, position merging, release on
+        # disconnect, double-click snap) and the updater's version/asset rules.
+        run: python -m unittest discover -s tests -t . -v
 
       - name: 版本号一致性 / Version consistency
         shell: pwsh
@@ -156,3 +164,22 @@ jobs:
           $n = @(Get-ChildItem $cls -Recurse -File -Include *.class).Count
           # English: the line below reports that every java file on the Android side compiled, and how many .class files were produced.
           Write-Host "安卓端 $($src.Count) 个 java 文件全部编译通过，产出 $n 个 .class。"
+
+      - name: 触摸队列的行为测试 / Touch queue behaviour tests (plain JVM)
+        shell: pwsh
+        run: |
+          # InputQueue 刻意只依赖 java.util，所以它能在没有安卓环境的地方跑起来。
+          # 这条 CI 真的执行队列溢出、位置合并、事件顺序这些规则，而不只是证明它们能编译。
+          # English: InputQueue deliberately depends only on java.util, so it runs
+          # without an Android environment. This step actually executes the overflow,
+          # position-merge and ordering rules instead of merely compiling them.
+          $out = Join-Path $env:RUNNER_TEMP 'iqtest'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $src = @(
+            (Join-Path $PWD 'android\src\com\droidextend\InputQueue.java'),
+            (Join-Path $PWD 'android\test\InputQueueTest.java')
+          )
+          & javac -encoding UTF-8 -nowarn -d $out @src
+          if ($LASTEXITCODE -ne 0) { throw "javac 编译触摸队列测试失败 (compiling the touch queue test failed)" }
+          & java -ea -cp $out com.droidextend.InputQueueTest
+          if ($LASTEXITCODE -ne 0) { throw "触摸队列行为测试没通过 (the touch queue behaviour tests failed)" }

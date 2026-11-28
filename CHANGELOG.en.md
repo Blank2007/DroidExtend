@@ -5912,6 +5912,56 @@ The Android side follows:
 
 Nothing had to change in the title bar -- it was drawing this badge all along.  The task bar, the tray, the installer, the Start menu, the desktop shortcut and the phone's home screen now use one image for the first time.
 
+### 55.19 The touch queue no longer drops the release
+
+A code review pointed at this in `android/src/com/droidextend/InputClient.java`:
+
+```java
+if (queue.size() >= MAX_QUEUED) {
+    queue.poll();
+}
+queue.add(rec);
+```
+
+Once 256 records pile up, the oldest one is thrown away, unconditionally.  Almost always that is a MOVE, and it does not matter -- the finger is still on the screen and the next MOVE carries the new position.  But the one thrown away can also be the UP: the finger has lifted, that record never reaches the queue, and Windows goes on believing the left button is held.  Drags that will not end, desktop icons parked in odd places, the next click turning into another drag.  `TouchServer` has a 30 second watchdog that eventually catches it, but a watchdog is a backstop, not correctness.
+
+The queue moved out of `InputClient` into its own `InputQueue.java`:
+
+- MOVE takes no slot.  Only the newest position is kept (what `pendingMove` used to be, now inside the queue object, carrying a sequence number so DOWN-MOVE-UP cannot come out as MOVE-DOWN-UP).
+- When the queue really fills (256 non-MOVE events) nothing is cherry-picked for eviction: the whole batch goes, and a release is generated immediately at the last known position.  The reason is the same one as above -- the oldest record may be exactly the one that ends the press; dropping everything and adding one UP costs a few skipped movements but leaves the pointer in a clean state.
+- It is logged when it happens: `input queue overflowed: N stale event(s) dropped, releasing the held press`.  If this ever fires it has to be visible, not a silent loss of a few movements.
+
+The review also turned up a real bug next door: double-click snapping never worked.  `DOUBLE_CLICK_SLOP = 0.03` means "3% of the normalised coordinate", but the x/y in `_down()` are 0..65535 integers decoded from the 9-byte record.  Comparing 0.03 against 65535 only counts as "did not move" when both taps land on the same tick, and a fingertip never holds still to the tick.  The code that snaps a window to the edge on a second tap had therefore never run since the day it was written.  It is now `CLICK_SLOP_TICKS = 0.03 x 65535`.
+
+The other half of this is testing.  The same review said the CI only compiles things and that "these checks cannot prove touch events work" -- which is true: compiling proves that it compiles.  So:
+
+- `android/test/InputQueueTest.java`: plain JVM, hand-written assertions, 10 cases.  `InputQueue` deliberately depends only on `java.util` (it imports nothing from `android.*`), so it really runs in CI without an emulator.  Covered: 5000 MOVEs leaving a single position, hundreds of events filling the queue and forcing a release, ordering, a position never jumping across a DOWN or an UP, and the pacing.
+- `tests/test_touch.py`: 13 cases.  `TouchServer` gained an `injector` argument, and the tests hand it a recorder, so wire parsing and the whole gesture state machine run with no Windows and no phone.  The disconnect case uses a real TCP socketpair: send a DOWN, close the connection, then assert the button was released and the log says why.
+- `tests/test_update.py`: 8 cases -- version comparison, `2.10 > 2.9`, only `DroidExtend-Setup-*.exe` accepted as an asset, and download URLs restricted to https plus the GitHub allowlist (`github.com.evil.example.com` has to be refused).
+- Two CI steps: `python -m unittest discover -s tests` in guards, and `javac` plus `java` for the queue test in the Android job.  Failing tests now fail the build instead of "it compiles, ship it".
+
+Measured: all 21 Python cases and all 10 Java cases pass.  The host side was exercised for real as well -- a simulated phone sent DOWN, MOVE, UP and five wheel notches to port 27184, the cursor landed on (640,400), (1280,800) and (1919,160), and after every lift the injector's `_down` was False rather than stuck holding the button.
+
+### 55.20 The black square around the cursor: the duplication does not hand you the bitmap
+
+Issue #5 reported a black rectangle around the cursor on the extended screen, and only inside the Windows search box. I wrote a diagnostic script for the reporter and what came back was a Win32 bitmap: 48x48, two pixel values only, (0,0,0,255) twice 2210 times and (255,255,255,255) 94 times, with an alpha channel that was all zero — a classic XOR cursor: a black plate with a white I-beam cut out of it.
+
+Fixing against that picture goes the wrong way. What I need is what DDA (Desktop Duplication) hands over on that frame, not the cursor bitmap registered on that machine; the two are not the same thing. I dumped the raw shape from the capture tool with the same .cur (`D:/probe_test/ibeam_old.cur`, 48x48 black plate, white I-beam, alpha all zero) and got: black (0,0,0,255) covering 60.7%, a small white I-beam, and a rim of soft shadow at alpha 9/27/54. DDA had already rendered the XOR semantics into what it looks like — a black plate with a soft shadow, which is exactly the black box on the phone.
+
+The old code had two triggers: opaque pixels at 95% or more (a tidy block of colour), or no alpha at all (the bitmap arrived without transparency). The reporter's shape is 60.7% opaque and 17% fully transparent, so neither fired, and the black plate was painted onto the phone as-is.
+
+A third rule: opaque pixels cover at least 45% of the shape, and the bounding box of those opaque pixels is at least 55% filled. A real cursor is thin and never reaches either number — the arrow measures 14.5% and 23%, so it can never be touched. Once a shape is called a plate, three more things have to follow, or clearing it is wasted work:
+
+1. The plate colour cannot come from the border alone. The border of such a shape is its own gradient shadow, and scanning the ring finds no colour there; take the mode over all opaque pixels instead.
+2. The flood fill cannot start at the image border. The shadow fades to fully transparent, so the very first step from the border stops on a transparent pixel and nothing gets cleared. Start on the bounding box instead, and relax the seed test to alpha 8 or more so the flood can walk in from the shadow.
+3. Invert the glyph afterwards. An XOR cursor is whatever the background is not, so a black plate means the glyph was meant to read dark; the white I-beam that survives clearing would vanish into a white document, so when the plate is darker than 50% the glyph colour is inverted.
+
+While I was in there I corrected a constant I had been getting wrong for two rounds: DXGI pointer shape types are MONOCHROME=1, COLOR=2, MASKED_COLOR=4, and I had COLOR and MASKED the wrong way round. A log line saying `type=2` means a colour shape going through the COLOR branch of `pointer_to_bgra`, nothing to do with the XOR sibling — the two earlier attempts that rewrote the MASKED branch could never have hit this case.
+
+Verification splits in two. On the machine side I can only prove the negative: this system's cursor is an ordinary arrow, and running the capture tool through it leaves the shape byte for byte identical. The I-beam DDA hands over here (41x39, hotspot 13,13) never had a black plate to begin with, so the reporter's shape cannot be reproduced locally. On the logic side I re-implemented the same algorithm in Python and fed it a synthetic 48x48 shape: black plate, white I-beam, soft shadow, fully transparent rim. It cleared 1792 pixels and left exactly the I-beam, inverted to dark because the plate was black — transparent background, dark glyph, legible on a white page.
+
+This version cannot be accepted on my own machine; it has to be tried by the reporter. So every shape the capture tool processes now leaves a line in the log: `pointer: ... shape painted #RRGGBB, cleared N of M px, glyph kept`. If it happens again, we no longer have to guess.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

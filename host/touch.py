@@ -86,6 +86,12 @@ STUCK_AFTER = 30.0
 # between two things anyone would click in half a second.  Positions arrive
 # normalised, so this is resolution independent.
 DOUBLE_CLICK_SLOP = 0.03
+# Positions travel as 0..65535 ticks, not as 0..1, so the fraction above has to
+# be turned into ticks before it can be compared with them.  Comparing the raw
+# 0.03 against a tick made the snap fire only when the two taps landed on the
+# exact same tick -- which a fingertip never does, so double clicks never
+# worked on a phone that jitters by even one tick.
+CLICK_SLOP_TICKS = DOUBLE_CLICK_SLOP * 65535.0
 DOUBLE_CLICK_FALLBACK = 0.5
 
 _DCLICK_TIME = None
@@ -379,11 +385,14 @@ class TouchServer(object):
     """Listens for the phone's input channel and injects what it sends."""
 
     def __init__(self, rect=None, device=None, port=INPUT_PORT, log=None,
-                 on_notice=None):
+                 on_notice=None, injector=None):
         self.port = port
         self.log = log or (lambda m: None)
         self.on_notice = on_notice
-        self.injector = Injector(rect, device, log)
+        # The injector is a parameter so tests/test_touch.py can drive the whole
+        # parsing and gesture state machine without Windows or a phone: it is the
+        # only piece here that actually touches the desktop.
+        self.injector = injector if injector is not None else Injector(rect, device, log)
         self.sock = None
         self._stop = threading.Event()
         self._threads = []
@@ -517,8 +526,8 @@ class TouchServer(object):
         if prev is not None:
             dt = time.monotonic() - prev[0]
             if (dt <= double_click_time()
-                    and abs(prev[1] - x) <= DOUBLE_CLICK_SLOP
-                    and abs(prev[2] - y) <= DOUBLE_CLICK_SLOP):
+                    and abs(prev[1] - x) <= CLICK_SLOP_TICKS
+                    and abs(prev[2] - y) <= CLICK_SLOP_TICKS):
                 self._snap = (prev[1], prev[2])
                 # Not counted here: a press that turns into a drag is not half
                 # of a double click, and only the release tells us which it was.

@@ -27,6 +27,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdlib>
+#include <cerrno>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -300,38 +301,196 @@ static bool drop_solid(std::vector<unsigned char>& img, UINT w, UINT h) {
     return true;
 }
 
-// A rectangle of paint wrapped around a cursor: some drivers hand an I-beam over
-// as an opaque black box with the glyph painted inside it, and blending that box
-// onto the desktop is exactly the black rectangle users photographed.  A real
-// pointer always has transparent pixels on its border -- it is a thin thing --
-// so a shape whose whole border is opaque is that artefact.  Flood the opaque
-// black in from the border and leave the glyph alone.
-static bool clear_black_box(std::vector<unsigned char>& img, UINT w, UINT h) {
-    if (w < 3 || h < 3 || img.size() < (size_t)w * h * 4) return false;
+// ---------------------------------------------------------------------------
+// Grabbing the raw shape for a bug report
+// ---------------------------------------------------------------------------
+// A cursor that goes wrong on exactly one machine -- a black box around the
+// I-beam inside Windows 11's search, GitHub issue #5 -- cannot be reasoned about
+// from a description, and the shape the duplication hands over is not the bitmap
+// Win32 shows an application.  DX_POINTER_DUMP=<folder> writes both: the buffer
+// exactly as the duplication produced it, and the BGRA image this file
+// normalised it to.  The next report of this kind can then be answered with the
+// actual pixels instead of a guess.
+static const char* pointer_dump_dir() {
+    static const char* dir = nullptr;
+    static bool ready = false;
+    if (!ready) {
+        ready = true;
+        const char* env = std::getenv("DX_POINTER_DUMP");
+        if (env && *env) {
+            CreateDirectoryA(env, nullptr);
+            dir = env;
+            say("pointer shapes: dumping to %s", dir);
+        }
+    }
+    return dir;
+}
+
+static int pointer_dump_next() { static int seq = 0; return ++seq; }
+
+static void dump_raw_shape(int seq, const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
+                           const unsigned char* src, UINT srcBytes) {
+    const char* dir = pointer_dump_dir();
+    if (!dir || !src) return;
+    char path[MAX_PATH];
+    std::snprintf(path, sizeof path, "%s\\pointer-%03d-raw-type%u-%ux%u-pitch%u.bin",
+                  dir, seq, (unsigned)info.Type, info.Width, info.Height, info.Pitch);
+    HANDLE h = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) {
+        say("pointer dump: cannot write %s (errno %d, win32 %lu)", path, errno, GetLastError());
+    } else {
+        DWORD wrote = 0;
+        WriteFile(h, src, srcBytes, &wrote, nullptr);
+        CloseHandle(h);
+    }
+    std::snprintf(path, sizeof path, "%s\\pointer-%03d-raw.txt", dir, seq);
+    if (FILE* f = std::fopen(path, "w")) {
+        std::fprintf(f, "Type=%u Width=%u Height=%u Pitch=%u HotSpot=%ld,%ld bytes=%u\n",
+                     (unsigned)info.Type, info.Width, info.Height, info.Pitch,
+                     info.HotSpot.x, info.HotSpot.y, srcBytes);
+        std::fclose(f);
+    }
+}
+
+// A 32bpp top-down BMP: the same byte order as the BGRA image, so no conversion.
+static void dump_bgra(int seq, const std::vector<unsigned char>& img, UINT w, UINT h,
+                      const char* tag) {
+    const char* dir = pointer_dump_dir();
+    if (!dir || !w || !h || img.size() < (size_t)w * h * 4) return;
+    char path[MAX_PATH];
+    std::snprintf(path, sizeof path, "%s\\pointer-%03d-%s-%ux%u.bmp", dir, seq, tag, w, h);
+    const unsigned row = w * 4, size = row * h;
+    DWORD wrote = 0;
+    HANDLE hf = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                            FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hf == INVALID_HANDLE_VALUE) {
+        say("pointer dump: cannot write %s (errno %d, win32 %lu)", path, errno, GetLastError());
+        return;
+    }
+    unsigned char hdr[54] = { 'B', 'M' };
+    auto put32 = [&](int off, unsigned v) {
+        hdr[off] = (unsigned char)(v & 255);
+        hdr[off + 1] = (unsigned char)((v >> 8) & 255);
+        hdr[off + 2] = (unsigned char)((v >> 16) & 255);
+        hdr[off + 3] = (unsigned char)((v >> 24) & 255);
+    };
+    put32(2, 54 + size);
+    put32(10, 54);
+    put32(14, 40);
+    put32(18, (unsigned)w);
+    put32(22, (unsigned)(0u - h));   // negative: rows are stored top-down
+    put32(26, 1);
+    put32(28, 32);
+    put32(34, size);
+    put32(38, 2835);
+    put32(42, 2835);
+    WriteFile(hf, hdr, 54, &wrote, nullptr);
+    WriteFile(hf, img.data(), size, &wrote, nullptr);
+    CloseHandle(hf);
+}
+
+// ---------------------------------------------------------------------------
+// A cursor painted on a slab
+// ---------------------------------------------------------------------------
+// A cursor painted on a slab
+// ---------------------------------------------------------------------------
+// Three shapes arrive that are not cursors at all but a painted rectangle with
+// the glyph inside it.  One is almost entirely opaque.  One has no alpha at all
+// (Windows hands the standard I-beam over as a 48x48 32bpp bitmap with every
+// alpha byte zero -- issue #5).  The third, and the one users photograph, is the
+// rectangle itself: a black slab with the glyph punched out of it, about 60% of
+// the shape opaque, which the old "95% opaque" test walked straight past and
+// blended onto the desktop as a black box.
+//
+// So find the colour the slab is painted in and flood it away from the border,
+// which leaves the glyph.  A real cursor is a thin thing with transparent
+// surroundings, so a shape with an ordinary amount of opaque area never gets
+// here.  The slab is the XOR colour of an inverting cursor, which means the
+// glyph shows up as the inverse of whatever is behind it: a slab this dark means
+// the glyph has to be painted dark as well, or it would vanish into the white
+// document it sits on.
+static bool clear_box_shape(std::vector<unsigned char>& img, UINT w, UINT h) {
     const size_t n = (size_t)w * h;
-    for (UINT x = 0; x < w; x++) {
-        if (img[((size_t)0 * w + x) * 4 + 3] != 0xFF) return false;
-        if (img[((size_t)(h - 1) * w + x) * 4 + 3] != 0xFF) return false;
+    if (w < 3 || h < 3 || img.size() < n * 4) return false;
+
+    size_t opaque = 0, empty = 0;
+    long minx = (long)w, miny = (long)h, maxx = -1, maxy = -1;
+    for (UINT y = 0; y < h; y++) {
+        for (UINT x = 0; x < w; x++) {
+            const unsigned char* p = &img[((size_t)y * w + x) * 4];
+            if (p[3] >= 200) {
+                opaque++;
+                if ((long)x < minx) minx = (long)x;
+                if ((long)x > maxx) maxx = (long)x;
+                if ((long)y < miny) miny = (long)y;
+                if ((long)y > maxy) maxy = (long)y;
+            } else if (p[3] <= 8) {
+                empty++;
+            }
+        }
     }
-    for (UINT y = 1; y + 1 < h; y++) {
-        if (img[((size_t)y * w + 0) * 4 + 3] != 0xFF) return false;
-        if (img[((size_t)y * w + (w - 1)) * 4 + 3] != 0xFF) return false;
+    const bool slab = opaque * 100 >= n * 95;        // opaque box with a glyph in it
+    const bool noalpha = empty * 100 >= n * 99;      // 32bpp bitmap without alpha
+    const double box = (double)(maxx - minx + 1) * (double)(maxy - miny + 1);
+    const bool paintedbox = opaque != 0 && opaque * 100 >= n * 45 && box >= n * 0.55;
+    if (!slab && !noalpha && !paintedbox) return false;
+
+    struct Col { unsigned char c[3]; int count; };
+    std::vector<Col> cols;
+    auto note = [&](size_t i) {
+        const unsigned char* p = &img[i * 4];
+        if (!noalpha && p[3] < 200) return;           // only what the box is painted in
+        for (Col& e : cols)
+            if (std::abs((int)e.c[0] - p[0]) <= 8 && std::abs((int)e.c[1] - p[1]) <= 8 &&
+                std::abs((int)e.c[2] - p[2]) <= 8) { e.count++; return; }
+        Col e{};
+        e.c[0] = p[0]; e.c[1] = p[1]; e.c[2] = p[2]; e.count = 1;
+        cols.push_back(e);
+    };
+    if (paintedbox) {
+        // The border of this shape is the slab's own shadow, not the slab, so the
+        // colour has to come from the opaque middle instead.
+        for (size_t i = 0; i < n; i++) note(i);
+    } else {
+        for (UINT x = 0; x < w; x++) { note(x); note((size_t)(h - 1) * w + x); }
+        for (UINT y = 1; y + 1 < h; y++) { note((size_t)y * w); note((size_t)y * w + (w - 1)); }
     }
+    if (cols.empty()) return false;
+    Col bg = cols[0];
+    for (const Col& e : cols) if (e.count > bg.count) bg = e;
+
+    auto painted = [&](size_t i) {
+        const unsigned char* p = &img[i * 4];
+        if (!noalpha && p[3] < (paintedbox ? 8 : 128)) return false;
+        return std::abs((int)p[0] - bg.c[0]) <= 32 &&
+               std::abs((int)p[1] - bg.c[1]) <= 32 &&
+               std::abs((int)p[2] - bg.c[2]) <= 32;
+    };
     std::vector<unsigned char> seen(n, 0);
     std::vector<size_t> stack;
-    auto black = [&](size_t i) {
-        const unsigned char* p = &img[i * 4];
-        return p[3] == 0xFF && !p[0] && !p[1] && !p[2];
-    };
-    auto push = [&](size_t i) {
-        if (!seen[i] && black(i)) { seen[i] = 1; stack.push_back(i); }
-    };
-    for (UINT x = 0; x < w; x++) { push(x); push((size_t)(h - 1) * w + x); }
-    for (UINT y = 0; y < h; y++) { push((size_t)y * w); push((size_t)y * w + w - 1); }
+    auto push = [&](size_t i) { if (!seen[i] && painted(i)) { seen[i] = 1; stack.push_back(i); } };
+    if (paintedbox) {
+        // The slab is surrounded by its own soft shadow, which fades out to fully
+        // transparent: starting the flood from the image border would stop on the
+        // first transparent pixel and never reach the slab.  Walk the bounding box
+        // of the opaque pixels instead, so the flood starts on the slab itself.
+        // Any pixel of the bounding box may start the flood, whatever colour it is:
+        // the rim of the slab is its shadow, and a shadow is not the slab colour.
+        auto seed = [&](size_t i) {
+            if (seen[i] || img[i * 4 + 3] < 8) return;
+            seen[i] = 1; stack.push_back(i);
+        };
+        for (long x = minx; x <= maxx; x++) { seed((size_t)miny * w + (size_t)x); seed((size_t)maxy * w + (size_t)x); }
+        for (long y = miny; y <= maxy; y++) { seed((size_t)y * w + (size_t)minx); seed((size_t)y * w + (size_t)maxx); }
+    } else {
+        for (UINT x = 0; x < w; x++) { push(x); push((size_t)(h - 1) * w + x); }
+        for (UINT y = 0; y < h; y++) { push((size_t)y * w); push((size_t)y * w + (w - 1)); }
+    }
     size_t cleared = 0;
     while (!stack.empty()) {
-        size_t i = stack.back(); stack.pop_back();
-        img[i * 4 + 3] = 0;
+        const size_t i = stack.back(); stack.pop_back();
+        img[i * 4 + 0] = img[i * 4 + 1] = img[i * 4 + 2] = img[i * 4 + 3] = 0;
         cleared++;
         const UINT y = (UINT)(i / w), x = (UINT)(i % w);
         if (x) push(i - 1);
@@ -340,7 +499,24 @@ static bool clear_black_box(std::vector<unsigned char>& img, UINT w, UINT h) {
         if (y + 1 < h) push(i + w);
     }
     if (!cleared) return false;
-    say("pointer: cleared %zu black pixels of an opaque %ux%u box", cleared, w, h);
+    if (noalpha) {
+        // There was no alpha to begin with, so whatever survived the flood is the
+        // glyph: paint it opaque, or clearing the slab leaves a cursor that is
+        // still invisible.
+        for (size_t i = 0; i < n; i++) if (!seen[i]) img[i * 4 + 3] = 255;
+    }
+    const int luma = (int)bg.c[0] * 29 + (int)bg.c[1] * 150 + (int)bg.c[2] * 77;
+    if ((paintedbox || noalpha) && luma < 128 * 256) {
+        for (size_t i = 0; i < n; i++) {
+            if (seen[i] || !img[i * 4 + 3]) continue;
+            img[i * 4 + 0] = (unsigned char)(255 - img[i * 4 + 0]);
+            img[i * 4 + 1] = (unsigned char)(255 - img[i * 4 + 1]);
+            img[i * 4 + 2] = (unsigned char)(255 - img[i * 4 + 2]);
+        }
+    }
+    const char* what = noalpha ? "no-alpha" : (paintedbox ? "painted-box" : "opaque-box");
+    say("pointer: %s %ux%u shape painted #%02X%02X%02X, cleared %zu of %zu px, glyph kept",
+        what, w, h, bg.c[0], bg.c[1], bg.c[2], cleared, n);
     return true;
 }
 
@@ -349,6 +525,8 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
                             std::vector<unsigned char>& out, UINT* ow, UINT* oh) {
     UINT w = info.Width, h = info.Height;
     if (!src || !w || !h) return false;
+    const int dumpSeq = pointer_dump_dir() ? pointer_dump_next() : 0;
+    dump_raw_shape(dumpSeq, info, src, srcBytes);
     const UINT pitch = info.Pitch ? info.Pitch
                              : (info.Type == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME
                                     ? (UINT)(((w + 7) / 8 + 3) & ~3u)
@@ -361,8 +539,11 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
         out.assign((size_t)w * h * 4, 0);
         for (UINT y = 0; y < h; y++)
             std::memcpy(&out[(size_t)y * w * 4], src + (size_t)y * pitch, (size_t)w * 4);
-        if (drop_solid(out, w, h)) { *ow = 0; *oh = 0; return false; }
-        clear_black_box(out, w, h);
+        if (drop_solid(out, w, h)) {
+            dump_bgra(dumpSeq, out, w, h, "color-dropped"); *ow = 0; *oh = 0; return false;
+        }
+        clear_box_shape(out, w, h);
+        dump_bgra(dumpSeq, out, w, h, "color");
         *ow = w; *oh = h;
         return true;
     }
@@ -370,26 +551,55 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
     if (info.Type == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR) {
         // 32bpp masked colour: a pixel with alpha 0xFF means "XOR this pixel with
         // the screen", which src-over -- all a video-processor substream can do --
-        // cannot express.  Painting such a pixel in its own colour is what made an
-        // inverting cursor (the I-beam in Windows' search boxes, a few CAD tools)
-        // show up on the phone as a solid black rectangle, so they are left
-        // transparent instead.  The cursor loses its inverted part; a black box
-        // was worse.  Pixels with alpha 1..0xFE are ordinary straight alpha.
+        // cannot express, and Windows paints an inverting cursor with exactly two
+        // of them: black for the pixels that leave the screen alone, white for the
+        // ones that invert it.  An I-beam is a black rectangle around a white
+        // glyph, so painting those pixels in their own colour turned the whole
+        // rectangle into the solid black box reported in issue #5, and dropping
+        // them all (the next attempt) erased the glyph and left only its shadow.
+        // Both kinds are handled apart now.  Black-XOR is the invisible backdrop
+        // of an inverting cursor, so it stays transparent -- unless there is only
+        // a rim of it, which is what a classic arrow is: a black outline around a
+        // white fill.  A rim is drawn white, so the arrow keeps an edge on a dark
+        // background instead of vanishing into it.  White-XOR is the glyph itself
+        // and is drawn black, which is what inverting white over a document looks
+        // like.  Pixels with alpha 1..0xFE are ordinary straight alpha.
         if (srcBytes < (size_t)pitch * h) return false;
+        size_t blackXor = 0, whiteXor = 0;
+        for (UINT y = 0; y < h; y++) {
+            const unsigned char* row = src + (size_t)y * pitch;
+            for (UINT x = 0; x < w; x++) {
+                if (row[x * 4 + 3] != 0xFF) continue;
+                if (row[x * 4 + 0] || row[x * 4 + 1] || row[x * 4 + 2]) whiteXor++;
+                else blackXor++;
+            }
+        }
+        const bool rim = blackXor != 0 && blackXor <= whiteXor * 3;
         out.assign((size_t)w * h * 4, 0);
         for (UINT y = 0; y < h; y++) {
             const unsigned char* row = src + (size_t)y * pitch;
             unsigned char* dst = &out[(size_t)y * w * 4];
             for (UINT x = 0; x < w; x++) {
                 unsigned char a = row[x * 4 + 3];
-                if (!a || a == 0xFF) continue;       // transparent, or unblendable XOR
+                if (!a) continue;                    // transparent
+                if (a == 0xFF) {
+                    const bool inverts = row[x * 4 + 0] || row[x * 4 + 1] || row[x * 4 + 2];
+                    if (!inverts && !rim) continue;  // backdrop of an inverting cursor
+                    unsigned char v = inverts ? 0 : 255;
+                    dst[x * 4 + 0] = dst[x * 4 + 1] = dst[x * 4 + 2] = v;
+                    dst[x * 4 + 3] = 255;
+                    continue;
+                }
                 dst[x * 4 + 0] = row[x * 4 + 0];
                 dst[x * 4 + 1] = row[x * 4 + 1];
                 dst[x * 4 + 2] = row[x * 4 + 2];
                 dst[x * 4 + 3] = a;
             }
         }
-        if (drop_solid(out, w, h)) { *ow = 0; *oh = 0; return false; }
+        if (drop_solid(out, w, h)) {
+            dump_bgra(dumpSeq, out, w, h, "masked-dropped"); *ow = 0; *oh = 0; return false;
+        }
+        dump_bgra(dumpSeq, out, w, h, "masked");
         *ow = w; *oh = h;
         return true;
     }
@@ -422,7 +632,10 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
             dst[x * 4 + 3] = 255;
         }
     }
-    if (drop_solid(out, w, half)) { *ow = 0; *oh = 0; return false; }
+    if (drop_solid(out, w, half)) {
+        dump_bgra(dumpSeq, out, w, half, "mono-dropped"); *ow = 0; *oh = 0; return false;
+    }
+    dump_bgra(dumpSeq, out, w, half, "mono");
     *ow = w; *oh = half;
     return true;
 }
@@ -869,6 +1082,9 @@ int main(int argc, char** argv) {
     bool pvisible = false, have_shape = false, pointer_dirty = false;
 
     auto upload_pointer = [&]() -> bool {
+        say("pointer shape: type=%u %ux%u pitch=%u bytes=%zu hotspot=%ld,%ld",
+            (unsigned)psi.Type, psi.Width, psi.Height, psi.Pitch, pshape.size(),
+            psi.HotSpot.x, psi.HotSpot.y);
         UINT w = 0, h = 0;
         if (!pointer_to_bgra(psi, pshape.data(), (UINT)pshape.size(), pimg, &w, &h)) {
             say("pointer: shape type %u %ux%u not drawn (see the line above)",
