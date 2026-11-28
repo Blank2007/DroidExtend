@@ -5894,6 +5894,24 @@ On the Android side:
 
 One thing came out of this: the tray icon lookup had always been wrong.  `bridge.start_tray()` looked for `DroidExtend.ico` inside `host/`, while the file has always lived next to the executable (the install root, or the repository root) -- so since the interface rewrite the tray was showing the generic system icon, and the log said "the tray icon is ready" while the white default window icon sat in the notification area.  The candidate directories now include the executable's own directory and PyInstaller's `_MEIPASS`; only then does it fall back, and it says so.
 
+### 55.18 The icon: the D from the title bar
+
+In 2.4.4 I read "change the icon" as "draw a new mark": a dark gradient tile with a white monitor, an upright phone and a green line.  After it shipped, the user sent a screenshot of the small "D" tile at the left of the title bar and asked whether that was the icon he had meant.  It was.  He wanted the program icon to *be* the badge the window already draws, not a second design next to it.
+
+`tools/make_icon.py` now draws exactly that badge: a light gradient tile (`#ECECEC -> #9EA1AA`, the same two colours `host/webui/caption.py` uses when it paints the logo with GDI) with a heavy `#0E0F12` D on it, plus a `#C6C9CE` hairline -- the tile is light, and without that edge it has no outline on a white Explorer background.
+
+A letter holds up at small sizes better than any drawing: at 16 px a monitor collapses into two white blobs, while the stem and the bowl of the D are still legible, which is why the title bar used a letter in the first place.  All seven sizes (16/24/32/48/64/128/256) are drawn natively and packed into the .ico by hand (27 428 bytes) instead of scaling the 256 frame down.
+
+The Android side follows:
+
+- `ic_launcher.png` / `ic_launcher_round.png` are the whole badge at 48 dp times the density, the round variant on a full circle.
+- The adaptive icon splits into two layers that together are the desktop picture: the background is the gradient itself (filling the 108 dp canvas, `ic_launcher_background`), the foreground is the dark D from it.
+  Android only shows a foreground inside the middle 72 dp of its canvas, so the letter is drawn at 46% -- a ratio worked back from "D covers 66% of the desktop tile", checked against a side-by-side screenshot of both.
+- The first attempt here was a flat background with a 72% D, and on the home screen the D came out a size larger than the desktop one; it did not read as the same picture.
+- The launcher caches icons: after installing the APK the dock still showed the previous icon until `am force-stop com.miui.home` made MIUI reload.  Nothing to do with the program, but worth knowing when an icon changes.
+
+Nothing had to change in the title bar -- it was drawing this badge all along.  The task bar, the tray, the installer, the Start menu, the desktop shortcut and the phone's home screen now use one image for the first time.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*
