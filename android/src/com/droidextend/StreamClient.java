@@ -57,6 +57,16 @@ public class StreamClient extends Thread {
 
         /** Fired once per connection with the host's description of the picture. */
         void onNote(String note);
+
+        /**
+         * Fired when a link that had been up was lost and did not come back.
+         *
+         * The reader retries for ever, which is what makes "start the phone
+         * first and the PC second" work.  But a phone left alone after the PC
+         * went away sat on a black screen saying "waiting for the PC" until
+         * somebody picked it up; the Activity uses this to leave the app.
+         */
+        void onDisconnected();
     }
 
     private final String host;
@@ -77,6 +87,12 @@ public class StreamClient extends Thread {
     // statistics; both write the same OutputStream, so they take turns.
     private final Object upLock = new Object();
     private long clockSkewUs;
+    // True once a handshake has come through.  Only a link that was up can be
+    // "lost": at start-up the PC is often not listening yet, and that must not
+    // close the app.
+    private volatile boolean everConnected;
+    // How long a lost link is given to come back before the app is left.
+    private static final long GIVE_UP_MS = 10000;
 
     public StreamClient(String host, int port, VideoDecoder decoder, Listener listener,
                         int panelMaxHz) {
@@ -120,13 +136,29 @@ public class StreamClient extends Thread {
                     android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
         } catch (Throwable ignored) { }
         byte[] unit = new byte[512 * 1024];
+        long deadSince = 0;
         while (running) {
             try {
                 connectAndStream(unit);
+                deadSince = 0;
             } catch (Throwable t) {
                 if (running) {
                     status(Lang.t("等待电脑端…", "Waiting for the PC…"), false);
                     Log.w(TAG, "stream ended: " + t);
+                    if (everConnected) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (deadSince == 0) {
+                            deadSince = now;
+                        } else if (now - deadSince >= GIVE_UP_MS) {
+                            Log.i(TAG, "link gone for " + GIVE_UP_MS + " ms, leaving");
+                            status(Lang.t("和电脑端的连接断了", "Disconnected"), false);
+                            if (listener != null) {
+                                listener.onDisconnected();
+                            }
+                            running = false;
+                            break;
+                        }
+                    }
                 }
             } finally {
                 decoder.reset();
@@ -282,6 +314,7 @@ public class StreamClient extends Thread {
         if (listener != null) {
             listener.onNote(note);
         }
+        everConnected = true;
         status(w + "x" + h + " @" + fps + "fps  " + Lang.t("已连接", "connected"), true);
         Log.i(TAG, "handshake " + w + "x" + h + "@" + fps + " skew=" + clockSkewUs
                 + "us note=" + note);

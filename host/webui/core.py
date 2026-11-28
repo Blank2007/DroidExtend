@@ -111,6 +111,12 @@ class Core(object):
         self.session.gpu_cb = self._on_gpu
         self.session.ask_install = self._ask_install
         self._say_hello()
+        self._run_marker = os.path.join(os.path.dirname(st.where()), ".dx-running")
+        self._lastrun_done = threading.Event()
+        self._lastrun_done.set()
+        self._did_stream = False
+        threading.Thread(target=self._check_last_run, name="dx-lastrun",
+                         daemon=True).start()
         threading.Thread(target=self._probe_env, name="dx-probe", daemon=True).start()
         threading.Thread(target=self._tick_loop, name="dx-tick", daemon=True).start()
 
@@ -237,7 +243,14 @@ class Core(object):
             return
         ready = [r for r in rows if r["state"] == "device"]
         if ready:
-            self.device = ready[0].get("label") or ready[0].get("serial", "")
+            # adb.py's label carries the state tag and the serial in brackets --
+            # "24091RPADC  [device]  d1de99c4" -- which is what the diagnostics
+            # panel wants and what a person reading the status line does not.
+            row = ready[0]
+            model = (row.get("model") or "").strip()
+            serial = row.get("serial") or ""
+            self.device = ("%s  ·  %s" % (model, serial)
+                           if model and model != serial else serial)
         elif rows:
             self.device = i18n.t("已连接但未授权: ", "Connected but not authorised: ") +                 ", ".join(r["serial"] + "=" + r["state"] for r in rows)
         else:
@@ -289,7 +302,7 @@ class Core(object):
             "mode": s.get("mode", "extend"),
             "res": res,
             "resList": lst + [custom_label()],
-            "custom": custom, "w": w, "h": h,
+            "custom": custom, "w": w, "h": h, "resCustom": custom_label(),
             "hz": int(s.get("hz", 60)), "hzList": self._hz_list,
             "fps": int(s.get("fps", 60)), "fpsList": [str(v) for v in FPS_CHOICES],
             "bitrate": int(s.get("bitrate_mbps", 40)),
@@ -352,11 +365,16 @@ class Core(object):
                         "vddOffMode": "vdd_off_mode"}.get(key, key)
                 s[name] = str(value)
             elif key == "notify":
-                v = value if isinstance(value, dict) else {}
-                s["notify"] = bool(v.get("master", True))
-                for kind, _zh, _en in NOTIFY_KINDS:
-                    if kind in v:
-                        s["notify_" + kind] = bool(v[kind])
+                # The page sends either the whole switchboard or just the
+                # master flag; both must end up in the same three pieces.
+                if isinstance(value, dict):
+                    if "master" in value:
+                        s["notify"] = bool(value["master"])
+                    for kind, _zh, _en in NOTIFY_KINDS:
+                        if kind in value:
+                            s["notify_" + kind] = bool(value[kind])
+                else:
+                    s["notify"] = bool(value)
             elif key in ("drawMouse", "touch", "matchPhone", "reinstallApk",
                          "autoStream", "autostart", "checkUpdates", "checkPrerelease"):
                 name = {"drawMouse": "draw_mouse", "matchPhone": "match_phone",
@@ -1118,6 +1136,103 @@ class Core(object):
                          "folder.") % LICENSES]
         return "\n".join(lines)
 
+    # ------------------------------------------------------- leaving and coming back
+    def _check_last_run(self):
+        """Look for the mark an unclean exit leaves behind.
+
+        Windows runs no shutdown code for a program whose machine is restarted,
+        so a reboot with the program still open leaves the virtual screen
+        attached to the desktop and the driver enabled.  The next start finds
+        that mark and tidies up before anything touches a display -- which is
+        the "capture fails after a reboot" report.
+        """
+        dirty = False
+        try:
+            dirty = os.path.isfile(self._run_marker)
+        except Exception:
+            dirty = False
+        try:
+            with open(self._run_marker, "w", encoding="utf-8") as f:
+                f.write("%d %s\n" % (os.getpid(),
+                                     time.strftime("%Y-%m-%d %H:%M:%S")))
+        except Exception as e:
+            self.log("写运行标记失败: %s" % e)
+        if not dirty:
+            self._lastrun_done.set()
+            return
+        self.log("上次没有正常退出（重启、崩溃，或者被任务管理器结束了），先收拾残留。")
+        try:
+            left = wd.active_virtual_displays()
+        except Exception:
+            left = []
+        if left:
+            self.log("桌面上还挂着 %d 块上次留下的虚拟屏：%s"
+                     % (len(left), "、".join(left)))
+        try:
+            wd.cleanup_orphans(log=self.log)
+        except Exception as e:
+            self.log("清理残留虚拟屏失败: %s" % e, "err")
+        try:
+            import vdd as vd
+            stt = vd.status() or {}
+            if stt.get("enabled") and not vd.find_vdd_adapter():
+                self.log("虚拟显示器驱动还开着，系统里却找不到它的屏，重启一次设备节点。")
+                vd.restart_device(log=self.log)
+        except Exception as e:
+            self.log("重启虚拟显示器设备节点失败: %s" % e, "err")
+        try:
+            self.session._display_applied = None
+            self.session._display_used = False
+        except Exception:
+            pass
+        self.log("残留收拾完了。", "ok")
+        self._lastrun_done.set()
+
+    def shutdown(self):
+        """Everything that has to happen before the process disappears."""
+        self._closing = True
+        live = False
+        try:
+            live = bool(self.streaming or self.busy
+                        or getattr(self.session, "running", False))
+        except Exception:
+            live = False
+        try:
+            self.session.shutdown()
+            if live:
+                self.log("已停流，把虚拟屏从桌面摘下来了")
+        except Exception as e:
+            self.log("退出时结束会话失败: %s" % e, "err")
+        # Session.shutdown() only goes as far as disabling the device node when
+        # it believed a stream was up.  After a stop-and-start it can be wrong
+        # about that, so check the driver itself rather than trusting it -- this
+        # is the "quitting no longer disables the node" report.
+        try:
+            mode = str(self.session.cfg.get("vdd_off_mode", "deep") or "deep")
+            if mode == "deep" and (live or self._did_stream):
+                import vdd as vd
+                stt = vd.status() or {}
+                if stt.get("enabled"):
+                    self.log("退出前把虚拟显示器设备节点禁用了。")
+                    self._ok2(vd.set_enabled(False, log=self.log))
+                    self.driver = vd.status() or self.driver
+        except Exception as e:
+            self.log("禁用虚拟显示器设备节点失败: %s" % e, "err")
+        try:
+            a = getattr(self.session, "adb", None)
+            if a is not None:
+                a.reverse_remove_all(None)
+                a.kill_server()
+                self.session.adb = None
+                self.log("已撤掉 adb 端口转发并关掉 adb 服务。")
+        except Exception as e:
+            self.log("清理 adb 时出错: %s" % e, "err")
+        try:
+            os.remove(self._run_marker)
+        except Exception:
+            pass
+        self.log("收尾完成，退出。", "ok")
+
     def reset_settings(self):
         """Every field back to its default, and the saved file deleted."""
         try:
@@ -1142,6 +1257,9 @@ class Core(object):
 
     def _start_work(self):
         try:
+            # A start that races the last-run cleanup would fight it for the
+            # same virtual display.
+            self._lastrun_done.wait(20)
             self.log("连接手机…")
             self.session.find_device()
             self.log("准备拓展屏…")
@@ -1151,6 +1269,7 @@ class Core(object):
             self.session.start_stream()
             self.streaming = True
             self.stat = "streaming"
+            self._did_stream = True
             self.log("=== 投屏已开始：%s ===" % self.session.describe(), "ok")
         except Exception as e:
             self.stat = "ready"

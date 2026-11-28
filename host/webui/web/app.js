@@ -14,13 +14,31 @@ async function call(name, ...args) {
 
 /* The window is a real window now: Python tells the page when the system
    maximized or restored it, so the button icon and the layout follow along. */
+const ICO_MAX = '<svg class="ico" viewBox="0 0 10 10" aria-hidden="true">' +
+  '<rect x="1.6" y="1.6" width="6.8" height="6.8" rx="1.2"/></svg>';
+const ICO_RESTORE = '<svg class="ico" viewBox="0 0 10 10" aria-hidden="true">' +
+  '<rect x="1.6" y="3.5" width="4.9" height="4.9" rx="1"/>' +
+  '<path d="M3.5 3.5V1.6h4.9v4.9"/></svg>';
 window.setMaxed = (on) => {
   S.maxed = !!on;
   document.body.classList.toggle("maxed", S.maxed);
   const b = $("#btnMax");
-  if (b) b.title = S.maxed ? "还原" : "最大化";
-  if (b) b.textContent = S.maxed ? "❐" : "▢";
+  if (b) {
+    b.setAttribute("aria-label", S.maxed ? "还原" : "最大化");
+    b.setAttribute("data-tip", S.maxed ? "还原" : "最大化");
+    b.innerHTML = S.maxed ? ICO_RESTORE : ICO_MAX;
+  }
 };
+
+/* One place that writes a setting. The page then redraws itself from the
+   answer, so the control the visitor just touched shows the new value and the
+   rows that depend on it -- custom size, custom position -- appear or go. */
+async function applySet(field, value) {
+  const r = await call("act", "set", { field, value });
+  await pump();
+  if (S.view === "settings") renderNav();
+  return r;
+}
 
 /* ------------------------------------------------------------------ drawing */
 function setText(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
@@ -123,7 +141,10 @@ const LISTS = {
   preset: (f) => f.presetList, encoder: (f) => f.encList,
   backend: (f) => f.backendList, position: (f) => f.positionList,
   rc: (f) => f.rcList, vddOffMode: (f) => f.vddOffModeList,
+  autoStreamWait: () => WAIT_CHOICES.map((v) => ({ v: v, zh: waitLabel(v) })),
 };
+const WAIT_CHOICES = [0, 30, 60, 120, 300];
+function waitLabel(v) { return v === 0 ? "一直等" : ("等 " + v + " 秒"); }
 function itemLabel(x) {
   if (x && typeof x === "object") return x.zh || x.label || x.v;
   return String(x);
@@ -138,10 +159,11 @@ function bindSelects() {
       const get = LISTS[el.dataset.k];
       if (!get) return;
       const items = get(f) || [];
-      const cur = el.dataset.k === "res" ? f.res : f[el.dataset.k];
+      const cur = el.dataset.k === "res"
+        ? ((f.custom && f.resCustom) || f.res) : f[el.dataset.k];
       openPop(el, items.map((x) => ({
         label: itemLabel(x), value: itemValue(x), on: String(itemValue(x)) === String(cur),
-      })), (v) => call("act", "set", { field: el.dataset.k, value: v }));
+      })), (v) => applySet(el.dataset.k, v));
     });
   }
 }
@@ -242,6 +264,7 @@ function renderPage() {
   else if (S.page === "manual") renderManual(box, f);
   else if (S.page === "about") renderAbout(box, f);
   bindSelects();
+  bindInputs();
 }
 function radio(name, value, cur, label, onPick) {
   const d = el("label", "rad");
@@ -252,11 +275,11 @@ function radio(name, value, cur, label, onPick) {
   d.appendChild(el("span", null, label));
   return d;
 }
-function check(key, on, label) {
+function check(key, on, label, wrap) {
   const d = el("label", "chk");
   const i = document.createElement("input");
   i.type = "checkbox"; i.checked = !!on;
-  i.onchange = () => call("act", "set", { field: key, value: i.checked });
+  i.onchange = () => applySet(key, wrap ? wrap(i.checked) : i.checked);
   d.appendChild(i);
   d.appendChild(el("span", null, label));
   return d;
@@ -265,22 +288,22 @@ function renderPicture(box, f) {
   const s1 = section("显示模式");
   const r = el("div", "rads");
   r.appendChild(radio("mode", "extend", f.mode, "扩展显示器（多一块屏）",
-    (v) => call("act", "set", { field: "mode", value: v })));
+    (v) => applySet("mode", v)));
   r.appendChild(radio("mode", "mirror", f.mode, "镜像（手机显示电脑桌面）",
-    (v) => call("act", "set", { field: "mode", value: v })));
+    (v) => applySet("mode", v)));
   s1.appendChild(line("模式", r));
   s1.appendChild(line("", check("matchPhone", f.matchPhone, "跟着手机面板走（推荐）")));
   box.appendChild(s1);
 
   const s2 = section("屏幕尺寸");
   const res = el("div", "fields");
-  res.appendChild(selectBox("res", f.res));
+  res.appendChild(selectBox("res", f.custom ? (f.resCustom || "自定义") : f.res));
   s2.appendChild(line("分辨率", res));
   if (f.custom) {
     const w = el("div", "dual");
-    const iw = el("input", "inp"); iw.value = f.w; iw.id = "inpW";
+    const iw = el("input", "inp"); iw.value = f.w; iw.dataset.k = "w";
     const x = el("span", "x", "x");
-    const ih = el("input", "inp"); ih.value = f.h; ih.id = "inpH";
+    const ih = el("input", "inp"); ih.value = f.h; ih.dataset.k = "h";
     w.appendChild(iw); w.appendChild(x); w.appendChild(ih);
     s2.appendChild(line("自定义尺寸", w));
   }
@@ -335,7 +358,7 @@ function renderDevice(box, f) {
   const be = el("div", "fields");
   be.appendChild(selectBox("backend", labelOf(f.backendList, f.backend)));
   s1.appendChild(line("采集方式", be));
-  s1.appendChild(line("", check("drawMouse", f.drawMouse, "显示鼠标指针")));
+  s1.appendChild(line("", check("drawMouse", f.drawMouse, "显示鼠标指针（画成黑块时关掉这一项）")));
   s1.appendChild(line("", check("touch", f.touch, "手机触摸控制电脑鼠标")));
   s1.appendChild(line("", check("reinstallApk", f.reinstallApk, "每次重新安装手机端 APK")));
   box.appendChild(s1);
@@ -355,21 +378,45 @@ function renderDevice(box, f) {
   box.appendChild(s2);
 
   const s3 = section("诊断与工具");
+  // six buttons in one wrap row read as 5 + 1; two even columns instead.
   const b3 = el("div", "btns");
-  const tl = el("button", "btn ghost", "测一下数据线速度");
-  tl.onclick = () => call("act", "linkspeed");
-  const dg = el("button", "btn ghost", "诊断连接");
-  dg.onclick = () => call("act", "diagnose");
-  const orph = el("button", "btn ghost", "清理残留的虚拟屏");
-  orph.onclick = () => call("act", "cleanupOrphans");
-  const off = el("button", "btn ghost", "彻底关闭虚拟屏");
-  off.onclick = () => call("act", "vddOff");
-  const usb = el("button", "btn ghost", "安装 USB 驱动");
-  usb.onclick = () => call("act", "installUsbDriver");
-  const apk = el("button", "btn ghost", "重装手机端 App");
-  apk.onclick = () => call("act", "installApk");
-  b3.append(tl, dg, orph, off, usb, apk);
+  b3.style.display = "grid";
+  b3.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+  b3.style.gap = "8px";
+  b3.style.maxWidth = "560px";
+  // Every one of these runs on a worker thread and writes what it found to the
+  // log on the main view.  A click that only added a line over there looked
+  // exactly like a dead button, so each button now says it started, and the
+  // small print underneath says where the answer turns up.
+  const tip = el("div", "dnote", "诊断不弹窗：点下去就算开始，过程和结果都写在主界面的日志里。");
+  const diag = (label, action, busy) => {
+    const b = el("button", "btn ghost", label);
+    b.onclick = async () => {
+      if (b.dataset.on === "1") return;
+      b.dataset.on = "1";
+      b.classList.add("busy");
+      b.textContent = busy;
+      tip.textContent = "已开始：" + label + "。过程与结果请回主界面看日志。";
+      try { await call("act", action); } catch (e) {}
+      setTimeout(() => {
+        b.dataset.on = "0";
+        b.classList.remove("busy");
+        b.textContent = label;
+      }, 3500);
+    };
+    return b;
+  };
+  b3.append(diag("测一下数据线速度", "linkspeed", "正在测速…"),
+            diag("诊断连接", "diagnose", "正在诊断…"),
+            diag("清理残留的虚拟屏", "cleanupOrphans", "正在清理…"),
+            diag("彻底关闭虚拟屏", "vddOff", "正在关闭…"),
+            diag("安装 USB 驱动", "installUsbDriver", "正在打开…"),
+            diag("重装手机端 App", "installApk", "正在安装…"));
   s3.appendChild(line("", b3));
+  const tipRow = el("div", "");
+  tipRow.style.paddingTop = "10px";
+  tipRow.appendChild(tip);
+  s3.appendChild(line("", tipRow));
   box.appendChild(s3);
 }
 function renderBoot(box, f) {
@@ -385,7 +432,7 @@ function renderBoot(box, f) {
   const ca = el("div", "rads");
   for (const [v, label] of [["ask", "每次问我"], ["tray", "收进托盘"], ["quit", "直接退出"]]) {
     ca.appendChild(radio("closeAction", v, f.closeAction, label,
-      (x) => call("act", "set", { field: "closeAction", value: x })));
+      (x) => applySet("closeAction", x)));
   }
   s2.appendChild(line("关闭按钮", ca));
   box.appendChild(s2);
@@ -394,7 +441,7 @@ function renderBoot(box, f) {
   const off = el("div", "rads");
   for (const it of (f.vddOffModeList || [])) {
     off.appendChild(radio("vddOffMode", it.v, f.vddOffMode, it.zh,
-      (x) => call("act", "set", { field: "vddOffMode", value: x })));
+      (x) => applySet("vddOffMode", x)));
   }
   s3.appendChild(line("", off));
   box.appendChild(s3);
@@ -402,14 +449,15 @@ function renderBoot(box, f) {
 function selectBoxWait(cur) {
   const d = el("div", "sel");
   d.dataset.k = "autoStreamWait";
-  d.appendChild(el("b", null, cur === 0 ? "一直等" : ("等 " + cur + " 秒")));
+  d.appendChild(el("b", null, waitLabel(cur)));
   d.appendChild(el("i", "caret"));
   return d;
 }
 function renderNotify(box, f) {
   const s1 = section("Windows 通知");
   s1.appendChild(line("", check("notify", (f.notify || {}).master,
-    "用系统通知告诉我这些事")));
+    "用系统通知告诉我这些事",
+    (on) => Object.assign({}, (f.notify || {}), { master: on }))));
   const kinds = [["stream", "开机自动投屏开始"], ["manual", "我按开始投屏"],
     ["fail", "投屏失败或中断"], ["driver", "虚拟显示器驱动事件"],
     ["update", "有新版本"], ["apk", "手机端 App 需要更新"], ["misc", "其它"]];
@@ -420,7 +468,7 @@ function renderNotify(box, f) {
     c.onchange = () => {
       const nv = Object.assign({}, f.notify || {});
       nv[k] = c.checked;
-      call("act", "set", { field: "notify", value: nv });
+      applySet("notify", nv);
     };
     const d = el("label", "chk");
     d.appendChild(c);
@@ -437,7 +485,7 @@ function renderLook(box, f) {
   const t = el("div", "rads");
   for (const [v, label] of [["auto", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]) {
     t.appendChild(radio("theme", v, f.theme, label,
-      (x) => call("act", "set", { field: "theme", value: x })));
+      (x) => applySet("theme", x)));
   }
   s1.appendChild(line("", t));
   box.appendChild(s1);
@@ -538,13 +586,13 @@ function renderAbout(box, f) {
 
 /* -------------------------------------------------------------------- boot */
 function bindInputs() {
-  for (const id of ["inpW", "inpH"]) {
-    const e = document.getElementById(id);
-    if (!e) continue;
-    e.addEventListener("change", () => {
-      const key = id === "inpW" ? "w" : "h";
-      call("act", "set", { field: key, value: e.value });
-    });
+  // The main window's custom size and the settings page's one are the same two
+  // fields, so both carry data-k and this binds whichever is on screen. The
+  // main window's inputs survive a page redraw, hence the one-shot marker.
+  for (const e of $$("input[data-k]")) {
+    if (e.dataset.bound) continue;
+    e.dataset.bound = "1";
+    e.addEventListener("change", () => applySet(e.dataset.k, e.value));
   }
 }
 document.addEventListener("mousedown", (e) => {
@@ -553,6 +601,14 @@ document.addEventListener("mousedown", (e) => {
 
 window.addEventListener("pywebviewready", () => {
   showView("main");
+  // WebView2 hands the focus to the first tabbable element when the page
+  // loads -- the settings button -- and Chromium counts focus it did not get
+  // from a click as keyboard focus, so the button wore a ring nobody asked
+  // for.  Start with nothing focused instead.
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (a && a.blur) a.blur();
+  }, 0);
   askTermsIfNeeded().catch(() => {});
   bindWindow();
   bindSelects();
@@ -624,7 +680,7 @@ function askClose() {
     wrap.remove();
     if (cb.checked) call("act", "set", { field: "closeAction", value: how === "quit" ? "quit" : "tray" });
     if (how === "quit") call("act", "quit");
-    else call("win", "min");
+    else call("win", "tray");
   };
   const cancel = el("button", "btn ghost", "取消");
   cancel.onclick = () => wrap.remove();

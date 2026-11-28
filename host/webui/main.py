@@ -309,16 +309,85 @@ MINIMIZED = "--minimized" in sys.argv     # keep the window out of the way
 AUTOSTREAM = "--stream" in sys.argv       # start streaming by itself
 
 
+def _no_windowed_game_opt():
+    """Ask Windows 11 not to treat this window as a game.
+
+    Settings > System > Display > Graphics > "Optimisations for windowed games"
+    makes the compositor present a newly shown window differently, which shows
+    up as a window that appears at one size and then snaps to another.  The
+    switch is per executable and lives in the registry; set it once here so the
+    behaviour does not depend on the user finding that page.  Only the packaged
+    build does this -- during development the executable path changes anyway.
+    """
+    if not getattr(sys, "frozen", False):
+        return
+    try:
+        import winreg
+    except Exception:
+        return
+    key = r"Software\Microsoft\DirectX\UserGpuPreferences"
+    try:
+        k = winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, key, 0,
+                               winreg.KEY_READ | winreg.KEY_WRITE)
+    except OSError:
+        return
+    try:
+        exe = os.path.abspath(sys.executable)
+        try:
+            have, _kind = winreg.QueryValueEx(k, exe)
+        except OSError:
+            have = ""
+        have = str(have or "")
+        if "SwapEffectUpgradeEnable=0" in have:
+            return
+        name = "SwapEffectUpgradeEnable="
+        if name in have:
+            i = have.index(name)
+            j = have.find(";", i)
+            if j < 0:
+                j = len(have)
+            new = have[:i] + "SwapEffectUpgradeEnable=0" + have[j:]
+        else:
+            tail = "" if not have or have.endswith(";") else ";"
+            new = have + tail + (" " if have else "") + "SwapEffectUpgradeEnable=0;"
+        winreg.SetValueEx(k, exe, 0, winreg.REG_SZ, new)
+        _trace("windowed game optimisation disabled for %s" % exe)
+    except OSError:
+        pass
+    finally:
+        k.Close()
+
+
 def _scale():
+    """Real pixels per CSS pixel: 1.25 on a 125% desktop.
+
+    set_dpi_aware() returns the mode it managed to get ("per-monitor-v2"), not
+    a number, so the DPI has to be read back from the device context; the old
+    float(...) of that name always raised and every window was built at 1.0.
+    """
     try:
         import win_display as wd
-        return float(wd.set_dpi_aware()) / 96.0
+        wd.set_dpi_aware()
     except Exception:
-        return 1.0
+        pass
+    try:
+        hdc = ctypes.windll.user32.GetDC(0)
+        dpi = ctypes.windll.gdi32.GetDeviceCaps(hdc, 88)      # LOGPIXELSX
+        ctypes.windll.user32.ReleaseDC(0, hdc)
+        if 72 <= dpi <= 480:
+            return dpi / 96.0
+    except Exception:
+        pass
+    return 1.0
 
 
 def _geometry(settings, scale):
-    """Where the window goes: the rectangle saved last time, in real pixels."""
+    """Where the window goes.
+
+    The saved rectangle is a whole window frame in real pixels and is used as
+    it is; the fallback is the design viewport, and the caller adds whatever
+    border the OS draws around the page (see _frame_pad).
+    """
     try:
         spec = str(settings.get("window") or "")
         if "x" in spec and "+" in spec:
@@ -327,11 +396,22 @@ def _geometry(settings, scale):
             _x, _y = rest.split("+")
             w, h = int(_w), int(_h)
             if 400 <= w <= 8000 and 300 <= h <= 6000:
-                return (int(_x), int(_y), w, h)
+                return (int(_x), int(_y), w, h, True)
     except Exception:
         pass
-    w, h = int(DESIGN_W * scale), int(DESIGN_H * scale)
-    return (None, None, w, h)
+    return (None, None, int(DESIGN_W * scale), int(DESIGN_H * scale), False)
+
+
+def _frame_pad(hwnd):
+    """The border and caption the window manager draws around the page."""
+    class RECT(ctypes.Structure):
+        _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                    ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+    r, c = RECT(), RECT()
+    user32 = ctypes.windll.user32
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    user32.GetClientRect(hwnd, ctypes.byref(c))
+    return ((r.right - r.left) - c.right, (r.bottom - r.top) - c.bottom)
 
 
 def _logical(px_size, scale):
@@ -349,13 +429,23 @@ def _push_maxed(window, maxed):
 
 
 def main():
+    _no_windowed_game_opt()
+    # Only one copy may run: a second one would build a second window, a second
+    # tray icon and a second session, and fight the first over the virtual
+    # screen.  Whoever comes second raises the window of the first and leaves.
+    if not fx.single_instance():
+        if not fx.activate_existing(TITLE):
+            _trace("another copy is running, its window was not found")
+        else:
+            _trace("another copy is running, raised its window")
+        return
     scale = _scale()
     if not _webview2_installed():
         _need_webview2()
     core = core_mod.Core()
     _trace("core ready")
     bridge = Bridge(core)
-    x, y, w, h = _geometry(core.settings, scale)
+    x, y, w, h, saved_rect = _geometry(core.settings, scale)
     lw, lh = _logical(w, scale), _logical(h, scale)
     url = "file:///" + os.path.join(WEB, "index.html").replace("\\", "/")
     window = webview.create_window(
@@ -365,29 +455,85 @@ def main():
         frameless=True,
         easy_drag=False,
         background_color="#0E0F12",
+        # Created invisible on purpose: pywebview picks its own size and place
+        # for the frame it creates, and both are wrong (the page then gets a
+        # 972x588 viewport instead of 1000x640).  after_start() fixes the
+        # rectangle before the first ShowWindow, so the window never appears
+        # at one size and then jumps to another.
+        hidden=True,
         js_api=bridge,
     )
 
     def after_start(window):
         bridge._view = window
         time.sleep(1.2)
-        hwnd = fx.find_hwnd(TITLE, os.getpid())
+        # A frozen build loads the CLR and WebView2 before the form exists, so
+        # one look is not enough.  Without a handle the rectangle below is
+        # skipped and the window comes up at pywebview's own size -- that is
+        # the window users see grow or shrink right after start-up.
+        hwnd = 0
+        for _ in range(50):
+            hwnd = fx.find_hwnd(TITLE, os.getpid())
+            if hwnd:
+                break
+            time.sleep(0.2)
+        win = None
         if hwnd:
             win = fx.Win(hwnd, scale, on_state=lambda m: _push_maxed(window, m))
             bridge._win = win
             dark = core.settings.get("theme", "dark") != "light"
             win.dark_frame(dark)
+            # The page's title bar is only a caption once the WebView window
+            # says so; that is what puts the shell's own drag loop in charge.
+            win.hook_caption()
+            # The band is cut out of the page, so the title bar is painted by
+            # this process now; it needs the same words the page would show.
+            win.set_caption(TITLE, "安卓拓展屏", "v" + (core.version or ""))
+            win.set_caption_theme(dark)
+            threading.Timer(1.5, win.hook_caption).start()
             win.frame_colors(fx.FRAME_BG_DARK if dark else fx.FRAME_BG_LIGHT,
                              fx.FRAME_LINE_DARK if dark else fx.FRAME_LINE_LIGHT)
-            if x is not None:
-                win.set_rect(x, y, w, h)
+            # Always size it: a saved frame wins, otherwise the design viewport
+            # plus the border Windows adds around it.  Doing this while the
+            # window is still hidden is what keeps the start-up jump away.
+            fw, fh = w, h
+            if not saved_rect:
+                pad_w, pad_h = _frame_pad(hwnd)
+                fw, fh = fw + pad_w, fh + pad_h
+            nx, ny = x, y
+            if nx is None or ny is None:
+                wa = fx.work_area(0, 0)          # first start: middle of the screen
+                nx = wa[0] + (wa[2] - wa[0] - fw) // 2
+                ny = wa[1] + (wa[3] - wa[1] - fh) // 2
+            win.set_rect(nx, ny, fw, fh)
             _push_maxed(window, win.is_zoomed())
+        if not MINIMIZED:
+            # Not window.show(): pywebview puts its own rectangle back when it
+            # is asked to show the form (measured: 1232x753 instead of the
+            # 1268x818 set above, visible for about a second before the next
+            # call corrected it -- that is the jump users report).  ShowWindow
+            # through our own wrapper keeps what is already set.
+            shown = False
+            if win is not None:
+                try:
+                    win.show()
+                    shown = True
+                except Exception:
+                    shown = False
+            if not shown:
+                try:
+                    window.show()
+                except Exception:
+                    pass
         try:
             window.events.closing += bridge.on_closing
         except Exception:
             pass
         core.on_quit = bridge.quit_app
-        bridge.start_tray()
+        if bridge.start_tray():
+            core.log("托盘图标已就绪，关掉窗口会收进那里。")
+        else:
+            core.log("托盘图标没能显示，关闭窗口时只会最小化到任务栏。")
         core.log("界面已就绪")
         if MINIMIZED:
             # Long enough for the page to paint once, so the tray icon has a
@@ -399,6 +545,16 @@ def main():
     _trace("window created, starting event loop")
     try:
         webview.start(after_start, window, gui="edgechromium")
+        # Whatever the quit path started has to finish before the process goes
+        # away: the virtual screen has to come off the desktop and the driver
+        # has to be disabled, or the next start (and the next boot) inherits a
+        # mess.  The thread destroys the window last, so this returns at once.
+        try:
+            worker = getattr(bridge, "_quit_worker", None)
+            if worker is not None:
+                worker.join(30)
+        except Exception:
+            pass
     except Exception as exc:                                               # pragma: no cover
         _trace("start failed %r" % (exc,))
         ctypes.windll.user32.MessageBoxW(

@@ -30,6 +30,11 @@ import os as _os
 _TRACE = _os.environ.get("DX_TRACE") or None
 
 _u32 = ctypes.WinDLL("user32", use_last_error=True)
+_gdi = ctypes.WinDLL("gdi32")
+try:
+    import caption as _caption
+except Exception:            # pragma: no cover - the shell runs without it
+    _caption = None
 _dwm = ctypes.WinDLL("dwmapi")
 _shcore = ctypes.WinDLL("shcore")
 
@@ -52,17 +57,23 @@ WM_NCCALCSIZE = 0x0083
 WM_NCHITTEST = 0x0084
 WM_NCLBUTTONDOWN = 0x00A1
 WM_NCLBUTTONDBLCLK = 0x00A3
+WM_NCRBUTTONDOWN = 0x00A4
+WM_NCRBUTTONUP = 0x00A5
+WM_NCRBUTTONDBLCLK = 0x00A6
 WM_SYSCOMMAND = 0x0112
+WM_PAINT = 0x000F
 WM_SIZE = 0x0005
 WM_DPICHANGED = 0x02E0
 WM_SETTINGCHANGE = 0x001A
 
 HTCAPTION = 2
 HTCLIENT = 1
+GWL_WNDPROC = -4
 SWP_NOSIZE = 0x0001
 SWP_NOMOVE = 0x0002
 SWP_NOZORDER = 0x0004
 SWP_NOACTIVATE = 0x0010
+SWP_SHOWWINDOW = 0x0040
 SWP_FRAMECHANGED = 0x0020
 SW_HIDE = 0
 SW_SHOW = 5
@@ -73,6 +84,7 @@ SM_CXSIZEFRAME = 32
 SM_CYSIZEFRAME = 33
 SM_CXPADDEDBORDER = 92
 MONITOR_DEFAULTTONEAREST = 2
+DWMWA_TRANSITIONS_FORCEDISABLED = 3
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWCP_ROUND = 2
 DWMWCP_DONOTROUND = 1
@@ -95,6 +107,7 @@ MIN_H = 600
 CAPTION_H = 44        # the page's title bar, in CSS pixels
 BUTTONS_W = 140       # the window buttons on its right, in CSS pixels
 ENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, ctypes.c_size_t)
+RGN_DIFF = 4
 
 
 class RECT(ctypes.Structure):
@@ -123,6 +136,12 @@ class MONITORINFO(ctypes.Structure):
                 ("rcWork", RECT), ("dwFlags", wt.DWORD)]
 
 
+_gdi.CreateRectRgn.restype = wt.HRGN
+_gdi.CreateRectRgn.argtypes = [ctypes.c_int] * 4
+_gdi.CombineRgn.restype = ctypes.c_int
+_gdi.CombineRgn.argtypes = [wt.HRGN, wt.HRGN, wt.HRGN, ctypes.c_int]
+_u32.SetWindowRgn.restype = ctypes.c_int
+_u32.SetWindowRgn.argtypes = [wt.HWND, wt.HRGN, wt.BOOL]
 _u32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
 _u32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
 _u32.SetWindowLongPtrW.argtypes = [wt.HWND, ctypes.c_int, ctypes.c_ssize_t]
@@ -135,6 +154,22 @@ _u32.SendMessageW.argtypes = [wt.HWND, ctypes.c_uint, ctypes.c_size_t,
 _u32.CallWindowProcW.restype = LRESULT
 _u32.CallWindowProcW.argtypes = [ctypes.c_void_p, wt.HWND, ctypes.c_uint,
                                  ctypes.c_size_t, ctypes.c_ssize_t]
+SC_SIZE = 0xF000
+SC_MOVE = 0xF010
+SC_MINIMIZE = 0xF020
+SC_MAXIMIZE = 0xF030
+SC_CLOSE = 0xF060
+SC_RESTORE = 0xF120
+MF_GRAYED = 0x00000001
+TPM_RETURNCMD = 0x0100
+_u32.GetSystemMenu.restype = wt.HMENU
+_u32.GetSystemMenu.argtypes = [wt.HWND, wt.BOOL]
+_u32.EnableMenuItem.restype = ctypes.c_int
+_u32.EnableMenuItem.argtypes = [wt.HMENU, ctypes.c_uint, ctypes.c_uint]
+_u32.TrackPopupMenu.restype = ctypes.c_int
+_u32.TrackPopupMenu.argtypes = [wt.HMENU, ctypes.c_uint, ctypes.c_int,
+                                ctypes.c_int, ctypes.c_int, wt.HWND,
+                                ctypes.c_void_p]
 _u32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(RECT)]
 _u32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int,
                               ctypes.c_int, ctypes.c_int, ctypes.c_uint]
@@ -167,6 +202,10 @@ _u32.GetWindowTextLengthW.argtypes = [wt.HWND]
 _u32.GetWindowTextW.argtypes = [wt.HWND, ctypes.c_wchar_p, ctypes.c_int]
 _u32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(ctypes.c_ulong)]
 _u32.EnumWindows.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+_u32.EnumChildWindows.argtypes = [wt.HWND, ctypes.c_void_p, ctypes.c_size_t]
+_u32.EnumChildWindows.restype = ctypes.c_bool
+_u32.GetClassNameW.argtypes = [wt.HWND, ctypes.c_wchar_p, ctypes.c_int]
+_u32.GetClassNameW.restype = ctypes.c_int
 
 
 def _set_long(hwnd, index, value):
@@ -219,6 +258,12 @@ def _env_no(name):
     return str(os.environ.get(name, "")).strip() not in ("", "0", "no", "false")
 
 
+def _class_name(hwnd):
+    buf = ctypes.create_unicode_buffer(256)
+    _u32.GetClassNameW(wt.HWND(hwnd), buf, 256)
+    return buf.value
+
+
 def _monitor_info(handle):
     info = MONITORINFO()
     info.cbSize = ctypes.sizeof(MONITORINFO)
@@ -237,11 +282,71 @@ def work_area(x, y):
     return (w.left, w.top, w.right, w.bottom)
 
 
+# ------------------------------------------------------------------ one copy
+# Starting the program twice is a real mistake here: the second copy creates its
+# own window, its own tray icon and its own session, and the first one keeps the
+# virtual screen.  A named mutex is the cheapest way to find out, and the copy
+# that comes second just raises the window of the first and leaves.
+ERROR_ALREADY_EXISTS = 183
+MUTEX_NAME = "Local\\DroidExtend.SingleInstance"
+_mutex = None
+
+
+def single_instance():
+    """True for the first copy.  The handle lives in this module for the run."""
+    global _mutex
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateMutexW.restype = wt.HANDLE
+        k32.CreateMutexW.argtypes = [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR]
+        _mutex = k32.CreateMutexW(None, False, MUTEX_NAME)
+        return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
+    except Exception:
+        return True
+
+
+def activate_existing(title):
+    """Show and raise the window of the copy that is already running."""
+    found = []
+    proc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+    def cb(h, l):
+        n = _u32.GetWindowTextLengthW(h)
+        if n:
+            buf = ctypes.create_unicode_buffer(n + 1)
+            _u32.GetWindowTextW(h, buf, n + 1)
+            if buf.value == title:
+                r = RECT()
+                _u32.GetWindowRect(h, ctypes.byref(r))
+                if (r.right - r.left) > 200 and (r.bottom - r.top) > 200:
+                    found.append(h)
+        return True
+
+    try:
+        _u32.EnumWindows(proc(cb), 0)
+    except Exception:
+        return False
+    if not found:
+        return False
+    h = wt.HWND(found[0])
+    # SW_RESTORE also brings back a window that is hidden in the tray.
+    _u32.ShowWindow(h, SW_RESTORE)
+    _u32.SetWindowPos(h, wt.HWND(-1), 0, 0, 0, 0,
+                      SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    _u32.SetWindowPos(h, wt.HWND(-2), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE)
+    _u32.SetForegroundWindow(h)
+    return True
+
+
 class Win(object):
     """One real window, wearing the page as its client area."""
 
-    def __init__(self, hwnd, scale=1.0, on_state=None):
+    def __init__(self, hwnd, scale=1.0, on_state=None, native_caption=False):
         self.hwnd = wt.HWND(hwnd)
+        # With a real caption the shell draws and owns the title bar; the
+        # page then starts below it and nothing in this class has to
+        # imitate a window frame at all.
+        self.native_caption = bool(native_caption)
         self.scale = float(scale or 1.0)
         self.on_state = on_state
         self.maxed = bool(_u32.IsZoomed(self.hwnd))
@@ -249,10 +354,28 @@ class Win(object):
         self.min_h = int(MIN_H * self.scale)
         self._proc = WNDPROC(self._wndproc)
         self._old = None
+        # Child windows of the page, and the procedure they had before we
+        # taught them what a caption is (see hook_caption).
+        self._caps = {}
+        self._cap_proc = WNDPROC(self._cap_wndproc)
+        # When the page's title bar is a band of this window itself (not part of
+        # the WebView), the hit test below is what makes Windows treat it as a
+        # caption -- and that is what puts the shell's own move loop in charge.
+        self._native_band = False
+        # The window the page paints through, and the region already cut
+        # out of it (see cut_caption_hole).
+        self._page = None
+        self._hole = None
+        # The band the page no longer paints (see cut_caption_hole) is painted
+        # here instead, so the caption keeps looking like the page's own.
+        self.caption = (_caption.Caption(self.scale, True)
+                        if _caption is not None else None)
+        self._cap_dirty = True
         self._lock = threading.Lock()
         self._stop = False
         self._normal = self.rect()
         self._before = self._normal
+        self._dragging = False
         self._iconic = bool(_u32.IsIconic(self.hwnd))
         self.dpi = _u32.GetDpiForWindow(self.hwnd) or 96
         self.border = self._border_width()
@@ -293,11 +416,17 @@ class Win(object):
                           SWP_NOACTIVATE | SWP_FRAMECHANGED)
 
     def _dwm(self):
-        """Rounded corners and a border in the page's own colour, from DWM."""
+        """Rounded corners, from DWM."""
         round_pref = ctypes.c_int(DWMWCP_ROUND)
         _dwm.DwmSetWindowAttribute(self.hwnd, DWMWA_WINDOW_CORNER_PREFERENCE,
                                    ctypes.byref(round_pref),
                                    ctypes.sizeof(round_pref))
+        # Deliberately NOT DWMWA_TRANSITIONS_FORCEDISABLED: it was set to hide
+        # the old start-up jump, but it also removes the shell's minimise and
+        # restore animations, and users notice that the window no longer
+        # shrinks into the taskbar the way every other window does.  The jump
+        # itself is fixed where it belongs -- in after_start(), by showing the
+        # window through our own ShowWindow instead of pywebview's.
 
     def dark_frame(self, dark=True):
         v = ctypes.c_int(1 if dark else 0)
@@ -351,20 +480,244 @@ class Win(object):
             except Exception:
                 pass
         try:
-            if msg == WM_NCCALCSIZE and wparam:
+            if msg == WM_NCCALCSIZE and wparam and not self.native_caption:
                 self._calc_client(lparam)
                 return 0
             if msg == WM_GETMINMAXINFO:
                 self._minmax(lparam)
                 return 0
-            if msg in (WM_NCLBUTTONDOWN, WM_NCLBUTTONDBLCLK) and wparam == HTCAPTION:
+            if msg == WM_NCHITTEST and self._native_band:
+                if self._in_caption(lparam):
+                    return HTCAPTION
+            if msg == WM_NCRBUTTONUP and wparam == HTCAPTION:
+                if self._system_menu(lparam):
+                    return 0
+            if msg in (WM_NCLBUTTONDOWN, WM_NCLBUTTONDBLCLK,
+                       WM_NCRBUTTONDBLCLK) and wparam == HTCAPTION:
                 # Straight to DefWindowProc: the toolkit's own procedure treats a
                 # borderless form as having no caption and ignores this, but the
                 # default one starts the system drag loop (snap previews and all).
                 return _u32.DefWindowProcW(hwnd, msg, wparam, lparam)
+        except Exception as _e:
+            if _TRACE:
+                try:
+                    with open(_TRACE, "a") as f:
+                        f.write("wndproc-err %04x %r" % (msg, _e) + chr(10))
+                except Exception:
+                    pass
+        r = _u32.CallWindowProcW(self._old, hwnd, msg, wparam, lparam)
+        if msg == WM_PAINT and self.caption is not None:
+            try:
+                self._paint_caption()
+            except Exception:
+                pass
+        return r
+
+    def _system_menu(self, lparam):
+        """The window's own system menu, at the point of the right click.
+
+        The menu itself, and every command on it, belong to Windows; only the
+        call is ours, because the toolkit's borderless form has no caption to
+        bring it up on its own.
+        """
+        if _TRACE:
+            try:
+                with open(_TRACE, "a") as f:
+                    f.write("menu-enter %r %r" % (lparam, self.hwnd) + chr(10))
+            except Exception:
+                pass
+        raw = self.hwnd
+        h = wt.HWND(raw if isinstance(raw, int) else (raw.value or 0))
+        hmenu = _u32.GetSystemMenu(h, False)
+        if not hmenu:
+            return False
+        x = ctypes.c_short(lparam & 0xFFFF).value
+        y = ctypes.c_short((lparam >> 16) & 0xFFFF).value
+        zoomed = bool(_u32.IsZoomed(h))
+        for cmd, on in ((SC_RESTORE, zoomed), (SC_MAXIMIZE, not zoomed),
+                        (SC_MOVE, not zoomed), (SC_SIZE, not zoomed),
+                        (SC_MINIMIZE, True), (SC_CLOSE, True)):
+            _u32.EnableMenuItem(hmenu, cmd, 0 if on else MF_GRAYED)
+        ok = _u32.SetForegroundWindow(h)
+        if _TRACE:
+            try:
+                with open(_TRACE, "a") as f:
+                    f.write("menu hmenu=%s at %d,%d fg=%s selfg=%s zoomed=%s"
+                            % (hmenu, x, y, _u32.GetForegroundWindow(), ok, zoomed))
+            except Exception:
+                pass
+        cmd = _u32.TrackPopupMenu(hmenu, TPM_RETURNCMD, x, y, 0, h, None)
+        if _TRACE:
+            try:
+                with open(_TRACE, "a") as f:
+                    f.write("menu cmd=%s last=%s" % (cmd, ctypes.GetLastError()))
+            except Exception:
+                pass
+        if cmd:
+            _u32.PostMessageW(h, WM_SYSCOMMAND, cmd, 0)
+        return True
+
+    def _page_host(self):
+        """The window the page paints through, while it lives."""
+        h = self._page
+        if h:
+            try:
+                if _u32.IsWindow(wt.HWND(h)) and _class_name(h).startswith("Chrome_WidgetWin_0"):
+                    return wt.HWND(h)
+            except Exception:
+                pass
+        self._page = None
+        kids = []
+        try:
+            def _cb(child, _lp):
+                kids.append(child)
+                return True
+            _u32.EnumChildWindows(self.hwnd, ENUMPROC(_cb), 0)
+        except Exception:
+            return None
+        for child in kids:
+            try:
+                if _class_name(child).startswith("Chrome_WidgetWin_0"):
+                    self._page = int(child)
+                    return wt.HWND(self._page)
+            except Exception:
+                continue
+        return None
+
+    # ------------------------------------------------------- the caption band
+    def set_caption(self, title=None, sub=None, ver=None):
+        """The words this process paints in the band, where the page used to."""
+        if self.caption is None:
+            return
+        self.caption.set_text(title, sub, ver)
+        self.repaint_caption()
+
+    def set_caption_theme(self, dark):
+        if self.caption is None:
+            return
+        self.caption.set_theme(dark)
+        self.repaint_caption()
+
+    def repaint_caption(self):
+        if self.caption is None:
+            return
+        rc = RECT()
+        if not _u32.GetClientRect(self.hwnd, ctypes.byref(rc)):
+            return
+        w = rc.right - rc.left - int(round(BUTTONS_W * self.scale))
+        if w <= 0:
+            return
+        band = RECT(0, 0, w, int(round(CAPTION_H * self.scale)))
+        self._cap_dirty = True
+        _u32.InvalidateRect(self.hwnd, ctypes.byref(band), False)
+
+    def _paint_caption(self):
+        if self.caption is None:
+            return
+        rc = RECT()
+        if not _u32.GetClientRect(self.hwnd, ctypes.byref(rc)):
+            return
+        w = rc.right - rc.left - int(round(BUTTONS_W * self.scale))
+        if w <= 0:
+            return
+        self.caption.paint(self.hwnd, w)
+        self._cap_dirty = False
+
+    def cut_caption_hole(self):
+        """Let the pointer reach this window through the page's title bar.
+
+        A window region decides where a window can be hit, and a composited
+        WebView keeps painting its whole surface -- so the page still draws the
+        title bar, while a click in that band lands here instead of in the page.
+        This window answers HTCAPTION there (see _cap_wndproc), which hands the
+        drag to the shell: its move loop, its snap previews, its double click,
+        its system menu, its per-monitor DPI.  Nothing about the gesture is
+        decided here.  The right end of the band is left in the page, because
+        those are the page's own window buttons.
+        """
+        target = self._page_host()
+        if not target:
+            return False
+        rc = RECT()
+        if not _u32.GetWindowRect(target, ctypes.byref(rc)):
+            return False
+        w, h = rc.right - rc.left, rc.bottom - rc.top
+        cap = min(int(round(CAPTION_H * self.scale)), h)
+        btns = min(int(round(BUTTONS_W * self.scale)), w)
+        if w <= btns or cap <= 0:
+            return False
+        key = (w, h, cap, btns)
+        if key == self._hole:
+            return True
+        try:
+            whole = _gdi.CreateRectRgn(0, 0, w, h)
+            hole = _gdi.CreateRectRgn(0, 0, w - btns, cap)
+            rgn = _gdi.CreateRectRgn(0, 0, 1, 1)
+            _gdi.CombineRgn(rgn, whole, hole, RGN_DIFF)
+            _u32.SetWindowRgn(target, rgn, True)
+        except Exception:
+            return False
+        self._hole = key
+        self._cap_dirty = True
+        return True
+
+    def hook_caption(self):
+        """Report the band the page draws its title bar in as a real caption.
+
+        The pointer never lands on this wrapper: the page lives in a WebView
+        child window, and that is the window Windows asks "caption or client?"
+        when a button goes down.  Answering HTCAPTION there is what hands the
+        drag to the shell -- its own move loop, with its own snap previews, its
+        own monitor hopping and its own per-monitor DPI change.  Nothing about
+        the gesture is decided here, which is the point: a drag that this code
+        imitates is never quite the same as the one the shell performs.
+        """
+        kids = []
+        try:
+            def _cb(h, _lp):
+                kids.append(h)
+                return True
+            _u32.EnumChildWindows(self.hwnd, ENUMPROC(_cb), 0)
+        except Exception:
+            return
+        mine = _os.getpid()
+        for h in kids:
+            if int(h) in self._caps:
+                continue
+            # Only this process's own windows can be subclassed; the WebView's
+            # render window belongs to the browser process and refuses (error 5).
+            p = wt.DWORD()
+            _u32.GetWindowThreadProcessId(h, ctypes.byref(p))
+            if p.value != mine:
+                continue
+            try:
+                old = _set_long(h, GWL_WNDPROC,
+                                ctypes.cast(self._cap_proc,
+                                            ctypes.c_void_p).value)
+            except Exception:
+                continue
+            if old:
+                self._caps[int(h)] = old
+        self.cut_caption_hole()
+
+    def _cap_wndproc(self, hwnd, msg, wparam, lparam):
+        """Hit test the page's title bar as a caption for the shell's drag."""
+        try:
+            if msg == WM_NCHITTEST and self._in_caption(lparam):
+                return HTCAPTION
+            if msg in (WM_NCLBUTTONDOWN, WM_NCLBUTTONDBLCLK, WM_NCRBUTTONUP,
+                       WM_NCRBUTTONDBLCLK) and wparam == HTCAPTION:
+                # Post, not send: the shell answers this by running its move
+                # loop, and that must happen on the window's own thread.
+                _u32.PostMessageW(self.hwnd, msg, wparam, lparam)
+                return 0
         except Exception:
             pass
-        return _u32.CallWindowProcW(self._old, hwnd, msg, wparam, lparam)
+        old = self._caps.get(int(hwnd))
+        if old:
+            return _u32.CallWindowProcW(ctypes.c_void_p(old), hwnd, msg,
+                                        wparam, lparam)
+        return _u32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
     def _in_caption(self, lparam):
         """Is this screen point on the band the page draws as its title bar?"""
@@ -425,8 +778,11 @@ class Win(object):
             if (not zoomed and not iconic and visible and not came_back
                     and zoomed == last):
                 # A settled, visible window: this is the size to come back to.
+                # Not while a drag is in progress -- SetWindowPlacement in the
+                # middle of a move fights the pointer.
                 self._normal = self.rect()
-                self.sync_placement()
+                if not self._dragging:
+                    self.sync_placement()
             self._iconic = iconic
             if zoomed != last:
                 last = zoomed
@@ -437,6 +793,15 @@ class Win(object):
                         cb(zoomed)
                     except Exception:
                         pass
+            self.cut_caption_hole()
+            if self.caption is not None and self._cap_dirty:
+                try:
+                    self.repaint_caption()
+                except Exception:
+                    self._cap_dirty = False
+            self._ticks = getattr(self, "_ticks", 0) + 1
+            if self._ticks % 24 == 0:          # every six seconds
+                self.hook_caption()
             threading.Event().wait(0.25)
 
     # ----------------------------------------------------------------- basics
@@ -451,8 +816,12 @@ class Win(object):
         return (x + b, y + b, max(1, w - 2 * b), max(1, h - 2 * b))
 
     def set_rect(self, x, y, w, h):
-        _u32.SetWindowPos(self.hwnd, None, int(x), int(y), int(w), int(h),
-                          SWP_NOZORDER | SWP_NOACTIVATE)
+        """Move and/or resize.  A None x or y keeps the window where it is."""
+        flags = SWP_NOZORDER | SWP_NOACTIVATE
+        if x is None or y is None:
+            flags |= SWP_NOMOVE
+            x = y = 0
+        _u32.SetWindowPos(self.hwnd, None, int(x), int(y), int(w), int(h), flags)
         self.sync_placement()
 
     def sync_placement(self):
@@ -461,6 +830,14 @@ class Win(object):
         Without this it restores to the size it computed before our frame code
         existed, which is 18 px narrower and 3 px shorter every trip through the
         taskbar or the maximize button.
+
+        rcNormalPosition is in *screen* coordinates -- WINDOWPLACEMENT says so,
+        and it is applied as-is.  Subtracting the monitor origin from it used to
+        teleport the window the moment it reached a display whose origin is not
+        0,0: with the virtual screen to the right of the desktop, dragging the
+        window onto it put x-2560 in the placement and Windows moved the window
+        back to x=140 on the primary monitor.  That is why the window could not
+        be dragged onto the virtual screen at all.
         """
         if self.is_zoomed() or self.is_minimized():
             return
@@ -468,15 +845,16 @@ class Win(object):
         wp.length = ctypes.sizeof(WINDOWPLACEMENT)
         if not _u32.GetWindowPlacement(self.hwnd, ctypes.byref(wp)):
             return
-        info = _monitor_info(_u32.MonitorFromWindow(self.hwnd,
-                                                    MONITOR_DEFAULTTONEAREST))
-        offx = info.rcMonitor.left if info else 0
-        offy = info.rcMonitor.top if info else 0
         x, y, w, h = self.rect()
         wp.showCmd = 1                      # SW_SHOWNORMAL
-        wp.rcNormalPosition = RECT(int(x - offx), int(y - offy),
-                                   int(x - offx + w), int(y - offy + h))
+        wp.rcNormalPosition = RECT(int(x), int(y), int(x + w), int(y + h))
         _u32.SetWindowPlacement(self.hwnd, ctypes.byref(wp))
+        # SetWindowPlacement may decide a window that is off the work area has to
+        # come back; put it where the user put it instead.
+        nx, ny, nw, nh = self.rect()
+        if (nx, ny) != (x, y) or (nw, nh) != (w, h):
+            _u32.SetWindowPos(self.hwnd, None, int(x), int(y), int(w), int(h),
+                              SWP_NOZORDER | SWP_NOACTIVATE)
 
     def is_zoomed(self):
         return bool(_u32.IsZoomed(self.hwnd))
@@ -543,6 +921,7 @@ class Win(object):
             self.grab_y = max(0, pt.y - y)
         self.grab_x = int(self.grab_x)
         self.grab_y = int(self.grab_y)
+        self._dragging = True
         _u32.SetCapture(self.hwnd)
         moved = False
         n = 0
@@ -572,6 +951,7 @@ class Win(object):
                 time.sleep(0.012)
         finally:
             _u32.ReleaseCapture()
+            self._dragging = False
         if moved:
             try:
                 self._snap_after_drag(pt.x, pt.y)
@@ -579,22 +959,26 @@ class Win(object):
                 pass
 
     def _snap_after_drag(self, px, py):
-        """Landed against a screen edge? Take that half, like the shell does."""
-        x, y, w, h = self.rect()
-        left, top, right, bottom = work_area(x + w // 2, y + 10)
+        """Dropped with the pointer against an edge? Take that half.
+
+        Windows decides this from the *pointer*, not from the window: only a
+        pointer that was pushed into the edge band snaps.  Judging by the window
+        rectangle made a window dragged onto the neighbouring display look like
+        it had been shoved past that display's right edge -- it became the right
+        half of that screen instead of staying where it was dropped.
+        """
+        left, top, right, bottom = work_area(px, py)
         edge = int(round(16 * self.scale))
         span = right - left
         half = span // 2
         b = self.border
-        # The window itself is what the shell looks at, not the pointer: a title
-        # bar grabbed off centre puts the window's edge well past the pointer.
-        if y <= top + edge:
+        if py <= top + edge:
             self.maximize()
             return
-        if x <= left + edge:
+        if px <= left + edge:
             self.set_rect(left - b, top - b, half + 2 * b, (bottom - top) + 2 * b)
             return
-        if x + w >= right - edge:
+        if px >= right - edge:
             self.set_rect(left + half - b, top - b, half + 2 * b,
                           (bottom - top) + 2 * b)
 

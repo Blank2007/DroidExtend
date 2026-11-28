@@ -276,10 +276,78 @@ static bool parse(int argc, char** argv, Args& a) {
 // of them to one straight-alpha BGRA image, which is the only thing the video
 // processor will blend.
 // ---------------------------------------------------------------------------
+// A pointer shape is thin: a rectangle whose every pixel is opaque and the same
+// colour is not a cursor, it is a blending artefact.  Painting one is what turns
+// an inverting cursor into a solid black box on the phone, so such a shape is
+// dropped entirely instead.  Returns true when the image was dropped.
+static bool drop_solid(std::vector<unsigned char>& img, UINT w, UINT h) {
+    const size_t n = (size_t)w * h;
+    if (!n || img.size() < n * 4) return false;
+    size_t opaque = 0;
+    unsigned char first[3] = { 0, 0, 0 };
+    bool seen = false, same = true;
+    for (size_t i = 0; i < n; i++) {
+        const unsigned char* p = &img[i * 4];
+        if (!p[3]) continue;
+        opaque++;
+        if (!seen) { first[0] = p[0]; first[1] = p[1]; first[2] = p[2]; seen = true; }
+        else if (p[0] != first[0] || p[1] != first[1] || p[2] != first[2]) same = false;
+    }
+    if (!seen || !same || opaque < n - n / 20) return false;   // thin enough to be a cursor
+    say("pointer: dropped a solid %ux%u #%02X%02X%02X shape (cannot be blended)",
+        w, h, first[0], first[1], first[2]);
+    for (size_t i = 0; i < n; i++) img[i * 4 + 3] = 0;
+    return true;
+}
+
+// A rectangle of paint wrapped around a cursor: some drivers hand an I-beam over
+// as an opaque black box with the glyph painted inside it, and blending that box
+// onto the desktop is exactly the black rectangle users photographed.  A real
+// pointer always has transparent pixels on its border -- it is a thin thing --
+// so a shape whose whole border is opaque is that artefact.  Flood the opaque
+// black in from the border and leave the glyph alone.
+static bool clear_black_box(std::vector<unsigned char>& img, UINT w, UINT h) {
+    if (w < 3 || h < 3 || img.size() < (size_t)w * h * 4) return false;
+    const size_t n = (size_t)w * h;
+    for (UINT x = 0; x < w; x++) {
+        if (img[((size_t)0 * w + x) * 4 + 3] != 0xFF) return false;
+        if (img[((size_t)(h - 1) * w + x) * 4 + 3] != 0xFF) return false;
+    }
+    for (UINT y = 1; y + 1 < h; y++) {
+        if (img[((size_t)y * w + 0) * 4 + 3] != 0xFF) return false;
+        if (img[((size_t)y * w + (w - 1)) * 4 + 3] != 0xFF) return false;
+    }
+    std::vector<unsigned char> seen(n, 0);
+    std::vector<size_t> stack;
+    auto black = [&](size_t i) {
+        const unsigned char* p = &img[i * 4];
+        return p[3] == 0xFF && !p[0] && !p[1] && !p[2];
+    };
+    auto push = [&](size_t i) {
+        if (!seen[i] && black(i)) { seen[i] = 1; stack.push_back(i); }
+    };
+    for (UINT x = 0; x < w; x++) { push(x); push((size_t)(h - 1) * w + x); }
+    for (UINT y = 0; y < h; y++) { push((size_t)y * w); push((size_t)y * w + w - 1); }
+    size_t cleared = 0;
+    while (!stack.empty()) {
+        size_t i = stack.back(); stack.pop_back();
+        img[i * 4 + 3] = 0;
+        cleared++;
+        const UINT y = (UINT)(i / w), x = (UINT)(i % w);
+        if (x) push(i - 1);
+        if (x + 1 < w) push(i + 1);
+        if (y) push(i - w);
+        if (y + 1 < h) push(i + w);
+    }
+    if (!cleared) return false;
+    say("pointer: cleared %zu black pixels of an opaque %ux%u box", cleared, w, h);
+    return true;
+}
+
 static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
                             const unsigned char* src, UINT srcBytes,
                             std::vector<unsigned char>& out, UINT* ow, UINT* oh) {
-    const UINT w = info.Width, h = info.Height;
+    UINT w = info.Width, h = info.Height;
     if (!src || !w || !h) return false;
     const UINT pitch = info.Pitch ? info.Pitch
                              : (info.Type == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME
@@ -293,15 +361,20 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
         out.assign((size_t)w * h * 4, 0);
         for (UINT y = 0; y < h; y++)
             std::memcpy(&out[(size_t)y * w * 4], src + (size_t)y * pitch, (size_t)w * 4);
+        if (drop_solid(out, w, h)) { *ow = 0; *oh = 0; return false; }
+        clear_black_box(out, w, h);
         *ow = w; *oh = h;
         return true;
     }
 
     if (info.Type == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR) {
-        // 32bpp masked colour: alpha 0xFF means "XOR this pixel with the screen",
-        // which the src-over blending of a video-processor substream cannot express --
-        // such pixels are drawn opaque in their own colour instead.  Only programs
-        // that really use an XOR cursor (a few CAD tools) can tell the difference.
+        // 32bpp masked colour: a pixel with alpha 0xFF means "XOR this pixel with
+        // the screen", which src-over -- all a video-processor substream can do --
+        // cannot express.  Painting such a pixel in its own colour is what made an
+        // inverting cursor (the I-beam in Windows' search boxes, a few CAD tools)
+        // show up on the phone as a solid black rectangle, so they are left
+        // transparent instead.  The cursor loses its inverted part; a black box
+        // was worse.  Pixels with alpha 1..0xFE are ordinary straight alpha.
         if (srcBytes < (size_t)pitch * h) return false;
         out.assign((size_t)w * h * 4, 0);
         for (UINT y = 0; y < h; y++) {
@@ -309,13 +382,14 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
             unsigned char* dst = &out[(size_t)y * w * 4];
             for (UINT x = 0; x < w; x++) {
                 unsigned char a = row[x * 4 + 3];
-                if (!a) continue;                    // transparent pixel
+                if (!a || a == 0xFF) continue;       // transparent, or unblendable XOR
                 dst[x * 4 + 0] = row[x * 4 + 0];
                 dst[x * 4 + 1] = row[x * 4 + 1];
                 dst[x * 4 + 2] = row[x * 4 + 2];
                 dst[x * 4 + 3] = a;
             }
         }
+        if (drop_solid(out, w, h)) { *ow = 0; *oh = 0; return false; }
         *ow = w; *oh = h;
         return true;
     }
@@ -323,8 +397,15 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
     // Monochrome: a 1bpp AND mask stacked on a 1bpp XOR mask, so the buffer is
     // twice as tall as the pointer.  The classic four combinations are
     // (AND,XOR) = (1,0) transparent, (0,0) black, (0,1) white, (1,1) invert --
-    // src-over cannot invert a pixel, so the invert case is approximated with white
-    // (it is the one that stays visible on a dark desktop).
+    // src-over cannot invert a pixel, so the invert case stays transparent (it
+    // used to be painted white, which is exactly the "white box" some users saw).
+    // The row count comes from the buffer rather than from Height: drivers differ
+    // on whether Height is the pointer height or the doubled height, and guessing
+    // wrong reads the XOR mask as AND mask, which paints the whole rectangle.
+    if (pitch) {
+        const UINT rows = (UINT)(srcBytes / pitch);
+        if (rows >= 2 && (rows & 1u) == 0) h = rows;
+    }
     const UINT half = h / 2;
     if (!half || srcBytes < (size_t)pitch * h) return false;
     out.assign((size_t)w * half * 4, 0);
@@ -335,12 +416,13 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
         for (UINT x = 0; x < w; x++) {
             int aBit = (andRow[x >> 3] >> (7 - (x & 7))) & 1;
             int xBit = (xorRow[x >> 3] >> (7 - (x & 7))) & 1;
-            if (aBit && !xBit) continue;             // transparent: desktop shows
-            unsigned char v = (xBit || aBit) ? 255 : 0;
+            if (aBit) continue;                      // (1,0) transparent, (1,1) invert
+            unsigned char v = xBit ? 255 : 0;        // (0,1) white, (0,0) black
             dst[x * 4 + 0] = v; dst[x * 4 + 1] = v; dst[x * 4 + 2] = v;
             dst[x * 4 + 3] = 255;
         }
     }
+    if (drop_solid(out, w, half)) { *ow = 0; *oh = 0; return false; }
     *ow = w; *oh = half;
     return true;
 }
@@ -789,7 +871,7 @@ int main(int argc, char** argv) {
     auto upload_pointer = [&]() -> bool {
         UINT w = 0, h = 0;
         if (!pointer_to_bgra(psi, pshape.data(), (UINT)pshape.size(), pimg, &w, &h)) {
-            say("pointer: shape type %u %ux%u cannot be converted",
+            say("pointer: shape type %u %ux%u not drawn (see the line above)",
                 (unsigned)psi.Type, psi.Width, psi.Height);
             return false;
         }
@@ -977,7 +1059,6 @@ int main(int argc, char** argv) {
         if (hr == S_OK) {
             t_acq = now_us();
             fresh = true;
-        } else if (hr == DXGI_ERROR_WAIT_TIMEOUT) {
         } else if (hr == DXGI_ERROR_WAIT_TIMEOUT) {
             // Nothing moved.  Repeat the last picture so the phone's vsync
             // cadence stays steady (this is what ddagrab's framerate option

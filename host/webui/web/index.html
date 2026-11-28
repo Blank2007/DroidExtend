@@ -14,10 +14,10 @@
     <div class="sub" id="tbSub">安卓拓展屏</div>
     <div class="ver" id="ver">v2.4.2</div>
     <div class="sp"></div>
-    <button class="wbtn" id="btnMenu" title="菜单"><span class="ico-menu"></span></button>
-    <button class="wbtn" id="btnMin" title="最小化">—</button>
-    <button class="wbtn" id="btnMax" title="最大化">▢</button>
-    <button class="wbtn close" id="btnClose" title="关闭">✕</button>
+    <button class="wbtn" id="btnMenu" aria-label="设置" data-tip="设置"><svg class="ico" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="2.3"/><path d="M5 .8v1.2M5 8v1.2M.8 5h1.2M8 5h1.2M2.06 2.06l.85.85M7.09 7.09l.85.85M7.94 2.06l-.85.85M2.91 7.09l-.85.85"/></svg></button>
+    <button class="wbtn" id="btnMin" aria-label="最小化" data-tip="最小化"><svg class="ico" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 5h6.8"/></svg></button>
+    <button class="wbtn" id="btnMax" aria-label="最大化" data-tip="最大化"><svg class="ico" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.6" y="1.6" width="6.8" height="6.8" rx="1.2"/></svg></button>
+    <button class="wbtn close" id="btnClose" aria-label="关闭" data-tip="关闭"><svg class="ico" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.1 2.1l5.8 5.8M7.9 2.1l-5.8 5.8"/></svg></button>
   </header>
 
   <main id="main">
@@ -58,9 +58,9 @@
         <div class="fields">
           <label class="fld small"><span>自定义尺寸</span>
             <div class="dual">
-              <input class="inp" id="inpW" value="2560" spellcheck="false">
+              <input class="inp" id="inpW" data-k="w" value="2560" spellcheck="false">
               <span class="x">x</span>
-              <input class="inp" id="inpH" value="1600" spellcheck="false">
+              <input class="inp" id="inpH" data-k="h" value="1600" spellcheck="false">
             </div>
           </label>
           <div class="fld"></div>

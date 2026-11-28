@@ -1254,6 +1254,20 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                     }
                 });
             }
+
+            @Override public void onDisconnected() {
+                // The PC is gone and is not coming back: leave the app rather
+                // than sit on a black screen waiting for a stream nobody is
+                // sending.  Removing the app from the recent list afterwards
+                // would be tidier, but finishing is enough to give the tablet
+                // back to its owner.
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        AppLog.i("与电脑端的连接断了，退出");
+                        finish();
+                    }
+                });
+            }
         }, currentPanelHz());
         client.setPortrait(portraitNow());
         client.start();

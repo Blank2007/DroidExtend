@@ -28,6 +28,15 @@ html, body {
 .sp { flex: 1; }
 .hidden { display: none !important; }
 button { font-family: inherit; }
+/* A window this small has no room for a focus ring, and Chrome likes to give
+   the first button one the moment the page loads.  Keep the ring for the
+   keyboard (Tab) and nothing for the mouse. */
+button, input { outline: none; }
+button:focus:not(:focus-visible) { outline: none; }
+button:focus-visible { outline: 1px solid var(--line2); outline-offset: 1px; }
+/* Not for the caption buttons: Windows never rings them either, and WebView2
+   hands the focus to the first of them on load, so the ring was permanent. */
+.tb .wbtn:focus-visible, .tb .wbtn:focus { outline: none; }
 
 /* ---------------------------------------------------------------- title bar */
 .tb {
@@ -54,10 +63,26 @@ button { font-family: inherit; }
 .wbtn:hover { background: var(--hover); color: var(--fg); }
 .wbtn.close:hover { background: #C42B1C; color: #fff; }
 .wbtn + .wbtn { margin-left: -4px; }
-.ico-menu { width: 13px; height: 9px; border-top: 1.4px solid currentColor;
-  border-bottom: 1.4px solid currentColor; position: relative; }
-.ico-menu::after { content: ""; position: absolute; left: 0; top: 2.8px; right: 0;
-  border-top: 1.4px solid currentColor; }
+.wbtn .ico { width: 12px; height: 12px; display: block; fill: none;
+  stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; }
+.wbtn.close .ico { stroke-width: 1.15; }
+#btnMenu .ico { stroke-width: 1.25; }
+/* Chrome's own tooltip is a light grey rectangle from another decade;
+   draw the hint instead, half a second after the pointer settles. */
+.wbtn { position: relative; }
+.wbtn::after {
+  content: attr(data-tip); position: absolute; top: 32px; left: 50%;
+  transform: translate(-50%, -3px); opacity: 0; pointer-events: none;
+  background: var(--card); border: 1px solid var(--line2); color: var(--fg);
+  font-size: 11.5px; font-weight: 400; line-height: 1.4; padding: 3px 8px;
+  border-radius: 6px; white-space: nowrap; z-index: 90;
+  box-shadow: 0 8px 22px rgba(0,0,0,.42);
+  transition: opacity .12s linear .45s, transform .12s linear .45s;
+}
+.wbtn:hover::after { opacity: 1; transform: translate(-50%, 0); }
+/* the last button has no room to centre its hint */
+#btnClose::after { left: auto; right: -1px; transform: translateY(-3px); }
+#btnClose:hover::after { transform: translateY(0); }
 
 /* ------------------------------------------------------------------- status */
 #main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 24px 20px; }
@@ -297,3 +322,10 @@ body.maxed #edges { display: none; }
   font-size:13px; line-height:1.55; white-space:pre-wrap;
   box-shadow:0 12px 32px rgba(0,0,0,.45); }
 .toast.hidden { display:none; }
+
+/* Small print under a group of buttons: where the result of an action appears. */
+.dnote { font-size: 12px; line-height: 18px; color: var(--dim); }
+
+/* A button whose action is running in the background.  Not :disabled, which
+   fades the label to 38% -- the point is that the label can still be read. */
+.btn.busy { opacity: .72; pointer-events: none; }
