@@ -12,25 +12,67 @@ import threading
 import time
 
 
+def _program_dir():
+    """The folder the program runs from: the exe's folder, or the repo root.
+
+    Everything written at run time belongs in here so that an uninstall can
+    take it away again -- that is why the installer puts {app} under
+    %LOCALAPPDATA%\\Programs instead of Program Files.  Frozen, the program
+    folder is the exe's; during development it is the repository root, the
+    same folder paths.ROOT picks (host\\webui's grandparent).  Keep this free
+    of other imports: _boot_log() calls it before anything else is set up.
+    """
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    # host\webui\main.py -> host\webui -> host -> the repository root, which
+    # is what paths.ROOT is for a source checkout (host\paths.py).
+    return os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))))
+
+
+def _boot_log_paths():
+    """Where the boot log may go, best first: {app}\\logs, then %TEMP%."""
+    yield os.path.join(_program_dir(), "logs", "boot.log")
+    yield os.path.join(os.environ.get("TEMP") or os.path.expanduser("~"),
+                       "DroidExtend-boot.log")
+
+
 def _boot_log():
-    """Keep a traceback somewhere findable: a windowed build has no console."""
-    if not getattr(sys, "frozen", False):
+    """Keep a traceback somewhere findable: a windowed build has no console.
+
+    The log goes into the program folder's logs\\ subfolder -- the frozen
+    build writes next to its exe, a source checkout into the repository root
+    (host\\webui's grandparent) -- so it is removed with the install.
+    %TEMP% is only the fallback for a folder that cannot be written (a
+    per-machine install nobody elevated), which is also the kind of failure
+    this log exists to explain.
+    """
+    f = None
+    path = ""
+    for path in _boot_log_paths():
+        try:
+            folder = os.path.dirname(path)
+            if folder:
+                os.makedirs(folder, exist_ok=True)
+            f = open(path, "w", encoding="utf-8", buffering=1)
+            break
+        except (OSError, PermissionError):
+            f = None
+    if f is None:
         return None
     try:
-        path = os.path.join(os.environ.get("TEMP") or os.path.expanduser("~"),
-                            "DroidExtend-boot.log")
-        f = open(path, "w", encoding="utf-8", buffering=1)
         f.write("DroidExtend boot: %s\n" % sys.executable)
+        f.write("boot log: %s\n" % (path,))
         f.flush()
-        # A windowed build starts with no stdout/stderr handles at all, and the
-        # CLR and WebView2 both write to them; point them at the log file.
-        try:
-            os.dup2(f.fileno(), 1)
-            os.dup2(f.fileno(), 2)
-        except Exception:
-            pass
     except Exception:
         return None
+    # A windowed build starts with no stdout/stderr handles at all, and the
+    # CLR and WebView2 both write to them; point them at the log file.
+    try:
+        os.dup2(f.fileno(), 1)
+        os.dup2(f.fileno(), 2)
+    except Exception:
+        pass
     sys.stdout = sys.stderr = f
 
     def hook(kind, value, tb):
@@ -66,12 +108,56 @@ _trace("window imported")
 fx.dpi_aware()
 _trace("dpi aware")
 
+def _short_path(path):
+    """The 8.3 short form of an existing path, or "" when there is none.
+
+    GetShortPathNameW cannot shorten a component that does not exist yet, so
+    the caller has to create the folder first; and it returns the long path
+    unchanged when 8.3 name generation is off for the volume, which is why the
+    result is checked for a space instead of trusted.
+    """
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        n = ctypes.windll.kernel32.GetShortPathNameW(str(path), buf,
+                                                     len(buf))
+        if 0 < n < len(buf):
+            short = buf.value
+            if short and " " not in short:
+                return short
+    except Exception:
+        pass
+    return ""
+
+
 def _no_space_dir():
-    """A writable folder whose path has no spaces; "" when there is none."""
+    """A writable folder whose path has no spaces; "" when there is none.
+
+    The .NET loader fails on an assembly path containing a space, so
+    _clr_assembly_dir() and _fix_webview_dlls() copy what they need into this
+    folder.  Preferred is {app}\\_runtime\\clr, so the copies sit inside the
+    install folder and the uninstaller removes them; the path there can still
+    contain a space ("D:\\dsh projects\\...", "C:\\Program Files\\..."), so it
+    is returned in its 8.3 short form.  %LOCALAPPDATA% and friends are the
+    fallback for a folder that cannot be written or cannot be shortened.
+    """
+    local = os.path.join(_program_dir(), "_runtime", "clr")
+    try:
+        os.makedirs(local, exist_ok=True)
+        short = _short_path(local)
+        if short:
+            return short
+        _trace("no 8.3 name for %s" % (local,))
+    except (OSError, PermissionError) as exc:
+        _trace("program dir clr unavailable %r" % (exc,))
     for key in ("LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "TEMP"):
         base = os.environ.get(key)
         if base and " " not in base:
-            return os.path.join(base, "DroidExtend", "clr")
+            folder = os.path.join(base, "DroidExtend", "clr")
+            try:
+                os.makedirs(folder, exist_ok=True)
+            except OSError:
+                continue
+            return folder
     return ""
 
 
@@ -419,6 +505,25 @@ def _logical(px_size, scale):
     return max(1, int(round(px_size / (scale or 1.0))))
 
 
+def _webview_storage_dir():
+    """Where WebView2 keeps its user data, or None for pywebview's default.
+
+    {app}\\_runtime\\webview2 keeps the profile inside the install folder as
+    well (the uninstaller removes \\_runtime wholesale), instead of the
+    %LOCALAPPDATA%\\pywebview default.  start() raises when the folder cannot
+    be created or written, so an unwritable one falls back to the default.
+    """
+    folder = os.path.join(_program_dir(), "_runtime", "webview2")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        if os.access(folder, os.W_OK):
+            return folder
+        _trace("webview data dir not writable: %s" % (folder,))
+    except (OSError, PermissionError) as exc:
+        _trace("webview data dir failed %r" % (exc,))
+    return None
+
+
 def _push_maxed(window, maxed):
     """Tell the page whether the window is maximized, so the icon can follow."""
     try:
@@ -544,7 +649,11 @@ def main():
 
     _trace("window created, starting event loop")
     try:
-        webview.start(after_start, window, gui="edgechromium")
+        # storage_path keeps the WebView2 profile in {app}\_runtime\webview2;
+        # this pywebview has it (webview.start(..., storage_path=None)), and it
+        # raises when the folder is unusable, hence the None fallback above.
+        webview.start(after_start, window, gui="edgechromium",
+                      storage_path=_webview_storage_dir())
         # Whatever the quit path started has to finish before the process goes
         # away: the virtual screen has to come off the desktop and the driver
         # has to be disabled, or the next start (and the next boot) inherits a

@@ -133,7 +133,10 @@ second screen.
 > works, only the two ends may disagree. To install every time, tick
 > **≡ → Settings → Devices → 「每次重新安装手机端 APK」** (reinstall the phone app every time). The **Display**
 > row on the same page names the screen being streamed, and the grey line on the main window adds the capture
-> GPU: which adapter grabs the picture and which one encodes it.
+> GPU: which adapter grabs the picture and which one encodes it. A backdrop baked into a cursor -- the black
+> square around the I-beam in Windows search -- is recognised and removed by the capturer itself; if a cursor
+> still looks wrong, **≡ → Settings → Devices → Diagnosis and tools → 「光标绘制检测」** (cursor check) writes
+> a report you can send back.
 
 > `DroidExtend.exe` is the portable main program (the `_internal\` folder next to it holds its runtime libraries —
 > the two must stay together). `启动 DroidExtend.bat` launches the same program from source and is kept as a

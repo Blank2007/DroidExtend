@@ -43,3 +43,11 @@ settings.json.tmp*
 DroidExtend.log*
 vdd_install.log*
 data_dir.txt
+# 光标体检记录与运行期目录（日志、WebView2 缓存）都在这里 / The cursor profile and the
+# per-install runtime folder (logs, WebView2 cache) are written next to the program.
+cursor-profile.json
+cursor-profile.json.tmp*
+_runtime/
+logs/
+diagnostics/
+uninstall-cleanup.txt

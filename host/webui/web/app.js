@@ -358,7 +358,7 @@ function renderDevice(box, f) {
   const be = el("div", "fields");
   be.appendChild(selectBox("backend", labelOf(f.backendList, f.backend)));
   s1.appendChild(line("采集方式", be));
-  s1.appendChild(line("", check("drawMouse", f.drawMouse, "显示鼠标指针（画成黑块时关掉这一项）")));
+  s1.appendChild(line("", check("drawMouse", f.drawMouse, "显示鼠标指针（光标周围的黑底会被自动去掉）")));
   s1.appendChild(line("", check("touch", f.touch, "手机触摸控制电脑鼠标")));
   s1.appendChild(line("", check("reinstallApk", f.reinstallApk, "每次重新安装手机端 APK")));
   box.appendChild(s1);
@@ -408,10 +408,14 @@ function renderDevice(box, f) {
   };
   b3.append(diag("测一下数据线速度", "linkspeed", "正在测速…"),
             diag("诊断连接", "diagnose", "正在诊断…"),
+            diag("光标绘制检测", "cursorCheck", "正在检测…"),
             diag("清理残留的虚拟屏", "cleanupOrphans", "正在清理…"),
             diag("彻底关闭虚拟屏", "vddOff", "正在关闭…"),
             diag("安装 USB 驱动", "installUsbDriver", "正在打开…"),
             diag("重装手机端 App", "installApk", "正在安装…"));
+  // Seven of them: let the last one run the full width instead of leaving a
+  // hole in the grid.
+  b3.lastChild.style.gridColumn = "1 / -1";
   s3.appendChild(line("", b3));
   const tipRow = el("div", "");
   tipRow.style.paddingTop = "10px";

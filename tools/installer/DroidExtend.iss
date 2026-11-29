@@ -32,7 +32,7 @@
 
 #define P "..\.."
 #define AppName "DroidExtend"
-#define AppVer "2.4.6"
+#define AppVer "2.4.7"
 
 [Setup]
 AppId={{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}
@@ -223,6 +223,31 @@ Type: filesandordirs; Name: "{app}\tools"
 ; The pointer file 1.6.5 and earlier kept in the user profile.
 Type: files;          Name: "{localappdata}\DroidExtend\data_dir.txt"
 Type: filesandordirs; Name: "{localappdata}\DroidExtend"
+; 2.4.7 起运行期还会写这些，逐条点名以便卸载干净 /
+; what run time writes since 2.4.7, named one by one: logs\boot.log (the boot
+; log), _runtime\ (the space-free copies of the CLR and the WebView2 user-data
+; folder), diagnostics\ (diagnostic bundles), cursor-profile.json (the cursor
+; theme profile the app applies while it runs).
+Type: filesandordirs; Name: "{app}\logs"
+Type: filesandordirs; Name: "{app}\_runtime"
+Type: filesandordirs; Name: "{app}\diagnostics"
+Type: files;          Name: "{app}\cursor-profile.json"
+; 兜底：上面没点到的（以后新加的目录、adb 留在 tools\tmp 里的东西、用户自己
+; 放进来的文件）也一起清掉，卸载后不留空壳目录。条目顺序有意义 —— 点名的放
+; 前面，这一条放最后，前面的条目同时当文档用。
+; Catch-all, deliberately last: it removes whatever is left in {app}\ -- a
+; folder a later version adds, what adb leaves in tools\tmp, a file the user
+; dropped in -- so an uninstall leaves no empty shell behind.  The named
+; entries above stay first, both for old installs and as documentation.
+Type: filesandordirs; Name: "{app}\*"
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.exe /T"; Flags: runhidden; RunOnceId: "stopapp"
+; 程序如果不得不把文件写到 {app} 之外，会把路径逐行记进 uninstall-cleanup.txt；
+; 这里按行删掉这些文件本身：del 不带 /s，因此不递归、也不会删目录，路径不存在
+; 就跳过；清单文件随后一并删除，清单不存在时这一条什么也不做。
+; Anything the program had to write outside {app} is listed one path per line in
+; uninstall-cleanup.txt; each line is deleted as a single file (del /f /q, never
+; /s, so nothing recurses and no directory is ever removed), then the list
+; itself.  A missing list makes this entry a no-op.
+Filename: "{sys}\cmd.exe"; Parameters: "/c if exist ""{app}\uninstall-cleanup.txt"" (for /f ""usebackq delims="" %f in (""{app}\uninstall-cleanup.txt"") do @del /f /q ""%~f"" 2>nul) & del /f /q ""{app}\uninstall-cleanup.txt"""; Flags: runhidden; RunOnceId: "cleanuplist"

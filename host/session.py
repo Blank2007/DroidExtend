@@ -17,6 +17,7 @@ import threading
 import time
 
 import apkver
+import cursor_learn
 import i18n
 import win_display as wd
 from capture import Capture
@@ -919,6 +920,7 @@ class Session(object):
 
     # -------------------------------------------------------------- 3. stream
     def start_stream(self, port=HOST_PORT):
+        self._learn_cursors()
         self.server = StreamServer(port=port, log=self.log, on_client=self._on_client,
                                    on_keyframe_request=self._request_keyframe)
         self.server.start()
@@ -946,6 +948,22 @@ class Session(object):
         self._pump.start()
         self._last = time.time()
         return "waiting for the phone"
+
+    def _learn_cursors(self):
+        """Read this machine's cursors before the first picture of a stream.
+
+        The capturer judges every shape by structure, so a stream works without
+        this.  What it adds is the answer to "why does the cursor look like
+        that on this machine": which cursor shapes this install has, which of
+        them are monochrome bitmaps, and which went through the slab step.
+        The bitmaps come straight from LoadCursor, so it costs a few dozen
+        milliseconds, moves nothing and cannot disturb the desktop; a failure
+        costs a note in the log, never the stream.
+        """
+        try:
+            cursor_learn.probe(log=self.log)
+        except Exception as e:
+            self.log("  光标体检出错: %s" % e)
 
     def _request_keyframe(self):
         """The phone lost sync and asked for a keyframe (see server.DXK1).

@@ -410,37 +410,67 @@ static void dump_bgra(int seq, const std::vector<unsigned char>& img, UINT w, UI
 // glyph shows up as the inverse of whatever is behind it: a slab this dark means
 // the glyph has to be painted dark as well, or it would vanish into the white
 // document it sits on.
-static bool clear_box_shape(std::vector<unsigned char>& img, UINT w, UINT h) {
+// A cursor shape is normally thin: transparent around a small glyph.  An
+// inverting cursor is not -- Windows hands the duplication a shape whose
+// backdrop is an opaque rectangle of one colour with the glyph punched into it,
+// and painting that rectangle is the black box reported in issue #5 (an I-beam
+// inside Windows 11 search, where the slab covered 60% of the shape).
+//
+// Structure identifies it, not a threshold: a slab is a shape whose opaque
+// pixels form an almost perfectly filled rectangle covering most of the image.
+// A real cursor never looks like that -- an arrow, an I-beam and a hand all fill
+// well under 85% of their own bounding box, whatever size the shape is.
+//
+// Once the slab is known its colour is the most common colour among the opaque
+// pixels, and the flood starts on the slab itself: its rim is a soft shadow, not
+// the slab colour, so starting at the image border would stop on that shadow.
+// What survives is the glyph.  The slab is the XOR colour of an inverting
+// cursor, so a dark slab means the glyph must come out dark as well, or it would
+// vanish into the white document it sits on.
+//
+// Returns 0 when the shape was left alone, 1 when a slab was removed and a glyph
+// kept, 2 when nothing usable survived and the shape must not be drawn.  Every
+// outcome is in the log, so "my cursor is still a black box" can be answered
+// without shipping a debug build.
+static int clear_box_shape(std::vector<unsigned char>& img, UINT w, UINT h) {
     const size_t n = (size_t)w * h;
-    if (w < 3 || h < 3 || img.size() < n * 4) return false;
+    if (w < 3 || h < 3 || img.size() < n * 4) return 0;
 
-    size_t opaque = 0, empty = 0;
+    size_t empty = 0;
+    for (size_t i = 0; i < n; i++) if (img[i * 4 + 3] <= 8) empty++;
+    const bool noalpha = empty * 100 >= n * 99;
+    if (noalpha) {
+        // A 32bpp shape without any alpha: there is no coverage to honour, so
+        // treat every pixel as painted and let the structure decide.
+        for (size_t i = 0; i < n; i++) img[i * 4 + 3] = 255;
+    }
+
+    size_t opaque = 0;
     long minx = (long)w, miny = (long)h, maxx = -1, maxy = -1;
     for (UINT y = 0; y < h; y++) {
         for (UINT x = 0; x < w; x++) {
-            const unsigned char* p = &img[((size_t)y * w + x) * 4];
-            if (p[3] >= 200) {
-                opaque++;
-                if ((long)x < minx) minx = (long)x;
-                if ((long)x > maxx) maxx = (long)x;
-                if ((long)y < miny) miny = (long)y;
-                if ((long)y > maxy) maxy = (long)y;
-            } else if (p[3] <= 8) {
-                empty++;
-            }
+            const size_t i = (size_t)y * w + x;
+            if (img[i * 4 + 3] < 200) continue;
+            opaque++;
+            if ((long)x < minx) minx = (long)x;
+            if ((long)x > maxx) maxx = (long)x;
+            if ((long)y < miny) miny = (long)y;
+            if ((long)y > maxy) maxy = (long)y;
         }
     }
-    const bool slab = opaque * 100 >= n * 95;        // opaque box with a glyph in it
-    const bool noalpha = empty * 100 >= n * 99;      // 32bpp bitmap without alpha
-    const double box = (double)(maxx - minx + 1) * (double)(maxy - miny + 1);
-    const bool paintedbox = opaque != 0 && opaque * 100 >= n * 45 && box >= n * 0.55;
-    if (!slab && !noalpha && !paintedbox) return false;
+    if (!opaque) return 0;
 
+    const double bboxArea = (double)(maxx - minx + 1) * (double)(maxy - miny + 1);
+    const double fillRatio = (double)opaque / bboxArea;
+    const double sizeRatio = bboxArea / (double)n;
+    const bool slabbox = sizeRatio >= 0.45 && fillRatio >= 0.85;
+    if (!slabbox) return 0;                       // an ordinary cursor: drawn as is
+
+    // The slab colour: the most common colour among the opaque pixels.
     struct Col { unsigned char c[3]; int count; };
     std::vector<Col> cols;
     auto note = [&](size_t i) {
         const unsigned char* p = &img[i * 4];
-        if (!noalpha && p[3] < 200) return;           // only what the box is painted in
         for (Col& e : cols)
             if (std::abs((int)e.c[0] - p[0]) <= 8 && std::abs((int)e.c[1] - p[1]) <= 8 &&
                 std::abs((int)e.c[2] - p[2]) <= 8) { e.count++; return; }
@@ -448,65 +478,65 @@ static bool clear_box_shape(std::vector<unsigned char>& img, UINT w, UINT h) {
         e.c[0] = p[0]; e.c[1] = p[1]; e.c[2] = p[2]; e.count = 1;
         cols.push_back(e);
     };
-    if (paintedbox) {
-        // The border of this shape is the slab's own shadow, not the slab, so the
-        // colour has to come from the opaque middle instead.
-        for (size_t i = 0; i < n; i++) note(i);
-    } else {
-        for (UINT x = 0; x < w; x++) { note(x); note((size_t)(h - 1) * w + x); }
-        for (UINT y = 1; y + 1 < h; y++) { note((size_t)y * w); note((size_t)y * w + (w - 1)); }
-    }
-    if (cols.empty()) return false;
+    for (size_t i = 0; i < n; i++) if (img[i * 4 + 3] >= 200) note(i);
+    if (cols.empty()) return 0;
     Col bg = cols[0];
     for (const Col& e : cols) if (e.count > bg.count) bg = e;
 
     auto painted = [&](size_t i) {
         const unsigned char* p = &img[i * 4];
-        if (!noalpha && p[3] < (paintedbox ? 8 : 128)) return false;
+        if (p[3] < 8) return false;               // fully transparent surroundings
         return std::abs((int)p[0] - bg.c[0]) <= 32 &&
                std::abs((int)p[1] - bg.c[1]) <= 32 &&
                std::abs((int)p[2] - bg.c[2]) <= 32;
     };
+
     std::vector<unsigned char> seen(n, 0);
     std::vector<size_t> stack;
-    auto push = [&](size_t i) { if (!seen[i] && painted(i)) { seen[i] = 1; stack.push_back(i); } };
-    if (paintedbox) {
-        // The slab is surrounded by its own soft shadow, which fades out to fully
-        // transparent: starting the flood from the image border would stop on the
-        // first transparent pixel and never reach the slab.  Walk the bounding box
-        // of the opaque pixels instead, so the flood starts on the slab itself.
-        // Any pixel of the bounding box may start the flood, whatever colour it is:
-        // the rim of the slab is its shadow, and a shadow is not the slab colour.
-        auto seed = [&](size_t i) {
-            if (seen[i] || img[i * 4 + 3] < 8) return;
-            seen[i] = 1; stack.push_back(i);
-        };
-        for (long x = minx; x <= maxx; x++) { seed((size_t)miny * w + (size_t)x); seed((size_t)maxy * w + (size_t)x); }
-        for (long y = miny; y <= maxy; y++) { seed((size_t)y * w + (size_t)minx); seed((size_t)y * w + (size_t)maxx); }
-    } else {
-        for (UINT x = 0; x < w; x++) { push(x); push((size_t)(h - 1) * w + x); }
-        for (UINT y = 0; y < h; y++) { push((size_t)y * w); push((size_t)y * w + (w - 1)); }
+    auto seed = [&](size_t i) {
+        if (seen[i] || img[i * 4 + 3] < 8) return;
+        seen[i] = 1;
+        stack.push_back(i);
+    };
+    for (long x = minx; x <= maxx; x++) {
+        seed((size_t)miny * w + (size_t)x);
+        seed((size_t)maxy * w + (size_t)x);
     }
+    for (long y = miny; y <= maxy; y++) {
+        seed((size_t)y * w + (size_t)minx);
+        seed((size_t)y * w + (size_t)maxx);
+    }
+
     size_t cleared = 0;
     while (!stack.empty()) {
         const size_t i = stack.back(); stack.pop_back();
         img[i * 4 + 0] = img[i * 4 + 1] = img[i * 4 + 2] = img[i * 4 + 3] = 0;
         cleared++;
         const UINT y = (UINT)(i / w), x = (UINT)(i % w);
-        if (x) push(i - 1);
-        if (x + 1 < w) push(i + 1);
-        if (y) push(i - w);
-        if (y + 1 < h) push(i + w);
+        if (x) { const size_t k = i - 1; if (!seen[k] && painted(k)) { seen[k] = 1; stack.push_back(k); } }
+        if (x + 1 < w) { const size_t k = i + 1; if (!seen[k] && painted(k)) { seen[k] = 1; stack.push_back(k); } }
+        if (y) { const size_t k = i - w; if (!seen[k] && painted(k)) { seen[k] = 1; stack.push_back(k); } }
+        if (y + 1 < h) { const size_t k = i + w; if (!seen[k] && painted(k)) { seen[k] = 1; stack.push_back(k); } }
     }
-    if (!cleared) return false;
-    if (noalpha) {
-        // There was no alpha to begin with, so whatever survived the flood is the
-        // glyph: paint it opaque, or clearing the slab leaves a cursor that is
-        // still invisible.
-        for (size_t i = 0; i < n; i++) if (!seen[i]) img[i * 4 + 3] = 255;
+    if (!cleared) return 0;
+
+    // A source with no alpha has no coverage either, so the survivors are
+    // painted opaque before anything is counted or drawn.
+    if (noalpha) for (size_t i = 0; i < n; i++) if (!seen[i]) img[i * 4 + 3] = 255;
+
+    size_t kept = 0;
+    for (size_t i = 0; i < n; i++) if (img[i * 4 + 3]) kept++;
+    if (kept < 4) {
+        for (size_t i = 0; i < n; i++) img[i * 4 + 3] = 0;
+        say("pointer: %ux%u was one solid slab (%.0f%% of its box, %.0f%% fill) with "
+            "no glyph in it; not drawn", w, h, sizeRatio * 100.0, fillRatio * 100.0);
+        return 2;
     }
+
+    // A dark slab is an inverting cursor: the screen behind it was inverted, so
+    // the glyph has to come out dark to read on the white page it sits on.
     const int luma = (int)bg.c[0] * 29 + (int)bg.c[1] * 150 + (int)bg.c[2] * 77;
-    if ((paintedbox || noalpha) && luma < 128 * 256) {
+    if (luma < 128 * 256) {
         for (size_t i = 0; i < n; i++) {
             if (seen[i] || !img[i * 4 + 3]) continue;
             img[i * 4 + 0] = (unsigned char)(255 - img[i * 4 + 0]);
@@ -514,10 +544,11 @@ static bool clear_box_shape(std::vector<unsigned char>& img, UINT w, UINT h) {
             img[i * 4 + 2] = (unsigned char)(255 - img[i * 4 + 2]);
         }
     }
-    const char* what = noalpha ? "no-alpha" : (paintedbox ? "painted-box" : "opaque-box");
-    say("pointer: %s %ux%u shape painted #%02X%02X%02X, cleared %zu of %zu px, glyph kept",
-        what, w, h, bg.c[0], bg.c[1], bg.c[2], cleared, n);
-    return true;
+    say("pointer: slab %ux%u #%02X%02X%02X (%.0f%% of its box, %.0f%% fill) removed, "
+        "cleared %zu of %zu px, glyph kept %zu%s",
+        w, h, bg.c[0], bg.c[1], bg.c[2], sizeRatio * 100.0, fillRatio * 100.0,
+        cleared, n, kept, noalpha ? ", no-alpha source" : "");
+    return 1;
 }
 
 static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
@@ -539,11 +570,14 @@ static bool pointer_to_bgra(const DXGI_OUTDUPL_POINTER_SHAPE_INFO& info,
         out.assign((size_t)w * h * 4, 0);
         for (UINT y = 0; y < h; y++)
             std::memcpy(&out[(size_t)y * w * 4], src + (size_t)y * pitch, (size_t)w * 4);
-        if (drop_solid(out, w, h)) {
+        const int fixed = clear_box_shape(out, w, h);
+        if (fixed == 2) {
             dump_bgra(dumpSeq, out, w, h, "color-dropped"); *ow = 0; *oh = 0; return false;
         }
-        clear_box_shape(out, w, h);
-        dump_bgra(dumpSeq, out, w, h, "color");
+        if (fixed == 0 && drop_solid(out, w, h)) {
+            dump_bgra(dumpSeq, out, w, h, "color-dropped"); *ow = 0; *oh = 0; return false;
+        }
+        dump_bgra(dumpSeq, out, w, h, fixed ? "color-fixed" : "color");
         *ow = w; *oh = h;
         return true;
     }
@@ -811,6 +845,17 @@ int main(int argc, char** argv) {
     int H = a.height > 0 ? a.height : nativeH;
     W &= ~1; H &= ~1;
     say("duplication %dx%d -> encode %dx%d", nativeW, nativeH, W, H);
+    // Where this output sits in the virtual desktop.  GetCursorPos and
+    // GetCursorInfo report absolute coordinates, so this offset is what turns
+    // them into source-picture coordinates, and it is also how a pointer that is
+    // resting on another screen is told apart from one on this screen.
+    DXGI_OUTPUT_DESC odDesc{};
+    long outLeft = 0, outTop = 0;
+    if (SUCCEEDED(output->GetDesc(&odDesc))) {
+        outLeft = (long)odDesc.DesktopCoordinates.left;
+        outTop = (long)odDesc.DesktopCoordinates.top;
+    }
+    say("source origin: %ld,%ld (absolute cursor coordinates are offset by this)", outLeft, outTop);
     // A normal desktop comes back as 8-bit RGBA.  An HDR (10-bit or FP16)
     // desktop comes back in a format the BGRA video processor input cannot
     // take, so say it out loud instead of failing later with a bare HRESULT.
@@ -1079,12 +1124,26 @@ int main(int argc, char** argv) {
     ID3D11VideoProcessorInputView* pview = nullptr;
     UINT pw = 0, ph = 0;
     long px = 0, py = 0;
+    long hotx = 0, hoty = 0;          // hotspot inside the shape, from the shape itself
     bool pvisible = false, have_shape = false, pointer_dirty = false;
+    bool pos_win32 = false;           // px/py still came from GetCursorPos
+    POINT win32_pt{};
 
     auto upload_pointer = [&]() -> bool {
         say("pointer shape: type=%u %ux%u pitch=%u bytes=%zu hotspot=%ld,%ld",
             (unsigned)psi.Type, psi.Width, psi.Height, psi.Pitch, pshape.size(),
             psi.HotSpot.x, psi.HotSpot.y);
+        // The duplication reports the position as the top-left corner of the
+        // shape, Win32 reports the hotspot.  A position taken from GetCursorPos
+        // before the first shape arrived has to lose the hotspot, or the arrow
+        // is drawn a few pixels off in both directions.
+        if (pos_win32) {
+            px = (long)win32_pt.x - (long)psi.HotSpot.x;
+            py = (long)win32_pt.y - (long)psi.HotSpot.y;
+            pos_win32 = false;
+        }
+        hotx = (long)psi.HotSpot.x;
+        hoty = (long)psi.HotSpot.y;
         UINT w = 0, h = 0;
         if (!pointer_to_bgra(psi, pshape.data(), (UINT)pshape.size(), pimg, &w, &h)) {
             say("pointer: shape type %u %ux%u not drawn (see the line above)",
@@ -1145,6 +1204,7 @@ int main(int argc, char** argv) {
             pvisible = vis;
             px = nx;
             py = ny;
+            pos_win32 = false;
         }
         if (fi.PointerShapeBufferSize > 0) {
             pshape.resize((size_t)fi.PointerShapeBufferSize + 256);
@@ -1168,7 +1228,7 @@ int main(int argc, char** argv) {
         // The duplication only mentions the pointer when it moves, so a pointer
         // that has not been touched yet would never be drawn.  Ask Win32.
         POINT pt{};
-        if (GetCursorPos(&pt)) { px = (long)pt.x; py = (long)pt.y; }
+        if (GetCursorPos(&pt)) { win32_pt = pt; pos_win32 = true; px = (long)pt.x; py = (long)pt.y; }
         CURSORINFO ci{};
         ci.cbSize = sizeof(ci);
         pvisible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
@@ -1226,13 +1286,31 @@ int main(int argc, char** argv) {
             vctx->VideoProcessorSetStreamAlpha(vp, 1, TRUE, 1.0f);
             vctx->VideoProcessorSetStreamColorSpace(vp, 1, &cs);
         }
-        if (have_shape && pvisible && pview) {
+        // Win32 knows where the pointer really is and whether it is on this
+        // output at all; the duplication's own position is only a fallback.  It
+        // fixes two things the duplication cannot: a pointer resting on the main
+        // screen must not be painted onto the extended one, and the shape's
+        // top-left corner differs from the hotspot Win32 reports.
+        POINT gc{};
+        CURSORINFO gci{};
+        gci.cbSize = sizeof(gci);
+        bool cursor_here = false;
+        if (GetCursorInfo(&gci) && (gci.flags & CURSOR_SHOWING)) {
+            RECT mon{ outLeft, outTop, outLeft + (long)nativeW, outTop + (long)nativeH };
+            if (PtInRect(&mon, gci.ptScreenPos)) {
+                cursor_here = true;
+                gc = gci.ptScreenPos;
+            }
+        }
+        if (have_shape && cursor_here && pview) {
+            const long vx = (long)gc.x - outLeft - hotx;
+            const long vy = (long)gc.y - outTop - hoty;
             // A hardware cursor may hang over the edge of the desktop, and the
             // video processor rejects a destination rectangle that is not fully
             // inside the output (E_INVALIDARG), so clip it and take the matching
             // part of the shape.
-            long ox = (long)((long long)px * W / nativeW);
-            long oy = (long)((long long)py * H / nativeH);
+            long ox = (long)((long long)vx * W / nativeW);
+            long oy = (long)((long long)vy * H / nativeH);
             long ow = (long)((long long)pw * W / nativeW);
             long oh = (long)((long long)ph * H / nativeH);
             if (ow < 1) ow = 1;

@@ -93,6 +93,10 @@ DroidExtend 使用说明   v{ver}
               默认「自动」：先试原生，不行退 ddagrab，再不行退 gdigrab。2.0.0 起原生采集自己把鼠标指针合成进画面（视频处理器第二路输入 + alpha 流），勾不勾「显示鼠标指针」都能走原生。2.1.0 起两种编码都行：编码器选 hevc_nvenc 就用 HEVC，手机端会自动换解码器。
   屏幕位置    虚拟屏放在主屏的哪一边。放右边就是「往右拖窗口」。
   显示鼠标指针  把鼠标画进画面里，2.0.0 起默认勾选。
+  光标黑底   有的光标本身是一张带底板的位图（Windows 搜索框里的 I 字最典型），
+             整块画过去就是一个黑方块。采集器按结构认底板：一种颜色占满形状
+             大部分、又几乎填满它自己的外接矩形，就当底板抠掉，只留笔画；抠完
+             一个像素都不剩就当它不是光标，不画（2.4.6、2.4.7）。
   每次重新安装手机端 APK  手机上已经装过就可以取消勾选，开始会快很多。
   手机触摸控制电脑  勾掉之后手机上的触摸不再控制电脑，画面照旧（1.9.0 起）。
   开机自动启动  登录 Windows 后自动在后台起来（托盘图标）。
@@ -400,6 +404,13 @@ DroidExtend manual   v{ver}
   Position       Which side of the main screen the virtual one sits on.  "Right"
                  means you drag windows to the right.
   Draw pointer   Paints the mouse cursor into the picture; ticked by default since 2.0.0.
+  Cursor backdrop  Some cursors carry a backdrop in their own bitmap -- the I-beam
+                 in Windows search is the classic one -- and painting the whole
+                 bitmap puts a black square on the phone.  The capturer looks at
+                 structure instead: one colour filling most of the shape and nearly
+                 all of its bounding box is a backdrop, so it is taken off and only
+                 the strokes stay; if nothing is left it is not a cursor and is not
+                 drawn (2.4.6 and 2.4.7).
   Reinstall APK  Untick this once the phone already has the app; starting gets
                  much faster.
   Phone touch    Unticking this stops the phone from driving the PC; the picture

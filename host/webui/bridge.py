@@ -118,6 +118,8 @@ class Bridge(object):
                 c.diagnose(); return True
             if name == "linkspeed":
                 c.linkspeed(); return True
+            if name == "cursorCheck":
+                c.cursor_check(); return True
             if name == "testNotify":
                 c.test_notify(); return True
             if name == "checkUpdate":

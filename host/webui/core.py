@@ -608,6 +608,44 @@ class Core(object):
                 self.log("  端口 %d 被 %s 占用，投屏起不来，先关掉它" % (port, who), "err")
         self.log("—— 诊断结束 ——")
 
+    def cursor_check(self):
+        """The one cursor thing the user starts by hand.
+
+        A stream learns the cursors silently and writes no file; this button
+        is for when something still looks wrong: it dumps every system
+        cursor, before and after the fixer, into a zip that can be mailed.
+        """
+        threading.Thread(target=self._cursor_check_work, name="dx-cur",
+                         daemon=True).start()
+
+    def _cursor_check_work(self):
+        try:
+            import cursor_learn
+            self.log("—— 光标绘制检测 ——")
+            self.log("  正在读取这台机器上的系统光标（不会换掉你正在用的光标）…")
+            with self._lock:
+                recent = list(self.log_lines[-400:])
+            text = "\n".join("[%s] %s" % (l["t"], l["m"]) for l in recent)
+            extra = {
+                "log": text,
+                "streaming": "yes" if (self.session is not None
+                              and getattr(self.session, "running", False)) else "no",
+                "note": "本报告由「光标绘制检测」按钮生成；只读取系统光标位图，"
+                        "不会改动系统设置。",
+            }
+            path = cursor_learn.report(log=self.log, extra=extra)
+            if not path:
+                self.log("  报告没写出来，请把上面的提示一起发回。", "err")
+                return
+            self.log("  把这个 zip 发给开发者，就能看出光标为什么显示异常。", "ok")
+            try:
+                os.startfile(os.path.dirname(path))
+            except Exception:
+                pass
+            self.log("—— 检测结束 ——")
+        except Exception as e:
+            self.log("光标绘制检测出错: %s" % e, "err")
+
     def linkspeed(self):
         threading.Thread(target=self._linkspeed_work, name="dx-link",
                          daemon=True).start()
