@@ -6,17 +6,17 @@
 ;
 ; 设计要点 / Design notes:
 ;   * 装到 %LOCALAPPDATA%\Programs\DroidExtend，PrivilegesRequired=admin，
-;     全程不弹 UAC。这是刻意的 —— 程序运行时会往 tools\tmp 写 adb 的临时文件，
-;     装在 Program Files 里普通权限反而写不进去。
-;     Installs into %LOCALAPPDATA%\Programs\DroidExtend with PrivilegesRequired=admin
-;     and never shows a UAC prompt.  This is deliberate -- at runtime the program
-;     writes adb's temporary files under tools\tmp, and with ordinary rights an
-;     install under Program Files could not write there.
-;   * 虚拟显示驱动需要管理员，安装包不代劳；装完启动程序，点界面上的
-;     "安装虚拟显示器驱动（需要管理员）" 按钮即可（那一步会自己提权）。
+;     安装时会弹一次 UAC。这是刻意的 —— 程序运行期本身就是管理员身份（触摸注入
+;     需要它），而且会往自己的 tools\tmp 写 adb 的临时文件。
+;     Installs into %LOCALAPPDATA%\Programs\DroidExtend with PrivilegesRequired=admin,
+;     which means one UAC prompt at install time.  This is deliberate -- the program
+;     runs elevated at runtime (touch injection needs it) and writes adb's temporary
+;     files under its own tools\tmp.
+;   * 虚拟显示驱动需要管理员，安装包不代劳；装完启动程序，在
+;     ≡ → 设置 → 设备 里点「安装 / 修复驱动」即可（那一步会自己提权）。
 ;     The virtual display driver needs administrator rights and the installer does
-;     not do it for you; after installing, start the program and click the
-;     "Install virtual display driver (needs admin)" button in the UI (that step
+;     not do it for you; after installing, start the program and press
+;     "安装 / 修复驱动" (Install / repair) on the Settings -> Devices page (that step
 ;     elevates itself).
 ;
 ; 双语 / Bilingual:
@@ -120,7 +120,7 @@ cn.InstallingLabel=正在安装 [name]，请稍候……
 
 cn.FinishedHeadingLabel=正在完成 [name] 安装向导
 cn.FinishedLabelNoIcons=安装完成。[name] 已经可以使用了。
-cn.FinishedLabel=安装完成。[name] 已经可以使用了。%n%n最后一步：启动程序后点界面上的“安装虚拟显示器驱动（需要管理员）”按钮，弹出 UAC 时点“是”。Windows 不允许程序凭空多出一块屏幕，必须装一次这个驱动（只需装一次）。
+cn.FinishedLabel=安装完成。[name] 已经可以使用了。%n%n最后一步：启动程序，在 ≡ → 设置 → 设备 里点“安装 / 修复驱动”，弹出 UAC 时点“是”。Windows 不允许程序凭空多出一块屏幕，必须装一次这个驱动（只需装一次）。
 
 cn.ConfirmUninstall=确定要卸载 %1 吗？虚拟显示驱动会保留（想彻底删除请到设备管理器里卸载 “Virtual Display Driver”）。
 cn.UninstalledAll=%1 已成功卸载。
@@ -148,7 +148,7 @@ en.InstallingLabel=Installing [name], please wait...
 
 en.FinishedHeadingLabel=Completing the [name] Setup Wizard
 en.FinishedLabelNoIcons=Setup has finished installing [name]. It is ready to use.
-en.FinishedLabel=Setup has finished installing [name]. It is ready to use.%n%nOne step is left: start the program and click "Install virtual display driver (needs admin)", then answer Yes to the UAC prompt. Windows will not let a program conjure an extra screen out of nowhere -- this driver has to be installed once.
+en.FinishedLabel=Setup has finished installing [name]. It is ready to use.%n%nOne step is left: start the program, open ≡ → Settings → Devices and click "安装 / 修复驱动" (Install / repair), then answer Yes to the UAC prompt. Windows will not let a program conjure an extra screen out of nowhere -- this driver has to be installed once.
 
 en.ConfirmUninstall=Remove %1? The virtual display driver is kept; uninstall "Virtual Display Driver" from Device Manager to remove that as well.
 en.UninstalledAll=%1 was removed successfully.

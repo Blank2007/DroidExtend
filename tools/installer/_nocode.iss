@@ -12,11 +12,11 @@
 ;     and never shows a UAC prompt.  This is deliberate -- at runtime the program
 ;     writes adb's temporary files under tools\tmp, and with ordinary rights an
 ;     install under Program Files could not write there.
-;   * 虚拟显示驱动需要管理员，安装包不代劳；装完启动程序，点界面上的
-;     "安装虚拟显示器驱动（需要管理员）" 按钮即可（那一步会自己提权）。
+;   * 虚拟显示驱动需要管理员，安装包不代劳；装完启动程序，在
+;     ≡ → 设置 → 设备 里点「安装 / 修复驱动」即可（那一步会自己提权）。
 ;     The virtual display driver needs administrator rights and the installer does
-;     not do it for you; after installing, start the program and click the
-;     "Install virtual display driver (needs admin)" button in the UI (that step
+;     not do it for you; after installing, start the program and press
+;     "安装 / 修复驱动" (Install / repair) on the Settings -> Devices page (that step
 ;     elevates itself).
 ;
 ; 双语 / Bilingual:

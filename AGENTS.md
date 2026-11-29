@@ -32,12 +32,16 @@ both languages inline: the Chinese is kept and the English follows it directly.
 ## Layout
 
 ```
-host/       the Windows side — Python + Tkinter, no third-party packages at runtime
+host/       the Windows side — Python; the interface is host/webui/ (pywebview plus the
+            HTML/CSS in host/webui/web), shipped inside the exe with WebView2 and .NET
 android/    the phone side — plain Java, no Gradle; android/build.py drives aapt2/javac/d8
 tools/      dev scripts, plus the bundled ffmpeg / adb / Android SDK / display driver
-assets/     the intro artwork (SVG source + PNG exports, one per language)
+assets/     the intro artwork (SVG source + PNG exports, one per language) + donate QR codes
 dist/       build output (not tracked)
 ```
+
+`host/app.py` is the pre-2.4.2 Tkinter interface. It is kept for reference and still
+compiles, but nothing starts it: the program launches `host/webui/main.py`.
 
 ## Building and releasing
 
@@ -45,10 +49,19 @@ dist/       build output (not tracked)
 # phone side only (needs the bundled SDK)
 python android\build.py
 
-# everything, then commit + tag + push + create the GitHub release + upload assets
-$env:GIT_EXE = '<path to git.exe>'      # git is not on PATH on the author's machine
-python tools\release.py 1.5.2 --notes dist\notes-1.5.2.md --build
+# rebuild the three products at a version: APK, exe + _internal, installer
+python -c "import sys; sys.path.insert(0, 'tools'); import release; release.set_version('2.4.7'); release.build_apk(); release.build_exe(); release.build_installer('2.4.7')"
+
+# then commit + tag + push + create the GitHub release + upload the two assets
+$env:GIT_EXE = '<path to git.exe>'                 # git is not on PATH on the author's machine
+$env:DX_UPLOAD_PROXY = 'http://127.0.0.1:7897'     # only when the direct upload route is down
+python tools\release.py 2.4.7 --notes dist\notes-2.4.7.release.md
 ```
+
+`--build` exists and re-runs the same three build functions, but the usual order is
+build first, look at the exe by hand, then release.  `release.py` does not rebuild
+anything unless asked, so a stale `dist\` will be published if nobody rebuilt it.
+The notes file is the merged one (Chinese, `---`, English); it becomes the body as-is.
 
 `tools/release.py` reads the GitHub token from `$GITHUB_TOKEN`, then
 `%USERPROFILE%\.config\droidextend\github.token`. It never writes the token to
@@ -58,7 +71,9 @@ Two network traps on the author's machine, both already handled in the script bu
 worth knowing:
 
 * `git push` needs `http.proxy` **and** `http.sslbackend=openssl` (schannel fails
-  the handshake here).
+  the handshake here).  Pushing from a plain `git push origin main` can also stall
+  for minutes on the credential helper; the script pushes to a one-shot
+  token-in-URL remote instead, which returns immediately.
 * `urllib.request.getproxies()` reads the **registry** proxy, so uploading a
   35 MB installer through the default opener dies with `[Errno 10054]`. The
   script uses an explicit no-proxy opener. Downloads work fine either way.

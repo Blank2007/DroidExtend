@@ -508,12 +508,12 @@ class Session(object):
         self._log_activation_trouble(name)
         raise RuntimeError(i18n.t(
             "虚拟显示器 %s 无法激活：重试、扩展拓扑、重启驱动都试过了，"
-            "Windows 仍然不肯把它放上桌面。\n\n请点「安装虚拟显示器驱动」重装一次"
-            "驱动，或者重启电脑后再点开始投屏。",
+            "Windows 仍然不肯把它放上桌面。\n\n在 ≡ → 设置 → 设备 里点"
+            "「安装 / 修复驱动」重装一次，或者重启电脑后再点开始投屏。",
             "Virtual display %s could not be activated: retries, Extend and a "
             "driver restart were all tried and Windows still keeps it off the "
-            "desktop.\n\nInstall the virtual display driver again from the "
-            "window (安装虚拟显示器驱动), or reboot and start streaming once "
+            "desktop.\n\nReinstall it from ≡ → Settings → Devices (「安装 / 修复"
+            "驱动」, Install / repair), or reboot and start streaming once "
             "more.") % name)
 
     def _log_activation_trouble(self, name):

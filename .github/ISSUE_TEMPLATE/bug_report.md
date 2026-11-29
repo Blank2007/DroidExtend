@@ -6,9 +6,9 @@ labels: bug
 ---
 
 <!--
-先看这一条：如果「安装虚拟显示器驱动」点了没反应，请先确认版本。
+先看这一条：如果「安装 / 修复驱动」点了没反应，请先确认版本。
 v1.4.0 及更早的安装包有这个已知问题，v1.4.1 已修复。
-First check this one: if "Install virtual display driver" does nothing when clicked, check your version first.
+First check this one: if "安装 / 修复驱动" (Install / repair) does nothing when clicked, check your version first.
 Installers from v1.4.0 and earlier have this known problem; it is fixed in v1.4.1.
 -->
 
@@ -35,10 +35,10 @@ Installers from v1.4.0 and earlier have this known problem; it is fixed in v1.4.
 
 ## 日志 / Logs
 <!--
-Windows 端：`文件 → 打开数据目录（设置与日志）`，把 DroidExtend.log 贴上来。
+Windows 端：`≡ → 设置 → 关于 → 打开配置目录`，把 DroidExtend.log 贴上来。
 手机端：设置里打开「把日志写到文件」，然后贴 /sdcard/Android/data/com.droidextend/files/DroidExtend.log。
 手机端崩溃日志：adb logcat -s DroidExtend:I AndroidRuntime:E
-Windows side: `File → Open data directory (settings and logs)`, then paste DroidExtend.log here.
+Windows side: `≡ → 设置 → 关于 → 打开配置目录` (Settings → About → Open the config folder), then paste DroidExtend.log here.
 Phone side: turn on "Write logs to file" in the settings, then paste /sdcard/Android/data/com.droidextend/files/DroidExtend.log.
 Phone-side crash log: adb logcat -s DroidExtend:I AndroidRuntime:E
 -->

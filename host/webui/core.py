@@ -521,7 +521,7 @@ class Core(object):
                 self.log("驱动已经装好，只是处于关闭状态，现在打开它…")
                 r = vd.set_enabled(True, log=self.log)
             else:
-                self.log("正在安装虚拟显示器驱动（会弹一次 UAC，请点“是”）…")
+                self.log("正在安装 / 修复虚拟显示器驱动（会弹一次 UAC，请点“是”）…")
                 r = vd.install(log=self.log)
             ok, out = self._ok2(r)
             if not ok:

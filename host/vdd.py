@@ -755,7 +755,8 @@ def add_resolution(width, height, hz=60):
     C:\\VirtualDisplayDriver for the user who ran it, so the settings file stays
     writable.  The driver only reads it while its device node is starting, so a
     new entry goes live after the next reboot - or immediately after
-    「安装虚拟显示器驱动」, which rewrites the file and re-creates the node.
+    「安装 / 修复驱动」 (Install / repair), which rewrites the file and
+    re-creates the node.
 
     Room is finite and the failure is silent, so when the table is full we drop
     an entry we added ourselves (marked `auto="1"`) rather than let it overflow.

@@ -67,7 +67,7 @@ Source: [Huawei developer forum](https://developer.huawei.com/consumer/cn/forum/
 
 ## 3. What the program can tell you
 
-The menu **`工具 → 诊断连接问题…`** (Tools → Diagnose connection problems…) prints all of the
+**`≡ → 设置 → 设备 → 诊断与工具 →「诊断连接」`** (Settings → Devices → Diagnosis and tools → Diagnose connection) prints all of the
 following into the log in one go:
 
 * the adb version;
@@ -105,7 +105,7 @@ If the picture does not change after you change the resolution in mirror / exten
 The program composites the cursor into the picture during the ffmpeg capture; the switch is
 「显示鼠标指针」 (Show mouse pointer) in the settings — check that it is ticked first. If it is
 ticked and the pointer still does not show, **we cannot reproduce or locate this one on a Huawei
-device yet**; please click `工具 → 诊断连接问题…` and send the log.
+device yet**; please click `≡ → 设置 → 设备 → 诊断与工具 →「诊断连接」` and send the log.
 
 ### 4.4 HarmonyOS 4.x works, pure HarmonyOS does not
 
@@ -125,7 +125,7 @@ Put these five things in the issue, otherwise everyone is guessing:
 1. **Model and HarmonyOS version** — `设置 → 关于手机 / 平板` (Settings → About phone / tablet); copy
    the whole version line, e.g. `HarmonyOS 4.2.0`.
 2. **The raw `adb devices -l` output** — copied line by line; if it is empty, say "it's empty".
-3. **The whole log from `工具 → 诊断连接问题…`** — paste it in full, do not excerpt.
+3. **The whole log from `≡ → 设置 → 设备 → 诊断与工具 →「诊断连接」`** — paste it in full, do not excerpt.
 4. **Which mode** — mirror or extend; and in extend mode, is it "no picture", "picture but no
    pointer", or "pointer but the picture is wrong"?
 5. **The settings in use** — encoder (`h264` / `hevc`), resolution, refresh rate, bitrate; cable

@@ -210,11 +210,123 @@ Purpose: DroidExtend's Windows side is exactly this program's Python code, and i
 Source: https://www.tcl.tk/
 许可： BSD-style license（见 https://www.tcl.tk/software/tcltk/license.html）
 Licence: BSD-style license (see https://www.tcl.tk/software/tcltk/license.html)
-用途： 程序的图形界面（窗口、按钮、菜单、下拉框）。
-Purpose: the program's graphical interface (windows, buttons, menus, drop-down boxes).
+用途： 2.4.2 之前的界面是用 tkinter 画的。现在的界面换成了 WebView2 页面，
+   但 host/ 下那套旧界面的 Python 代码仍随 exe 一起打包，PyInstaller 因此把
+   tkinter 的运行时（_tkinter.pyd、tcl9tk90.dll）也带进了 _internal\。
+Purpose: the interface up to 2.4.2 was drawn with tkinter. The current one is a WebView2
+   page, but the old interface code under host/ still ships inside the exe, so PyInstaller
+   brings tkinter's runtime (_tkinter.pyd, tcl9tk90.dll) into _internal\.
 
 ----------------------------------------------------------------
-8. PyInstaller
+8. pywebview —— 界面外壳（把网页装进一个 Windows 窗口）
+8. pywebview — the window shell that hosts the page
+----------------------------------------------------------------
+出处： https://pywebview.flowrl.com/  、 https://github.com/r0x0r/pywebview
+Source: https://pywebview.flowrl.com/ and https://github.com/r0x0r/pywebview
+版本： 6.2.1
+Version: 6.2.1
+许可： BSD 3-Clause License
+Licence: BSD 3-Clause License
+分发内容： _internal\webview\ 与 _internal\pywebview-6.2.1.dist-info\
+Distributed content: _internal\webview\ and _internal\pywebview-6.2.1.dist-info\
+用途： 2.4.2 起的窗口由它创建：窗口本体、拖动、标题栏按钮都来自它；界面
+   本身（host/webui/web 下的 HTML/CSS/JS）是本项目自己写的。
+Purpose: it creates the window from 2.4.2 on -- the window itself, dragging and the
+   title-bar buttons. The interface proper (the HTML/CSS/JS in host/webui/web) is this
+   project's own code.
+
+BSD 3-Clause License
+
+Copyright (c) 2014-2017, Roman Sirokov
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------
+9. pythonnet / clr-loader —— Python 与 .NET 之间的桥
+9. pythonnet / clr-loader — the bridge between Python and .NET
+----------------------------------------------------------------
+出处： https://github.com/pythonnet/pythonnet  、 https://github.com/pythonnet/clr-loader
+Source: https://github.com/pythonnet/pythonnet and https://github.com/pythonnet/clr-loader
+版本： pythonnet 3.2.1 / clr_loader 0.3.1
+Version: pythonnet 3.2.1 / clr_loader 0.3.1
+许可： MIT License
+Licence: MIT License
+分发内容： _internal\pythonnet\、_internal\clr_loader\ 与两者的 dist-info 目录
+Distributed content: _internal\pythonnet\, _internal\clr_loader\ and their dist-info folders
+用途： pywebview 在 Windows 上走 WinForms + WebView2，需要一座 .NET 的桥；
+   这两个库负责把 .NET 的窗口对象交给 Python，并找到 Python.Runtime.dll。
+Purpose: pywebview on Windows is WinForms + WebView2, which needs a .NET bridge; these two
+   libraries hand the .NET window object to Python and locate Python.Runtime.dll.
+
+MIT License
+
+Copyright (c) 2006-2021 the contributors of the Python.NET project
+Copyright (c) 2019-2026 Benedikt Reinartz (clr-loader)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------
+10. Microsoft Edge WebView2 与 .NET Framework（用的是系统里的那一份）
+10. Microsoft Edge WebView2 and .NET Framework (the copy already on the machine)
+----------------------------------------------------------------
+出处： https://learn.microsoft.com/microsoft-edge/webview2/
+Source: https://learn.microsoft.com/microsoft-edge/webview2/
+许可： 微软为 Edge WebView2 SDK / Runtime 与 .NET Framework 各自规定的条款
+Licence: Microsoft's own terms for the Edge WebView2 SDK / Runtime and for .NET Framework
+分发内容： _internal\webview\lib\ 下的 Microsoft.Web.WebView2.Core.dll、
+   Microsoft.Web.WebView2.WinForms.dll、WebBrowserInterop.x64.dll / x86.dll 是
+   pywebview 随附的 .NET 辅助库，按 Edge WebView2 SDK 的再分发条款随程序分发。
+   真正的渲染引擎 —— WebView2 Runtime（Evergreen）—— 不随本程序分发，用的是
+   电脑上已经装好的那一份。.NET Framework 是 Windows 自带组件，同样不分发。
+Distributed content: the .dll files above under _internal\webview\lib\ are the .NET helpers
+   pywebview ships, redistributed under the Edge WebView2 SDK terms. The renderer itself --
+   the Evergreen WebView2 Runtime -- is not distributed here; the copy installed on the
+   machine is used. .NET Framework is a Windows component and is not distributed either.
+用途： 界面就在这个浏览器控件里跑。
+Purpose: the interface runs inside that browser control.
+
+----------------------------------------------------------------
+11. PyInstaller
 ----------------------------------------------------------------
 出处： https://pyinstaller.org/
 Source: https://pyinstaller.org/
@@ -226,7 +338,7 @@ Licence: GPL 2.0 with a special exception (the bootloader exception);
 Purpose: packages the Python code under host/ into a single-directory DroidExtend.exe.
 
 ----------------------------------------------------------------
-9. Inno Setup
+12. Inno Setup
 ----------------------------------------------------------------
 出处： https://jrsoftware.org/isinfo.php
 Source: https://jrsoftware.org/isinfo.php
@@ -238,18 +350,18 @@ Purpose: generates the DroidExtend-Setup-*.exe installer. The compile script is
    tools/installer/DroidExtend.iss.
 
 ----------------------------------------------------------------
-10. 没有用到的
-10. Not used
+13. 没有用到的
+13. Not used
 ----------------------------------------------------------------
-· 图标由 android/make_icon.py 用 Pillow 现画（手机端五档 mipmap 与根目录的
-  DroidExtend.ico）；tools/make_icon.py 是另一份只用标准库 struct 手工写
-  BITMAPINFOHEADER + BGRA 像素、只生成 DroidExtend.ico 的极简版本。
-  两者都没有用任何现成素材或字体。
-· The icons are drawn on the spot by android/make_icon.py with Pillow (the five
-  mipmap densities plus the root DroidExtend.ico); tools/make_icon.py is a
-  separate minimal version that writes BITMAPINFOHEADER + BGRA pixels by hand
-  with struct and produces nothing but DroidExtend.ico. Neither uses any
-  ready-made assets or fonts.
+· 图标由 tools/make_icon.py 用 Pillow 现画：根目录的 DroidExtend.ico，以及手机端
+  那套自适应图标（五档 mipmap + 前景/背景两层）。那个 D 用的是系统自带的
+  微软雅黑粗体，字体文件本身不随程序分发。android/make_icon.py 是 2.4.3 之前
+  的旧脚本，只画手机端那一套。两者都没有用任何现成素材。
+· The icons are drawn on the spot by tools/make_icon.py with Pillow: the root
+  DroidExtend.ico and the phone's adaptive icon (five mipmap densities plus the
+  foreground/background layers). The D inside is set in the system's Microsoft
+  YaHei Bold -- the font file itself is not distributed. android/make_icon.py is the
+  pre-2.4.3 script and only draws the phone set. Neither uses any ready-made assets.
 · parsec-vdd（Parsec Virtual Display Driver）只是当初调研时的候选，
   并未分发，也没有在运行时使用。
 · parsec-vdd (Parsec Virtual Display Driver) was only a candidate during the initial research;

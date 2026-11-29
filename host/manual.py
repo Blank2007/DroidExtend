@@ -1,4 +1,4 @@
-"""The text behind Help -> Manual, kept in one place.
+"""The text behind ≡ -> Settings -> Manual, kept in one place.
 
 Plain text on purpose: it is shown in a Tk text widget, and the same string is
 what we paste into the About window when somebody asks "how do I even use this".
@@ -30,17 +30,20 @@ DroidExtend 使用说明   v{ver}
      （勾上「一律允许」以后就不用每次点了）
 
 【三、第一次使用】
-  第 1 步  安装虚拟显示器驱动
-           点左边的「安装虚拟显示器驱动（需要管理员）」，
+  第 1 步  装好虚拟显示器驱动
+           点标题栏右上角的 ≡ → 设置 → 设备，再点「安装 / 修复驱动」，
            会弹 Windows 的 UAC 授权窗口，点「是」。
-           只需要装一次，装完这块状态会变成「已经就绪」。
+           只需要装一次；同一页「显示器」那行会写出这块屏现在叫什么。
 
   第 2 步  用数据线把手机连到电脑
-           插好后点「刷新」，左边「安卓设备」应该显示机型和序列号。
+           插好就行：状态行每 4 秒自己刷新一次，会显示
+           「24091RPADC · d1de99c4」这样的机型和序列号。
            如果显示「已连接但未授权」，看手机屏幕，点「允许 USB 调试」。
 
   第 3 步  选参数
-           右边「画质与帧率」里选分辨率、刷新率、帧率、码率上限。
+           主窗口中间那一行就是分辨率、刷新率 / 帧率、码率上限。
+           想细调（编码器、预设、码率控制、画质 Q）走 ≡ → 设置 →
+           编码与画质。
            不知道选什么就用默认值： 1920x1080 / 60Hz / 60fps / 40 Mbps。
 
   第 4 步  点「▶ 开始投屏」
@@ -63,8 +66,8 @@ DroidExtend 使用说明   v{ver}
   拖动时位置最快每 16 毫秒更新一条（正好是一帧），中间过时的位置会被丢掉，
   但按下、抬起、右键、滚动这些事件一个都不会少。
 
-  不想让手机控制电脑？右栏「手机触摸控制电脑」的勾随时取消、随时勾回来
-  （1.9.0 起），画面照旧，不重连也不中断。
+  不想让手机控制电脑？≡ → 设置 → 设备 里「手机触摸控制电脑鼠标」的勾
+  随时取消、随时勾回来（1.9.0 起），画面照旧，不重连也不中断。
 
   注意：触摸注入的是「那块虚拟屏」上的坐标，鼠标会真的跑到那块屏去，
   所以主屏上的鼠标位置会跟着跳，这是正常的。
@@ -79,7 +82,8 @@ DroidExtend 使用说明   v{ver}
   刷新率      虚拟屏的刷新率，60 就够；越高越吃显卡。
   帧率 fps    每秒编码多少帧。桌面办公 30~60，看视频 60 以上。
   码率上限    画面数据量的上限（Mbps）。40 适合绝大多数 USB 3 口；
-              不确定就先点「测一下数据线速度」，程序会告诉你建议值。
+              不确定就先点 ≡ → 设置 → 设备 → 诊断与工具 里的
+              「测一下数据线速度」，程序会告诉你建议值。
   码率控制    VBR 质量优先：静止桌面省带宽（推荐）
               CBR 恒定码率：运动画面更稳
   画质 Q      越小画质越好、码率越高。18 约等于视觉无损，默认 20；想更锐可试 17。
@@ -89,11 +93,11 @@ DroidExtend 使用说明   v{ver}
               默认「自动」：先试原生，不行退 ddagrab，再不行退 gdigrab。2.0.0 起原生采集自己把鼠标指针合成进画面（视频处理器第二路输入 + alpha 流），勾不勾「显示鼠标指针」都能走原生。2.1.0 起两种编码都行：编码器选 hevc_nvenc 就用 HEVC，手机端会自动换解码器。
   屏幕位置    虚拟屏放在主屏的哪一边。放右边就是「往右拖窗口」。
   显示鼠标指针  把鼠标画进画面里，2.0.0 起默认勾选。
-  每次重新安装 APK  手机上已经装过就可以取消勾选，开始会快很多。
+  每次重新安装手机端 APK  手机上已经装过就可以取消勾选，开始会快很多。
   手机触摸控制电脑  勾掉之后手机上的触摸不再控制电脑，画面照旧（1.9.0 起）。
   开机自动启动  登录 Windows 后自动在后台起来（托盘图标）。
   开机后自动开始投屏  开机自己开始投屏，不用手点；勾它会自动勾上「开机自动启动」。
-  开机后最多等手机  等到手机为止的最长等待：30 秒 / 60 秒 / 2 分钟 / 5 分钟 /
+  等手机多久  等到手机为止的最长等待：30 秒 / 60 秒 / 2 分钟 / 5 分钟 /
               一直等，默认 60 秒。等不到、或者哪一步出错，会发一条 Windows
               系统通知（有托盘图标时用托盘气泡）；任何时候手动点「开始投屏」
               或「停止」，它就退开不再等。
@@ -108,7 +112,7 @@ DroidExtend 使用说明   v{ver}
   Q: 手机上一片黑 / 一直是「等待手机连接…」
   A: 1) 确认手机屏幕是亮的、已经解锁（锁屏时画面会被截成黑的）
      2) 拔掉数据线重插，再点一次「开始投屏」
-     3) 看日志里有没有 adb 报错；「刷新」看看设备还在不在
+     3) 看日志里有没有 adb 报错；状态行每 4 秒自己刷新，看设备名还在不在
      4) 手机上如果弹过「允许 USB 调试」，重新点一次「开始投屏」
 
   Q: 画面卡、延迟大
@@ -141,14 +145,14 @@ DroidExtend 使用说明   v{ver}
   A: 现在改这些会立刻应用到正在运行的虚拟屏，不用停掉重开。程序最多重试 4 次，
      并且以「实际生效的模式」为准判断成功——Windows 在切换显示模式前后会短暂
      锁住显示配置，前两次失败是正常的。如果一直不生效，检查「跟随手机分辨率」
-     是不是勾着，那个选项会覆盖你的选择。
+     是不是勾着（画面页「跟着手机面板走（推荐）」），那个选项会覆盖你的选择。
      另外，分辨率下拉里现在列的**就是虚拟显示器驱动真有的那些模式**（驱动从
      vdd_settings.xml 里的每一行 <resolution> 建模式表，表外的尺寸 Windows 一律
      拒掉，以前点了没反应就是这个原因）。如果某个尺寸不在列表里，就是驱动给不
      出来；日志会说清楚。刷新率同理。
 
-  Q: 平板竖起来能当竖着的副屏吗？右上角那个按钮很难点开？
-  A: 两件都是 1.8.6 起做好的。手机端「显示设置」里：
+  Q: 平板竖起来能当竖着的副屏吗？浮层右上角那个齿轮很难点开？
+  A: 两件都是 1.8.6 起做好的。点浮层右上角的齿轮，手机端「显示设置」里：
      · 「屏幕方向」三档：跟随平板 / 一直横屏 / 一直竖屏。平板默认「跟随
        平板」，手机默认「一直横屏」。选跟随以后把平板竖起来，画面和虚拟屏
        都跟着变竖；投屏过程中转屏要重新挂一次屏（约 3 秒），面板里会提示。
@@ -163,12 +167,12 @@ DroidExtend 使用说明   v{ver}
      不用重新启用设备、也不会弹授权。
 
   Q: 不投屏的时候，能不能让这块屏彻底不出现？
-  A: 能。设置里「退出程序时」有两档，管的是「完全退出程序」那一下：
+  A: 能。≡ → 设置 → 启动与退出 →「退出时对虚拟屏」有两档，管的是「完全退出程序」那一下：
      · 彻底关闭（默认）—— 退出程序时把驱动的设备节点禁用掉。开机不会有这块屏，
        ToDesk / 向日葵这类远程软件也枚举不到它，重启之后它仍然是关着的。
      · 只移出桌面 —— 退出时不碰驱动、不弹授权，屏还在系统里，只是不在桌面上。
      这两档都只影响退出时；平时的「停止」只摘桌面、不碰驱动。
-     想马上关掉：≡ -> 设备 -> 诊断与工具 ->「彻底关闭虚拟屏」。程序本身已经以管理员身份运行，
+     想马上关掉：≡ → 设置 → 设备 → 诊断与工具 →「彻底关闭虚拟屏」。程序本身已经以管理员身份运行，
      所以这一步不会额外弹授权。
      注意不能靠把驱动设置里的 <count> 写成 0 来实现：驱动把 0 当成非法值，照样建一块屏。
 
@@ -188,9 +192,11 @@ DroidExtend 使用说明   v{ver}
      「（屏 120 Hz）」，那个才是屏幕自己的刷新率。60 fps 的画面在 120 Hz 屏上是正常的。
 
   Q: 点 × 之后窗口去哪了？想改怎么改？
-  A: 1.6.8 起第一次点 × 会问你一次：最小化到托盘（后台继续跑，投屏不断）还是直接退出，
-     旁边有「不再提醒（记住这次的选择）」。以后想改，走 工具 -> 关闭窗口时的行为…，
-     随时能切回「每次问我」。
+  A: 1.6.8 起第一次点 × 会问你一次：收进托盘（后台继续跑，投屏不断）还是直接退出，
+     旁边有「不再提醒（记住这个选择）」。以后想改，走 ≡ → 设置 → 启动与退出 →
+     「关闭窗口」，那里有三档：每次问我 / 收进托盘 / 直接退出。
+     收进托盘以后，左键点托盘图标选「显示主窗口」；再双击一次 DroidExtend.exe
+     也只会把这个窗口叫回来，不会开出第二份（2.4.4 起）。
 
   Q: 电脑上多出来的那块屏找不到鼠标？
   A: 虚拟屏是按「屏幕位置」贴着主屏放的。放在右边时，鼠标一直往右移就过去了。
@@ -198,37 +204,37 @@ DroidExtend 使用说明   v{ver}
 
   —— 1.8.4 以后这几版新出现的问题 ——
 
-  Q: 驱动明明装过了，左边那个按钮怎么还是亮着的？（1.9.1）
-  A: 以前按钮只认「屏幕已经就绪」这一种状态，而选了「退出程序时彻底关闭」的人
+  Q: 驱动明明装过了，按钮怎么还提示要装？（1.9.1）
+  A: 以前按钮只认「屏幕已经就绪」这一种状态，而选了「退出时对虚拟屏：彻底关闭」的人
      一退出设备节点就被禁用，下次打开必然「没就绪」，于是按钮一直是亮的。
-     1.9.1 起按钮会说清自己在哪一步：
-     · 「安装虚拟显示器驱动（需要管理员）」= 真的没装；
-     · 「启用虚拟显示器驱动（需要管理员）」= 装了，但设备被关着，点一下打开就行
-       （不用重装，也不会白等一次 UAC 再复制一堆本来就在的文件）；
-     · 「虚拟显示器驱动已安装」= 装好了、正开着，这时按钮是灰的。
+     1.9.1 起按钮会说清自己在哪一步；2.4.2 界面重做之后，设备页只剩一个
+     「安装 / 修复驱动」按钮，它自己判断该做什么：没装就装，装了但设备节点被关着
+     就把它打开（不用重装，也不会白等一次 UAC 再复制一堆本来就在的文件）。
+     同一页「显示器」那行写着这块屏现在叫什么、什么模式，没有就是真的没就绪。
 
   Q: 想彻底把虚拟显示器驱动从系统里去掉？（1.9.1）
-  A: ≡ -> 设备 ->「卸载虚拟显示器驱动…」。它会删掉驱动包和虚拟屏的设备节点，
+  A: ≡ → 设置 → 设备 →「卸载驱动」。它会删掉驱动包和虚拟屏的设备节点，
      但保留 C:\\VirtualDisplayDriver 里的分辨率表（自己加过的尺寸都还在）
      和本程序的全部设置。卸载后投屏用不了，要投屏时再装一次。
      正在投屏会先自动「停止」，不会留下一块挂在桌面上的空屏。
 
   Q: 通知能关吗？能只通知失败、不通知成功？（1.9.1）
-  A: 能。设置里的「通知」页是一个总开关加七类分开勾：投屏开始（自动那次）/
-     手动点开始也通知 / 失败或中断 / 驱动安装启用卸载 / 有新版本 / 手机端
-     App 需要更新 / 其它提示。默认除了「手动点开始也通知」之外都是开的——
+  A: 能。≡ → 设置 → 通知 是一个总开关「用系统通知告诉我这些事」加七类分开勾：
+     开机自动投屏开始 / 我按开始投屏 / 投屏失败或中断 / 虚拟显示器驱动事件 /
+     有新版本 / 手机端 App 需要更新 / 其它。默认除了「我按开始投屏」之外都是开的——
      自己刚点完的按钮再弹一条，多数人嫌吵。
      「发一条测试通知」可以立刻验证通不通。发不出来最常见的原因是 Windows
-     设置里关掉了本程序的通知，或者开着「专注助手」，同一页有「Windows 通知设置…」。
+     设置里关掉了本程序的通知，或者开着「专注助手」。
 
   Q: 开机自动开始投屏，结果一直没开始 / 没画面？（1.9.0）
-  A: 两个勾都要在：右栏「开机自动启动」和「开机后自动开始投屏」。
-     「开机后最多等手机」默认 60 秒，可以改 30 秒 / 2 分钟 / 5 分钟 / 一直等。
+  A: 两个勾都要在：≡ → 设置 → 启动与退出 里的「开机自动启动 DroidExtend」
+     和「开机后自动开始投屏」。「等手机多久」默认 60 秒，可以改 30 秒 /
+     2 分钟 / 5 分钟 / 一直等。
      等手机的时候虚拟屏不会先挂上桌面（2.1.1 起），没插手机桌面一块多余的屏都不会出现。
      等到会自己开始并点亮手机屏幕；等不到会弹一条 Windows 通知
      （窗口在托盘里也看得见）。手动点「开始投屏」或「停止」会立刻让这套自动
-     流程退开，不跟人抢按钮。通知里如果说虚拟屏没准备好，先点左栏那个「启用…」
-     按钮——自动流程碰到这一类错不会反复试。
+     流程退开，不跟人抢按钮。通知里如果说虚拟屏没准备好，先去设备页点一次
+     「安装 / 修复驱动」——自动流程碰到这一类错不会反复试。
 
   Q: 装驱动时只弹一句「详见日志」，日志却是空的？（1.8.7）
   A: 那是 Windows PowerShell 起不来了（退出码 0xFFFF0000 就是它的特征），
@@ -238,9 +244,8 @@ DroidExtend 使用说明   v{ver}
      DISM /Online /Cleanup-Image /RestoreHealth，或者装一个 PowerShell 7。
      程序启动时日志里有一行「PowerShell: 5 …」，那行就是它现在在用的那个。
 
-  Q: 左边「采集显卡」那一行是什么？为什么有时是「——」？（1.8.5）
-  A: 它写的是画面到底从哪块显卡上抄下来的、以及用谁编码，例如
-     「采集显卡: 显卡0 "NVIDIA GeForce RTX 5070 Laptop GPU"（输出 #1）／编码: NVIDIA 显卡的 NVENC」。
+  Q: 状态行下面「采集显卡」那一行是什么？为什么有时是「——」？（1.8.5）
+  A: 它写的是画面到底从哪块显卡上抄下来的，例如「NVIDIA RTX 5070 Laptop GPU」；
      没在投屏时是「——」。双显卡机器上这行很有用：1.8.5 之前 ddagrab 只看得见
      一张显卡的输出，虚拟屏在另一张卡上时会找不到，白白掉回 gdigrab。
 
@@ -259,9 +264,10 @@ DroidExtend 使用说明   v{ver}
 【七、设置、更新与文件位置】
   · 你改过的参数会自动记住，下次打开软件还是上次的配置。
   · 设置文件： 程序目录里的 settings.json（1.6.6 起所有数据都在安装目录里）
-    （≡ -> 关于 ->「打开数据目录」可以直接打开）
-  · ≡ -> 关于 ->「立刻检查一次」会去 GitHub 上查有没有新版本。
-  · 同一页的「也检查测试版（beta）」打开后，检查更新会把测试版一起看。
+    （≡ → 设置 → 关于 →「打开配置目录」可以直接打开）
+  · ≡ → 设置 → 关于 →「检查更新」会去 GitHub 上查有没有新版本；
+    勾了「启动时自动检查新版本」，程序每次启动也会自己查一次。
+  · 同一页的「测试版也算上」打开后，检查更新会把测试版一起看。
     测试版是拿来试新东西的，可能不稳；不想尝鲜就别勾。
   · 程序目录里的 README.md 有更完整的说明；开发日志.md 记录了它是怎么做出来的。
 
@@ -311,19 +317,22 @@ DroidExtend manual   v{ver}
 
 [3] First run
   Step 1  Install the virtual display driver
-          Press "Install virtual display driver (needs admin)" on the left and
-          accept Windows' UAC prompt.  This is a one-time install; the status
-          line under it turns into "ready" when it is done.
+          Press ≡ at the right end of the title bar -> Settings -> Devices, then
+          "Install / repair", and accept Windows' UAC prompt.  This is a one-time
+          install; the "Display" row on the same page says what the screen is
+          called right now.
 
   Step 2  Connect the phone with the USB cable
-          Press "Refresh"; "Android device" on the left should show the model
-          and serial number.  If it says "connected but not authorised", look at
-          the phone and allow USB debugging.
+          Just plug it in: the status line refreshes itself every four seconds and
+          shows the model and serial number, like "24091RPADC · d1de99c4".  If it
+          says "connected but not authorised", look at the phone and allow USB
+          debugging.
 
   Step 3  Choose the settings
-          Under "Quality and frame rate" on the right pick resolution, refresh
-          rate, fps and bitrate ceiling.  If you have no opinion, keep the
-          defaults: 1920x1080 / 60Hz / 60fps / 40 Mbps.
+          The row across the middle of the main window is resolution, refresh rate
+          / fps and bitrate ceiling.  For the finer knobs (encoder, preset, rate
+          control, quality Q) go ≡ -> Settings -> Encoder and quality.  If you
+          have no opinion, keep the defaults: 1920x1080 / 60Hz / 60fps / 40 Mbps.
 
   Step 4  Press "Start"
           The first time it installs and launches the phone app by itself (about
@@ -348,9 +357,9 @@ DroidExtend manual   v{ver}
   position updates at most once every 16 ms (exactly one frame), and the stale
   positions in between are dropped; but not one event is ever lost.
 
-  Do not want the phone driving the PC?  The "phone touch controls the PC" box
-  on the right can be cleared and ticked again mid-stream (since 1.9.0); the
-  picture keeps running and nothing reconnects.
+  Do not want the phone driving the PC?  In ≡ -> Settings -> Devices the "phone
+  touch controls the PC mouse" box can be cleared and ticked again mid-stream
+  (since 1.9.0); the picture keeps running and nothing reconnects.
 
   Note: touch is injected at coordinates on that virtual screen, so the real
   cursor does move over there and the pointer leaves your main screen.  That is
@@ -370,8 +379,9 @@ DroidExtend manual   v{ver}
   fps            Frames encoded per second.  30-60 for desktop work, 60+ for
                  video.
   Bitrate        Ceiling on the picture's data rate (Mbps).  40 suits almost
-                 every USB 3 port; if unsure press "Measure cable speed" and use
-                 what it suggests.
+                 every USB 3 port; if unsure use ≡ -> Settings -> Devices ->
+                 Diagnosis and tools -> "Measure cable speed" and take the
+                 number it suggests.
   Rate control   VBR, quality first: an idle desktop costs less bandwidth
                  (recommended).  CBR, constant bitrate: steadier under motion.
   Quality Q      Lower looks better and costs more bitrate.  18 is visually
@@ -382,9 +392,11 @@ DroidExtend manual   v{ver}
                   Duplication, zero-copy into the GPU encoder, fastest); ddagrab goes
                   through ffmpeg duplication (use it when there is no NVIDIA card);
                   gdigrab uses GDI (most compatible).  "Auto" tries native, then
-                  ddagrab, then gdigrab.  Since 2.0.0 the native helper compositesSince 2.1.0 it encodes H.264 or HEVC; choosing hevc_nvenc switches the capturer and the phone follows the encoder name in the handshake.
+                  ddagrab, then gdigrab.  Since 2.0.0 the native helper composites
                   the mouse pointer itself (a second video-processor input through
                   an alpha stream), so "Draw pointer" works on either path.
+                  Since 2.1.0 it encodes H.264 or HEVC; choosing hevc_nvenc makes it
+                  encode HEVC, and the phone follows the encoder name in the handshake.
   Position       Which side of the main screen the virtual one sits on.  "Right"
                  means you drag windows to the right.
   Draw pointer   Paints the mouse cursor into the picture; ticked by default since 2.0.0.
@@ -414,8 +426,8 @@ DroidExtend manual   v{ver}
   A: 1) Make sure the phone screen is on and unlocked (a locked screen encodes
         as black)
      2) Unplug the cable, plug it back in, then press Start again
-     3) Check the log for adb errors, and press "Refresh" to see whether the
-        device is still there
+     3) Check the log for adb errors; the status line refreshes itself every four
+        seconds, so just watch the device name there
      4) If the phone asked about USB debugging earlier, press Start again
 
   Q: Stuttering and high latency
@@ -459,8 +471,8 @@ DroidExtend manual   v{ver}
      needed.  The program retries up to four times and judges success by the
      mode that actually took effect, because Windows briefly locks the display
      configuration around a mode change; the first attempt or two failing is
-     normal.  If it never takes effect, check that "Follow the phone's
-     resolution" is not ticked -- that option overrides your choice.
+     normal.  If it never takes effect, check that "follow the phone's panel
+     (recommended)" on the Picture page is not ticked -- it overrides your choice.
      The resolution list now holds **exactly the modes the virtual display
      driver has** (the driver builds its mode table from every <resolution> row
      in vdd_settings.xml, and Windows rejects anything outside that table with
@@ -476,7 +488,8 @@ DroidExtend manual   v{ver}
      (about a second) -- no driver switch, no approval prompt.
 
   Q: When the program is not running, can that screen be made to not exist at all?
-  A: Yes.  "When the program exits" has two modes:
+  A: Yes.  In ≡ -> Settings -> Start-up and quit, "what to do with the virtual screen on exit"
+     has two modes:
      * Switch it off for real (the default) -- exiting disables the driver's
        device node.  The screen is not there at boot, remote-desktop tools such
        as ToDesk or Sunlogin cannot enumerate it, and it stays disabled across
@@ -484,9 +497,9 @@ DroidExtend manual   v{ver}
      * Just take it off the desktop -- the driver is left alone and nothing asks
        for approval; the screen still exists, it is simply not on the desktop.
      Both choices only apply when the program exits; a plain Stop just takes the
-     screen off the desktop and touches neither.  To do it right now, use ≡ -> Device -> Diagnosis
-     and tools -> "Shut the virtual screen down".  The program already runs as
-     administrator, so that step does not ask for approval.
+     screen off the desktop and touches neither.  To do it right now, use
+     ≡ -> Settings -> Devices -> Diagnosis and tools -> "Shut the virtual screen down".
+     The program already runs as administrator, so that step does not ask for approval.
      Writing <count> 0 into the driver settings does NOT achieve this: the
      driver treats 0 as invalid and creates one monitor anyway.
 
@@ -512,15 +525,17 @@ DroidExtend manual   v{ver}
      normal.
 
   Q: Where did the window go after I clicked ×, and how do I change it?
-  A: Since 1.6.8 the first × asks once: minimize to the tray (the program keeps
-     running in the background, the stream stays up) or quit, with a
-     "do not ask again (remember this choice)" box next to them. To change it
-     later use ≡ -> Start-up and closing -> "Change...", where "ask me every time" is always
-     available.
+  A: Since 1.6.8 the first × asks once: hide to the tray (the program keeps running
+     in the background, the stream stays up) or quit, with a "do not ask again
+     (remember this choice)" box next to them. To change it later use
+     ≡ -> Settings -> Start-up and quit -> "close button", which has three choices:
+     ask me every time / hide to the tray / quit.  Hidden means the tray: left-click
+     the tray icon and pick "show the main window", and starting DroidExtend.exe
+     again only brings that window back instead of opening a second copy (since 2.4.4).
 
-  Q: Can a tablet standing up act as a tall second screen, and why is the
-     top-right button so hard to open?
-  A: Both were done in 1.8.6.  In the phone's display settings:
+  Q: Can a tablet standing up act as a tall second screen, and why is the gear in
+     the overlay's top-right corner so hard to open?
+  A: Both were done in 1.8.6.  The gear in the overlay's top-right corner opens the
      . "Screen direction" has three choices: follow the tablet / always
        landscape / always portrait.  A tablet defaults to "follow the tablet",
        a phone to "always landscape".  With "follow", standing the tablet up
@@ -541,42 +556,45 @@ DroidExtend manual   v{ver}
 
   -- problems new since 1.8.4 --
 
-  Q: The driver is definitely installed, so why is the left button still lit up? (1.9.1)
+  Q: The driver is definitely installed, so why does the button still ask me to install it? (1.9.1)
   A: The button used to mean one thing only -- "the screen is ready" -- and anyone who
      quits with the "off for real" setting has the device node disabled, so the next
      launch is never "ready" and the button stayed lit.  Since 1.9.1 it says which of
-     three situations you are in:
-     . "Install the virtual display driver (needs admin)" -- it really is missing;
-     . "Turn the virtual display driver on (needs admin)" -- installed but the node is
-       off; press it to switch the node back on (no reinstall, no waiting through a
-       second UAC prompt to copy files that are already there);
-     . "The virtual display driver is installed" -- installed and running, greyed out.
+     three situations you are in; after the 2.4.2 interface rewrite the Devices page
+     has a single "Install / repair" button that works it out itself: a missing driver
+     gets installed, one whose node is switched off just has the node switched back on
+     (no reinstall, no waiting through a second UAC prompt to copy files that are
+     already there).  The "Display" row on the same page says what the screen is
+     called and at which mode -- nothing there means it really is not ready.
 
   Q: How do I remove the virtual display driver completely? (1.9.1)
-  A: ≡ -> Device -> Remove the virtual display driver...  It deletes the driver package and
+  A: ≡ -> Settings -> Devices -> "Uninstall driver".  It deletes the driver package and
      the device node, and keeps both the resolution table in C:\\VirtualDisplayDriver
      (every size you added is still there) and all of this program's settings.
      Streaming will not work until the driver is installed again.  A running stream is
      stopped first, so no empty screen is left on the desktop.
 
   Q: Can notifications be turned off, or limited to failures? (1.9.1)
-  A: Yes.  The Notifications page in settings has a master switch and one box per
-     kind: the stream started by itself / also when I press Start myself / failed or
-     broke off / driver installed, turned on or removed / a newer version / the phone
-     app needs updating / everything else.  All are on by default except "also when I
-     press Start myself", which is noise for most people.
+  A: Yes.  ≡ -> Settings -> Notifications has a master switch, "tell me about these
+     with system notifications", plus one box per kind: the stream started by itself at
+     boot / I pressed Start myself / the stream failed or broke off / virtual display
+     driver events / a newer version / the phone app needs updating / everything else.
+     All are on by default except "I pressed Start myself", which is noise for most
+     people.
      "Send a test notification" says straight away whether it works.  When it does not,
      the usual reason is Windows itself: notifications for this app turned off, or
      Focus Assist on.  The same page links to the Windows settings.
 
   Q: The stream should start by itself at boot, but nothing happens? (1.9.0)
-  A: Both boxes have to be ticked: "Start with Windows" and "Stream after boot".
-     "Wait for the phone" defaults to 60 s and can be 30 s / 2 min / 5 min / forever.
+  A: Both boxes have to be ticked (≡ -> Settings -> Start-up and quit): "Start with
+     Windows" and "Stream after boot".  "How long to wait for the phone" defaults to
+     60 s and can be 30 s / 2 min / 5 min / forever.
      When the phone turns up it starts and wakes the screen; when it does not you get a
      Windows notification, even with the window in the tray.  Pressing Start or Stop by
      hand calls the automatic attempt off at once -- it never fights the user for the
      button.  If the notification says the virtual display is not ready, press the
-     "turn on ..." button first: the automatic attempt does not retry that kind of error.
+     "Install / repair" button on the Devices page first: the automatic attempt does not
+     retry that kind of error.
 
   Q: Installing the driver only says "see the log", and the log is empty? (1.8.7)
   A: That is Windows PowerShell failing to start (exit code 0xFFFF0000 is its
@@ -587,10 +605,10 @@ DroidExtend manual   v{ver}
      admin prompt, or install PowerShell 7.  The log line "PowerShell: 5 ..." at startup
      says which one is in use.
 
-  Q: What is that "Capture GPU" line on the left, and why does it say "-"? (1.8.5)
-  A: It names the graphics card the picture is actually copied from, and what encodes
-     it, for example "Capture GPU: GPU0 'NVIDIA ...' (output #1) / encoding: NVIDIA
-     NVENC".  It shows "-" while nothing is streaming.  On a dual-GPU machine this is
+  Q: What is that "Capture GPU" line under the status row, and why does it say "-"? (1.8.5)
+  A: It names the graphics card the picture is actually copied from, for example
+     "NVIDIA RTX 5070 Laptop GPU".  It shows "-" while nothing is streaming.  On a
+     dual-GPU machine this is
      the line to read: before 1.8.5 ddagrab only ever saw the outputs of one card, so a
      virtual screen sitting on the other one was not found and capture fell back to
      gdigrab for no visible reason.
@@ -614,9 +632,11 @@ DroidExtend manual   v{ver}
   . Your settings are remembered; the next launch starts where you left off.
   . Settings file: settings.json in the program folder (since 1.6.6 every file the
     program writes lives in the install folder)
-    (≡ -> About -> "Open the data folder" opens it for you)
-  . ≡ -> About -> "Check now" asks GitHub whether a newer version exists.
-  . Tick "Include beta releases" on the same page and that check looks at betas too.
+    (≡ -> Settings -> About -> "Open the config folder" opens it for you)
+  . ≡ -> Settings -> About -> "Check for updates" asks GitHub whether a newer version
+    exists; with "check at start-up" ticked the program also asks by itself on every
+    launch.
+  . Tick "include pre-releases" on the same page and that check looks at betas too.
     A beta exists to try new things and can be rough -- leave it off if you do not want that.
   . README.md in the program folder has the longer story, and the development log
     (Chinese) records how the thing was built.

@@ -95,10 +95,12 @@ def _lines():
                 "· This program is provided \"as is\", without warranty of any kind, express "
                 "or implied.")),
         ("p", t("· 虚拟显示器会改动系统显示配置。正常退出时会尽量恢复；异常退出"
-                "（断电、强制结束进程）可能留下多余的虚拟屏，用「工具 → 清理残留的虚拟屏」处理。",
+                "（断电、强制结束进程）可能留下多余的虚拟屏，在「≡ → 设置 → 设备 →"
+                " 诊断与工具 → 清理残留的虚拟屏」里处理。",
                 "· The virtual display changes your display configuration. A normal exit "
                 "restores it; an abnormal one (power loss, force-kill) can leave an extra "
-                "virtual screen behind -- use Tools -> Clean up leftover virtual screens.")),
+                "virtual screen behind -- clear it in Settings -> Devices -> "
+                "Diagnosis and tools -> \"Clean up leftover virtual screens\".")),
         ("p", t("· 本程序会安装或卸载显示驱动、修改显示模式，请自行确认这些操作在你的设备上是"
                 "被允许的。",
                 "· The program installs or removes a display driver and changes display "

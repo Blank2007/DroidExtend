@@ -49,17 +49,17 @@ You can drag windows off your laptop screen onto the phone and drive them with t
 | 👆 **Reverse control** | Taps / drags / a half-second hold = right click / two-finger scrolling on the phone are injected straight into Windows |
 | 🧹 **Stop and it is gone** | Hit `停止` (Stop), or quit the program, and the virtual display is removed from the system immediately — no ghost monitor left behind. Pulling the cable without stopping leaves the screen in place for now; stop once after reconnecting and it goes |
 | 🎛️ **Fully hardware-accelerated pipeline** | Native capture (zero-copy desktop duplication) → `h264_nvenc` (GPU encoding) → `MediaCodec` (phone hardware decoding); capture and encoding barely touch the CPU. Without an NVIDIA card it falls back to ffmpeg `ddagrab` automatically |
-| 📦 **Works out of the box** | A 37 MB installer with ffmpeg / adb / the driver / the APK all inside — nothing else to prepare after installing |
+| 📦 **Works out of the box** | A 41 MB installer with ffmpeg / adb / the driver / the APK all inside — nothing else to prepare after installing |
 | 🔄 **In-app updates** | "Check for updates" downloads the new version right there in the app and verifies size / SHA256 / file format — **if verification fails, it doesn't install**; no browser required |
 
 > **Just want the ready-made binaries?**
-> * Installer ⬇️ **[the latest release](https://github.com/Blank2007/DroidExtend/releases/latest)** (named like `DroidExtend-Setup-1.8.6.exe`, 37 MB)
-> * Phone app ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)** (210 KB)
+> * Installer ⬇️ **[the latest release](https://github.com/Blank2007/DroidExtend/releases/latest)** (named like `DroidExtend-Setup-2.4.6.exe`, 41 MB)
+> * Phone app ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)** (150 KB)
 >
 > You can also grab them from the [Releases](https://github.com/Blank2007/DroidExtend/releases) page.
 > Note that the installer's **filename carries the version number**, so the link above points at the releases page
 > rather than a direct download. This repository holds source only — the binary dependencies (ffmpeg, adb, the
-> Android SDK, the virtual display driver) add up to 370 MB and are not checked in.
+> Android SDK, the virtual display driver) add up to about 350 MB and are not checked in.
 
 ## What changed in each release
 
@@ -76,15 +76,17 @@ Double-click **`DroidExtend-Setup-<version>.exe`** → keep clicking "Next" all 
 **The very first page is "Select install location"**; it defaults to the directory below — click "Browse…" next to it
 to put it somewhere else.
 
-* Installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default (changeable), **never asks for admin rights**, and
-  works immediately after installing
+* Installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default (changeable) and **asks for administrator
+  rights once** (a single UAC prompt) — after that it works immediately
 * Creates Start menu and desktop shortcuts automatically; to remove it, click **卸载 DroidExtend** in the Start menu
-* The installer is 37 MB and already packs ffmpeg, adb, the virtual display driver files and the phone app APK,
+* The installer is 41 MB and already packs ffmpeg, adb, the virtual display driver files and the phone app APK,
   so **there is nothing else to prepare after installing**
 
-> The installer only writes files into your user directory — **it leaves the system alone**. The virtual display
-> driver is a system-level component, so it is installed separately from a button in the app's UI (see step 1
-> below); that is the step that triggers a UAC prompt.
+> The installer only writes files into your user directory — **it leaves the system alone**. It still asks for
+> administrator rights once because the program has to write adb's temporary files inside its own folder,
+> which plain user rights cannot do when it lives under `Program Files`. The virtual display driver is a
+> separate, system-level component: it is installed from **≡ → Settings → Devices → Install / repair**
+> (see step 1 below), and that step pops its own UAC prompt.
 
 ---
 
@@ -92,18 +94,19 @@ to put it somewhere else.
 
 ### 1. Install the virtual display driver (once)
 
-**If you used the installer**: open DroidExtend and click
-**"Install virtual display driver (requires administrator)"** in the top left → click "**Yes**" on the UAC prompt.
+**If you used the installer**: open DroidExtend → click **≡** at the right end of the title bar →
+**Devices** on the left → **"Install / repair"** → click "**Yes**" on the UAC prompt.
 
 **If you're using the portable build**: double-click **`安装虚拟显示器驱动.bat`** → likewise click "**Yes**".
 
 About 10 seconds later, `device ROOT\DISPLAY\0001  status=OK` appearing in the log means it worked.
 
-Once it is installed the button greys out and reads **"The virtual display driver is installed"** (since 1.9.1).
-If it reads **"Turn the virtual display driver on (needs admin)"**, the driver is installed and only the device
-is switched off -- that is what "off for real" does when the program exits. Press it to turn it back on; there
-is no need to reinstall. To take the driver out of the system completely: **Tools → Remove the virtual display
-driver...**. That deletes the driver package and the device node and keeps both the resolution table in
+Once it is installed, the **Display** row on the same page spells out the mode the virtual screen is running
+(for example `\\.\DISPLAY24 · 2560 × 1700 @ 120 Hz`); the grey detail line on the main window shows the
+same name. If the driver is installed but the device node was switched off by the previous exit
+("off for real"), the start-up log says so — press **"Install / repair"** on that page and it comes back,
+no reinstall needed. To take the driver out of the system completely: **≡ → Settings → Devices →
+**"Uninstall"**. That deletes the driver package and the device node and keeps both the resolution table in
 `C:\VirtualDisplayDriver` and all of your settings.
 
 > Windows does not let any program conjure a display out of thin air: you have to install a kernel-level virtual
@@ -127,9 +130,10 @@ second screen.
 
 > Since 1.8.5 every `开始投屏` (Start casting) first compares the version of the app on the phone with the one
 > shipped here: if the phone's copy is older you are asked whether to update it. Answer "no" and casting still
-> works, only the two ends may disagree. Tick `每次重新安装 APK` (reinstall every time) to install unconditionally.
-> The `设备与显示器` box on the left also gained a `采集显卡` (capture GPU) line: which adapter grabs the
-> picture and which one encodes it.
+> works, only the two ends may disagree. To install every time, tick
+> **≡ → Settings → Devices → 「每次重新安装手机端 APK」** (reinstall the phone app every time). The **Display**
+> row on the same page names the screen being streamed, and the grey line on the main window adds the capture
+> GPU: which adapter grabs the picture and which one encodes it.
 
 > `DroidExtend.exe` is the portable main program (the `_internal\` folder next to it holds its runtime libraries —
 > the two must stay together). `启动 DroidExtend.bat` launches the same program from source and is kept as a
@@ -151,16 +155,18 @@ second screen.
 
 ## 2. The interface
 
-The title bar is drawn by the window itself: a **D** mark, `DroidExtend`, `安卓拓展屏` and the version
-on the left; the **≡** button (opens settings), and minimise / maximise / close on the right. 2.3.0 removed
-the menu entirely: ≡ opens the settings page itself, and everything the menu used to hold lives in the
-navigation column on its left.
+The title bar is the native Windows one — dragging, snapping, moving across monitors, DPI changes, the
+title-bar context menu and the maximise animation are all the system's own behaviour. Only the few dozen
+pixels on the left (a **D** mark, `DroidExtend`, `安卓拓展屏`, the version) are painted by the program;
+minimise / maximise / close and the **≡** button (opens settings) are page buttons on the right. 2.3.0
+removed the menu entirely: ≡ opens the settings page itself, and everything the menu used to hold lives in
+the navigation column on its left.
 
-The window has no system frame (the title bar, the rounded corners and the window shape are drawn in
-HTML/CSS), but maximising, dragging the title bar, resizing from any of the eight edges (the pointer
-turns into the matching double arrow) and double-clicking the title bar to restore all behave like a
-system window. The one thing missing is Aero Snap -- dragging to the top of the screen does not
-maximise it.
+The window is an ordinary Windows window: resizing from any of the eight edges, Aero Snap against screen
+edges, dragging to the top to maximise, double-clicking the title bar to restore, Win+arrow keys, the
+title-bar context menu and the minimise / restore animations are all handled by the system (restored in
+2.4.4). The rounded corners are cut by DWM in the system style, and the one-pixel outline around the
+window follows the light / dark theme.
 
 Since 2.4.2 the interface is no longer drawn by Tk: it is HTML/CSS rendered by the WebView2 that ships
 with Windows. Tk's home-grown controls only reached about eighty percent of that design, and the last
@@ -169,13 +175,13 @@ replacement settled all of it.
 
 The main window is one page from top to bottom, with no dividers -- five blocks separated by whitespace:
 
-1. **Status line**: a green dot, the state (`就绪` / `已连接` / `投屏中`) and the device (e.g. `24091RPADC  [device]  d1de99c4`, refreshed when a cable goes in or out); four live metrics on the right -- capture fps, send Mbps, phone fps, display ms (the last one in green).
+1. **Status line**: a green dot, the state (`就绪` / `已连接` / `投屏中`) and the device (e.g. `24091RPADC · d1de99c4`, refreshed when a cable goes in or out); four live metrics on the right -- capture fps, send Mbps, phone fps, display ms (the last one in green).
 2. **Picture**: resolution / refresh rate and frame rate / bitrate Mbps, three dropdowns, applied immediately; choosing "custom" adds a width x height row underneath.
 3. **Current configuration** (e.g. `h264_nvenc · VBR · 2560x1600@120`) and **Start / Stop**.
 4. **One grey detail line**: the virtual display path (e.g. `\.\DISPLAY24 · 2560 × 1600 @ 120 Hz · right`) and the capture GPU (which adapter is grabbing the picture). Switches such as "show mouse pointer" live on the Device page of the settings.
 5. **Log card**: copy / save as / clear / expand (expanding fills the whole window).
 
-Clicking ≡ neither drops a menu nor opens a second window -- it **swaps the content area in place**: eight nav entries on the left (Picture / Encoding / Device / Start-up / Notifications / Appearance / Manual / About), "←" top left and "Done" top right. The window height is fixed at 640 (800 pixels at 125% scaling) and a page with more content scrolls on its own, so pages never change the size of the window.
+Clicking ≡ neither drops a menu nor opens a second window -- it **swaps the content area in place**: eight nav entries on the left (Picture / Encoding / Device / Start-up / Notifications / Appearance / Manual / About), "←" top left and "Done" top right. The window size is whatever you make it and never changes on its own when you switch pages -- a page with more content simply scrolls.
 
 The settings on that page are grouped by:
 
@@ -188,7 +194,7 @@ The settings on that page are grouped by:
 | **Rate control** | `VBR` (quality first — a static desktop uses almost no bandwidth) / `CBR` (constant bitrate, steadier on fast-moving content) |
 | **Quality Q** | Lower is better quality and higher bitrate. Default `20`; `18~20` is essentially visually lossless, and from `24` up you can see blocking. For a sharper 120 fps picture try `17` (measured: 15.8 -> 20.1 Mbps, latency unchanged) |
 | **Encoder** | Every entry is **actually test-encoded** before it is offered. Available here: `h264_nvenc` / `hevc_nvenc` / `av1_nvenc` (NVIDIA), `h264_amf` / `hevc_amf` (AMD), `libx264` / `libx265` (pure CPU fallback). Ones that are compiled in but cannot run on this machine (`*_qsv` and `av1_amf` here) are removed from the menu, and the log says so |
-| **Capture** | `auto` tries **native low latency** first (the bundled `tools\native\DroidCapture.exe`: Desktop Duplication API, zero-copy into NVENC, no ffmpeg needed), then ddagrab, then gdigrab. Native is the default since 2.0.0 and it **draws the mouse pointer itself**: the cursor shape desktop duplication hands over rides in as a second video-processor input composited through an alpha stream in the same blit, with no extra copy, so position, shape and alpha edges match the desktop and "show the mouse pointer" works on either path |. Since 2.1.0 the native path encodes H.264 or HEVC: pick `hevc_nvenc` and the capturer switches its codec, while the phone changes decoder from the encoder name in the handshake note (HEVC keyframe types and the VPS/SPS/PPS parameter sets are handled)
+| **Capture** | `auto` tries **native low latency** first (the bundled `tools\native\DroidCapture.exe`: Desktop Duplication API, zero-copy into NVENC, no ffmpeg needed), then ddagrab, then gdigrab. Native is the default since 2.0.0 and it **draws the mouse pointer itself**: the cursor shape desktop duplication hands over rides in as a second video-processor input composited through an alpha stream in the same blit, with no extra copy, so position, shape and alpha edges match the desktop and "show the mouse pointer" works on either path. Since 2.1.0 the native path encodes H.264 or HEVC: pick `hevc_nvenc` and the capturer switches its codec, while the phone changes decoder from the encoder name in the handshake note (HEVC keyframe types and the VPS/SPS/PPS parameter sets are handled)
 | **Capture GPU (read-only)** | Which adapter is actually grabbing the picture. The old ddagrab could only see one card on a two-GPU machine; since 1.8.5 every card's outputs are probed and the log says `采集显卡: 显卡0 "NVIDIA …"（输出 #1） ／ 编码: NVIDIA 显卡的 NVENC` (capture GPU / encoder) |
 | **APK version (read-only)** | The app on the phone is compared with the bundled APK by versionCode; an older phone side asks once for confirmation (see the previous section) |
 | **Screen position** | Place the virtual display to the right / left / above / below the primary screen |
@@ -318,9 +324,10 @@ The two files always sit in **the same directory**:
 
 By default that is **the program's own directory** — if you used the installer, it's the directory you chose during
 installation.
-`≡ → Settings → About → 打开数据目录（设置与日志）` (Open the data folder) opens it directly in Explorer, next
-to "Copy all logs to the clipboard" and "Save the log as...". The About page in settings always shows
-which directory is in use.
+`≡ → Settings → About → 「目录」` has two buttons, 「打开程序目录」 (open the program folder) and
+「打开配置目录」 (open the config folder), both opening Explorer straight there. The log pane's top-right
+corner also carries 「复制」 (copy), 「另存」 (save as), 「清空」 (clear) and 「展开」 (expand -- it then covers
+the whole window). The About page in settings always shows which directory is in use.
 
 > If the program directory is not writable (for example if you installed into `Program Files`), it automatically
 > falls back to `%LOCALAPPDATA%\DroidExtend`, recording the choice in `data_dir.txt` inside that directory.
@@ -470,11 +477,14 @@ again takes about three seconds. Under `≡ → Settings → Device → Diagnosi
 settings does **not** achieve this: MttVDD treats 0 as invalid (`Monitor Count is not valid`) and
 creates one monitor anyway.
 
-**Where does everything live?** Since 1.6.6, all of it is in the **install folder**: `settings.json`,
-`DroidExtend.log`, downloaded updates (`updates\`), the update script and the short-lived elevation
-scripts (`tmp\`). There is no pointer file and nothing is written into `%TEMP%` or the user profile --
-so uninstalling means deleting one folder, with nothing left behind. 1.6.5 and earlier scattered these
-across `%TEMP%` and `%LOCALAPPDATA%`; old data is migrated back in on the first start.
+**Where does everything live?** Mostly in the **install folder**: `settings.json`, `DroidExtend.log`,
+downloaded updates (`updates\`), the update script and the short-lived elevation scripts (`tmp\`).
+Since 2.4.2 the window is rendered by WebView2, and **three things sit outside the folder on purpose**,
+all of them recreated automatically: the start-up log `%TEMP%\DroidExtend-boot.log` (it exists to record
+what happened **before** anything in the folder was usable), the CLR bridge pywebview needs
+(`%LOCALAPPDATA%\DroidExtend\clr\`, copied there because .NET will not load it from a path containing
+spaces), and the WebView2 profile/cache. Uninstalling still means deleting one folder; delete those three
+if you want the machine spotless.
 
 **What if the program is still in the tray when I uninstall?** Since 1.6.6 both install and uninstall
 force-close `DroidExtend.exe` **and the adb daemon it started** (retrying up to eight times) before
@@ -485,8 +495,10 @@ files under the `tools` folder) -- delete them by hand after a reboot.
 **Where does the window go when I click ×?** The first time, × asks: **hide to the tray** (the program
 keeps running in the background and the stream stays up) or **quit**, with a
 「不再提醒（记住这次的选择）」 (do not ask again, remember this choice) box next to them. After that it
-stops asking. To change it back use **Tools → 「关闭窗口时的行为…」** (closing behaviour), where
-"ask me every time" is always available. The check box this replaced used to sit permanently in the
+stops asking. To change it back open **≡ → Settings → Start-up and quit → 「关闭窗口」** (what × does),
+where "ask me every time" is always available. Hidden means the tray: left-click the tray icon and pick
+「显示主窗口」 (show the main window), and since 2.4.4 starting `DroidExtend.exe` again just brings that
+window back -- a second copy no longer starts. The check box this replaced used to sit permanently in the
 main window; it is gone in 1.6.8 -- where the window goes after × is not something a check box should
 decide silently.
 
@@ -507,11 +519,18 @@ droid-extend/
 ├─ 构建手机端 APK.bat             ← only needed if you changed the phone-side Java code
 ├─ dist/
 │   ├─ DroidExtend.apk           ← phone-side package
-│   └─ DroidExtend-Setup-<version>.exe ← Windows installer (37 MB)
+│   └─ DroidExtend-Setup-<version>.exe ← Windows installer (41 MB)
 ├─ tools/installer/
 │   └─ DroidExtend.iss           ← Inno Setup script for the installer
 ├─ host/                          ← Windows side (Python)
-│   ├─ app.py                    the GUI main program
+│   ├─ webui/                    the current interface (since 2.4.2): a WebView2 page plus the Python bridge
+│   │   ├─ main.py               entry point: window, tray, core
+│   │   ├─ core.py               everything behind the page: settings, session, devices, driver, updates
+│   │   ├─ bridge.py             the JS ⇄ Python method table (the page calls only this)
+│   │   ├─ window.py             native window behaviour: DWM corners, caption, single instance, system menu
+│   │   ├─ caption.py            GDI drawing for the few dozen pixels on the left of the title bar
+│   │   └─ web/                  the page itself: index.html · style.css · app.js
+│   ├─ app.py                    the pre-2.4.2 interface (Tkinter); kept for reference, no longer the entry point
 │   ├─ session.py                one casting session: display → capture → encode → USB → phone
 │   ├─ capture.py                ffmpeg command line, native capture helper, ddagrab output probing, H.264 splitting
 │   ├─ server.py                 TCP streaming server (handshake + frame queue + drop policy)
@@ -603,14 +622,14 @@ droid-extend/
 
 ## 6. FAQ
 
-**Q: I have **v1.4.0 or earlier** installed and clicking "Install virtual display driver (requires administrator)" does nothing?**
+**Q: I have **v1.4.0 or earlier** installed and clicking "Install / repair" (the driver button) does nothing?**
 A: That's a fixed bug ([issue #1](https://github.com/Blank2007/DroidExtend/issues/1), thanks to
 [@Bai-2008](https://github.com/Bai-2008) for reporting it): in v1.1.0–v1.4.0 the driver install script had the
 developer machine's path hard-coded, so it failed for every user, and the failure message was swallowed by the
 elevated child process, leaving the UI showing nothing at all.
 **Upgrade to v1.4.1 and you're done.** To verify: after installing the driver you should see `MttVDD` in
 "Device Manager → Display adapters"; and `source missing` should no longer appear in the log file
-(`文件 → 打开数据目录`).
+(`≡ → Settings → About → Open the config folder`).
 As a manual fallback, right-click `安装虚拟显示器驱动.bat` → "Run as administrator"; it drives the very same
 script as the button.
 
@@ -626,16 +645,16 @@ display on the desktop** — which makes any call to set a resolution or attach 
 **Upgrade to v1.5.1 and you're done.** That release compresses the mode table to 11 × 5 = 55 combinations, adds a
 hard cap to `add_resolution`, and the install script now resets the table automatically when it finds one that's
 too large. On a machine that's already affected, clicking
-**"Install virtual display driver (requires administrator)"** once fixes it (effective after the device restarts).
-To check for yourself: in the log under `工具 → 检查更新` (Tools → Check for updates), the driver-ready line shows
-the mode count.
+**"Install / repair"** once fixes it (effective after the device restarts).
+To check for yourself: press "Check for updates" under ≡ → Settings → About, then the driver-ready line
+in the log shows the mode count.
 
 **Q: Are there other reasons for "虚拟显示器无法激活（未上桌面）" (the virtual display can't be activated, not on the desktop)?  (Since 1.9.2 the program tries again by itself.)**
 A: Yes, and they have nothing to do with whether the driver is installed or how big the mode table is.  For a screen that is **not on the desktop**, Windows can only read "the mode you had last time" out of the registry, while the driver's mode table does move (`add_resolution` drops its own lines when the table is full, a re-install overwrites the whole thing).  When the two disagree, `ChangeDisplaySettingsEx` keeps failing with -1 and then -2 and the screen never arrives.  On top of that, `\\.\DISPLAYnn` is not an identity -- one Extend or one driver restart changes it (167 → 172 was measured here), so pinning that name means attaching a screen that no longer exists.
 
 **Since 1.9.2** the program will: (1) pick the closest mode from the table the driver reports **right now** and attach with it; (2) re-resolve the display number every round (the log line "显示号变了：..."); (3) after six failed rounds **restart the driver device node once** and try three more rounds (log lines "重启虚拟屏的设备节点再试" / "重启驱动之后它上桌面了"); (4) if it still fails, print one "诊断：..." line with the driver state, whether the node is on, the adapter, the display count, the usable mode count and the desktop path count.  If it genuinely will not come up, send that "诊断：" line plus ten lines around it in an issue -- that is enough.
 
-**Q: Clicking "安装虚拟显示器驱动（需要管理员）" (Install the virtual display driver) only shows "驱动安装未成功，详见日志" (the driver was not installed -- see the log), and the log is empty?**
+**Q: Clicking "安装 / 修复驱动" (Install / repair) only shows "驱动安装未成功，详见日志" (the driver was not installed -- see the log), and the log is empty?**
 A: **Since 1.8.7 that case explains itself** instead of pointing at an empty log. When the log
 is completely empty and the exit code is `4294901760` (0xFFFF0000), there is almost only one
 cause: Windows PowerShell on this machine cannot start -- not one line of the install script
@@ -655,14 +674,14 @@ this problem.
 
 
 **Q: How do I upgrade to a new version?**
-A: Under `≡ → Settings → About` press "Check now" (with "Check for updates on start" ticked the program also checks by itself). The program reads the latest version number from GitHub, lists the
+A: Under `≡ → Settings → About` press "Check for updates" (with 「启动时自动检查新版本」 ticked the program also checks by itself). The program reads the latest version number from GitHub, lists the
 release notes when there's something newer, and "Download and install" **downloads, verifies, installs and restarts
 all inside the app** — you never have to go hunting for the installer in a browser.
 Before downloading it checks, in order: the URL must be an official GitHub domain (https), the official source must
 publish a SHA256, the byte count must match the official one, the SHA256 must match, and the file must start with
 `MZ` — **if any check fails it does not install**, and it tells you right there which one failed.
 
-To see pre-releases, tick "Include beta releases" on the same page — from then on the check
+To see pre-releases, tick 「测试版也算上」 (include pre-releases) on the same page — from then on the check
 looks at betas too.  A beta exists to try new things out and can be rough; leave it unticked if you
 do not want that.
 
@@ -691,8 +710,8 @@ A: The phone locked its screen. Press the power button to wake it and unlock it;
 (retrying every 700 ms).
 
 **Q: It keeps saying "等待手机连接…" (waiting for phone to connect)?**
-A: Run `adb devices` and look for `unauthorized` — that means nobody tapped Allow on the phone. You can also click
-"Refresh" in the UI.
+A: Run `adb devices` and look for `unauthorized` — that means nobody tapped Allow on the phone. The status
+line refreshes the device list by itself every four seconds, so plugging the cable back in needs no button.
 
 **Q: I clicked start casting but the desktop didn't change?**
 A: Look for the `ChangeDisplaySettingsEx -> SUCCESSFUL` line in the log.
@@ -707,8 +726,8 @@ display may stay in the system — just run `DroidExtend.exe` again and click `�
 
 **Q: Touch doesn't respond?**
 A: First check whether the phone app's status bar shows a latency number (that means the tunnel is up). Touch runs
-over `tcp:27184`, and `adb reverse` stops working after you replug the cable; clicking `刷新` (Refresh) in the UI
-rebuilds both tunnels.
+over `tcp:27184`, and `adb reverse` stops working after you replug the cable; press `停止` (Stop) and then
+`开始投屏` (Start casting) to rebuild both tunnels (the status line picks the device up again by itself).
 
 **Q: Do I need to rebuild anything if I switch phones?**
 A: No. The protocol and the resolution are both negotiated at runtime, and any Android 5.0+ arm64/arm phone can
@@ -752,27 +771,46 @@ Two easy traps:
   have to uninstall first — though `install()` in `host/adb.py` already calls `uninstall()` and reinstalls
   automatically when it hits that error.
 
-The icons (`android/res/mipmap-*` and `DroidExtend.ico`) are drawn, not sourced:
+The icons (`android/res/mipmap-*` and `DroidExtend.ico`) are drawn, not sourced, by `tools/make_icon.py`
+(needs Pillow):
 
 ```powershell
-# the interpreter below is the one bundled with DSH — C:\Python314 has no PIL
-& "<path to a python.exe that has Pillow>" android\make_icon.py
+& "<path to a python.exe that has Pillow>" tools\make_icon.py
 ```
 
+`android/make_icon.py` is the older version used before 2.4.3; the one under `tools\` is the current one --
+it writes the root `DroidExtend.ico` (all seven sizes) and the five `mipmap-*` densities on the phone side,
+so the desktop and the phone end up showing the same badge.
+
 Same story for the Windows exe: you only need to rebuild it if you changed the Python code under `host/**`
-(requires `pyinstaller`):
+(requires `pyinstaller`). The shortest route is to let the release script do it, because it already carries
+every flag the app needs:
 
 ```powershell
 cd <repository directory>
-python -m PyInstaller --noconfirm --clean --onedir --windowed `
+python -c "import sys; sys.path.insert(0, 'tools'); import release; release.build_exe()"
+```
+
+or by hand, with the same flags:
+
+```powershell
+python -m PyInstaller --noconfirm --clean --onedir --windowed --uac-admin `
   --name DroidExtend --icon ".\DroidExtend.ico" `
-  --paths ".\host" `
+  --paths ".\host" --paths ".\host\webui" `
+  --add-data ".\host\webui\web;web" `
+  --collect-all webview --hidden-import clr `
   --distpath ".\tools\pybuild\out" `
   --workpath ".\tools\pybuild\work" `
   --specpath ".\tools\pybuild" `
-  ".\host\app.py"
+  ".\host\webui\main.py"
 # then copy out\DroidExtend\DroidExtend.exe and out\DroidExtend\_internal\ to the project root
 ```
+
+Three flags are easy to forget: `--uac-admin` (the exe has to run elevated -- it writes the adb temp files
+next to itself and installs the driver, which is why a plain double-click shows one UAC prompt),
+`--paths .\host\webui` (the `core`/`bridge`/`window`/`caption` modules live there, not under `host/`), and
+`--add-data` with the `web` folder (the interface is plain HTML/CSS; leave it out and the window comes up
+blank). The entry point is `host\webui\main.py` -- `host\app.py` is the interface used up to 2.4.2.
 
 You must use `--onedir` rather than `--onefile`: a single-file build self-extracts into `%TEMP%` on every launch,
 and in a restricted environment it fails outright with `Could not create temporary directory!`.
@@ -788,19 +826,20 @@ After installing [Inno Setup 6](https://jrsoftware.org/isdl.php) (or running
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" ".\tools\installer\DroidExtend.iss"
 ```
 
-The output overwrites `dist\DroidExtend-Setup-<version>.exe` directly (about 20 seconds, lzma2/max).
+The output overwrites `dist\DroidExtend-Setup-<version>.exe` directly (about half a minute, lzma2/max).
 
 The script is at `tools/installer/DroidExtend.iss`; the key points:
 
 * It packs only the files needed **at runtime**: `DroidExtend.exe`, `_internal\`, `tools\ffmpeg`, `tools\native`,
   `tools\platform-tools`, `tools\vdd`, `tools\vdd_install.ps1`, `dist\DroidExtend.apk`.
   **`tools\sdk` (251 MB) and `tools\vdd\*.zip` are not packed** — they're only needed to rebuild the APK, and they
-  are exactly what would blow the project up from 34 MB to 391 MB.
-* It installs to `%LOCALAPPDATA%\Programs\DroidExtend` with `PrivilegesRequired=lowest`:
-  the program writes adb's temporary files into `tools\tmp` at runtime, and under normal privileges it actually
-  can't write there when installed into `Program Files`.
-* The virtual display driver is a system-level component, so the installer **doesn't do it for you** — that's left
-  to the elevated install button in the app's UI.
+  are exactly what would blow the project up from 114 MB to 365 MB.
+* It installs to `%LOCALAPPDATA%\Programs\DroidExtend` with `PrivilegesRequired=admin` — one UAC prompt at
+  install time. The program writes adb's temporary files under its own `tools\tmp` (plain rights cannot do that
+  inside `Program Files`), touch injection has to get past UIPI, and switching the driver's device node on and
+  off needs administrator too, so the installation itself already needs one elevation.
+* The virtual display driver is a system-level component, so the installer **doesn't do it for you** — that is
+  left to 「安装 / 修复驱动」 (Install / repair) under ≡ → Settings → Devices in the app.
 * The Chinese UI starts from the English `Default.isl` and overrides the strings in `[Messages]`
   (the official `ChineseSimplified.isl` download source was unavailable at the time); the script file must be saved
   as **UTF-8 with BOM**, or Inno parses it as ANSI and all the Chinese turns to garbage.
@@ -833,7 +872,7 @@ all:
 
 The full license texts, copyright notices and exactly what is distributed for each component are written up in
 **[`第三方组件许可.txt`](第三方组件许可.txt)** (Chinese; it ships inside the installer too, and you can open it from
-`帮助 → 第三方组件许可` in the app). Licenses like MIT / Apache-2.0 / BSD all require that "the notice be included
+`≡ → Settings → About → 第三方组件许可` in the app). Licenses like MIT / Apache-2.0 / BSD all require that "the notice be included
 when distributing binaries", so that file travels with the installer — it isn't optional.
 
 ### Implementations we learned from
@@ -855,9 +894,11 @@ Not one line of code from those projects was copied into this repository; what w
 and the **traps**.
 This project's own code (the Python in `host/`, the Java in `android/src/`, the scripts in `tools/`, the icons and
 the documentation) is released under the **MIT** license; see [LICENSE](LICENSE).
-The icons are generated pixel by pixel in code by `android/make_icon.py` (the five `mipmap-*` densities on the phone
-side and the root `DroidExtend.ico`); no off-the-shelf assets or fonts were used. `tools/make_icon.py` is a separate,
-minimal version that writes only `DroidExtend.ico` with the standard library and no Pillow, kept as a fallback.
+The icons are generated pixel by pixel in code by `tools/make_icon.py` (Pillow): the root `DroidExtend.ico` with
+all seven sizes, plus the five `mipmap-*` densities on the phone side. No off-the-shelf assets were used; the
+letter D is drawn in Microsoft YaHei Bold on a grey gradient tile, and the Android adaptive icon splits it into
+a gradient background layer plus a 46 % foreground layer so the phone shows the same badge as the desktop.
+`android/make_icon.py` is the older version from before 2.4.3.
 
 > ⚠️ **If you find your work used here without attribution, or an attribution/license written incorrectly, please
 > contact me and I'll add it in the next release. If there's any infringement, contact me directly as well and I'll

@@ -1,8 +1,11 @@
 """One-command release pipeline for DroidExtend.
 
-    python tools/release.py --bump patch --notes dist/notes-1.4.1.md
-    python tools/release.py 1.4.1 --notes dist/notes-1.4.1.md
-    python tools/release.py 1.4.1 --build        # rebuild APK + exe + installer first
+    python tools/release.py --bump patch --notes dist/notes-2.4.7.release.md
+    python tools/release.py 2.4.7 --notes dist/notes-2.4.7.release.md
+    python tools/release.py 2.4.7 --build        # rebuild APK + exe + installer first
+
+The notes file is the merged one: the Chinese section, a line with three hyphens,
+then the English section.  It becomes the release body as-is.
 
 The whole loop, in order:
 
@@ -20,7 +23,8 @@ Two things this script knows that are easy to get wrong by hand:
     handshake through it.
   * uploads.github.com must be reached DIRECTLY.  Pushing a 36 MB installer
     through the Clash proxy dies with "Send failure: Connection was reset";
-    direct it takes seconds.
+    direct it takes seconds.  When the direct route is down, set
+    DX_UPLOAD_PROXY=http://127.0.0.1:7897 to send the upload through the proxy.
 
 The token is read from, in order:
     $GITHUB_TOKEN
@@ -306,7 +310,7 @@ def build_exe():
            "--icon", os.path.join(ROOT, "DroidExtend.ico"),
            "--paths", HOST,
            "--paths", webui,
-           # 2.5.0: the interface is a WebView2 page now, so the page has to
+           # 2.4.2: the interface is a WebView2 page now, so the page has to
            # travel with the exe, and pywebview ships .NET helpers of its own.
            "--add-data", os.path.join(webui, "web") + os.pathsep + "web",
            "--collect-all", "webview",
