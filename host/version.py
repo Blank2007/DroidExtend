@@ -27,7 +27,7 @@ def app_title():
 # dialogs print.  Prefer app_title() wherever the title is actually rendered.
 APP_TITLE = app_title()
 
-APP_VERSION = "2.4.8"
+APP_VERSION = "2.4.9"
 APP_DATE = "2026-11-30"
 
 REPO = "Blank2007/DroidExtend"

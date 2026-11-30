@@ -6045,6 +6045,66 @@ Measured (2.4.8 from source, Windows 11 25H2, this machine at 2560x1600):
 | `--fix-display` (nothing wrong) | 1.09 s, message box only |
 | Starting point | after killing the process last round `\\.\DISPLAY64` stayed at `(-2560, 0)`, exactly the issue's symptom |
 
+### 55.23 A pulled cable should not end the session
+
+JYlam87's report in issue #6 was very specific: unplug the cable and the tablet sits on "Waiting for the PC..."; plug it back and the app quits, so the stream has to be started again by hand.
+
+Three things were wrong at once.
+
+**One: ten seconds and it gave up.** `StreamClient.run()` had `GIVE_UP_MS = 10000`: connected once, then down for ten seconds, and it called `listener.onDisconnected()` followed by `running = false; break;`. `MainActivity.onDisconnected()` was two lines -- one log line and `finish()`. So "the cable has been out for ten seconds" was treated as "this session is over", while the user meant "the cable fell out, I am putting it back".
+
+**Two: two very different things said the same sentence.** While disconnected the HUD still read "Waiting for the PC...", exactly as it does before the first connection ever. Nothing told the user whether it was still waiting or had already given up.
+
+**Three: what was actually missing was the tunnel.** The host side was fine all along: `host/server.py` accepts in a loop (its comment says a phone that reconnects must be able to get back in) and the phone's 700 ms retry never stopped. What the cable takes with it is the two adb reverse forwards (27183 video, 27184 input) -- they live on the adb connection the cable carries. Plug the cable back and adb knows the phone again, but the forwards do not come back by themselves, so every retry is ECONNREFUSED.
+
+The fix has two halves.
+
+On the phone (`StreamClient.java`): `GIVE_UP_MS` became `IDLE_RELEASE_MS = 60000`, and its meaning changed from "give up" to "after a minute away, let the tablet dim". The status line now reads "Link to the PC is down -- replug the cable and it comes back". The retry loop never exits; the one-minute mark calls `onDisconnected()` once, and what `MainActivity` does there is `releaseWake()` (let the screen go), no longer `finish()`. When frames arrive again `onStatus(..., streaming=true)` calls `ensureAwake()` to hold the screen.
+
+On the host (`host/session.py`): a new `_keep_link(now)` runs from `_tick()` and looks at `server.conn`. When it is gone it notes the time, says "手机断开了，等它回来（插回数据线会自动恢复，不用重新点开始投屏）" once after 1.5 s, then asks `adb devices` every 2 s. As soon as a device reports `state == device` it recreates both reverse forwards (about 30 ms each) and says "手机回来了，adb 转发已经重新建立，等它连上来…" the first time it succeeds. The phone reconnects on its own within 700 ms and `_on_client()` says "手机重新连上了，画面继续".
+
+Measured on the tablet (24091RPADC, extended 2560x1600@120, H.264, 40 Mbps), with the host's connection closed from the script to stand in for the cable:
+
+- link only, tunnel left alone: down at 34.29 s, "手机已连接" plus "手机重新连上了，画面继续" at 35.04 s -- back within a second.
+- link down, reverse removed, and the host blind to devices for 80 s: same pid throughout, `mCurrentFocus` stayed on MainActivity, the HUD's first line read "和电脑端的连接断了，插回数据线会自动恢复", and at the 60-second mark logcat showed "和电脑端的连接断了一会儿了，先松开屏幕，继续等它回来" -- the new minute-long action, where the old build said "与电脑端的连接断了，退出".
+- recovery: "手机回来了，adb 转发已经重新建立" at 128.87 s, "手机已连接" and "手机重新连上了，画面继续" at 129.12 s, and the frame rate climbed from 41 to 110 fps at 14 ms. "开始投屏" was never pressed.
+
+While in there, the retry logging was quietened: every 700 ms used to produce a `stream ended: ...` line, eighty-odd a minute. It now prints on the first failure and every 30th (`(retry 30)`, `(retry 60)`...), which keeps logcat readable during an unplug.
+
+One lesson: treat the link as part of the session's life, not the cable's state as the user's intent. The device list is the only reliable signal and the forwards are the only thing that really needs rebuilding.
+
+#### The two things the packaged build found the next day
+
+The first real test of the installer gave it away: with 2.4.9 on the machine, the App
+update prompt was answered, the APK went on, and the window sat at
+"streaming - waiting for the phone". The tunnel was gone and nothing was putting it back.
+
+The cause was a guard I had left in `_keep_link`:
+`if srv is None or not self._ever_client: return` -- a link that never came up does not
+count as a lost link, so the tunnel is not rebuilt. That leaves the window between
+"start streaming" and "the phone connects for the first time" unprotected: an adb server
+restart, a hub that drops the device, or the phone rebooting to install the APK leaves it
+waiting for ever -- the same state issue #6 describes.
+
+Now the tunnel is maintained whenever a stream is running and the connection is empty
+(`LINK_FIRST_GRACE = 3.0` seconds of slack for the first connect); only the sentence
+"the phone went away, waiting for it" stays behind the `_ever_client` check, so pressing
+start does not immediately announce a disconnect.
+
+The second fix: the counters went negative while the link was down. After the capture
+restarts, `stats["frames"]` counts from zero while `_last_frames` still holds the old
+value, and the window showed "capture -65 fps, sent -1.1 Mbps". Negative differences are
+now clamped to zero.
+
+Measured on the packaged build (installed at `D:\DroidExtend`, tablet 24091RPADC,
+extended screen, H.264 at 40 Mbps):
+
+| Case | Result |
+|---|---|
+| Streaming, `adb kill-server` every 1.5 s for 24 s (tunnel keeps vanishing, capture keeps reconnecting) | the program stays up, status reads "streaming - waiting for the phone", log reads "the phone went away, waiting for it (replug the cable and it recovers, no need to press start again)" |
+| After the abuse stops | the tunnel is back in **2.0 s**, the picture returns by itself: 120 fps captured, 120 fps on the phone / 120 shown, 14 ms, with no button pressed |
+| Counters while down | capture 0 fps, sent 0.0 Mbps -- no minus signs |
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

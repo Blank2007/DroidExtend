@@ -1188,6 +1188,24 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 .show();
     }
 
+    /** Hold the screen awake while the picture is up. */
+    private void ensureAwake() {
+        if (wakeLock == null || wakeLock.isHeld()) {
+            return;
+        }
+        try {
+            wakeLock.acquire();
+        } catch (Throwable ignored) { }
+    }
+
+    /** Let the tablet dim while the link is down; nothing quits. */
+    private void releaseWake() {
+        if (wakeLock == null || !wakeLock.isHeld()) {
+            return;
+        }
+        try { wakeLock.release(); } catch (Throwable ignored) { }
+    }
+
     private void startClientOnce() {
         if (started) {
             return;
@@ -1211,7 +1229,13 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         client = new StreamClient("127.0.0.1", PORT, decoder, new StreamClient.Listener() {
             @Override public void onStatus(final String text, final boolean streaming) {
                 runOnUiThread(new Runnable() {
-                    @Override public void run() {
+                    @Override
+                    public void run() {
+                        // The screen may have been let go while the link was
+                        // down (releaseWake); a picture means hold it again.
+                        if (streaming) {
+                            ensureAwake();
+                        }
                         if (hud != null) {
                             hud.setStatus(text, streaming);
                         }
@@ -1256,15 +1280,16 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
             }
 
             @Override public void onDisconnected() {
-                // The PC is gone and is not coming back: leave the app rather
-                // than sit on a black screen waiting for a stream nobody is
-                // sending.  Removing the app from the recent list afterwards
-                // would be tidier, but finishing is enough to give the tablet
-                // back to its owner.
+                // 2.4.9: the app stays.  Quitting here is what made a pulled
+                // cable need a fresh press of 开始投屏 even after the link came
+                // back on its own -- the reader was already retrying, so
+                // finishing only threw that away.  All this does now is let
+                // the tablet dim while it waits.
                 runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        AppLog.i("与电脑端的连接断了，退出");
-                        finish();
+                    @Override
+                    public void run() {
+                        AppLog.i("和电脑端的连接断了一会儿了，先松开屏幕，继续等它回来");
+                        releaseWake();
                     }
                 });
             }

@@ -59,12 +59,12 @@ public class StreamClient extends Thread {
         void onNote(String note);
 
         /**
-         * Fired when a link that had been up was lost and did not come back.
+         * Fired once, a minute after a link that had been up went away.
          *
-         * The reader retries for ever, which is what makes "start the phone
-         * first and the PC second" work.  But a phone left alone after the PC
-         * went away sat on a black screen saying "waiting for the PC" until
-         * somebody picked it up; the Activity uses this to leave the app.
+         * The reader retries for ever and the app stays put: a cable that
+         * comes back is a picture that comes back, without anybody pressing
+         * 开始投屏.  This is only the hint that says "let the tablet dim" --
+         * see IDLE_RELEASE_MS.
          */
         void onDisconnected();
     }
@@ -91,8 +91,19 @@ public class StreamClient extends Thread {
     // "lost": at start-up the PC is often not listening yet, and that must not
     // close the app.
     private volatile boolean everConnected;
-    // How long a lost link is given to come back before the app is left.
-    private static final long GIVE_UP_MS = 10000;
+    // How long a lost link waits before the phone is allowed to dim.
+    //
+    // 2.4.9: this used to be 10 s and the app *quit*.  Unplugging the
+    // cable for longer than that -- which is what people do -- then meant
+    // picking the tablet up and pressing 开始投屏 again, and that is the
+    // report this version answers.  Nothing on this side has to give up:
+    // the reader keeps retrying (it always did; that is what makes
+    // "start the phone first" work), the PC keeps its listener open, and
+    // only the adb tunnel dies with the cable.  So the link is waited on
+    // for as long as it takes, and after a minute the wake lock is
+    // released so the tablet can go dark instead of holding a lit black
+    // screen.
+    private static final long IDLE_RELEASE_MS = 60000;
 
     public StreamClient(String host, int port, VideoDecoder decoder, Listener listener,
                         int panelMaxHz) {
@@ -137,28 +148,44 @@ public class StreamClient extends Thread {
         } catch (Throwable ignored) { }
         byte[] unit = new byte[512 * 1024];
         long deadSince = 0;
+        boolean toldIdle = false;
+        int fails = 0;
         while (running) {
             try {
                 connectAndStream(unit);
                 deadSince = 0;
+                toldIdle = false;
+                fails = 0;
             } catch (Throwable t) {
                 if (running) {
-                    status(Lang.t("等待电脑端…", "Waiting for the PC…"), false);
-                    Log.w(TAG, "stream ended: " + t);
                     if (everConnected) {
+                        // 2.4.9: say what actually happened.  "Waiting for the
+                        // PC..." is also the line shown before the first
+                        // connection ever, so an unplugged cable looked exactly
+                        // like a PC that had never been started.
+                        status(Lang.t("和电脑端的连接断了，插回数据线会自动恢复",
+                                      "Link to the PC is down -- replug the cable "
+                                      + "and it comes back"), false);
                         long now = SystemClock.elapsedRealtime();
                         if (deadSince == 0) {
                             deadSince = now;
-                        } else if (now - deadSince >= GIVE_UP_MS) {
-                            Log.i(TAG, "link gone for " + GIVE_UP_MS + " ms, leaving");
-                            status(Lang.t("和电脑端的连接断了", "Disconnected"), false);
+                        } else if (!toldIdle && now - deadSince >= IDLE_RELEASE_MS) {
+                            // Once, after a minute: the Activity lets the
+                            // tablet dim.  Nothing quits -- see IDLE_RELEASE_MS.
+                            toldIdle = true;
                             if (listener != null) {
                                 listener.onDisconnected();
                             }
-                            running = false;
-                            break;
                         }
+                    } else {
+                        status(Lang.t("等待电脑端…", "Waiting for the PC…"), false);
                     }
+                    // A cable that stays out would otherwise print this
+                    // line forty times a minute for as long as it is out.
+                    if (fails == 0 || fails % 30 == 0) {
+                        Log.w(TAG, "stream ended: " + t + (fails > 0 ? " (retry " + fails + ")" : ""));
+                    }
+                    fails++;
                 }
             } finally {
                 decoder.reset();

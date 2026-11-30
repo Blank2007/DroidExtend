@@ -124,6 +124,18 @@ class Session(object):
         # the phone's app is older than the one shipped here.  None (headless
         # tests) means "do not touch the phone".
         self.ask_install = None
+        # -- the link, not the stream ---------------------------------------
+        # 2.4.9: unplugging the cable is not the end of a session.  The phone
+        # retries every 700 ms and the listener here never closes, so the only
+        # thing missing after the cable comes back is the adb tunnel: it lives
+        # on the adb connection the cable carries, so it dies with the cable.
+        # _keep_link puts it back and says so once, which is what turns
+        # "replug the cable" from "press 开始投屏 again" into nothing at all.
+        self._ever_client = False
+        self._link_gone_at = 0.0
+        self._link_said = False
+        self._link_retry_at = 0.0
+        self._link_back = False
 
     # ------------------------------------------------------------------ state
     @property
@@ -1022,6 +1034,13 @@ class Session(object):
         return note
 
     def _on_client(self, addr):
+        if self._link_gone_at or self._link_back:
+            self.log("手机重新连上了，画面继续", "ok")
+        self._ever_client = True
+        self._link_gone_at = 0.0
+        self._link_said = False
+        self._link_retry_at = 0.0
+        self._link_back = False
         self.log("客户端接入，发送握手")
         fps, hz = self._wanted_fps()
         self._stream_fps = fps or self.cfg["fps"]
@@ -1339,6 +1358,85 @@ class Session(object):
         self._display_applied = name
         return True if changed else False
 
+    LINK_RETRY = 2.0          # seconds between attempts at the tunnel
+    LINK_RETRY_BACK = 6.0     # ... and after it is back, waiting for the phone
+    LINK_FIRST_GRACE = 3.0    # ... and before the first connect, give adb a moment
+
+    def _keep_link(self, now):
+        """Make "unplug the cable, plug it back" need no button press.
+
+        The phone's reader retries for ever and the listener on 127.0.0.1
+        stays open, so a cable that comes back has everything it needs but
+        one thing: the adb reverse tunnels, which ride the adb connection the
+        cable carries and therefore die with it.  This puts them back as soon
+        as the device is visible again -- two adb calls of about 30 ms each,
+        every few seconds, and only while a link is down.
+
+        Said once, not every two seconds: unplugging a tablet is a thing
+        people do on purpose, and a log full of "still waiting" is a log
+        nobody reads.
+
+        It also covers the tunnel going away before the phone ever showed
+        up -- an adb server restart, a hub that drops the device while the
+        App is being updated -- which used to wait here for ever.
+        """
+        srv = self.server
+        if srv is None:
+            return
+        if srv.conn is not None:
+            return
+        if not self._link_gone_at:
+            self._link_gone_at = now
+            return
+        if self._ever_client and not self._link_said and now - self._link_gone_at >= 1.5:
+            self._link_said = True
+            self.log("手机断开了，等它回来(插回数据线会自动恢复，不用重新点开始投屏)")
+            if self.on_notice:
+                try:
+                    self.on_notice("lost", i18n.t(
+                        "手机断开了，插回数据线会自动恢复",
+                        "the phone went away -- replug the cable and it comes back"))
+                except Exception:
+                    pass
+        if not self._ever_client and now - self._link_gone_at < self.LINK_FIRST_GRACE:
+            return              # just pressed start, the phone needs a few seconds
+        every = self.LINK_RETRY_BACK if self._link_back else self.LINK_RETRY
+        if now - self._link_retry_at < every:
+            return
+        self._link_retry_at = now
+        try:
+            if self.adb is None:
+                from adb import Adb
+                self.adb = Adb()
+            rows = self.adb.devices()
+        except Exception:
+            return
+        ready = [r for r in rows if r.get("state") == "device"]
+        if not ready:
+            self._link_back = False
+            return
+        serial = ready[0].get("serial") or self.serial
+        if not serial:
+            return
+        self.serial = serial
+        try:
+            rc, out = self.adb.reverse(serial, HOST_PORT, HOST_PORT)
+            if rc != 0:
+                if not self._link_back:
+                    self.log("  重新建立 adb 转发失败: %s" % (out or "").strip(), "err")
+                return
+            # The touch tunnel rides the same cable and died with it.
+            self.adb.reverse(serial, INPUT_PORT, INPUT_PORT)
+        except Exception as e:
+            self.log("重新建立 adb 转发失败: %s" % e, "err")
+            return
+        if not self._link_back:
+            if self._ever_client:
+                self.log("手机回来了，adb 转发已经重新建立，等它连上来…", "ok")
+            else:
+                self.log("adb 转发不在了，重新建立了一下，继续等手机连上来")
+        self._link_back = True
+
     def _tick(self):
         now = time.time()
         dt = now - self._last
@@ -1347,12 +1445,19 @@ class Session(object):
         if self.capture:
             f = self.capture.stats["frames"]
             b = self.capture.stats["bytes"]
-            self.stats["fps"] = (f - self._last_frames) / dt
-            self.stats["mbps"] = (b - self._last_bytes) * 8 / dt / 1e6
+            df, db = f - self._last_frames, b - self._last_bytes
+            if df < 0 or db < 0:
+                # the capture restarted (an encoder died and came back): the
+                # counters go back to zero, and a frame rate of -65 is not
+                # something anybody should have to read
+                df, db = max(df, 0), max(db, 0)
+            self.stats["fps"] = df / dt
+            self.stats["mbps"] = db * 8 / dt / 1e6
             self._last_frames, self._last_bytes = f, b
         if self.server:
             self.stats["dropped"] = self.server.stats["dropped"]
             self.stats["sent"] = self.server.stats["sent"]
+            self._keep_link(now)
         self._last = now
         # One line that says where the frames went.  A phone
         # that shows nothing leaves the user (and any bug report) guessing
