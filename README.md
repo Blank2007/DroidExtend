@@ -9,6 +9,8 @@
 <p align="center">
   <a href="https://github.com/Blank2007/DroidExtend/actions/workflows/ci.yml"><img src="https://github.com/Blank2007/DroidExtend/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6.svg" alt="Platform: Windows 10 / 11">
+  <img src="https://img.shields.io/badge/Platform-Android%205.0%2B-3DDC84.svg" alt="Platform: Android 5.0+">
   <a href="https://github.com/Blank2007/DroidExtend/releases/latest"><img src="https://img.shields.io/github/v/release/Blank2007/DroidExtend" alt="最新版本"></a>
 </p>
 
@@ -59,6 +61,17 @@
 
 放在 **[开发日志.md](开发日志.md)** 里（英文版：**[CHANGELOG.en.md](CHANGELOG.en.md)**），
 一版一节，附带当时的实测数据和踩过的坑。这里只讲怎么用。
+
+---
+
+## 系统要求
+
+| | |
+|---|---|
+| **电脑** | Windows 10 / 11（64 位）。界面由系统自带的 Edge WebView2 渲染，Win11 自带；Win10 上缺了的话，程序启动时会弹框说明并打开下载页，装一次就好 |
+| **手机** | Android 5.0（API 21）及以上，一根能传数据的 USB 线（很多充电线只充电），打开 USB 调试 |
+| **显卡** | NVIDIA 卡走 NVENC、AMD 卡走 AMF；两样都没有时用 ffmpeg 的 libx264 在 CPU 上编码，能跑，但帧率会低一些 |
+| **不需要** | 不用手动装手机 App（程序会把 `dist/DroidExtend.apk` 推过去）、不用 Wi-Fi、不用同一个网段、不用 root |
 
 ---
 

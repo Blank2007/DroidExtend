@@ -5980,6 +5980,71 @@ It took the packaged build walking the whole path once to turn up the last invis
 
 The one lesson worth keeping from this round is: do not observe something by making the system draw it. Swapping cursors and waiting for the capturer feels closest to reality, but between the swap and the observation sit desktop redraw, the shape buffer and a shared handle -- three layers of black box. Asking the system for the bitmap directly is one step.
 
+### 55.22 Quitting without quitting, and a PC that boots into extend mode
+
+Issue #6: the user finished with the program, did not quit it, and shut the machine down.
+The next boot came up in "extend" mode — the pointer could leave the main screen and not come back,
+as if a second display were still there with nothing on it.
+
+#### The screen is not left behind by the program; Windows remembers it
+
+I went at it from the symptom first: disable the virtual display's device node, re-enable it,
+and without a single line of our code running, `\\.\DISPLAY67` came back at `(-2560, 0) 2560x1700`.
+So it is Windows putting the screen back on the desktop from the topology it remembers, not our start-up.
+I also tried writing `<count>` = 0 into the driver settings and restarting the node: the adapter number
+changed, the screen stayed (same as the 2026-10-16 measurement — MttVDD treats 0 as invalid and falls back to one screen).
+
+So "the program did not quit" only dirties the workbench: the virtual screen is still on the desktop and the
+driver node is still enabled, so the next time the driver comes up Windows puts that screen back where it was.
+The cure is to take both of them away **before the machine goes down**, and to sweep once more **when it comes up**.
+
+#### Three layers: before shutdown, at start-up, and by hand
+
+1. **Before shutdown** (`host/webui/window.py`): the window procedure now answers `WM_QUERYENDSESSION`.
+   That message is Windows asking, one last time, whether it may go ahead. On it we detach the virtual screen
+   and disable the device node with pnputil on a side thread, waiting at most 2 seconds (Windows' patience).
+   This covers shutdown, restart and sign-out from the Start menu.
+2. **At start-up** (`_check_last_run` in `host/webui/core.py`): it used to detach the screen and look at the driver.
+   Now, if it finds "node enabled + a virtual screen on the desktop + nothing streaming", it detaches and
+   disables the node as well.
+3. **By hand** (`host/webui/repair.py` + `--fix-display`): the Start menu has a new
+   "DroidExtend repair: back to one screen". If the program is running it stops you first (quit it fully);
+   otherwise it takes the screen off, disables the node, and says so in a message box, adding the
+   `Win+P` -> "PC screen only" hint.
+
+#### The trap: someone else answers the shutdown, and they say no
+
+The first version cleaned up but left the return value alone, and a hand-made
+`SendMessage(WM_QUERYENDSESSION)` came back with **0**. Zero means "do not shut down" — a real shutdown would
+show "this program is preventing shutdown, force it?". The reason is the original window procedure we chain to
+with `CallWindowProcW` (WinForms'): it answers 0 for this message. Now we answer 1 ourselves, after the clean-up
+has run. Measured: 1 came back after 0.16 seconds.
+
+#### The fast path: pnputil, and do not enumerate
+
+- `pnputil /disable-device` takes 0.03 s, `/enable-device` 1.11 s; the PowerShell route
+  (`Enable-PnpDevice`) is 1-3 s.
+- But `set_enabled` starts by enumerating device nodes (`device_node_exists`), which measured **10.99 s**;
+  passing the InstanceId straight in (`ids=("ROOT\\DISPLAY\\0001",)`) takes **0.43 s**.
+- So `vdd.set_enabled_fast()` prefers pnputil and skips the enumeration, falling back to the old path if it fails.
+  Inside the shutdown hook `release_display(fast=True)` measured **0.12-0.16 s**; the checking version 0.19 s.
+
+#### Two things fixed on the way
+
+- `_check_last_run` had an `"、".join(left)` where `left` is a list of dicts — a TypeError waiting for a
+  real run. It is gone with the rewrite.
+- The fix has to be verifiable: `--fix-display` is handled **before** the CLR and WebView2 are loaded
+  (a machine whose UI cannot start still needs its screen put back), and it never builds the window.
+
+Measured (2.4.8 from source, Windows 11 25H2, this machine at 2560x1600):
+
+| Case | Result |
+|---|---|
+| Program running, device node enabled by hand, then `SendMessage(WM_QUERYENDSESSION)` | 1 came back after 0.16 s, the log shows "the device node is disabled, so it will not start on the next boot" and "the virtual screen is detached and the node disabled before shutdown", and the window stayed alive and responsive throughout |
+| `--fix-display` (node enabled) | fixed in 0.26 s, message box "DroidExtend — screen repair" |
+| `--fix-display` (nothing wrong) | 1.09 s, message box only |
+| Starting point | after killing the process last round `\\.\DISPLAY64` stayed at `(-2560, 0)`, exactly the issue's symptom |
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

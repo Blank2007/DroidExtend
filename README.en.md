@@ -9,6 +9,8 @@
 <p align="center">
   <a href="https://github.com/Blank2007/DroidExtend/actions/workflows/ci.yml"><img src="https://github.com/Blank2007/DroidExtend/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6.svg" alt="Platform: Windows 10 / 11">
+  <img src="https://img.shields.io/badge/Platform-Android%205.0%2B-3DDC84.svg" alt="Platform: Android 5.0+">
   <a href="https://github.com/Blank2007/DroidExtend/releases/latest"><img src="https://img.shields.io/github/v/release/Blank2007/DroidExtend" alt="latest release"></a>
 </p>
 
@@ -67,6 +69,17 @@ That lives in **[CHANGELOG.en.md](CHANGELOG.en.md)** (English) and its Chinese o
 **[开发日志.md](开发日志.md)** — one section per version, with the measurements taken at the
 time and the pitfalls hit along the way.
 This document only covers how to use it.
+
+---
+
+## System requirements
+
+| | |
+|---|---|
+| **PC** | Windows 10 / 11, 64-bit. The interface is drawn by the Edge WebView2 runtime; Windows 11 has it already, and on a Windows 10 machine without it the program says so at start-up and opens the download page — one install and it is done |
+| **Phone** | Android 5.0 (API 21) or newer, a USB cable that carries data (many charging cables only charge), USB debugging turned on |
+| **GPU** | NVENC on NVIDIA cards, AMF on AMD cards; with neither, ffmpeg's libx264 encodes on the CPU — it works, at a lower frame rate |
+| **Not needed** | No app to install by hand (the program pushes `dist/DroidExtend.apk`), no Wi-Fi, no shared subnet, no root |
 
 ---
 

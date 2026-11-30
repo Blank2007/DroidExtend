@@ -65,6 +65,8 @@ WM_PAINT = 0x000F
 WM_SIZE = 0x0005
 WM_DPICHANGED = 0x02E0
 WM_SETTINGCHANGE = 0x001A
+WM_QUERYENDSESSION = 0x0011
+WM_ENDSESSION = 0x0016
 
 HTCAPTION = 2
 HTCLIENT = 1
@@ -376,6 +378,10 @@ class Win(object):
         self._normal = self.rect()
         self._before = self._normal
         self._dragging = False
+        # Called on a side thread when the machine asks to shut down (see
+        # _shutdown_hook); the shell sets it, because the shell owns the session.
+        self.on_shutdown = None
+        self._shutdown_busy = False
         self._iconic = bool(_u32.IsIconic(self.hwnd))
         self.dpi = _u32.GetDpiForWindow(self.hwnd) or 96
         self.border = self._border_width()
@@ -486,6 +492,16 @@ class Win(object):
             if msg == WM_GETMINMAXINFO:
                 self._minmax(lparam)
                 return 0
+            if msg == WM_QUERYENDSESSION:
+                # Answer TRUE ourselves.  DefWindowProc does that too, but the
+                # toolkit's own procedure behind it answers FALSE (measured
+                # 2026-11-30: SendMessage gave 0), and a FALSE here does not
+                # just delay the shutdown -- Windows asks the person whether to
+                # force it.  This is only the chance to clean up first.
+                self._shutdown_hook()
+                return 1
+            if msg == WM_ENDSESSION:
+                return 0
             if msg == WM_NCHITTEST and self._native_band:
                 if self._in_caption(lparam):
                     return HTCAPTION
@@ -512,6 +528,37 @@ class Win(object):
             except Exception:
                 pass
         return r
+
+    def _shutdown_hook(self):
+        """Let go of the virtual screen while Windows is going down.
+
+        WM_QUERYENDSESSION is the last moment an application gets to put its
+        house in order before the machine stops.  Skipping it is what left a
+        virtual screen attached to the desktop and the driver enabled across a
+        reboot -- the computer then came back stuck in extend mode onto a
+        screen nothing was streaming to (issue #6).
+
+        Everything happens on a side thread, because a window procedure has to
+        answer quickly: Windows waits a few seconds, then stops waiting.  Two
+        seconds is the budget.  Within it pnputil finishes the part that
+        decides whether the screen is there after the reboot (measured
+        0.03 s); the start-up clean-up in core is the belt to these braces.
+        """
+        if self._shutdown_busy or self.on_shutdown is None:
+            return
+        self._shutdown_busy = True
+        done = threading.Event()
+
+        def work():
+            try:
+                self.on_shutdown()
+            except Exception:
+                pass
+            finally:
+                done.set()
+
+        threading.Thread(target=work, name="dx-shutdown", daemon=True).start()
+        done.wait(2.0)
 
     def _system_menu(self, lparam):
         """The window's own system menu, at the point of the right click.

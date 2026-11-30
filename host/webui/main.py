@@ -107,6 +107,21 @@ import window as fx                                                        # noq
 _trace("window imported")
 fx.dpi_aware()
 _trace("dpi aware")
+if "--fix-display" in sys.argv:
+    # The repair shortcut.  Deliberately before the CLR and WebView2 are
+    # touched: this has to work on a machine whose UI cannot start, because a
+    # start-up is exactly what left the desktop in extend mode onto a virtual
+    # screen nothing is streaming to (issue #6).  It ends with a message box,
+    # since a shortcut has no console to print to.
+    try:
+        import repair
+        sys.exit(repair.fix_display())
+    except SystemExit:
+        raise
+    except Exception as _exc:
+        _trace("repair failed %r" % (_exc,))
+        sys.exit(1)
+
 
 def _short_path(path):
     """The 8.3 short form of an existing path, or "" when there is none.
@@ -586,6 +601,9 @@ def main():
         if hwnd:
             win = fx.Win(hwnd, scale, on_state=lambda m: _push_maxed(window, m))
             bridge._win = win
+            # Windows asks before it goes down, and that is the moment the
+            # virtual screen has to be let go of (issue #6).
+            win.on_shutdown = core.prepare_power_off
             dark = core.settings.get("theme", "dark") != "light"
             win.dark_frame(dark)
             # The page's title bar is only a caption once the WebView window

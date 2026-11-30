@@ -32,7 +32,7 @@
 
 #define P "..\.."
 #define AppName "DroidExtend"
-#define AppVer "2.4.7"
+#define AppVer "2.4.8"
 
 [Setup]
 AppId={{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}
@@ -199,6 +199,10 @@ Source: "{#P}\assets\donate\alipay.png"; DestDir: "{app}\assets\donate"; Flags: 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; IconFilename: "{app}\DroidExtend.ico"; Comment: "用数据线把安卓手机变成拓展屏"; Languages: cn
 Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; IconFilename: "{app}\DroidExtend.ico"; Comment: "Turn an Android phone into an extended display over USB"; Languages: en
+; 2.4.8: the way back when the machine comes up stuck in extend mode (issue #6) /
+; 「没退出就关机」之后电脑开机卡在扩展模式时，双击这个就能恢复单屏。
+Name: "{group}\{#AppName} 修复：回到单屏"; Filename: "{app}\DroidExtend.exe"; Parameters: "--fix-display"; IconFilename: "{app}\DroidExtend.ico"; Comment: "投屏没有正常退出、开机后卡在扩展模式时用这个"; Languages: cn
+Name: "{group}\{#AppName} repair: back to one screen"; Filename: "{app}\DroidExtend.exe"; Parameters: "--fix-display"; IconFilename: "{app}\DroidExtend.ico"; Comment: "Use this when the PC comes back up stuck in extend mode"; Languages: en
 Name: "{group}\卸载 {#AppName}"; Filename: "{uninstallexe}"; Languages: cn
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"; Languages: en
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; IconFilename: "{app}\DroidExtend.ico"; Tasks: desktopicon

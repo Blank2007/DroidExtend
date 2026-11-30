@@ -1200,17 +1200,6 @@ class Core(object):
             return
         self.log("上次没有正常退出（重启、崩溃，或者被任务管理器结束了），先收拾残留。")
         try:
-            left = wd.active_virtual_displays()
-        except Exception:
-            left = []
-        if left:
-            self.log("桌面上还挂着 %d 块上次留下的虚拟屏：%s"
-                     % (len(left), "、".join(left)))
-        try:
-            wd.cleanup_orphans(log=self.log)
-        except Exception as e:
-            self.log("清理残留虚拟屏失败: %s" % e, "err")
-        try:
             import vdd as vd
             stt = vd.status() or {}
             if stt.get("enabled") and not vd.find_vdd_adapter():
@@ -1218,6 +1207,19 @@ class Core(object):
                 vd.restart_device(log=self.log)
         except Exception as e:
             self.log("重启虚拟显示器设备节点失败: %s" % e, "err")
+        # 2.4.8 -- and then the part issue #6 is about.  Windows remembers a
+        # topology and puts the virtual screen back on the desktop, at the same
+        # place, as soon as the driver starts, so a machine switched off without
+        # quitting first comes back in "extend" mode onto a screen nothing is
+        # streaming to.  Disconnecting it is what ends that; disabling the node
+        # is what stops it from happening again at the next boot.  Both steps
+        # live in repair, because the shutdown hook does the same with two
+        # seconds to spend instead of as many as it likes.
+        try:
+            import repair
+            repair.release_display(disable_node=True, log=self.log)
+        except Exception as e:
+            self.log("收拾上次留下的虚拟屏失败: %s" % e, "err")
         try:
             self.session._display_applied = None
             self.session._display_used = False
@@ -1225,6 +1227,32 @@ class Core(object):
             pass
         self.log("残留收拾完了。", "ok")
         self._lastrun_done.set()
+
+    def prepare_power_off(self):
+        """Windows is going down: let go of the virtual screen first.
+
+        Called from the window procedure on the shutdown path, so it has to be
+        quick and must never raise.  The steps and the reasons behind them live
+        in repair.release_display(); the fast flag is what keeps them inside the
+        couple of seconds Windows allows before it stops waiting.
+        """
+        try:
+            import repair
+            ok, _notes = repair.release_display(disable_node=True, fast=True,
+                                                log=self.log)
+            if ok:
+                self.log("关机前已经把虚拟屏摘下来、设备节点也禁用了。", "ok")
+                # Nothing is left to tidy up, so the next start must not think
+                # it is recovering from a crash.
+                try:
+                    os.remove(self._run_marker)
+                except Exception:
+                    pass
+        except Exception as e:
+            try:
+                self.log("关机前收拾虚拟屏失败: %s" % e, "err")
+            except Exception:
+                pass
 
     def shutdown(self):
         """Everything that has to happen before the process disappears."""
