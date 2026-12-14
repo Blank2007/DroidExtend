@@ -1,0 +1,1106 @@
+{
+  "meta": {
+    "protocol": "DroidExtend video/control wire protocol",
+    "version": "2.4.9",
+    "transport": "TCP 127.0.0.1:27183 (adb reverse)",
+    "endianness": "little",
+    "generated_from": "host/server.py, host/clock.py, android StreamClient.java, VideoDecoder.java (rust-rewrite working tree)",
+    "golden_rule": "hex strings are raw wire bytes in transmission order"
+  },
+  "constants": {
+    "magic": "DXS3",
+    "dxs2_magic": "DXS2",
+    "host_port": 27183,
+    "max_unit": 8388608,
+    "hello_magic": "DXH1",
+    "hello_timeout_s": 1.6,
+    "hello_late_s": 3.0,
+    "hello_max": 32,
+    "up_magic": "DXU1",
+    "event_magic": "DXL1",
+    "keyframe_magic": "DXK1",
+    "portrait_magic": "DXP1",
+    "uplink_line_max": 400,
+    "uplink_poll_s": 0.5,
+    "header_fmt": "<4sIIIQ",
+    "header_fixed_size": 24,
+    "note_len_fmt": "<B",
+    "note_max_bytes": 255,
+    "frame_header_fmt": "<IQ",
+    "frame_header_size": 12,
+    "host_now_us_source": "int(time.monotonic() * 1000000)",
+    "frame_stamp_source": "same monotonic clock as handshake hostNowUs"
+  },
+  "header_vectors": [
+    {
+      "id": "empty-note",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "",
+      "host_now_us": 1000000,
+      "note_len": 0,
+      "note_bytes_hex": "",
+      "header_hex": "4458533380070000380400003c00000040420f000000000000",
+      "header_len": 25,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 1000000,
+        "host_now_us_signed": 1000000,
+        "note_len": 0,
+        "note_hex": "",
+        "note": "",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "nvenc-h264",
+      "width": 2560,
+      "height": 1600,
+      "fps": 120,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "host_now_us": 123456789012345,
+      "note_len": 23,
+      "note_bytes_hex": "4e56454e43205642522051323020c2b72034304d627073",
+      "header_hex": "44585333000a0000400600007800000079df0d8648700000174e56454e43205642522051323020c2b72034304d627073",
+      "header_len": 48,
+      "phone": {
+        "magic": "DXS3",
+        "width": 2560,
+        "height": 1600,
+        "fps": 120,
+        "host_now_us": 123456789012345,
+        "host_now_us_signed": 123456789012345,
+        "note_len": 23,
+        "note_hex": "4e56454e43205642522051323020c2b72034304d627073",
+        "note": "NVENC VBR Q20 · 40Mbps",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "nvenc-hevc",
+      "width": 1920,
+      "height": 1080,
+      "fps": 144,
+      "note": "NVENC HEVC VBR Q20 · 40Mbps",
+      "host_now_us": 900000000000000,
+      "note_len": 28,
+      "note_bytes_hex": "4e56454e432048455643205642522051323020c2b72034304d627073",
+      "header_hex": "4458533380070000380400009000000000404c948b3203001c4e56454e432048455643205642522051323020c2b72034304d627073",
+      "header_len": 53,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 144,
+        "host_now_us": 900000000000000,
+        "host_now_us_signed": 900000000000000,
+        "note_len": 28,
+        "note_hex": "4e56454e432048455643205642522051323020c2b72034304d627073",
+        "note": "NVENC HEVC VBR Q20 · 40Mbps",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "x265",
+      "width": 1600,
+      "height": 2560,
+      "fps": 90,
+      "note": "x265 VBR Q20 · 40Mbps",
+      "host_now_us": 9223372036854775808,
+      "note_len": 22,
+      "note_bytes_hex": "78323635205642522051323020c2b72034304d627073",
+      "header_hex": "4458533340060000000a00005a00000000000000000000801678323635205642522051323020c2b72034304d627073",
+      "header_len": 47,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1600,
+        "height": 2560,
+        "fps": 90,
+        "host_now_us": 9223372036854775808,
+        "host_now_us_signed": -9223372036854775808,
+        "note_len": 22,
+        "note_hex": "78323635205642522051323020c2b72034304d627073",
+        "note": "x265 VBR Q20 · 40Mbps",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "amf-hevc-max-u64-stamp",
+      "width": 2560,
+      "height": 1440,
+      "fps": 120,
+      "note": "AMF HEVC CBR Q17 · 80Mbps",
+      "host_now_us": 18446744073709551615,
+      "note_len": 26,
+      "note_bytes_hex": "414d462048455643204342522051313720c2b72038304d627073",
+      "header_hex": "44585333000a0000a005000078000000ffffffffffffffff1a414d462048455643204342522051313720c2b72038304d627073",
+      "header_len": 51,
+      "phone": {
+        "magic": "DXS3",
+        "width": 2560,
+        "height": 1440,
+        "fps": 120,
+        "host_now_us": 18446744073709551615,
+        "host_now_us_signed": -1,
+        "note_len": 26,
+        "note_hex": "414d462048455643204342522051313720c2b72038304d627073",
+        "note": "AMF HEVC CBR Q17 · 80Mbps",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "cjk-note",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "采集 1920x1080 · NVENC HEVC VBR Q20",
+      "host_now_us": 42,
+      "note_len": 38,
+      "note_bytes_hex": "e98787e99b862031393230783130383020c2b7204e56454e4320484556432056425220513230",
+      "header_hex": "4458533380070000380400003c0000002a0000000000000026e98787e99b862031393230783130383020c2b7204e56454e4320484556432056425220513230",
+      "header_len": 63,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 42,
+        "host_now_us_signed": 42,
+        "note_len": 38,
+        "note_hex": "e98787e99b862031393230783130383020c2b7204e56454e4320484556432056425220513230",
+        "note": "采集 1920x1080 · NVENC HEVC VBR Q20",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "ascii-255",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "host_now_us": 7,
+      "note_len": 255,
+      "note_bytes_hex": "414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+      "header_hex": "4458533380070000380400003c0000000700000000000000ff414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 7,
+        "host_now_us_signed": 7,
+        "note_len": 255,
+        "note_hex": "414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+        "note": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "ascii-256-truncated",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "host_now_us": 8,
+      "note_len": 255,
+      "note_bytes_hex": "424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242",
+      "header_hex": "4458533380070000380400003c0000000800000000000000ff424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 8,
+        "host_now_us_signed": 8,
+        "note_len": 255,
+        "note_hex": "424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242",
+        "note": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "utf8-85-cjk-clean",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画",
+      "host_now_us": 9,
+      "note_len": 255,
+      "note_bytes_hex": "e794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bb",
+      "header_hex": "4458533380070000380400003c0000000900000000000000ffe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bb",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 9,
+        "host_now_us_signed": 9,
+        "note_len": 255,
+        "note_hex": "e794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bb",
+        "note": "画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "utf8-split-codepoint",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "a画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画",
+      "host_now_us": 10,
+      "note_len": 255,
+      "note_bytes_hex": "61e794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794",
+      "header_hex": "4458533380070000380400003c0000000a00000000000000ff61e794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 10,
+        "host_now_us_signed": 10,
+        "note_len": 255,
+        "note_hex": "61e794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794bbe794",
+        "note": "a画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画画�",
+        "note_has_utf8_replacement": true,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "codec-marker-cut",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxHEVC",
+      "host_now_us": 11,
+      "note_len": 255,
+      "note_bytes_hex": "787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878784845",
+      "header_hex": "4458533380070000380400003c0000000b00000000000000ff787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878784845",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 11,
+        "host_now_us_signed": 11,
+        "note_len": 255,
+        "note_hex": "787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878784845",
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxHE",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "codec-marker-fits",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxHEVC",
+      "host_now_us": 12,
+      "note_len": 255,
+      "note_bytes_hex": "787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787848455643",
+      "header_hex": "4458533380070000380400003c0000000c00000000000000ff787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787848455643",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 12,
+        "host_now_us_signed": 12,
+        "note_len": 255,
+        "note_hex": "787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787848455643",
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxHEVC",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "codec-marker-cut-4",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHEVC",
+      "host_now_us": 13,
+      "note_len": 255,
+      "note_bytes_hex": "414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141484556",
+      "header_hex": "4458533380070000380400003c0000000d00000000000000ff414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141484556",
+      "header_len": 280,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 13,
+        "host_now_us_signed": 13,
+        "note_len": 255,
+        "note_hex": "414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141484556",
+        "note": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHEV",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "lowercase-hevc",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "nvenc hevc vbr q20",
+      "host_now_us": 14,
+      "note_len": 18,
+      "note_bytes_hex": "6e76656e6320686576632076627220713230",
+      "header_hex": "4458533380070000380400003c0000000e00000000000000126e76656e6320686576632076627220713230",
+      "header_len": 43,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 14,
+        "host_now_us_signed": 14,
+        "note_len": 18,
+        "note_hex": "6e76656e6320686576632076627220713230",
+        "note": "nvenc hevc vbr q20",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "uppercase-x265",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "X265 VBR Q20",
+      "host_now_us": 15,
+      "note_len": 12,
+      "note_bytes_hex": "583236352056425220513230",
+      "header_hex": "4458533380070000380400003c0000000f000000000000000c583236352056425220513230",
+      "header_len": 37,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 15,
+        "host_now_us_signed": 15,
+        "note_len": 12,
+        "note_hex": "583236352056425220513230",
+        "note": "X265 VBR Q20",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "av1",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "AV1 VBR Q20 · 40Mbps",
+      "host_now_us": 16,
+      "note_len": 21,
+      "note_bytes_hex": "415631205642522051323020c2b72034304d627073",
+      "header_hex": "4458533380070000380400003c000000100000000000000015415631205642522051323020c2b72034304d627073",
+      "header_len": 46,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 16,
+        "host_now_us_signed": 16,
+        "note_len": 21,
+        "note_hex": "415631205642522051323020c2b72034304d627073",
+        "note": "AV1 VBR Q20 · 40Mbps",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "note-none",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "",
+      "host_now_us": 17,
+      "note_len": 0,
+      "note_bytes_hex": "",
+      "header_hex": "4458533380070000380400003c000000110000000000000000",
+      "header_len": 25,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 17,
+        "host_now_us_signed": 17,
+        "note_len": 0,
+        "note_hex": "",
+        "note": "",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "note-only-hevc",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "HEVC",
+      "host_now_us": 18,
+      "note_len": 4,
+      "note_bytes_hex": "48455643",
+      "header_hex": "4458533380070000380400003c00000012000000000000000448455643",
+      "header_len": 29,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 18,
+        "host_now_us_signed": 18,
+        "note_len": 4,
+        "note_hex": "48455643",
+        "note": "HEVC",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "note-only-x265",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "note": "x265",
+      "host_now_us": 19,
+      "note_len": 4,
+      "note_bytes_hex": "78323635",
+      "header_hex": "4458533380070000380400003c00000013000000000000000478323635",
+      "header_len": 29,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 19,
+        "host_now_us_signed": 19,
+        "note_len": 4,
+        "note_hex": "78323635",
+        "note": "x265",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "uhd-240",
+      "width": 3840,
+      "height": 2160,
+      "fps": 240,
+      "note": "NVENC HEVC VBR Q20 · 100Mbps",
+      "host_now_us": 9223372036854775931,
+      "note_len": 29,
+      "note_bytes_hex": "4e56454e432048455643205642522051323020c2b7203130304d627073",
+      "header_hex": "44585333000f000070080000f00000007b000000000000801d4e56454e432048455643205642522051323020c2b7203130304d627073",
+      "header_len": 54,
+      "phone": {
+        "magic": "DXS3",
+        "width": 3840,
+        "height": 2160,
+        "fps": 240,
+        "host_now_us": 9223372036854775931,
+        "host_now_us_signed": -9223372036854775685,
+        "note_len": 29,
+        "note_hex": "4e56454e432048455643205642522051323020c2b7203130304d627073",
+        "note": "NVENC HEVC VBR Q20 · 100Mbps",
+        "note_has_utf8_replacement": false,
+        "codec": "hevc"
+      }
+    },
+    {
+      "id": "minimal",
+      "width": 1,
+      "height": 1,
+      "fps": 1,
+      "note": "",
+      "host_now_us": 0,
+      "note_len": 0,
+      "note_bytes_hex": "",
+      "header_hex": "44585333010000000100000001000000000000000000000000",
+      "header_len": 25,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1,
+        "height": 1,
+        "fps": 1,
+        "host_now_us": 0,
+        "host_now_us_signed": 0,
+        "note_len": 0,
+        "note_hex": "",
+        "note": "",
+        "note_has_utf8_replacement": false,
+        "codec": "h264"
+      }
+    }
+  ],
+  "dxs2_vectors": [
+    {
+      "id": "dxs2-1080p60",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 123456789,
+      "wire_hex": "4458533280070000380400003c00000015cd5b0700000000",
+      "wire_len": 24,
+      "phone": {
+        "magic": "DXS2",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 123456789,
+        "host_now_us_signed": 123456789,
+        "note": "",
+        "note_len": 0,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "dxs2-max-u64-stamp",
+      "width": 2560,
+      "height": 1600,
+      "fps": 120,
+      "host_now_us": 18446744073709551615,
+      "wire_hex": "44585332000a00004006000078000000ffffffffffffffff",
+      "wire_len": 24,
+      "phone": {
+        "magic": "DXS2",
+        "width": 2560,
+        "height": 1600,
+        "fps": 120,
+        "host_now_us": 18446744073709551615,
+        "host_now_us_signed": -1,
+        "note": "",
+        "note_len": 0,
+        "codec": "h264"
+      }
+    },
+    {
+      "id": "dxs2-zero-stamp",
+      "width": 3200,
+      "height": 2136,
+      "fps": 120,
+      "host_now_us": 0,
+      "wire_hex": "44585332800c000058080000780000000000000000000000",
+      "wire_len": 24,
+      "phone": {
+        "magic": "DXS2",
+        "width": 3200,
+        "height": 2136,
+        "fps": 120,
+        "host_now_us": 0,
+        "host_now_us_signed": 0,
+        "note": "",
+        "note_len": 0,
+        "codec": "h264"
+      }
+    }
+  ],
+  "frame_header_vectors": [
+    {
+      "id": "min-payload",
+      "length": 1,
+      "stamp_us": 0,
+      "header_hex": "010000000000000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 1,
+        "stamp_signed": 0,
+        "consumed_prefix_bytes": 12
+      }
+    },
+    {
+      "id": "typical",
+      "length": 1024,
+      "stamp_us": 123456789012345,
+      "header_hex": "0004000079df0d8648700000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 1024,
+        "stamp_signed": 123456789012345,
+        "consumed_prefix_bytes": 12
+      }
+    },
+    {
+      "id": "max-int64-stamp",
+      "length": 1024,
+      "stamp_us": 9223372036854775807,
+      "header_hex": "00040000ffffffffffffff7f",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 1024,
+        "stamp_signed": 9223372036854775807,
+        "consumed_prefix_bytes": 12
+      }
+    },
+    {
+      "id": "min-int64-stamp",
+      "length": 1024,
+      "stamp_us": 9223372036854775808,
+      "header_hex": "000400000000000000000080",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 1024,
+        "stamp_signed": -9223372036854775808,
+        "consumed_prefix_bytes": 12
+      }
+    },
+    {
+      "id": "max-u64-stamp",
+      "length": 1024,
+      "stamp_us": 18446744073709551615,
+      "header_hex": "00040000ffffffffffffffff",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 1024,
+        "stamp_signed": -1,
+        "consumed_prefix_bytes": 12
+      }
+    },
+    {
+      "id": "max-unit",
+      "length": 8388608,
+      "stamp_us": 500,
+      "header_hex": "00008000f401000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 8388608,
+        "stamp_signed": 500,
+        "consumed_prefix_bytes": 12
+      }
+    },
+    {
+      "id": "max-unit-plus-one",
+      "length": 8388609,
+      "stamp_us": 500,
+      "header_hex": "01008000f401000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": false,
+        "length_signed": 8388609,
+        "stamp_signed": 500,
+        "consumed_prefix_bytes": 4,
+        "error": "bad frame length 8388609"
+      }
+    },
+    {
+      "id": "int32-max",
+      "length": 2147483647,
+      "stamp_us": 500,
+      "header_hex": "ffffff7ff401000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": false,
+        "length_signed": 2147483647,
+        "stamp_signed": 500,
+        "consumed_prefix_bytes": 4,
+        "error": "bad frame length 2147483647"
+      }
+    },
+    {
+      "id": "int32-sign-bit",
+      "length": 2147483648,
+      "stamp_us": 500,
+      "header_hex": "00000080f401000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": false,
+        "length_signed": -2147483648,
+        "stamp_signed": 500,
+        "consumed_prefix_bytes": 4,
+        "error": "bad frame length -2147483648"
+      }
+    },
+    {
+      "id": "u32-max",
+      "length": 4294967295,
+      "stamp_us": 500,
+      "header_hex": "fffffffff401000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": false,
+        "length_signed": -1,
+        "stamp_signed": 500,
+        "consumed_prefix_bytes": 4,
+        "error": "bad frame length -1"
+      }
+    },
+    {
+      "id": "zero-length",
+      "length": 0,
+      "stamp_us": 0,
+      "header_hex": "000000000000000000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": false,
+        "length_signed": 0,
+        "stamp_signed": 0,
+        "consumed_prefix_bytes": 4,
+        "error": "bad frame length 0"
+      }
+    },
+    {
+      "id": "twelve",
+      "length": 12,
+      "stamp_us": 1000000,
+      "header_hex": "0c00000040420f0000000000",
+      "host_encode": "ok",
+      "phone": {
+        "accepted": true,
+        "length_signed": 12,
+        "stamp_signed": 1000000,
+        "consumed_prefix_bytes": 12
+      }
+    }
+  ],
+  "stream_vectors": [
+    {
+      "id": "dxs3-h264-two-frames",
+      "tag": "h264",
+      "wire_hex": "4458533380070000380400003c00000040420f0000000000174e56454e43205642522051323020c2b72034304d62707309000000a4420f00000000000000000165b80000010500000008430f000000000000000141aa",
+      "wire_len": 86,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 1000000,
+        "host_now_us_signed": 1000000,
+        "note": "NVENC VBR Q20 · 40Mbps",
+        "codec": "h264",
+        "frames": [
+          {
+            "index": 0,
+            "length": 9,
+            "payload_hex": "0000000165b8000001",
+            "stamp_us": 1000100,
+            "stamp_signed": 1000100
+          },
+          {
+            "index": 1,
+            "length": 5,
+            "payload_hex": "00000141aa",
+            "stamp_us": 1000200,
+            "stamp_signed": 1000200
+          }
+        ],
+        "bytes_counted": 38
+      }
+    },
+    {
+      "id": "dxs3-hevc-one-frame",
+      "tag": "hevc",
+      "wire_hex": "44585333000a0000400600007800000020a10700000000001c4e56454e432048455643205642522051323020c2b72034304d6270730800000084a10700000000000000000140010c01",
+      "wire_len": 73,
+      "phone": {
+        "magic": "DXS3",
+        "width": 2560,
+        "height": 1600,
+        "fps": 120,
+        "host_now_us": 500000,
+        "host_now_us_signed": 500000,
+        "note": "NVENC HEVC VBR Q20 · 40Mbps",
+        "codec": "hevc",
+        "frames": [
+          {
+            "index": 0,
+            "length": 8,
+            "payload_hex": "0000000140010c01",
+            "stamp_us": 500100,
+            "stamp_signed": 500100
+          }
+        ],
+        "bytes_counted": 20
+      }
+    },
+    {
+      "id": "dxs3-empty-note",
+      "tag": "h264",
+      "wire_hex": "4458533300050000d00200001e000000000000000000000000040000002c0100000000000000000141",
+      "wire_len": 41,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "host_now_us": 0,
+        "host_now_us_signed": 0,
+        "note": "",
+        "codec": "h264",
+        "frames": [
+          {
+            "index": 0,
+            "length": 4,
+            "payload_hex": "00000141",
+            "stamp_us": 300,
+            "stamp_signed": 300
+          }
+        ],
+        "bytes_counted": 16
+      }
+    },
+    {
+      "id": "dxs3-boundary-stamps",
+      "tag": "hevc-u64",
+      "wire_hex": "4458533380070000380400003c000000ffffffffffffffff1678323635205642522051323020c2b72034304d62707308000000ffffffffffffffff0000000140010c01",
+      "wire_len": 67,
+      "phone": {
+        "magic": "DXS3",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "host_now_us": 18446744073709551615,
+        "host_now_us_signed": -1,
+        "note": "x265 VBR Q20 · 40Mbps",
+        "codec": "hevc",
+        "frames": [
+          {
+            "index": 0,
+            "length": 8,
+            "payload_hex": "0000000140010c01",
+            "stamp_us": 18446744073709551615,
+            "stamp_signed": -1
+          }
+        ],
+        "bytes_counted": 20
+      }
+    },
+    {
+      "id": "dxs2-no-note",
+      "tag": "dxs2",
+      "wire_hex": "44585332000a0000400600007800000015cd5b07000000000800000084cd5b07000000000000000165aabbcc",
+      "wire_len": 44,
+      "phone": {
+        "magic": "DXS2",
+        "width": 2560,
+        "height": 1600,
+        "fps": 120,
+        "host_now_us": 123456789,
+        "host_now_us_signed": 123456789,
+        "note": "",
+        "codec": "h264",
+        "frames": [
+          {
+            "index": 0,
+            "length": 8,
+            "payload_hex": "0000000165aabbcc",
+            "stamp_us": 123456900,
+            "stamp_signed": 123456900
+          }
+        ],
+        "bytes_counted": 20
+      }
+    }
+  ],
+  "bad_stream_vectors": [
+    {
+      "id": "empty-stream",
+      "description": "no bytes at all",
+      "wire_hex": "",
+      "error_kind": "eof",
+      "error": "eof"
+    },
+    {
+      "id": "short-magic-2",
+      "description": "only two magic bytes",
+      "wire_hex": "4458",
+      "error_kind": "eof",
+      "error": "eof"
+    },
+    {
+      "id": "short-magic-3",
+      "description": "only three magic bytes",
+      "wire_hex": "445853",
+      "error_kind": "eof",
+      "error": "eof"
+    },
+    {
+      "id": "magic-dxs1",
+      "description": "legacy DXS1 magic is not accepted by 2.4.9 phone",
+      "wire_hex": "44585331000000000000000000000000000000000000000000000000",
+      "error_kind": "bad_handshake",
+      "error": "bad handshake DXS1"
+    },
+    {
+      "id": "magic-dxs4",
+      "description": "unknown DXS4 magic",
+      "wire_hex": "44585334000000000000000000000000000000000000000000000000",
+      "error_kind": "bad_handshake",
+      "error": "bad handshake DXS4"
+    },
+    {
+      "id": "magic-lowercase",
+      "description": "magic is case-sensitive",
+      "wire_hex": "64787333000000000000000000000000000000000000000000000000",
+      "error_kind": "bad_handshake",
+      "error": "bad handshake dxs3"
+    },
+    {
+      "id": "magic-dxs0",
+      "description": "unknown DXS0 magic",
+      "wire_hex": "44585330000000000000000000000000000000000000000000000000",
+      "error_kind": "bad_handshake",
+      "error": "bad handshake DXS0"
+    },
+    {
+      "id": "short-header-23",
+      "description": "DXS3 fixed header cut by one byte (24-byte header)",
+      "wire_hex": "4458533380070000380400003c00000000000000000000",
+      "error_kind": "eof",
+      "error": "eof"
+    },
+    {
+      "id": "dxs3-no-note-length",
+      "description": "DXS3 fixed 24-byte header then EOF; note length byte missing",
+      "wire_hex": "4458533380070000380400003c0000000000000000000000",
+      "error_kind": "eof",
+      "error": "eof"
+    },
+    {
+      "id": "truncated-note",
+      "description": "note length says 10, only 5 bytes follow",
+      "wire_hex": "4458533380070000380400003c00000040420f00000000000a6162636465",
+      "error_kind": "eof_exception",
+      "error": "EOFException"
+    },
+    {
+      "id": "truncated-frame-stamp",
+      "description": "frame length read, stamp cut short",
+      "wire_hex": "4458533380070000380400003c00000040420f0000000000000a000000",
+      "error_kind": "eof",
+      "error": "eof"
+    },
+    {
+      "id": "truncated-frame-payload",
+      "description": "frame stamp read, payload cut short",
+      "wire_hex": "4458533380070000380400003c00000040420f0000000000000a000000050000000000000061626364",
+      "error_kind": "eof_exception",
+      "error": "EOFException"
+    },
+    {
+      "id": "bad-len-zero",
+      "description": "must reject len 0 before reading stamp",
+      "wire_hex": "4458533380070000380400003c00000040420f00000000000000000000",
+      "error_kind": "bad_frame_length",
+      "error": "bad frame length 0"
+    },
+    {
+      "id": "bad-len-too-big",
+      "description": "must reject len > MAX_UNIT before reading stamp",
+      "wire_hex": "4458533380070000380400003c00000040420f00000000000001008000",
+      "error_kind": "bad_frame_length",
+      "error": "bad frame length 8388609"
+    },
+    {
+      "id": "bad-len-neg1",
+      "description": "u32 0xFFFFFFFF is signed -1",
+      "wire_hex": "4458533380070000380400003c00000040420f000000000000ffffffff",
+      "error_kind": "bad_frame_length",
+      "error": "bad frame length -1"
+    },
+    {
+      "id": "bad-len-min-int32",
+      "description": "u32 0x80000000 is signed -2147483648",
+      "wire_hex": "4458533380070000380400003c00000040420f00000000000000000080",
+      "error_kind": "bad_frame_length",
+      "error": "bad frame length -2147483648"
+    }
+  ],
+  "codec_vectors": [
+    {
+      "id": "nvenc-hevc",
+      "note": "NVENC HEVC VBR Q20 · 40Mbps",
+      "codec": "hevc"
+    },
+    {
+      "id": "x265",
+      "note": "x265 VBR Q20 · 40Mbps",
+      "codec": "hevc"
+    },
+    {
+      "id": "x265-lower",
+      "note": "libx265 · 40Mbps",
+      "codec": "hevc"
+    },
+    {
+      "id": "just-hevc",
+      "note": "HEVC",
+      "codec": "hevc"
+    },
+    {
+      "id": "just-x265",
+      "note": "x265",
+      "codec": "hevc"
+    },
+    {
+      "id": "substring-hevcx",
+      "note": "NVENC HEVCX",
+      "codec": "hevc"
+    },
+    {
+      "id": "substring-x2650",
+      "note": "x2650",
+      "codec": "hevc"
+    },
+    {
+      "id": "h264-nvenc",
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "codec": "h264"
+    },
+    {
+      "id": "hevc-lowercase",
+      "note": "nvenc hevc vbr q20",
+      "codec": "h264"
+    },
+    {
+      "id": "x265-uppercase",
+      "note": "X265 VBR Q20",
+      "codec": "h264"
+    },
+    {
+      "id": "av1",
+      "note": "AV1 VBR Q20 · 40Mbps",
+      "codec": "h264"
+    },
+    {
+      "id": "empty",
+      "note": "",
+      "codec": "h264"
+    },
+    {
+      "id": "marker-fits",
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxHEVC",
+      "codec": "hevc"
+    }
+  ]
+}

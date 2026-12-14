@@ -1,0 +1,2785 @@
+{
+  "meta": {
+    "protocol": "DroidExtend touch/input wire protocol",
+    "version": "2.4.9",
+    "transport": "TCP 127.0.0.1:27184 (second adb reverse tunnel), phone -> host",
+    "endianness": "little",
+    "generated_from": "host/touch.py, android InputClient.java, InputQueue.java, MainActivity.java",
+    "golden_rule": "record hex is the 9-byte <BHHI> wire record in transmission order"
+  },
+  "constants": {
+    "input_port": 27184,
+    "record_fmt": "<BHHI",
+    "record_size": 9,
+    "actions": {
+      "DOWN": 1,
+      "MOVE": 2,
+      "UP": 3,
+      "SCROLL": 4,
+      "RCLICK": 5,
+      "NOTICE": 6
+    },
+    "notice_codes": {
+      "SCREEN_OFF": 1,
+      "SCREEN_ON": 2,
+      "APP_GONE": 3
+    },
+    "notice_text": {
+      "1": "手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复",
+      "2": "手机亮屏了",
+      "3": "手机上的 DroidExtend 被系统关闭了 —— 投屏已中断"
+    },
+    "max_coord": 65535,
+    "wheel_delta": 120,
+    "scroll_accum_threshold": 40,
+    "stuck_after_s": 30.0,
+    "double_click_slop": 0.03,
+    "click_slop_ticks": 1966.05,
+    "double_click_fallback_s": 0.5,
+    "move_interval_ms": 16,
+    "max_events": 256,
+    "watchdog_period_s": 2.0,
+    "recv_size": 4096,
+    "recv_timeout_s": 1.0,
+    "connect_timeout_ms": 1200
+  },
+  "record_vectors": [
+    {
+      "id": "down-min",
+      "action": 1,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "hex": "010000000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "down-center",
+      "action": 1,
+      "x": 32768,
+      "y": 32768,
+      "z": 0,
+      "hex": "010080008000000000",
+      "record_size": 9
+    },
+    {
+      "id": "move-max",
+      "action": 2,
+      "x": 65535,
+      "y": 65535,
+      "z": 0,
+      "hex": "02ffffffff00000000",
+      "record_size": 9
+    },
+    {
+      "id": "up-mid",
+      "action": 3,
+      "x": 1000,
+      "y": 2000,
+      "z": 0,
+      "hex": "03e803d00700000000",
+      "record_size": 9
+    },
+    {
+      "id": "scroll-zero",
+      "action": 4,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "hex": "040000000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "rclick",
+      "action": 5,
+      "x": 600,
+      "y": 700,
+      "z": 0,
+      "hex": "055802bc0200000000",
+      "record_size": 9
+    },
+    {
+      "id": "rclick-max",
+      "action": 5,
+      "x": 65535,
+      "y": 0,
+      "z": 0,
+      "hex": "05ffff000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "notice-screen-off",
+      "action": 6,
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "hex": "060100000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "notice-screen-on",
+      "action": 6,
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "hex": "060200000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "notice-app-gone",
+      "action": 6,
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "hex": "060300000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "notice-unknown-42",
+      "action": 6,
+      "x": 42,
+      "y": 0,
+      "z": 0,
+      "hex": "062a00000000000000",
+      "record_size": 9
+    },
+    {
+      "id": "notice-extra-yz-ignored",
+      "action": 6,
+      "x": 2,
+      "y": 123,
+      "z": 456,
+      "hex": "0602007b00c8010000",
+      "record_size": 9
+    },
+    {
+      "id": "unknown-action-0",
+      "action": 0,
+      "x": 1,
+      "y": 2,
+      "z": 3,
+      "hex": "000100020003000000",
+      "record_size": 9
+    },
+    {
+      "id": "unknown-action-7",
+      "action": 7,
+      "x": 10,
+      "y": 20,
+      "z": 30,
+      "hex": "070a0014001e000000",
+      "record_size": 9
+    },
+    {
+      "id": "unknown-action-255",
+      "action": 255,
+      "x": 65535,
+      "y": 65535,
+      "z": 4294967295,
+      "hex": "ffffffffffffffffff",
+      "record_size": 9
+    },
+    {
+      "id": "all-bytes-max",
+      "action": 255,
+      "x": 65535,
+      "y": 65535,
+      "z": 4294967295,
+      "hex": "ffffffffffffffffff",
+      "record_size": 9
+    },
+    {
+      "id": "move-with-z",
+      "action": 2,
+      "x": 1,
+      "y": 65534,
+      "z": 305419896,
+      "hex": "020100feff78563412",
+      "record_size": 9
+    }
+  ],
+  "scroll_vectors": [
+    {
+      "id": "zero",
+      "dx": 0,
+      "dy": 0,
+      "int_dx": 0,
+      "int_dy": 0,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "hex": "040000000000000000",
+      "host_decode": {
+        "dx": 0,
+        "dy": 0
+      }
+    },
+    {
+      "id": "one-notch-down",
+      "dx": 0,
+      "dy": 40,
+      "int_dx": 0,
+      "int_dy": 40,
+      "x": 0,
+      "y": 0,
+      "z": 2621440,
+      "hex": "040000000000002800",
+      "host_decode": {
+        "dx": 0,
+        "dy": 40
+      }
+    },
+    {
+      "id": "one-notch-up",
+      "dx": 0,
+      "dy": -40,
+      "int_dx": 0,
+      "int_dy": -40,
+      "x": 0,
+      "y": 0,
+      "z": 4292345856,
+      "hex": "04000000000000d8ff",
+      "host_decode": {
+        "dx": 0,
+        "dy": -40
+      }
+    },
+    {
+      "id": "dx-only-right",
+      "dx": 40,
+      "dy": 0,
+      "int_dx": 40,
+      "int_dy": 0,
+      "x": 0,
+      "y": 0,
+      "z": 40,
+      "hex": "040000000028000000",
+      "host_decode": {
+        "dx": 40,
+        "dy": 0
+      }
+    },
+    {
+      "id": "dx-only-left",
+      "dx": -40,
+      "dy": 0,
+      "int_dx": -40,
+      "int_dy": 0,
+      "x": 0,
+      "y": 0,
+      "z": 65496,
+      "hex": "0400000000d8ff0000",
+      "host_decode": {
+        "dx": -40,
+        "dy": 0
+      }
+    },
+    {
+      "id": "dx-neg-dy-pos",
+      "dx": -120,
+      "dy": 240,
+      "int_dx": -120,
+      "int_dy": 240,
+      "x": 0,
+      "y": 0,
+      "z": 15794056,
+      "hex": "040000000088fff000",
+      "host_decode": {
+        "dx": -120,
+        "dy": 240
+      }
+    },
+    {
+      "id": "max-positive",
+      "dx": 32767,
+      "dy": 32767,
+      "int_dx": 32767,
+      "int_dy": 32767,
+      "x": 0,
+      "y": 0,
+      "z": 2147450879,
+      "hex": "0400000000ff7fff7f",
+      "host_decode": {
+        "dx": 32767,
+        "dy": 32767
+      }
+    },
+    {
+      "id": "min-negative",
+      "dx": -32768,
+      "dy": -32768,
+      "int_dx": -32768,
+      "int_dy": -32768,
+      "x": 0,
+      "y": 0,
+      "z": 2147516416,
+      "hex": "040000000000800080",
+      "host_decode": {
+        "dx": -32768,
+        "dy": -32768
+      }
+    },
+    {
+      "id": "mixed-signs",
+      "dx": 32767,
+      "dy": -32768,
+      "int_dx": 32767,
+      "int_dy": -32768,
+      "x": 0,
+      "y": 0,
+      "z": 2147516415,
+      "hex": "0400000000ff7f0080",
+      "host_decode": {
+        "dx": 32767,
+        "dy": -32768
+      }
+    },
+    {
+      "id": "mixed-signs-reverse",
+      "dx": -32768,
+      "dy": 32767,
+      "int_dx": -32768,
+      "int_dy": 32767,
+      "x": 0,
+      "y": 0,
+      "z": 2147450880,
+      "hex": "04000000000080ff7f",
+      "host_decode": {
+        "dx": -32768,
+        "dy": 32767
+      }
+    },
+    {
+      "id": "minus-one",
+      "dx": -1,
+      "dy": -1,
+      "int_dx": -1,
+      "int_dy": -1,
+      "x": 0,
+      "y": 0,
+      "z": 4294967295,
+      "hex": "0400000000ffffffff",
+      "host_decode": {
+        "dx": -1,
+        "dy": -1
+      }
+    },
+    {
+      "id": "plus-one",
+      "dx": 1,
+      "dy": 1,
+      "int_dx": 1,
+      "int_dy": 1,
+      "x": 0,
+      "y": 0,
+      "z": 65537,
+      "hex": "040000000001000100",
+      "host_decode": {
+        "dx": 1,
+        "dy": 1
+      }
+    },
+    {
+      "id": "clamp-dx-high",
+      "dx": 40000,
+      "dy": 0,
+      "int_dx": 32767,
+      "int_dy": 0,
+      "x": 0,
+      "y": 0,
+      "z": 32767,
+      "hex": "0400000000ff7f0000",
+      "host_decode": {
+        "dx": 32767,
+        "dy": 0
+      }
+    },
+    {
+      "id": "clamp-dy-low",
+      "dx": 0,
+      "dy": -40000,
+      "int_dx": 0,
+      "int_dy": -32768,
+      "x": 0,
+      "y": 0,
+      "z": 2147483648,
+      "hex": "040000000000000080",
+      "host_decode": {
+        "dx": 0,
+        "dy": -32768
+      }
+    },
+    {
+      "id": "clamp-both",
+      "dx": 65536,
+      "dy": -99999,
+      "int_dx": 32767,
+      "int_dy": -32768,
+      "x": 0,
+      "y": 0,
+      "z": 2147516415,
+      "hex": "0400000000ff7f0080",
+      "host_decode": {
+        "dx": 32767,
+        "dy": -32768
+      }
+    },
+    {
+      "id": "clamp-dx-low",
+      "dx": -40000,
+      "dy": 40000,
+      "int_dx": -32768,
+      "int_dy": 32767,
+      "x": 0,
+      "y": 0,
+      "z": 2147450880,
+      "hex": "04000000000080ff7f",
+      "host_decode": {
+        "dx": -32768,
+        "dy": 32767
+      }
+    },
+    {
+      "id": "int32-min",
+      "dx": -2147483648,
+      "dy": 2147483647,
+      "int_dx": -32768,
+      "int_dy": 32767,
+      "x": 0,
+      "y": 0,
+      "z": 2147450880,
+      "hex": "04000000000080ff7f",
+      "host_decode": {
+        "dx": -32768,
+        "dy": 32767
+      }
+    },
+    {
+      "id": "int32-max",
+      "dx": 2147483647,
+      "dy": -2147483648,
+      "int_dx": 32767,
+      "int_dy": -32768,
+      "x": 0,
+      "y": 0,
+      "z": 2147516415,
+      "hex": "0400000000ff7f0080",
+      "host_decode": {
+        "dx": 32767,
+        "dy": -32768
+      }
+    }
+  ],
+  "notice_vectors": [
+    {
+      "id": "notice-0",
+      "code": 0,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "hex": "060000000000000000",
+      "expected_text": "手机发来通知 0"
+    },
+    {
+      "id": "notice-1",
+      "code": 1,
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "hex": "060100000000000000",
+      "expected_text": "手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复"
+    },
+    {
+      "id": "notice-2",
+      "code": 2,
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "hex": "060200000000000000",
+      "expected_text": "手机亮屏了"
+    },
+    {
+      "id": "notice-3",
+      "code": 3,
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "hex": "060300000000000000",
+      "expected_text": "手机上的 DroidExtend 被系统关闭了 —— 投屏已中断"
+    },
+    {
+      "id": "notice-4",
+      "code": 4,
+      "x": 4,
+      "y": 0,
+      "z": 0,
+      "hex": "060400000000000000",
+      "expected_text": "手机发来通知 4"
+    },
+    {
+      "id": "notice-42",
+      "code": 42,
+      "x": 42,
+      "y": 0,
+      "z": 0,
+      "hex": "062a00000000000000",
+      "expected_text": "手机发来通知 42"
+    },
+    {
+      "id": "notice-65535",
+      "code": 65535,
+      "x": 65535,
+      "y": 0,
+      "z": 0,
+      "hex": "06ffff000000000000",
+      "expected_text": "手机发来通知 65535"
+    }
+  ],
+  "coordinate_vectors": [
+    {
+      "id": "zero",
+      "input": {
+        "kind": "number",
+        "value": 0.0
+      },
+      "expected_ticks": 0,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "one",
+      "input": {
+        "kind": "number",
+        "value": 1.0
+      },
+      "expected_ticks": 65535,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "half",
+      "input": {
+        "kind": "number",
+        "value": 0.5
+      },
+      "expected_ticks": 32768,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "quarter",
+      "input": {
+        "kind": "number",
+        "value": 0.25
+      },
+      "expected_ticks": 16384,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "three-quarters",
+      "input": {
+        "kind": "number",
+        "value": 0.75
+      },
+      "expected_ticks": 49151,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "tenth",
+      "input": {
+        "kind": "number",
+        "value": 0.1
+      },
+      "expected_ticks": 6554,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "tick-1",
+      "input": {
+        "kind": "number",
+        "value": 1.5259021896696422e-05
+      },
+      "expected_ticks": 1,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "tick-2.5",
+      "input": {
+        "kind": "number",
+        "value": 3.8147554741741054e-05
+      },
+      "expected_ticks": 3,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "one-third",
+      "input": {
+        "kind": "number",
+        "value": 0.3333333333333333
+      },
+      "expected_ticks": 21845,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "two-thirds",
+      "input": {
+        "kind": "number",
+        "value": 0.6666666666666666
+      },
+      "expected_ticks": 43690,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "small-positive",
+      "input": {
+        "kind": "number",
+        "value": 0.0001
+      },
+      "expected_ticks": 7,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "negative-small",
+      "input": {
+        "kind": "number",
+        "value": -0.1
+      },
+      "expected_ticks": 0,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "negative-one",
+      "input": {
+        "kind": "number",
+        "value": -1.0
+      },
+      "expected_ticks": 0,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "above-one",
+      "input": {
+        "kind": "number",
+        "value": 1.5
+      },
+      "expected_ticks": 65535,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "two",
+      "input": {
+        "kind": "number",
+        "value": 2.0
+      },
+      "expected_ticks": 65535,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "nan",
+      "input": {
+        "kind": "special",
+        "value": "NaN"
+      },
+      "expected_ticks": 0,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "pos-inf",
+      "input": {
+        "kind": "special",
+        "value": "Infinity"
+      },
+      "expected_ticks": 65535,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    },
+    {
+      "id": "neg-inf",
+      "input": {
+        "kind": "special",
+        "value": "-Infinity"
+      },
+      "expected_ticks": 0,
+      "note": "InputClient.touch: clamp(Math.round(v * 65535), 0, 65535); Java Math.round is floor(x + 0.5)"
+    }
+  ],
+  "desktop_mapping_vectors": [
+    {
+      "id": "full-1080p-origin-0-0",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "rect": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 0,
+      "ny": 0,
+      "screen_x": 0.0,
+      "screen_y": 0.0,
+      "abs_x": 0,
+      "abs_y": 0,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "full-1080p-origin-65535-65535",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "rect": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 65535,
+      "ny": 65535,
+      "screen_x": 1919.0,
+      "screen_y": 1079.0,
+      "abs_x": 65535,
+      "abs_y": 65535,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "full-1080p-origin-32768-16384",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "rect": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 32768,
+      "ny": 16384,
+      "screen_x": 959.5146410315099,
+      "screen_y": 269.75411612115664,
+      "abs_x": 32768,
+      "abs_y": 16384,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "full-1080p-origin-12345-54321",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "rect": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 12345,
+      "ny": 54321,
+      "screen_x": 361.48706797894255,
+      "screen_y": 894.3672693980317,
+      "abs_x": 12345,
+      "abs_y": 54321,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "second-monitor-1080p-0-0",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 4480,
+        "height": 1600
+      },
+      "rect": {
+        "left": 2560,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 0,
+      "ny": 0,
+      "screen_x": 2560.0,
+      "screen_y": 0.0,
+      "abs_x": 37457,
+      "abs_y": 0,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "second-monitor-1080p-65535-65535",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 4480,
+        "height": 1600
+      },
+      "rect": {
+        "left": 2560,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 65535,
+      "ny": 65535,
+      "screen_x": 4479.0,
+      "screen_y": 1079.0,
+      "abs_x": 65535,
+      "abs_y": 44223,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "second-monitor-1080p-32768-32768",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 4480,
+        "height": 1600
+      },
+      "rect": {
+        "left": 2560,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 32768,
+      "ny": 32768,
+      "screen_x": 3519.51464103151,
+      "screen_y": 539.5082322423133,
+      "abs_x": 51496,
+      "abs_y": 22112,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "second-monitor-1080p-1000-60000",
+      "desktop": {
+        "left": 0,
+        "top": 0,
+        "width": 4480,
+        "height": 1600
+      },
+      "rect": {
+        "left": 2560,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 1000,
+      "ny": 60000,
+      "screen_x": 2589.2820630197602,
+      "screen_y": 987.8690775921264,
+      "abs_x": 37885,
+      "abs_y": 40488,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "minus-x-monitor-0-0",
+      "desktop": {
+        "left": -1920,
+        "top": 0,
+        "width": 3840,
+        "height": 1080
+      },
+      "rect": {
+        "left": -1920,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 0,
+      "ny": 0,
+      "screen_x": -1920.0,
+      "screen_y": 0.0,
+      "abs_x": 0,
+      "abs_y": 0,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "minus-x-monitor-65535-65535",
+      "desktop": {
+        "left": -1920,
+        "top": 0,
+        "width": 3840,
+        "height": 1080
+      },
+      "rect": {
+        "left": -1920,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 65535,
+      "ny": 65535,
+      "screen_x": -1.0,
+      "screen_y": 1079.0,
+      "abs_x": 32759,
+      "abs_y": 65535,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "minus-x-monitor-20000-40000",
+      "desktop": {
+        "left": -1920,
+        "top": 0,
+        "width": 3840,
+        "height": 1080
+      },
+      "rect": {
+        "left": -1920,
+        "top": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "nx": 20000,
+      "ny": 40000,
+      "screen_x": -1334.3587396047913,
+      "screen_y": 658.5793850614176,
+      "abs_x": 9997,
+      "abs_y": 40000,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "degenerate-1x1-0-0",
+      "desktop": {
+        "left": 10,
+        "top": 20,
+        "width": 1,
+        "height": 1
+      },
+      "rect": {
+        "left": 10,
+        "top": 20,
+        "width": 1,
+        "height": 1
+      },
+      "nx": 0,
+      "ny": 0,
+      "screen_x": 10.0,
+      "screen_y": 20.0,
+      "abs_x": 0,
+      "abs_y": 0,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "degenerate-1x1-32768-32768",
+      "desktop": {
+        "left": 10,
+        "top": 20,
+        "width": 1,
+        "height": 1
+      },
+      "rect": {
+        "left": 10,
+        "top": 20,
+        "width": 1,
+        "height": 1
+      },
+      "nx": 32768,
+      "ny": 32768,
+      "screen_x": 10.500007629510948,
+      "screen_y": 20.500007629510947,
+      "abs_x": 32768,
+      "abs_y": 32768,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    },
+    {
+      "id": "degenerate-1x1-65535-65535",
+      "desktop": {
+        "left": 10,
+        "top": 20,
+        "width": 1,
+        "height": 1
+      },
+      "rect": {
+        "left": 10,
+        "top": 20,
+        "width": 1,
+        "height": 1
+      },
+      "nx": 65535,
+      "ny": 65535,
+      "screen_x": 11.0,
+      "screen_y": 21.0,
+      "abs_x": 65535,
+      "abs_y": 65535,
+      "note": "host _screen + _move_to; Python round() avoids ties in these vectors"
+    }
+  ],
+  "injector_scroll_vectors": [
+    {
+      "id": "below-threshold",
+      "calls": [
+        {
+          "dx": 0,
+          "dy": 39
+        }
+      ],
+      "expected_send": [
+        []
+      ],
+      "wheel_left": 39.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "exactly-one-notch",
+      "calls": [
+        {
+          "dx": 0,
+          "dy": 40
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "two-notches-up",
+      "calls": [
+        {
+          "dx": 0,
+          "dy": -80
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          },
+          {
+            "kind": "wheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "accumulate-across-calls",
+      "calls": [
+        {
+          "dx": 0,
+          "dy": 20
+        },
+        {
+          "dx": 0,
+          "dy": 20
+        }
+      ],
+      "expected_send": [
+        [],
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "remainder-kept",
+      "calls": [
+        {
+          "dx": 0,
+          "dy": 100
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          },
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 20.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "horizontal-only",
+      "calls": [
+        {
+          "dx": 40,
+          "dy": 0
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "hwheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "horizontal-left",
+      "calls": [
+        {
+          "dx": -40,
+          "dy": 0
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "hwheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "mixed-wheels",
+      "calls": [
+        {
+          "dx": 0,
+          "dy": 40
+        },
+        {
+          "dx": 40,
+          "dy": 0
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ],
+        [
+          {
+            "kind": "hwheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "diagonal-80",
+      "calls": [
+        {
+          "dx": 80,
+          "dy": 80
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          },
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          },
+          {
+            "kind": "hwheel",
+            "data_u32": 120,
+            "data_signed": 120
+          },
+          {
+            "kind": "hwheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "negative-diagonal",
+      "calls": [
+        {
+          "dx": -80,
+          "dy": -80
+        }
+      ],
+      "expected_send": [
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          },
+          {
+            "kind": "wheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          },
+          {
+            "kind": "hwheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          },
+          {
+            "kind": "hwheel",
+            "data_u32": 4294967176,
+            "data_signed": -120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    },
+    {
+      "id": "partial-both",
+      "calls": [
+        {
+          "dx": 20,
+          "dy": 20
+        },
+        {
+          "dx": 20,
+          "dy": 20
+        }
+      ],
+      "expected_send": [
+        [],
+        [
+          {
+            "kind": "wheel",
+            "data_u32": 120,
+            "data_signed": 120
+          },
+          {
+            "kind": "hwheel",
+            "data_u32": 120,
+            "data_signed": 120
+          }
+        ]
+      ],
+      "wheel_left": 0.0,
+      "hwheel_left": 0.0,
+      "note": "host Injector.scroll: 40 units per notch, WHEEL_DELTA=120; step & 0xFFFFFFFF for SendInput data"
+    }
+  ],
+  "stream_vectors": [
+    {
+      "id": "basic-gesture",
+      "description": "DOWN, MOVE, MOVE, UP in one chunk; consecutive MOVEs collapse",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "016400c80000000000026e00d20000000000027800dc0000000000038200e60000000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          100,
+          200
+        ],
+        [
+          "move",
+          120,
+          220
+        ],
+        [
+          "up",
+          130,
+          230
+        ]
+      ],
+      "expected_stats": {
+        "events": 3,
+        "received": 4,
+        "merged": 1,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [
+        "触摸通道已断开"
+      ],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "nonadjacent-moves",
+      "description": "MOVE before and after UP are not adjacent, so neither collapses",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "010100010000000000020200020000000000030300030000000000020400040000000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          1,
+          1
+        ],
+        [
+          "move",
+          2,
+          2
+        ],
+        [
+          "up",
+          3,
+          3
+        ],
+        [
+          "move",
+          4,
+          4
+        ]
+      ],
+      "expected_stats": {
+        "events": 4,
+        "received": 4,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "scroll-rclick-notice-unknown",
+      "description": "scroll signs, right click, all notice paths, unknown action ignored",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "040000000088fff000055802bc0200000000060300000000000000062a00000000000000060100000000000000070100020003000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "scroll",
+          -120,
+          240
+        ],
+        [
+          "right",
+          600,
+          700
+        ]
+      ],
+      "expected_stats": {
+        "events": 6,
+        "received": 6,
+        "merged": 0,
+        "notices": 3,
+        "double": 0
+      },
+      "expected_notices": [
+        [
+          3,
+          "手机上的 DroidExtend 被系统关闭了 —— 投屏已中断"
+        ],
+        [
+          42,
+          "手机发来通知 42"
+        ],
+        [
+          1,
+          "手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复"
+        ]
+      ],
+      "logs_contains": [
+        "手机上的 DroidExtend 被系统关闭了 —— 投屏已中断",
+        "手机发来通知 42",
+        "手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复"
+      ],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "fragmented-bytewise",
+      "description": "one byte per recv; no record may fire before its 9th byte",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "01"
+        },
+        {
+          "kind": "data",
+          "hex": "64"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "c8"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "02"
+        },
+        {
+          "kind": "data",
+          "hex": "6e"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "d2"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "02"
+        },
+        {
+          "kind": "data",
+          "hex": "78"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "dc"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "03"
+        },
+        {
+          "kind": "data",
+          "hex": "82"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "e6"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "data",
+          "hex": "00"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          100,
+          200
+        ],
+        [
+          "move",
+          110,
+          210
+        ],
+        [
+          "move",
+          120,
+          220
+        ],
+        [
+          "up",
+          130,
+          230
+        ]
+      ],
+      "expected_stats": {
+        "events": 4,
+        "received": 4,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "fragmented-split-across-records",
+      "description": "records split at 4, 13 and 20 bytes",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "016400c8"
+        },
+        {
+          "kind": "data",
+          "hex": "0000000000026e00d2"
+        },
+        {
+          "kind": "data",
+          "hex": "00000000000278"
+        },
+        {
+          "kind": "data",
+          "hex": "00dc0000000000038200e60000000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          100,
+          200
+        ],
+        [
+          "move",
+          110,
+          210
+        ],
+        [
+          "move",
+          120,
+          220
+        ],
+        [
+          "up",
+          130,
+          230
+        ]
+      ],
+      "expected_stats": {
+        "events": 4,
+        "received": 4,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "timeout-then-data",
+      "description": "recv timeout is not EOF; data afterwards is applied",
+      "chunks": [
+        {
+          "kind": "timeout"
+        },
+        {
+          "kind": "data",
+          "hex": "016400c80000000000026e00d20000000000027800dc0000000000038200e60000000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          100,
+          200
+        ],
+        [
+          "move",
+          120,
+          220
+        ],
+        [
+          "up",
+          130,
+          230
+        ]
+      ],
+      "expected_stats": {
+        "events": 3,
+        "received": 4,
+        "merged": 1,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [
+        "触摸通道已断开"
+      ],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "truncated-tail-dropped-at-eof",
+      "description": "DOWN + 5 stray bytes then EOF: tail dropped, held button released",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "01f40158020000000002fe016202"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          500,
+          600
+        ],
+        [
+          "release",
+          "手机断开"
+        ]
+      ],
+      "expected_stats": {
+        "events": 1,
+        "received": 1,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "truncated-tail-completed-by-next-chunk",
+      "description": "5 stray bytes at chunk end are kept and completed next recv",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "01f40158020000000002fe016202"
+        },
+        {
+          "kind": "data",
+          "hex": "000000000308026c0200000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          500,
+          600
+        ],
+        [
+          "move",
+          510,
+          610
+        ],
+        [
+          "up",
+          520,
+          620
+        ]
+      ],
+      "expected_stats": {
+        "events": 3,
+        "received": 3,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "eof-mid-gesture-releases-held-button",
+      "description": "DOWN then EOF: release('手机断开') is injected",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "018403e80300000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          900,
+          1000
+        ],
+        [
+          "release",
+          "手机断开"
+        ]
+      ],
+      "expected_stats": {
+        "events": 1,
+        "received": 1,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [
+        "触摸通道已断开"
+      ],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "oserror-releases-held-button",
+      "description": "DOWN then OSError: release and disconnect log still happen",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "018403e80300000000"
+        },
+        {
+          "kind": "oserror"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          900,
+          1000
+        ],
+        [
+          "release",
+          "手机断开"
+        ]
+      ],
+      "expected_stats": {
+        "events": 1,
+        "received": 1,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [
+        "触摸通道已断开"
+      ],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "double-click-snap",
+      "description": "two clean taps near the same spot snap the second DOWN/UP to the first",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "01e803e8030000000003e803e80300000000014c044c0400000000034c044c0400000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          1000,
+          1000
+        ],
+        [
+          "up",
+          1000,
+          1000
+        ],
+        [
+          "down",
+          1000,
+          1000
+        ],
+        [
+          "up",
+          1000,
+          1000
+        ]
+      ],
+      "expected_stats": {
+        "events": 4,
+        "received": 4,
+        "merged": 0,
+        "notices": 0,
+        "double": 1
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "drag-not-double",
+      "description": "a MOVE between press and release clears the snap",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "01e803e8030000000002dc05dc050000000003dc05dc050000000001e803e8030000000003e803e80300000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          1000,
+          1000
+        ],
+        [
+          "move",
+          1500,
+          1500
+        ],
+        [
+          "up",
+          1500,
+          1500
+        ],
+        [
+          "down",
+          1000,
+          1000
+        ],
+        [
+          "up",
+          1000,
+          1000
+        ]
+      ],
+      "expected_stats": {
+        "events": 5,
+        "received": 5,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "rclick-between-clicks-breaks-pair",
+      "description": "RCLICK forgets the last click",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "01640064000000000003640064000000000005c800c80000000000016400640000000000036400640000000000"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_calls": [
+        [
+          "down",
+          100,
+          100
+        ],
+        [
+          "up",
+          100,
+          100
+        ],
+        [
+          "right",
+          200,
+          200
+        ],
+        [
+          "down",
+          100,
+          100
+        ],
+        [
+          "up",
+          100,
+          100
+        ]
+      ],
+      "expected_stats": {
+        "events": 5,
+        "received": 5,
+        "merged": 0,
+        "notices": 0,
+        "double": 0
+      },
+      "expected_notices": [],
+      "logs_contains": [],
+      "released_with": "手机断开",
+      "exception": null,
+      "note": ""
+    }
+  ],
+  "input_queue_vectors": [
+    {
+      "id": "moves-do-not-fill-the-queue",
+      "ops": [
+        {
+          "op": "repeat",
+          "count": 5000,
+          "do": [
+            {
+              "op": "add",
+              "action": 2,
+              "x": 1,
+              "y": 1,
+              "z": 0
+            }
+          ]
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 1,
+            "pressed": false,
+            "release_pending": false,
+            "merged": 4999,
+            "dropped": 0
+          }
+        },
+        {
+          "op": "add",
+          "action": 1,
+          "x": 10,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 2,
+            "pressed": true,
+            "release_pending": false
+          }
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              10,
+              10,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 0,
+            "pressed": true,
+            "release_pending": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "overflow-releases-instead-of-dropping-one",
+      "note": "DOWN + 255 SCROLL fills events (256); the 257th non-MOVE record clears backlog and requests a repair release first",
+      "ops": [
+        {
+          "op": "add",
+          "action": 1,
+          "x": 100,
+          "y": 200,
+          "z": 0
+        },
+        {
+          "op": "repeat",
+          "count": 255,
+          "do": [
+            {
+              "op": "add",
+              "action": 4,
+              "x": 0,
+              "y": 0,
+              "z": 1
+            }
+          ]
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 256,
+            "pressed": true,
+            "release_pending": false,
+            "dropped": 0
+          }
+        },
+        {
+          "op": "add",
+          "action": 3,
+          "x": 300,
+          "y": 400,
+          "z": 0
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 2,
+            "pressed": false,
+            "release_pending": true,
+            "dropped": 256
+          }
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              3,
+              300,
+              400,
+              0
+            ],
+            [
+              3,
+              300,
+              400,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 0,
+            "pressed": false,
+            "release_pending": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "order-is-preserved",
+      "ops": [
+        {
+          "op": "add",
+          "action": 1,
+          "x": 10,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 20,
+          "y": 20,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 30,
+          "y": 30,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 3,
+          "x": 40,
+          "y": 40,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              1,
+              10,
+              10,
+              0
+            ],
+            [
+              2,
+              30,
+              30,
+              0
+            ],
+            [
+              3,
+              40,
+              40,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "move-before-down-stays-before",
+      "ops": [
+        {
+          "op": "add",
+          "action": 2,
+          "x": 5,
+          "y": 6,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 1,
+          "x": 7,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              5,
+              6,
+              0
+            ],
+            [
+              1,
+              7,
+              8,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "move-after-up-stays-after",
+      "ops": [
+        {
+          "op": "add",
+          "action": 1,
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 3,
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 3,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              3,
+              3,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pacing-holds-positions-back",
+      "ops": [
+        {
+          "op": "add",
+          "action": 2,
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1005,
+          "interval": 16,
+          "expect": null
+        },
+        {
+          "op": "waitMs",
+          "now": 1005,
+          "interval": 16,
+          "expect": 11
+        },
+        {
+          "op": "drain",
+          "now": 1016,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "position-rides-along-with-an-event",
+      "ops": [
+        {
+          "op": "add",
+          "action": 2,
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 9,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 3,
+          "x": 9,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "op": "drain",
+          "now": 1002,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              9,
+              9,
+              0
+            ],
+            [
+              3,
+              9,
+              9,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "empty-after-drain",
+      "ops": [
+        {
+          "op": "check",
+          "expect": {
+            "size": 0,
+            "empty": true
+          }
+        },
+        {
+          "op": "add",
+          "action": 1,
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 1,
+            "empty": false
+          }
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              1,
+              1,
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 0,
+            "empty": true
+          }
+        },
+        {
+          "op": "waitMs",
+          "now": 1000,
+          "interval": 16,
+          "expect": 400
+        }
+      ]
+    },
+    {
+      "id": "stale-move-is-overwritten",
+      "ops": [
+        {
+          "op": "add",
+          "action": 2,
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 3,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "op": "check",
+          "expect": {
+            "merged": 2,
+            "size": 1
+          }
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              2,
+              3,
+              3,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overflow-last-point-and-pending-move-quirks",
+      "note": "SCROLL updates lastX/lastY to 0,0 before overflow; pending MOVE is not cleared and is emitted after the triggering event when moveSeq > seqOut",
+      "ops": [
+        {
+          "op": "add",
+          "action": 1,
+          "x": 10,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 20,
+          "y": 20,
+          "z": 0
+        },
+        {
+          "op": "repeat",
+          "count": 255,
+          "do": [
+            {
+              "op": "add",
+              "action": 4,
+              "x": 0,
+              "y": 0,
+              "z": 1
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "action": 4,
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 3,
+            "pressed": false,
+            "release_pending": true,
+            "dropped": 256,
+            "merged": 0
+          }
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              0,
+              1
+            ],
+            [
+              2,
+              20,
+              20,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 0,
+            "release_pending": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "waitms-precedence",
+      "ops": [
+        {
+          "op": "add",
+          "action": 1,
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "op": "waitMs",
+          "now": 1000,
+          "interval": 16,
+          "expect": 0
+        },
+        {
+          "op": "drain",
+          "now": 1000,
+          "interval": 16,
+          "expect": [
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 3,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "op": "waitMs",
+          "now": 1000,
+          "interval": 16,
+          "expect": 16
+        },
+        {
+          "op": "waitMs",
+          "now": 1010,
+          "interval": 16,
+          "expect": 6
+        },
+        {
+          "op": "waitMs",
+          "now": 1015,
+          "interval": 16,
+          "expect": 1
+        },
+        {
+          "op": "waitMs",
+          "now": 1016,
+          "interval": 16,
+          "expect": 1
+        }
+      ]
+    },
+    {
+      "id": "clear-drops-everything",
+      "ops": [
+        {
+          "op": "add",
+          "action": 1,
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "op": "add",
+          "action": 2,
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "op": "clear"
+        },
+        {
+          "op": "check",
+          "expect": {
+            "size": 0,
+            "empty": true,
+            "pressed": false,
+            "release_pending": false
+          }
+        }
+      ]
+    }
+  ],
+  "input_queue_pack_vectors": [
+    {
+      "id": "pack-move",
+      "action": 2,
+      "x": 4660,
+      "y": 22136,
+      "z": 2596069104,
+      "hex": "0234127856f0debc9a"
+    },
+    {
+      "id": "pack-down",
+      "action": 1,
+      "x": 65535,
+      "y": 1,
+      "z": 16909060,
+      "hex": "01ffff010004030201"
+    },
+    {
+      "id": "pack-scroll",
+      "action": 4,
+      "x": 0,
+      "y": 0,
+      "z": 15794056,
+      "hex": "040000000088fff000"
+    }
+  ],
+  "phone_emission": {
+    "note": "InputClient.touch/scroll/notice wrap records into a batch on the worker thread; InputQueue drains at most every 16 ms for MOVE",
+    "order_example": {
+      "records_hex": "010a00140000000000020c00160000000000030d00170000000000",
+      "note": "as emitted by InputQueue: DOWN, newest MOVE, UP"
+    }
+  }
+}

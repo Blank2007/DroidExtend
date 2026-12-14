@@ -1,0 +1,5 @@
+# Rust build output. Cargo.lock is generated on the first build and should be
+# committed for this workspace of binaries; only /target is ignored here.
+# Rust 构建产物。首次构建会生成 Cargo.lock；本工作区包含可执行程序，
+# Cargo.lock 应纳入版本控制；这里只忽略 /target。
+/target

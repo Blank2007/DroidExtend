@@ -1,0 +1,15 @@
+[package]
+name = "dx-input"
+description = "Touch reverse-control listener, 9-byte framing, gesture state machine, mouse injection and desktop mapping"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dx-protocol = { path = "../dx-protocol" }
+dx-core = { path = "../dx-core" }
+
+[lints]
+workspace = true

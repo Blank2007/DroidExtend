@@ -1,0 +1,11 @@
+[package]
+name = "dx-core"
+description = "Shared foundation: config, paths, logging, clock, errors, version and i18n basics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

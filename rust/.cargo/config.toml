@@ -1,0 +1,7 @@
+# Cargo aliases for the DroidExtend Rust workspace.
+# DroidExtend Rust 工作区的 Cargo 别名。
+#
+# Run from the rust/ directory: `cargo xtask version` / `cargo xtask check`.
+# 在 rust/ 目录下执行：`cargo xtask version` / `cargo xtask check`。
+[alias]
+xtask = "run --package xtask --"

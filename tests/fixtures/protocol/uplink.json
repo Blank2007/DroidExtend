@@ -1,0 +1,2114 @@
+{
+  "meta": {
+    "protocol": "DroidExtend phone-to-host control/uplink lines",
+    "version": "2.4.9",
+    "transport": "same TCP connection as video (host 127.0.0.1:27183), newline-terminated UTF-8/ASCII lines",
+    "generated_from": "host/server.py, host/session.py, android StreamClient.java, MainActivity.java",
+    "golden_rule": "line bytes include the terminating LF; raw_hex is exact wire bytes"
+  },
+  "constants": {
+    "hello_magic": "DXH1",
+    "up_magic": "DXU1",
+    "event_magic": "DXL1",
+    "keyframe_magic": "DXK1",
+    "portrait_magic": "DXP1",
+    "hello_timeout_s": 1.6,
+    "hello_late_s": 3.0,
+    "hello_max": 32,
+    "uplink_line_max": 400,
+    "uplink_poll_s": 0.5,
+    "hz_min": 1,
+    "hz_max": 1000,
+    "keyframe_min_interval_ms": 250,
+    "stats_period_ms": 2000,
+    "event_log_prefix": "手机: ",
+    "event_log_max_chars": 200
+  },
+  "hello_vectors": [
+    {
+      "id": "plain",
+      "raw_hex": "44584831203132300a",
+      "line": "DXH1 120\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "no-newline",
+      "raw_hex": "4458483120313230",
+      "line": "DXH1 120",
+      "expected_hz": 120
+    },
+    {
+      "id": "crlf",
+      "raw_hex": "44584831203132300d0a",
+      "line": "DXH1 120\r\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "fraction-truncated",
+      "raw_hex": "445848312039302e390a",
+      "line": "DXH1 90.9\n",
+      "expected_hz": 90
+    },
+    {
+      "id": "scientific",
+      "raw_hex": "44584831203165320a",
+      "line": "DXH1 1e2\n",
+      "expected_hz": 100
+    },
+    {
+      "id": "min-1",
+      "raw_hex": "4458483120310a",
+      "line": "DXH1 1\n",
+      "expected_hz": 1
+    },
+    {
+      "id": "max-1000",
+      "raw_hex": "4458483120313030300a",
+      "line": "DXH1 1000\n",
+      "expected_hz": 1000
+    },
+    {
+      "id": "zero",
+      "raw_hex": "4458483120300a",
+      "line": "DXH1 0\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "too-high-1001",
+      "raw_hex": "4458483120313030310a",
+      "line": "DXH1 1001\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "negative",
+      "raw_hex": "44584831202d36300a",
+      "line": "DXH1 -60\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "no-number",
+      "raw_hex": "445848310a",
+      "line": "DXH1\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "space-only",
+      "raw_hex": "44584831200a",
+      "line": "DXH1 \n",
+      "expected_hz": 0
+    },
+    {
+      "id": "wrong-magic",
+      "raw_hex": "44584832203132300a",
+      "line": "DXH2 120\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "lowercase-magic",
+      "raw_hex": "64786831203132300a",
+      "line": "dxh1 120\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "nan",
+      "raw_hex": "44584831206e616e0a",
+      "line": "DXH1 nan\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "extra-token",
+      "raw_hex": "44584831203132302036300a",
+      "line": "DXH1 120 60\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "plus-sign",
+      "raw_hex": "44584831202b3132300a",
+      "line": "DXH1 +120\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "leading-spaces",
+      "raw_hex": "202044584831203132300a",
+      "line": "  DXH1 120\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "tab-separator",
+      "raw_hex": "44584831093132300a",
+      "line": "DXH1\t120\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "first-line-only",
+      "raw_hex": "44584831203132300a4458503120300a",
+      "line": "DXH1 120\nDXP1 0\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "bad-version-token",
+      "raw_hex": "44584831203132302e302e300a",
+      "line": "DXH1 120.0.0\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "negative-zero",
+      "raw_hex": "44584831202d300a",
+      "line": "DXH1 -0\n",
+      "expected_hz": 0
+    },
+    {
+      "id": "underscore",
+      "raw_hex": "4458483120315f32300a",
+      "line": "DXH1 1_20\n",
+      "expected_hz": 120
+    },
+    {
+      "id": "trailing-spaces",
+      "raw_hex": "44584831203132302020200a",
+      "line": "DXH1 120   \n",
+      "expected_hz": 120
+    }
+  ],
+  "hello_overflow_vectors": [
+    {
+      "id": "inf",
+      "raw_hex": "4458483120696e660a",
+      "line": "DXH1 inf\n",
+      "exception": "OverflowError"
+    },
+    {
+      "id": "negative-inf",
+      "raw_hex": "44584831202d696e660a",
+      "line": "DXH1 -inf\n",
+      "exception": "OverflowError"
+    },
+    {
+      "id": "1e309",
+      "raw_hex": "445848312031653330390a",
+      "line": "DXH1 1e309\n",
+      "exception": "OverflowError"
+    },
+    {
+      "id": "inf-no-newline",
+      "raw_hex": "4458483120696e66",
+      "line": "DXH1 inf",
+      "exception": "OverflowError"
+    }
+  ],
+  "stats_vectors": [
+    {
+      "id": "valid",
+      "line": "DXU1 120 120 24000 14",
+      "line_hex": "445855312031323020313230203234303030203134",
+      "expected": {
+        "recv_fps": 120,
+        "shown_fps": 120,
+        "kbps": 24000,
+        "latency_ms": 14
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "floats-truncated",
+      "line": "DXU1 119.9 120.9 15500.7 13.9",
+      "line_hex": "44585531203131392e39203132302e392031353530302e372031332e39",
+      "expected": {
+        "recv_fps": 119,
+        "shown_fps": 120,
+        "kbps": 15500,
+        "latency_ms": 13
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "negative-fraction-to-zero",
+      "line": "DXU1 -0.4 0 0 0",
+      "line_hex": "44585531202d302e34203020302030",
+      "expected": {
+        "recv_fps": 0,
+        "shown_fps": 0,
+        "kbps": 0,
+        "latency_ms": 0
+      },
+      "exception": null,
+      "note": "int(float(-0.4)) == 0, so the negative check does not reject it"
+    },
+    {
+      "id": "negative-zero",
+      "line": "DXU1 -0.0 -0.0 -0.0 -0.0",
+      "line_hex": "44585531202d302e30202d302e30202d302e30202d302e30",
+      "expected": {
+        "recv_fps": 0,
+        "shown_fps": 0,
+        "kbps": 0,
+        "latency_ms": 0
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "neg-recv",
+      "line": "DXU1 -1 0 0 0",
+      "line_hex": "44585531202d31203020302030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "neg-shown",
+      "line": "DXU1 120 -1 0 0",
+      "line_hex": "4458553120313230202d3120302030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "neg-kbps",
+      "line": "DXU1 120 120 -1 0",
+      "line_hex": "445855312031323020313230202d312030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "neg-latency",
+      "line": "DXU1 120 120 0 -1",
+      "line_hex": "4458553120313230203132302030202d31",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "missing-latency",
+      "line": "DXU1 120 120 24000",
+      "line_hex": "445855312031323020313230203234303030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "only-magic",
+      "line": "DXU1",
+      "line_hex": "44585531",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "extra-parts-ignored",
+      "line": "DXU1 120 120 24000 14 extra tokens",
+      "line_hex": "44585531203132302031323020323430303020313420657874726120746f6b656e73",
+      "expected": {
+        "recv_fps": 120,
+        "shown_fps": 120,
+        "kbps": 24000,
+        "latency_ms": 14
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "tab-separated",
+      "line": "DXU1\t120\t120\t24000\t14",
+      "line_hex": "445855310931323009313230093234303030093134",
+      "expected": {
+        "recv_fps": 120,
+        "shown_fps": 120,
+        "kbps": 24000,
+        "latency_ms": 14
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "no-upper-bound",
+      "line": "DXU1 999999 999999 999999999 999999",
+      "line_hex": "4458553120393939393939203939393939392039393939393939393920393939393939",
+      "expected": {
+        "recv_fps": 999999,
+        "shown_fps": 999999,
+        "kbps": 999999999,
+        "latency_ms": 999999
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "nan",
+      "line": "DXU1 nan 0 0 0",
+      "line_hex": "44585531206e616e203020302030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "inf",
+      "line": "DXU1 inf 0 0 0",
+      "line_hex": "4458553120696e66203020302030",
+      "expected": null,
+      "exception": "OverflowError",
+      "note": ""
+    },
+    {
+      "id": "negative-inf",
+      "line": "DXU1 120 -inf 0 0",
+      "line_hex": "4458553120313230202d696e6620302030",
+      "expected": null,
+      "exception": "OverflowError",
+      "note": ""
+    },
+    {
+      "id": "junk-number",
+      "line": "DXU1 120x 0 0 0",
+      "line_hex": "445855312031323078203020302030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "small-exponent",
+      "line": "DXU1 1e-1 0 0 0",
+      "line_hex": "445855312031652d31203020302030",
+      "expected": {
+        "recv_fps": 0,
+        "shown_fps": 0,
+        "kbps": 0,
+        "latency_ms": 0
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "plus-signs",
+      "line": "DXU1 +120 +120 +24000 +14",
+      "line_hex": "44585531202b313230202b313230202b3234303030202b3134",
+      "expected": {
+        "recv_fps": 120,
+        "shown_fps": 120,
+        "kbps": 24000,
+        "latency_ms": 14
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "hex-rejected",
+      "line": "DXU1 0x10 0 0 0",
+      "line_hex": "445855312030783130203020302030",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "thousands-exponent",
+      "line": "DXU1 1e3 1.2e3 2.4e4 1.4e1",
+      "line_hex": "445855312031653320312e32653320322e34653420312e346531",
+      "expected": {
+        "recv_fps": 1000,
+        "shown_fps": 1200,
+        "kbps": 24000,
+        "latency_ms": 14
+      },
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "direct-parse-wrong-prefix",
+      "line": "dxu1 1 2 3 4",
+      "line_hex": "647875312031203220332034",
+      "expected": {
+        "recv_fps": 1,
+        "shown_fps": 2,
+        "kbps": 3,
+        "latency_ms": 4
+      },
+      "exception": null,
+      "note": "_parse_stats slices first 4 bytes without checking magic; dispatch checks the prefix separately"
+    },
+    {
+      "id": "empty-after-magic",
+      "line": "DXU1 ",
+      "line_hex": "4458553120",
+      "expected": null,
+      "exception": null,
+      "note": ""
+    }
+  ],
+  "effect_vectors": [
+    {
+      "id": "dxk1",
+      "line": "DXK1",
+      "line_hex": "44584b31",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 1,
+        "keyframe_calls": 1
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxk1-extra-text",
+      "line": "DXK1 now",
+      "line_hex": "44584b31206e6f77",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 1,
+        "keyframe_calls": 1
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxk1-prefix-only",
+      "line": "DXK1x",
+      "line_hex": "44584b3178",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 1,
+        "keyframe_calls": 1
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": "prefix match, no word boundary"
+    },
+    {
+      "id": "dxc1-unknown",
+      "line": "DXA1 foo",
+      "line_hex": "4458413120666f6f",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxk1-callback-raises",
+      "line": "DXK1",
+      "line_hex": "44584b31",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0,
+        "raise_keyframe": true
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 1,
+        "keyframe_calls": 1
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": "on_keyframe_request exception is swallowed"
+    },
+    {
+      "id": "dxp1-portrait-first",
+      "line": "DXP1 1",
+      "line_hex": "445850312031",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": true,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 竖屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-landscape-first",
+      "line": "DXP1 0",
+      "line_hex": "445850312030",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": false,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 横屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-landscape-from-true",
+      "line": "DXP1 0",
+      "line_hex": "445850312030",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": true,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": false,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 横屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-repeat-no-log",
+      "line": "DXP1 1",
+      "line_hex": "445850312031",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": true,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": true,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": "no change, so no log line"
+    },
+    {
+      "id": "dxp1-fraction-1.9",
+      "line": "DXP1 1.9",
+      "line_hex": "4458503120312e39",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": true,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 竖屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-fraction-0.9",
+      "line": "DXP1 0.9",
+      "line_hex": "4458503120302e39",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": false,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 横屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-negative-nonzero",
+      "line": "DXP1 -1",
+      "line_hex": "44585031202d31",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": true,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 竖屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-negative-fraction",
+      "line": "DXP1 -0.5",
+      "line_hex": "44585031202d302e35",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": false,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 横屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-empty",
+      "line": "DXP1",
+      "line_hex": "44585031",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": false,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机方向: 横屏",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-junk-ignored",
+      "line": "DXP1 abc",
+      "line_hex": "4458503120616263",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxp1-inf-overflow",
+      "line": "DXP1 inf",
+      "line_hex": "4458503120696e66",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": null,
+      "log_contains": null,
+      "exception": "OverflowError",
+      "note": "OverflowError is not caught; it kills the uplink thread"
+    },
+    {
+      "id": "dxu1-valid",
+      "line": "DXU1 120 121 15000 13",
+      "line_hex": "445855312031323020313231203135303030203133",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": {
+          "recv_fps": 120,
+          "shown_fps": 121,
+          "kbps": 15000,
+          "latency_ms": 13
+        },
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxu1-invalid-keeps-old",
+      "line": "DXU1 -1 0 0 0",
+      "line_hex": "44585531202d31203020302030",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": {
+          "recv_fps": 1,
+          "shown_fps": 2,
+          "kbps": 3,
+          "latency_ms": 4
+        },
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": {
+          "recv_fps": 1,
+          "shown_fps": 2,
+          "kbps": 3,
+          "latency_ms": 4
+        },
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxu1-inf-overflow",
+      "line": "DXU1 inf 0 0 0",
+      "line_hex": "4458553120696e66203020302030",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": null,
+      "log_contains": null,
+      "exception": "OverflowError",
+      "note": "OverflowError is not caught; it kills the uplink thread"
+    },
+    {
+      "id": "dxl1-text",
+      "line": "DXL1 hello world",
+      "line_hex": "44584c312068656c6c6f20776f726c64",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机: hello world",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxl1-strip",
+      "line": "DXL1   spaced  ",
+      "line_hex": "44584c312020207370616365642020",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机: spaced",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxl1-empty",
+      "line": "DXL1",
+      "line_hex": "44584c31",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxl1-space-only",
+      "line": "DXL1 ",
+      "line_hex": "44584c3120",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxl1-truncated-200",
+      "line": "DXL1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "line_hex": "44584c3120787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxl1-cjk",
+      "line": "DXL1 中文事件",
+      "line_hex": "44584c3120e4b8ade69687e4ba8be4bbb6",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机: 中文事件",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxl1-invalid-utf8",
+      "line": "DXL1 a?b",
+      "line_hex": "44584c312061ff620a",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机: a�b",
+      "exception": null,
+      "note": "invalid UTF-8 replaced with U+FFFD; raw_hex is authoritative"
+    },
+    {
+      "id": "dxh1-late",
+      "line": "DXH1 120",
+      "line_hex": "4458483120313230",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 120,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": "手机面板刷新率 120Hz（握手之后才到）",
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxh1-late-ignored-when-known",
+      "line": "DXH1 120",
+      "line_hex": "4458483120313230",
+      "initial": {
+        "client_hz": 90,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 90,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxh1-late-invalid",
+      "line": "DXH1 0",
+      "line_hex": "445848312030",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "dxh1-inf-overflow",
+      "line": "DXH1 inf",
+      "line_hex": "4458483120696e66",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": null,
+      "log_contains": null,
+      "exception": "OverflowError",
+      "note": ""
+    },
+    {
+      "id": "dxh1-inf-ignored-when-known",
+      "line": "DXH1 inf",
+      "line_hex": "4458483120696e66",
+      "initial": {
+        "client_hz": 90,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 90,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    },
+    {
+      "id": "empty-line",
+      "line": "",
+      "line_hex": "",
+      "initial": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "expected": {
+        "client_hz": 0,
+        "client_portrait": null,
+        "stats": null,
+        "keyframe_requests": 0,
+        "keyframe_calls": 0
+      },
+      "log_contains": null,
+      "exception": null,
+      "note": ""
+    }
+  ],
+  "phone_messages": [
+    {
+      "id": "hz120-landscape",
+      "panel_hz": 120,
+      "portrait": 0,
+      "hello_sent": true,
+      "hello_hex": "44584831203132300a",
+      "facing_hex": "4458503120300a",
+      "before_handshake_hex": "44584831203132300a4458503120300a",
+      "after_handshake_hex": "44584831203132300a4458503120300a"
+    },
+    {
+      "id": "hz144-portrait",
+      "panel_hz": 144,
+      "portrait": 1,
+      "hello_sent": true,
+      "hello_hex": "44584831203134340a",
+      "facing_hex": "4458503120310a",
+      "before_handshake_hex": "44584831203134340a4458503120310a",
+      "after_handshake_hex": "44584831203134340a4458503120310a"
+    },
+    {
+      "id": "hz0-landscape",
+      "panel_hz": 0,
+      "portrait": 0,
+      "hello_sent": false,
+      "hello_hex": "",
+      "facing_hex": "4458503120300a",
+      "before_handshake_hex": "4458503120300a",
+      "after_handshake_hex": "4458503120300a"
+    },
+    {
+      "id": "hz0-portrait",
+      "panel_hz": 0,
+      "portrait": 1,
+      "hello_sent": false,
+      "hello_hex": "",
+      "facing_hex": "4458503120310a",
+      "before_handshake_hex": "4458503120310a",
+      "after_handshake_hex": "4458503120310a"
+    },
+    {
+      "id": "hz90-landscape",
+      "panel_hz": 90,
+      "portrait": 0,
+      "hello_sent": true,
+      "hello_hex": "445848312039300a",
+      "facing_hex": "4458503120300a",
+      "before_handshake_hex": "445848312039300a4458503120300a",
+      "after_handshake_hex": "445848312039300a4458503120300a"
+    }
+  ],
+  "read_hello_vectors": [
+    {
+      "id": "hello-and-dxp1-coalesced",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132300a4458503120300a"
+        }
+      ],
+      "expected_hz": 120,
+      "expected_leftover_hex": "44584831203132300a4458503120300a",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": "leftover is the entire buffer including the hello line"
+    },
+    {
+      "id": "fragmented-hello",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "445848"
+        },
+        {
+          "kind": "data",
+          "hex": "31203132300a"
+        }
+      ],
+      "expected_hz": 120,
+      "expected_leftover_hex": "44584831203132300a",
+      "expected_recv_sizes": [
+        32,
+        29
+      ],
+      "note": ""
+    },
+    {
+      "id": "incomplete-then-newline",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458483120"
+        },
+        {
+          "kind": "data",
+          "hex": "3132300a4458503120310a"
+        }
+      ],
+      "expected_hz": 120,
+      "expected_leftover_hex": "44584831203132300a4458503120310a",
+      "expected_recv_sizes": [
+        32,
+        27
+      ],
+      "note": ""
+    },
+    {
+      "id": "partial-on-timeout-not-parsed",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132"
+        },
+        {
+          "kind": "timeout"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "44584831203132",
+      "expected_recv_sizes": [
+        32,
+        25
+      ],
+      "note": ""
+    },
+    {
+      "id": "partial-on-eof-parsed",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_hz": 12,
+      "expected_leftover_hex": "44584831203132",
+      "expected_recv_sizes": [
+        32,
+        25
+      ],
+      "note": ""
+    },
+    {
+      "id": "silent-timeout",
+      "chunks": [
+        {
+          "kind": "timeout"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": ""
+    },
+    {
+      "id": "eof-empty",
+      "chunks": [
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": ""
+    },
+    {
+      "id": "oserror-empty",
+      "chunks": [
+        {
+          "kind": "oserror"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": ""
+    },
+    {
+      "id": "partial-on-oserror-not-parsed",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132"
+        },
+        {
+          "kind": "oserror"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "44584831203132",
+      "expected_recv_sizes": [
+        32,
+        25
+      ],
+      "note": ""
+    },
+    {
+      "id": "capped-at-32-bytes",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132302020202020202020202020202020202020202020202020200a"
+        }
+      ],
+      "expected_hz": 120,
+      "expected_leftover_hex": "4458483120313230202020202020202020202020202020202020202020202020",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": "stops at HELLO_MAX=32 without reading the newline; parses first 32 bytes"
+    },
+    {
+      "id": "crlf",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132300d0a"
+        }
+      ],
+      "expected_hz": 120,
+      "expected_leftover_hex": "44584831203132300d0a",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": ""
+    },
+    {
+      "id": "empty-first-chunk-then-eof",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": ""
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": ""
+    },
+    {
+      "id": "long-line-first-32",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132303030303030303030303030303030303030303030303030303030303030303030303030303030300a"
+        }
+      ],
+      "expected_hz": 0,
+      "expected_leftover_hex": "4458483120313230303030303030303030303030303030303030303030303030",
+      "expected_recv_sizes": [
+        32
+      ],
+      "note": "first 32 bytes give a >1000 number, so hz becomes 0"
+    }
+  ],
+  "read_uplink_vectors": [
+    {
+      "id": "late-hello-after-timeout",
+      "chunks": [
+        {
+          "kind": "timeout"
+        },
+        {
+          "kind": "data",
+          "hex": "44584831203132300a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": true,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 120,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机面板刷新率 120Hz（握手之后才到）"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        3.0,
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "late-hello-after-two-timeouts",
+      "chunks": [
+        {
+          "kind": "timeout"
+        },
+        {
+          "kind": "timeout"
+        },
+        {
+          "kind": "data",
+          "hex": "445848312039300a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": true,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 90,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机面板刷新率 90Hz（握手之后才到）"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        3.0,
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "leftover-parsed-on-next-recv",
+      "chunks": [
+        {
+          "kind": "timeout"
+        },
+        {
+          "kind": "data",
+          "hex": "44584831203132300a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "44584831203132300a4458503120310a",
+      "initial_client_hz": 120,
+      "initial_need_hello": true,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 120,
+        "portrait": true,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机方向: 竖屏"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        3.0,
+        0.5,
+        null
+      ],
+      "note": "DXP1 sat in leftover; first recv is a timeout, second recv delivers the trigger bytes"
+    },
+    {
+      "id": "leftover-not-parsed-on-silence",
+      "chunks": [
+        {
+          "kind": "timeout"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "4458503120310a",
+      "initial_client_hz": 120,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 120,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": "quirk: leftover handshake bytes are not parsed until another recv returns data"
+    },
+    {
+      "id": "leftover-parsed-when-stats-arrive",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458553120313230203132302031353030302031330a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "4458503120310a",
+      "initial_client_hz": 120,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 120,
+        "portrait": true,
+        "stats": {
+          "recv_fps": 120,
+          "shown_fps": 120,
+          "kbps": 15000,
+          "latency_ms": 13
+        },
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机方向: 竖屏"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "hello-and-dxp1-leftover-with-zero-hz",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584b310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "44584831203132300a4458503120310a",
+      "initial_client_hz": 0,
+      "initial_need_hello": true,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 120,
+        "portrait": true,
+        "stats": null,
+        "keyframe_requests": 1
+      },
+      "logs_contains": [
+        "手机面板刷新率 120Hz（握手之后才到）",
+        "手机方向: 竖屏"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        3.0,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "split-line-across-chunks",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458503120"
+        },
+        {
+          "kind": "data",
+          "hex": "310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": true,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机方向: 竖屏"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "coalesced-many-lines",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458553120313230203132302031353030302031330a44584b310a44584c312068690a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": {
+          "recv_fps": 120,
+          "shown_fps": 120,
+          "kbps": 15000,
+          "latency_ms": 13
+        },
+        "keyframe_requests": 1
+      },
+      "logs_contains": [
+        "手机: hi"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "crlf-line",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458503120310d0a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": true,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机方向: 竖屏"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "garbage-over-400-dropped",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858"
+        },
+        {
+          "kind": "data",
+          "hex": "44584b310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 1
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": "unterminated buffer > 400 bytes is cleared; the next chunk parses cleanly"
+    },
+    {
+      "id": "exact-400-not-dropped",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "58585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858"
+        },
+        {
+          "kind": "data",
+          "hex": "44584b310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": "buffer 400 is kept, so the next chunk is glued into a 404-byte unknown line"
+    },
+    {
+      "id": "line-401-dropped",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "5858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858"
+        },
+        {
+          "kind": "data",
+          "hex": "44584b310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 1
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "complete-long-line-processed",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "5858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858580a44584b310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 1
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": "limit applies to the unterminated remainder, not to a complete long line"
+    },
+    {
+      "id": "dxl1-long-truncated-200",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584c3120797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979797979790a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "dxl1-invalid-utf8",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584c312061ff620a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [
+        "手机: a�b"
+      ],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "dxh1-ignored-when-known",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584831203132300a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 90,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 90,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "dxu1-negative-ignored",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44585531202d312030203020300a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 0
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "dxp1-inf-overflow",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458503120696e660a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": null,
+      "logs_contains": [],
+      "exception": "OverflowError",
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": "propagates out of _read_uplink; finally restores settimeout(None)"
+    },
+    {
+      "id": "dxu1-inf-overflow",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458553120696e662030203020300a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": null,
+      "logs_contains": [],
+      "exception": "OverflowError",
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "dxh1-inf-overflow",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "4458483120696e660a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": null,
+      "logs_contains": [],
+      "exception": "OverflowError",
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    },
+    {
+      "id": "dxk1-callback-raises",
+      "chunks": [
+        {
+          "kind": "data",
+          "hex": "44584b310a"
+        },
+        {
+          "kind": "eof"
+        }
+      ],
+      "initial_buf_hex": "",
+      "initial_client_hz": 0,
+      "initial_need_hello": false,
+      "initial_stats": null,
+      "initial_portrait": null,
+      "initial_keyframe_requests": 0,
+      "expected": {
+        "client_hz": 0,
+        "portrait": null,
+        "stats": null,
+        "keyframe_requests": 1
+      },
+      "logs_contains": [],
+      "exception": null,
+      "settimeout_calls": [
+        0.5,
+        null
+      ],
+      "note": ""
+    }
+  ]
+}
