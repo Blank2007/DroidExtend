@@ -1,0 +1,25 @@
+﻿DroidExtend dx-app -- minimal host skeleton (stage 1: workspace-and-skeleton)
+
+USAGE:
+    dx-app [OPTIONS]
+
+OPTIONS:
+    --version, -V              Print the version and stage, then exit
+    --help, -h                 Show this help, then exit
+    --json                     Print a machine-readable JSON report
+    --data-dir <DIR>           Use DIR as the data directory (created if missing)
+    --config <PATH>            Settings file to load/save (default: <data-dir>/settings.json)
+    --legacy-settings <PATH>   Legacy settings file to migrate into the config path
+    --migrate-legacy           Migrate the default legacy file (~/.droidextend/settings.json)
+    --migrate-old-data         Run the old data-directory pointer migration
+    --no-migrate               Disable all migrations and temporary-file cleanup
+    --save                     Save the loaded settings (canonical schema v1)
+    --log <PATH>               Write the startup log to PATH
+    --no-log                   Do not write a log file
+
+Default startup (no path options) runs old data-directory migration, legacy
+settings migration and old TEMP cleanup, loads settings, writes a log, and
+creates schema v1 defaults when no settings file exists. Passing --data-dir,
+--config or --legacy-settings skips implicit migrations unless requested.
+
+Exit codes: 0 success, 1 runtime error, 2 usage error.

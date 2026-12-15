@@ -21,14 +21,14 @@
 | ADR-002 | Keep HTML/CSS/JS and migrate the host bridge | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-003 | Freeze DroidCapture.exe as a sidecar | Accepted | Stage 5 gate |
 | ADR-004 | Freeze protocol; compatible auth / capability negotiation | Accepted | Stages 0, 3, 6, 8 |
-| ADR-005 | Config schema v1, migration, unknown keys and backup | Accepted in Stage 0 | Stages 0, 1 |
+| ADR-005 | Config schema v1, migration, unknown keys and backup | Accepted in Stage 0 (implemented in Stage 1) | Stages 0, 1, 7, 9 |
 | ADR-006 | VDD ownership and display backend | Accepted | Stages 0, 4 |
 | ADR-007 | Shutdown, exit, recovery state machine and .dx-running | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-008 | Update signing and install receipt | Accepted in Stage 0 | Stage 9 |
 | ADR-009 | Final Python removal and keep list | Accepted | Stages 8, 9, 10 |
 | ADR-010 | Title bar: verify hybrid at runtime first, full HTML if needed | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-011 | Port 27184 touch auth and minimal elevated-helper assessment | Accepted in Stage 0 | Stages 6, 8, 9 |
-| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 | Stages 0, 1, 9 |
+| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1) | Stages 0, 1, 9 |
 | ADR-013 | Prerelease / update semantics, rollback and install receipt | Accepted in Stage 0 | Stages 0, 9 |
 
 ## ADR-001 No async runtime: OS threads + crossbeam/parking_lot
@@ -55,6 +55,8 @@
 **Consequences**: Small crate dependency surface, fixed and observable thread count, and per-segment pause accounting; the cost is designing timeout, cancellation, channel shutdown and join ordering ourselves, with code review focused on calls made while holding locks.
 
 **Verification / rollback**: Stage 1 validates with a minimal program and `clippy -D warnings`; Stages 3/6/7 check stop latency, timeout injection, concurrent Start/Stop, 40-minute stability and thread count. If a module truly benefits from async, it may be tried inside that crate with a separate ADR, never spread into a global runtime; every stage can fall back to the old Python implementation.
+
+**Stage 1 implementation record (2026-12-15)**: No async runtime or thread pool was introduced; `dx-core` uses only the standard library plus `serde`/`serde_json`, and `dx-app` is a single-threaded CLI skeleton; `cargo clippy --workspace --all-targets -- -D warnings` passes. `crossbeam`/`parking_lot` will be added on demand when Stage 3 threads and queues land, still under the no-async-runtime constraint.
 
 ## ADR-002 Keep HTML/CSS/JS and migrate the host bridge
 
@@ -138,7 +140,7 @@
 
 ## ADR-005 Config schema v1, migration, unknown keys and backup
 
-**Status**: Accepted in Stage 0 (Stage 0 freezes the 44-key list; Stage 1 implements migration and unit tests).
+**Status**: Accepted in Stage 0 (Stage 0 froze the 44-key list; Stage 1 implemented schema v1, migration, backup and unit tests; see the implementation record below).
 
 **Context**: Config is a 44-key JSON file with defects: `bool("false")` evaluates to True, corrupt files silently reset and are overwritten on the next save, the allowlist drops unknown keys, and there is no schema or backup (M5); `theme` and `auto_extra` never persist, while `spatial_aq`/`gop`/`monitor`/`auto_launch` never persist (M1). Worse, legacy-layout migration only hangs off the abandoned Tk entry and is never called by the new entry, while uninstall deletes app data including `github.token` (H7).
 
@@ -163,6 +165,8 @@
 **Consequences**: `dx-core` needs schema, backup, migration and concurrent-save tests; fixing `theme`/`auto_extra` changes existing behaviour; first launch may trigger one migration and prompt; the settings page shows validation errors; installer/uninstaller must follow retention and autostart cleanup.
 
 **Verification / rollback**: Stage 1 runs 44-key fixture round-trips, bad values, corrupt files, unknown keys, empty files and concurrent saves; drills legacy upgrade, failed-migration fallback and `.bak` recovery; checks after uninstall that the token remains and autostart is gone. Rollback relies on original files and `.bak`; the old Python host ignores the extra `schema_version` and still reads the file; on migration failure use read-only/default config with recovery instructions.
+
+**Stage 1 implementation record (2026-12-15)**: `dx-core::settings` implements schema v1 (44 frozen keys + `schema_version` + `theme` + `auto_extra` = 47 known keys; unknown keys preserved verbatim in `extra`), strict v1 parsing / tolerant legacy migration, the `pointer_default` migration matrix, read-only refusal for higher schema versions, corrupt quarantine to `settings.json.corrupt-<timestamp>` plus `.bak` restore/reject, `.bak` written before save, atomic replacement and a process-local per-path mutex; `dx-core::paths` implements data-directory resolution, legacy `data_dir.txt` migration (pointer kept on failure) and old TEMP cleanup; `dx-app` provides a runnable CLI. After migrating a real 2.4.9 user config, the old Python host reads all 44 keys with no value differences (see `STAGE1_WORKSPACE_SKELETON.en.md` §3). Cross-process save locking and mtime conflict detection, the settings-page recovery notice, and uninstall data-retention/autostart cleanup are not included: they are deferred to Stage 7 (single instance and settings page) and Stages 9/10 (installer/uninstaller chain) and disclosed in Stage 1 report §4.
 
 ## ADR-006 VDD ownership and display backend
 
@@ -329,7 +333,7 @@
 
 ## ADR-012 Rust toolchain, CI and release toolchain pinning/verification
 
-**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1; extended to full builds in Stage 9).
+**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; extended to full builds in Stage 9).
 
 **Context**: This machine has no rustc/cargo/rustup and no `g++`/`gcc`, but has MSVC 2022 (`D:\msvc2022`), WebView2 158 and Inno Setup 6; §2 suggested a GNU toolchain, while the audit revision recommends MSVC. Release reproducibility is weak: `tools/sdk` is ignored and unverified, the extension version drifts between `sdk_manifest`, `provision2.py` and CI, a missing keystore triggers random generation with a hard-coded password, CI does not build a signed APK, Inno paths are hard-coded with no dependency pinning, `.spec` is stale with hard-coded developer paths, `release.py` uses `git add -A` and skips same-named assets, and notes verification is missing (M9). Accepted defaults #1 and #13 confirm rustup + MSVC + CI and the Windows 10 2004+/11 x64 support scope.
 
@@ -354,6 +358,8 @@
 **Consequences**: Stage 0 installs rustup/MSVC components and prepares CI; Stage 1 lands the workspace and CI baseline; Stage 9 manages signing keys, Android keystore and tokens (never committed); PyInstaller is dropped from the pinned manifest after Stage 10 removal, requiring an ADR revision.
 
 **Verification / rollback**: Stage 1 verifies the minimal program + real fmt/clippy/test output and green CI; `xtask check` verifies toolchain/dependency hashes and manifest consistency; rebuild in a clean environment and compare hashes. Toolchain or manifest changes roll back by commit; before Stage 9, the old Python release chain is the fallback; on failure roll back to the previous stage tag.
+
+**Stage 1 implementation record (2026-12-15)**: Landed `rust/rust-toolchain.toml` (pinned `1.100.1`, minimal + rustfmt/clippy), committed `Cargo.lock`, and updated `.github/workflows/rust.yml` (pinned 1.100.1; `fmt --check`, `clippy -D warnings`, `test --workspace --all-targets`, `dx-app --version/--help` smoke, `xtask version/check`; CI does not use `--offline`, so a clean runner can fetch `serde`/`serde_json`). Locally the pinned toolchain passes fmt/clippy/test/`xtask check`; results are in `STAGE1_WORKSPACE_SKELETON.en.md` §3. The Stage 1 commit has not been pushed yet, so remote CI green is pending acceptance and push; full builds, signing and toolchain-manifest hash verification remain Stage 9 work — `xtask` currently checks members/version and test suites only, not hashes.
 
 ## ADR-013 Prerelease / update semantics, rollback and install receipt
 

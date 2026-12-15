@@ -21,14 +21,14 @@
 | ADR-002 | 保留 HTML/CSS/JS 前端与宿主桥接迁移 | 阶段 0 接受 | 阶段 0、7 |
 | ADR-003 | DroidCapture.exe 冻结为 sidecar | 已接受 | 阶段 5 决策门 |
 | ADR-004 | 协议冻结与兼容认证 / 能力协商 | 已接受 | 阶段 0、3、6、8 |
-| ADR-005 | 配置 schema v1、迁移、未知键与备份 | 阶段 0 接受 | 阶段 0、1 |
+| ADR-005 | 配置 schema v1、迁移、未知键与备份 | 阶段 0 接受（阶段 1 已实施） | 阶段 0、1、7、9 |
 | ADR-006 | VDD 归属识别与显示操作后端 | 已接受 | 阶段 0、4 |
 | ADR-007 | 关闭、退出、恢复状态机与 .dx-running 语义 | 阶段 0 接受 | 阶段 0、7 |
 | ADR-008 | 更新签名与安装回执 | 阶段 0 接受 | 阶段 9 |
 | ADR-009 | 最终移除 Python 与保留清单 | 已接受 | 阶段 8、9、10 |
 | ADR-010 | 标题栏方案：先验证 hybrid，必要时全 HTML | 阶段 0 接受 | 阶段 0、7 |
 | ADR-011 | 27184 触摸认证与最小提权 helper 评估 | 阶段 0 接受 | 阶段 6、8、9 |
-| ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受 | 阶段 0、1、9 |
+| ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效） | 阶段 0、1、9 |
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受 | 阶段 0、9 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
@@ -55,6 +55,8 @@
 **影响**：crate 依赖面小、线程数固定可观测、停顿阶段可逐段计入预算；代价是超时、取消、channel 关闭与 join 顺序需自行设计，并需在代码审查中重点检查锁内调用。
 
 **验证 / 回滚**：阶段 1 用最小程序与 `clippy -D warnings` 验证；阶段 3/6/7 检查停止时延、超时注入、并发 Start/Stop、40 分钟稳定性与线程数。若个别模块确有异步收益，只能在该 crate 内部试验并单独提 ADR，不得扩散为全局运行时；任何阶段均可回退旧 Python 实现。
+
+**阶段 1 实施记录（2026-12-15）**：未引入异步运行时或线程池；`dx-core` 仅使用标准库与 `serde`/`serde_json`，`dx-app` 为单线程 CLI 骨架，`cargo clippy --workspace --all-targets -- -D warnings` 通过。`crossbeam`/`parking_lot` 待阶段 3 线程与队列落地时按需引入，并继续遵守无线程运行时约束。
 
 ## ADR-002 保留 HTML/CSS/JS 前端与宿主桥接迁移
 
@@ -136,9 +138,10 @@
 
 **验证 / 回滚**：阶段 3 用旧/新实现同场景对照，并跑旧 APK + 新主机、断连/重连/迟到 hello、无采集断链、大帧/慢链路与 9 字节全 action/溢出场景；阶段 6/8 跑新旧 APK 矩阵。出现兼容失败时保留旧 `server`/`session` 与旧 APK，回退上一阶段或旧版主机。
 
+
 ## ADR-005 配置 schema v1、迁移、未知键与备份
 
-**状态**：阶段 0 接受（阶段 0 冻结 44 键清单；阶段 1 实现迁移与单测）。
+**状态**：阶段 0 接受（阶段 0 冻结 44 键清单；阶段 1 已实现 schema v1、迁移、备份与单测，见下方实施记录）。
 
 **背景**：现有配置为 44 键 JSON，但存在 `bool("false")` 被当作 True、坏文件静默回默认并在下次保存时覆盖、白名单丢弃未知键、无 schema 与备份等问题（M5）；`theme`、`auto_extra` 未落盘，`spatial_aq`/`gop`/`monitor`/`auto_launch` 永不落盘（M1）。更严重的是旧布局迁移只挂在废弃的 Tk 入口，新入口从不调用，卸载又会删除含 `github.token` 的应用数据（H7）。
 
@@ -163,6 +166,8 @@
 **影响**：`dx-core` 需 schema、备份、迁移与并发保存测试；`theme`/`auto_extra` 等键修复会改变既有行为；首次启动可能触发一次迁移与提示；设置页需展示校验错误；安装器/卸载器需配合数据保留与自启清理。
 
 **验证 / 回滚**：阶段 1 用 44 键 fixture 做往返、坏值、损坏文件、未知键、空文件与并发保存测试；演练旧布局升级、迁移失败回退、`.bak` 恢复；卸载后核对 token 未删、自启已清。回滚依赖原文件与 `.bak`；旧 Python 主机忽略额外 `schema_version` 仍可读取，迁移失败时走只读/默认配置并提供恢复说明。
+
+**阶段 1 实施记录（2026-12-15）**：`dx-core::settings` 已实现 schema v1（44 冻结键 + `schema_version` + `theme` + `auto_extra` = 47 已知键，未知键经 `extra` 原样保留）、v1 严格解析 / legacy 容错迁移、`pointer_default` 迁移矩阵、高阶 schema 只读拒写、损坏隔离 `settings.json.corrupt-<时间戳>` 与 `.bak` 恢复/拒绝、保存前写 `.bak`、原子替换与进程内按路径互斥锁；`dx-core::paths` 实现数据目录解析、旧 `data_dir.txt` 迁移（失败保留指针）与旧 TEMP 清理；`dx-app` 提供可运行 CLI。真实 2.4.9 用户配置迁移后，旧 Python 主机仍可读出全部 44 键且值无差异（见 `阶段1-工作区与应用骨架.md` §3）。未含跨进程保存锁与 mtime 冲突检测、设置页恢复提示、卸载数据保留与自启清理：分别留待阶段 7（单实例与设置页）与阶段 9/10（安装卸载链），已在阶段 1 报告 §4 披露。
 
 ## ADR-006 VDD 归属识别与显示操作后端
 
@@ -329,7 +334,7 @@
 
 ## ADR-012 Rust 工具链、CI 与发布工具链固定校验
 
-**状态**：阶段 0 接受（阶段 0 准备；阶段 1 生效；阶段 9 扩展到完整构建）。
+**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 9 扩展到完整构建）。
 
 **背景**：本机没有 rustc/cargo/rustup，也没有 `g++`/`gcc`，但已有 MSVC 2022（`D:\msvc2022`）、WebView2 158 与 Inno Setup 6；§2 曾建议 GNU 工具链，审计修订建议 MSVC。发布侧可复现性不足：`tools/sdk` 被忽略且无校验和，`sdk_manifest` 与 `provision2.py`/CI 的扩展版本漂移，keystore 缺失时自动随机生成且密码硬编码，CI 不构建签名 APK，Inno 路径硬编码、无依赖锁定，`.spec` 过期且硬编码开发机路径，`release.py` 使用 `git add -A` 并跳过同名资产，notes 校验缺失（M9）。已接受默认第 1 项与第 13 项确认 rustup + MSVC + CI 及 Windows 10 2004+/11 x64 支持范围。
 
@@ -354,6 +359,8 @@
 **影响**：阶段 0 需安装 rustup/MSVC 组件并准备 CI；阶段 1 落地 workspace 与 CI 基线；阶段 9 需管理签名密钥、Android keystore 与 token（不得入库）；PyInstaller 在阶段 10 移除后从固定清单删除，需同步修订本 ADR。
 
 **验证 / 回滚**：阶段 1 验证最小程序 + fmt/clippy/test 实际输出与 CI 绿灯；`xtask check` 校验工具链/依赖哈希与 manifest 一致性；在干净环境重建产物比对哈希。工具链或清单变更按提交回滚；阶段 9 前保留旧 Python 发布链作为回退，失败回退上一阶段 tag。
+
+**阶段 1 实施记录（2026-12-15）**：已落地 `rust/rust-toolchain.toml`（固定 `1.100.1`，minimal + rustfmt/clippy）、`Cargo.lock` 入库与 `.github/workflows/rust.yml`（固定 1.100.1；`fmt --check`、`clippy -D warnings`、`test --workspace --all-targets`、`dx-app --version/--help` 冒烟、`xtask version/check`；CI 不使用 `--offline`，以便干净 runner 拉取 `serde`/`serde_json`）。本机以该固定工具链通过 fmt/clippy/test/`xtask check`，结果见 `阶段1-工作区与应用骨架.md` §3。阶段 1 提交尚未推送，远端 CI 绿灯待验收推送后确认；阶段 9 的完整构建、签名、工具链清单校验仍未实施，`xtask` 目前只校验成员/版本与测试套件，不校验哈希。
 
 ## ADR-013 预发布 / 更新语义、回滚与安装回执
 

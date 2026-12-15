@@ -1,0 +1,7 @@
+# Pinned toolchain for the DroidExtend Rust workspace (ADR-012).
+# 固定工具链（ADR-012）：本地与 CI 使用同一版本与组件。
+# Verified locally: rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (3acc79c0c 2026-11-05).
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

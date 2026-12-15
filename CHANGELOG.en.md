@@ -6146,6 +6146,52 @@ A few unexpected facts:
 - To stay on stable, keep using 2.4.9; to try the backup, install 3.0.0-beta.1 over the old version -- settings and the paired phone are kept; to roll back, reinstall [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9).
 - Stage 1 has not started and needs an explicit user instruction; before it starts, commit `rust-toolchain.toml` per ADR-012 and add `GIT_EXE`/repo visibility to the bench `env` collection; P1 adds p99/`fresh_ratio`/`true_present_p50_ms` and A-group root-cause contrasts.
 
+## 57. 3.0.0-beta.1: Stage 1 (Rust workspace and application skeleton)
+
+Stage 1 moved the Rust workspace from "placeholder constants only" to "configuration and startup basics working": `dx-core` implements schema v1 settings, old-data migration, paths, logging, clock, errors, version/i18n and notification types, and `dx-app` went from printing a banner to a minimal program that loads/migrates/saves settings and emits a JSON report. The release flow and old 2.4.9 were not touched; this stage creates no new Release and does not replace the release flow.
+
+### 57.1 What was done
+
+- **Settings schema v1** (`rust/dx-core/src/settings.rs`): 47 known keys = the 44 frozen keys + `schema_version` (=1) + `theme` (default `auto`) + `auto_extra` (default empty string); missing keys take frozen defaults; strict types (v1) and legacy-file tolerance (without `schema_version`, bool accepts 0/1/strings and int accepts integral floats/numeric strings) are handled separately; integer ranges and enums are validated, invalid values fall back to defaults with a per-key issue and are never silent. Unknown keys (including the four session-only keys) are kept in `extra` and written back verbatim; `schema_version > 1` is read-only and refuses to save; a corrupt main file is quarantined as `settings.json.corrupt-<unix_ms>`, then `.bak` is tried (restored when valid; an invalid `.bak` is kept while defaults are used); before saving, the old valid file is written atomically to `.bak`; canonical JSON (UTF-8 no BOM, LF, two-space indent, sorted keys, non-ASCII verbatim, no trailing newline); same-directory temp file + fsync + atomic replace + in-process per-path mutex.
+- **Paths and old-data migration** (`paths.rs`): `PathResolver` resolves the data directory as `DROIDEXTEND_HOME` (must be an existing writable directory) > root, without creating environment directories; the `data_dir.txt` pointer migration copies `settings.json`/`DroidExtend.log`/`vdd_off.log`/`vdd_install.log` (existing targets are skipped) and removes the pointer only when everything succeeds with no errors, keeping it on failure (fixing old Python deleting the pointer unconditionally in `finally`); old TEMP cleanup removes only the four known items; `~/.droidextend/settings.json` migration never overwrites the target and keeps the old file.
+- **Logging/clock/errors/version/i18n/notifications**: 2 MiB rotating log (keeps one `.1`, thread-safe, best-effort, UTC lines and a `=== timestamp prefix ===` header); `Clock` trait + system/fixed clocks + UTC date formatting; `DxError` with context and `source()`; SemVer + prerelease parsing/ordering; language resolution matching old `host/i18n.py` (LANGID low bits `0x09` -> English, else Chinese); seven `NotifyKind` values with settings-key mapping.
+- **Minimal `dx-app`**: `--version`/`--help`/`--json`/`--save`/`--data-dir`/`--config`/`--legacy-settings`/`--migrate-legacy`/`--migrate-old-data`/`--no-migrate`/`--log`/`--no-log`; exit codes 0/1/2, targets untouched on error. Default startup order: old pointer migration -> old TEMP cleanup -> `~/.droidextend` migration -> load -> open log -> auto-save schema v1 when missing; migrations and cleanup run before the log is opened, so an old `DroidExtend.log` is not skipped as already existing and lost, and they are logged afterwards.
+- **Toolchain and CI**: added `rust/rust-toolchain.toml` pinning `1.100.1` + rustfmt/clippy; `Cargo.lock` committed; `dx-core` adds `serde`/`serde_json` while the other members keep zero external dependencies; `xtask` updated to stage 1; `.github/workflows/rust.yml` uses the pinned toolchain and adds a `dx-app --version/--help` smoke; existing `ci.yml`, `release.py`, `host/` and `android/` are untouched.
+
+### 57.2 Verification results
+
+| Check | Result |
+| --- | --- |
+| Rust full test run | `cargo test --workspace --all-targets --offline`: **237 passed / 0 failed / 0 ignored** (23 suites) |
+| Test distribution | `dx-core` 131 (settings 36, paths 35, log 10, version 11, i18n 14, notify 10, error 5, clock 6, lib 4) + contract 48 + `dx-app` 18 + `xtask` 16 + 3 each in eight shell crates (24) |
+| `xtask check` | 23 suites / 237 passed / 0 failed / PASS |
+| fmt / clippy | `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --offline -- -D warnings` both pass |
+| `dx-app` build | debug/release succeed; release 512512 B, SHA256 `E75250C8...5A0F` |
+| Python full suite | `python -B -m unittest discover -s tests -t .`: **207 tests OK** (194 existing + 13 Rust/Python interop; the 13 skip when `dx-app.exe` is absent) |
+| Real config migration | Real 2.4.9 settings copy `--legacy-settings ... --save`: 47 keys, `schema_version=1`, `.bak`, 1076 B; old Python reads back 44/44 keys with no differences; after old Python saves again, Rust reads all 44 keys back |
+| Nine real scenarios | Corrupt + valid `.bak` restore, corrupt + bad `.bak` fallback to defaults, higher-schema read-only, read-only save refusal (rc1 and file unchanged), unknown-key preservation, old-pointer migration success (pointer removed, old log appended), failure (pointer kept) all match expectations |
+| Independent verifier | `stage1-verifier` verdict PASS, no High/Medium/blocking; 48 contract + 13 interop tests; OBS-1 (Low)/OBS-2 (Info)/GAP-1 (deferred) recorded in report section 4 |
+| Old version unaffected | Installed 2.4.9 exe/settings hashes unchanged; launched with isolated `DROIDEXTEND_HOME` to the first-run terms dialog (`v2.4.9`); old Python tests pass; no new Release, `latest` still v2.4.9 |
+| Documentation gates | docs 18 files 0 issues; repository docs 110 files 0 issues (final numbers in acceptance report section 3.7 and evidence `gates-2026-12-15.txt`) |
+
+### 57.3 Deviations, limits, and unverified items
+
+- **OBS-1 (Low)**: old Python `host/settings.py` forces `draw_mouse=true` and `pointer_default=true` in memory for any existing file whose `pointer_default` is falsy; Rust default v1 writes `pointer_default=false`, so old Python reports true in memory (`draw_mouse` stays true) while Rust reads false. Only occurs when downgrading so the old version reads a new file; handle in the Stage 9/10 cutover and downgrade notes.
+- **OBS-2 (Info)**: after `--legacy-settings` migration the target is clean v1, so top-level `issues` is empty and `legacy_migrated` appears only under `legacy_migration.issues`; the future UI must read both.
+- **Old Python saving drops v1 extension keys**: `schema_version`/`theme`/`auto_extra` and unknown keys are not written to the old 44-key file; before cutover do not save Rust settings with the old version (rollback reinstalls 2.4.9 rather than saving Rust-generated files with the old version).
+- **GAP-1**: the settings-page migration/corruption hint is deferred to the Stage 7 UI per ADR-005; Stage 1 has startup logs and the CLI JSON report only.
+- **No cross-process lock**: saves only use an in-process per-path mutex; fine with a single instance, and a file lock or mtime check follows once single-instance and UI land (Stages 7/9).
+- **Logs use UTC**: new log `HH:MM:SS` lines and headers are UTC, eight hours behind local time on this +08:00 host; user confirmation is requested (or the Stage 7 UI can render local time).
+- **Unverified**: whether failure paths for corrupt/read-only settings also write a disk log line is not asserted separately (CLI stderr/JSON/issues are asserted); remote GitHub Actions did not run because this stage is not pushed (local equivalents all pass); tested only on Win11 x64 + MSVC + 1.100.1; real install-directory upgrade/downgrade/uninstall are not implemented in this stage; no fuzz/property tests.
+- **Current environment**: in the DSH sandbox, a workspace executable writing outside the workspace fails with `os error 5`; tests point `TEMP`/`TMP` at `rust/target/test-tmp`, and real scenarios copy the exe to `D:/probe_test/stage1_real/`. This is a test-environment limit, not product behavior.
+
+### 57.4 Evidence, commit, and next steps
+
+- Acceptance report: [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md) (Chinese: [阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md)); verifier report `docs/evidence/stage1/verifier-report.md`; real-run evidence under `docs/evidence/stage1/` (see report section 6).
+- Base `3636bb4`; this stage is committed locally on `rust-rewrite` with annotated tag `stage1-workspace-skeleton`, **not pushed**; push and confirm GitHub Actions after acceptance; no new Release.
+- Rollback: `git reset --hard 3636bb4` (or rebase on `stage0-baseline`) returns to Stage 0; the old 2.4.9 installation is unaffected; generated data can keep `.bak` and `settings.json.corrupt-<unix_ms>` for inspection.
+- Next: after user acceptance, Stage 2 (`dx-device`: ADB wrapper/device discovery/orientation and physical size/reverse/APK version and install/USB diagnostics), verified on real hardware before Stage 3; Stage 7 settings-page hints and theme, Stage 9 release integration, Stage 10 remove Python.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

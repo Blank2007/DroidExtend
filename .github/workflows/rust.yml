@@ -25,9 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust stable (MSVC) with rustfmt and clippy
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install pinned Rust toolchain (MSVC) with rustfmt and clippy
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Check formatting
@@ -38,6 +39,11 @@ jobs:
 
       - name: Build and run tests
         run: cargo test --workspace --all-targets
+
+      - name: Minimal dx-app binary smoke
+        run: |
+          cargo run -p dx-app -- --version
+          cargo run -p dx-app -- --help
 
       - name: xtask version and check
         run: |

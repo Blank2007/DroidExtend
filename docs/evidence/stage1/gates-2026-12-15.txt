@@ -1,0 +1,38 @@
+Stage 1 final gates — 2026-12-15 (Asia/Shanghai)
+Workspace: D:/dsh projects/droid-extend (branch rust-rewrite, base 3636bb4)
+Toolchain: Rust 1.100.1 stable-x86_64-pc-windows-msvc; Python 3.14.7; Windows 11 10.0.26100
+Raw transcript: D:/probe_test/stage1_final_gates.log (outside the repository)
+
+## Documentation
+$ C:/Python314/python.exe D:/probe_test/doc_check_docs.py
+  -> 18 docs files OK, TOTAL issues: 0, exit 0
+$ C:/Python314/python.exe tools/tmp/doc_tidy_test.py
+  -> files checked: 110, 0 issue(s), exit 0
+
+## Python
+$ C:/Python314/python.exe -m py_compile tools/bench/env.py tools/bench/p0.py tools/bench/run_p0.py tools/bench/scene.py tools/bench/stats.py tools/release.py tests/test_rust_settings_interop.py tests/test_bench_stats.py
+  -> exit 0 (PY_COMPILE_EXIT=0)
+  Note: an earlier attempt in the raw transcript used a nonexistent bench_common.py path and exited 1; the file list above is the corrected, actual bench directory.
+$ C:/Python314/python.exe -B -m unittest discover -s tests -t .
+  -> Ran 207 tests in 2.829s / OK, exit 0
+
+## Rust (TEMP/TMP redirected to rust/target/test-tmp because workspace-local test binaries cannot write system TEMP in this session)
+$ cargo fmt --all -- --check                                      -> exit 0
+$ cargo clippy --workspace --all-targets --offline -- -D warnings -> exit 0
+$ cargo test --workspace --all-targets --offline                 -> exit 0
+  237 passed; 0 failed; 0 ignored across 23 suites:
+  dx-core 131, stage1_contract 48, 8 scaffold crates x 3 = 24, xtask 16, dx-app 18
+$ cargo run -p xtask --offline -- check                           -> exit 0
+  TOTAL (23 suites) 237 0 0
+  Result: PASS - 23 suites; 237 passed; 0 failed; 0 ignored
+$ cargo build -p dx-app --release --offline                      -> exit 0
+  rust/target/release/dx-app.exe: 512512 bytes
+  SHA256 E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F
+
+## Untouched Stage 0 / release scope
+$ git diff --stat 3636bb4 -- tools/release.py host android .github/workflows/ci.yml
+  -> empty, exit 0
+
+## Old installation unchanged
+D:/DroidExtend/DroidExtend.exe  SHA256 69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1
+D:/DroidExtend/settings.json   SHA256 DB279F42F72D52F5D940E34A316D6DA2E0CE9BCB6DEADEAA3EE7558D21A95A8E

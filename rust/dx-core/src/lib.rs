@@ -1,14 +1,30 @@
 //! `dx-core` -- shared foundation of the DroidExtend Rust rewrite.
 //!
-//! Stage 0 ("baseline and admission freeze") only exposes the workspace
-//! identity constants: crate name, responsibility, version, current stage and
-//! the stage summary. Configuration, paths, logging, clock, error types,
-//! version/i18n basics and notification types are implemented starting in
-//! stage 1; see the audit report (docs/, section 9.1).
+//! Stage 1 ("workspace and application skeleton") implements the foundation
+//! that later crates build on: explicit schema v1 settings with legacy
+//! migration, backup and corruption recovery, paths and data-directory
+//! migration, logging with rotation, clocks, error types, version/i18n basics
+//! and notification types. The release pipeline is untouched; see the audit
+//! report (docs/, section 9.1) and ADR-005/ADR-012.
 //!
 //! The workspace version comes from `[workspace.package]` in the root
 //! `Cargo.toml` and is inherited through `version.workspace = true`; every
 //! other crate re-exports [`VERSION`], so there is a single version source.
+
+pub mod clock;
+pub mod error;
+pub mod i18n;
+pub mod log;
+pub mod notify;
+pub mod paths;
+pub mod settings;
+pub mod version;
+
+pub use error::{DxError, Result};
+
+/// Re-export of `serde_json` so downstream crates can serialize reports without
+/// adding another dependency entry.
+pub use serde_json;
 
 /// Cargo package name.
 pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
@@ -19,14 +35,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`0` = baseline and admission freeze).
-pub const STAGE: u32 = 0;
+/// Current stage of the Rust rewrite (`1` = workspace and application skeleton).
+pub const STAGE: u32 = 1;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "baseline-and-freeze";
+pub const STAGE_NAME: &str = "workspace-and-skeleton";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 0: baseline and admission freeze; the workspace is an empty shell, no replacement code is written, and the release pipeline is untouched.";
+pub const STAGE_SUMMARY: &str = "Stage 1: workspace and application skeleton; dx-core implements schema v1 settings, legacy migration, paths, logging, clock, errors, version/i18n basics and notification types, with a minimal dx-app binary; the release pipeline is untouched.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -54,9 +70,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_zero() {
-        assert_eq!(STAGE, 0);
-        assert_eq!(STAGE_NAME, "baseline-and-freeze");
+    fn stage_constants_describe_stage_one() {
+        assert_eq!(STAGE, 1);
+        assert_eq!(STAGE_NAME, "workspace-and-skeleton");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 

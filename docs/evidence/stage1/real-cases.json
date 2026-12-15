@@ -1,0 +1,94 @@
+﻿{
+  "corrupt_backup": {
+    "rc": 0,
+    "source": "backup",
+    "width": 2560,
+    "issues": [
+      "corrupt_quarantined",
+      "backup_restored"
+    ],
+    "corrupt_copies": [
+      "settings.json.corrupt-1797345582285"
+    ],
+    "main_untouched": true
+  },
+  "corrupt_bad_backup": {
+    "rc": 0,
+    "source": "corrupt_fallback",
+    "read_only": false,
+    "issues": [
+      "corrupt_quarantined",
+      "backup_rejected"
+    ],
+    "bak_untouched": true,
+    "main_untouched": true
+  },
+  "higher_schema": {
+    "rc": 1,
+    "ok": false,
+    "error": "cannot save settings D:\\probe_test\\stage1_real\\case_future\\settings.json: D:\\probe_test\\stage1_real\\case_future\\settings.json uses settings schema version 2, newer than supported version 1; it is opened read-only and will not be overwritten",
+    "main_untouched": true,
+    "files": [
+      "DroidExtend.log",
+      "settings.json"
+    ]
+  },
+  "higher_schema_load": {
+    "rc": 0,
+    "read_only": true,
+    "width": 1600,
+    "future_key": {
+      "a": 1
+    },
+    "issues": [
+      "higher_schema_read_only",
+      "unknown_key_preserved"
+    ]
+  },
+  "unknown_keys": {
+    "rc": 0,
+    "issues": [
+      "unknown_key_preserved",
+      "unknown_key_preserved"
+    ],
+    "future_key": {
+      "nested": [
+        1,
+        2,
+        3
+      ]
+    },
+    "spatial_aq": true,
+    "schema_version": 1,
+    "known_keys": 47
+  },
+  "old_data_migration": {
+    "rc": 0,
+    "pointer_removed": true,
+    "moved": [
+      "settings.json",
+      "DroidExtend.log"
+    ],
+    "skipped_missing": [
+      "vdd_off.log",
+      "vdd_install.log"
+    ],
+    "failed": [],
+    "pointer_gone": true,
+    "old_log_migrated_then_appended": true,
+    "source": "file",
+    "width": 2560
+  },
+  "old_data_failure": {
+    "rc": 0,
+    "pointer_removed": false,
+    "failed": [
+      {
+        "message": "source is not a regular file",
+        "name": "DroidExtend.log"
+      }
+    ],
+    "pointer_kept": true,
+    "pointer_error": null
+  }
+}
