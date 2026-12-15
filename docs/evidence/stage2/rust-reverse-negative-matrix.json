@@ -1,0 +1,156 @@
+{
+  "taken_at": "2026-12-16 00:09:09",
+  "commands": {
+    "reverse_remove_own": {
+      "argv": [
+        "device",
+        "reverse",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--remove-own",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 334,
+      "stdout": "{\n  \"events\": [],\n  \"mode\": \"remove_own\",\n  \"ok\": true,\n  \"ports\": [\n    27183,\n    27184\n  ],\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "reverse_list_empty": {
+      "argv": [
+        "device",
+        "reverse",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--list",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 285,
+      "stdout": "{\n  \"code\": 0,\n  \"error\": null,\n  \"list\": \"\\r\\n\",\n  \"mode\": \"list\",\n  \"ok\": true,\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "reverse_ensure": {
+      "argv": [
+        "device",
+        "reverse",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 491,
+      "stdout": "{\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    }\n  ],\n  \"mode\": \"ensure\",\n  \"ok\": true,\n  \"report\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 1\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 1\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "reverse_list_restored": {
+      "argv": [
+        "device",
+        "reverse",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--list",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 298,
+      "stdout": "{\n  \"code\": 0,\n  \"error\": null,\n  \"list\": \"UsbFfs tcp:27183 tcp:27183\\r\\nUsbFfs tcp:27184 tcp:27184\\r\\n\\r\\n\",\n  \"mode\": \"list\",\n  \"ok\": true,\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "probe_missing_serial": {
+      "argv": [
+        "device",
+        "probe",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "deadbeef",
+        "--json"
+      ],
+      "rc": 1,
+      "ms": 240,
+      "stdout": "{\n  \"error\": \"device operation failed\",\n  \"ok\": false,\n  \"serial\": \"deadbeef\",\n  \"user_message\": \"找不到序列号为 deadbeef 的设备（检查数据线和 USB 调试）\"\n}\n",
+      "stderr": "device operation failed\n"
+    },
+    "probe_missing_serial_human": {
+      "argv": [
+        "device",
+        "probe",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "deadbeef"
+      ],
+      "rc": 1,
+      "ms": 268,
+      "stdout": "找不到序列号为 deadbeef 的设备（检查数据线和 USB 调试）\n",
+      "stderr": "device operation failed\n"
+    },
+    "apk_version_missing": {
+      "argv": [
+        "device",
+        "apk-version",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--apk",
+        "D:/probe_test/stage2_real\\nope.apk",
+        "--json"
+      ],
+      "rc": 1,
+      "ms": 192,
+      "stdout": "{\n  \"error\": \"APK file not found\",\n  \"ok\": false,\n  \"path\": \"D:/probe_test/stage2_real\\\\nope.apk\",\n  \"version_code\": null,\n  \"version_name\": null\n}\n",
+      "stderr": "APK file not found\n"
+    },
+    "apk_plan_missing_apk": {
+      "argv": [
+        "device",
+        "apk-plan",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--apk",
+        "D:/probe_test/stage2_real\\nope.apk",
+        "--no-reinstall",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 535,
+      "stdout": "{\n  \"apk_path\": \"D:/probe_test/stage2_real\\\\nope.apk\",\n  \"decision\": {\n    \"kind\": \"no_apk_file\"\n  },\n  \"installed\": {\n    \"code\": 65,\n    \"name\": \"2.4.9\"\n  },\n  \"local\": null,\n  \"ok\": true,\n  \"package\": \"com.droidextend\",\n  \"serial\": \"d1de99c4\",\n  \"suggestion\": \"找不到随程序附带的 APK（DroidExtend.apk），这次不改手机端\"\n}\n",
+      "stderr": ""
+    },
+    "bad_usage": {
+      "argv": [
+        "device",
+        "bogus-command",
+        "--json"
+      ],
+      "rc": 2,
+      "ms": 250,
+      "stdout": "{\n  \"error\": \"unknown subcommand 'bogus-command'\",\n  \"ok\": false,\n  \"user_message\": \"unknown subcommand 'bogus-command'\"\n}\n",
+      "stderr": ""
+    },
+    "probe_en": {
+      "argv": [
+        "device",
+        "probe",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--lang",
+        "en",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 237,
+      "stdout": "{\n  \"device\": {\n    \"fields\": {\n      \"device\": \"muyu\",\n      \"model\": \"24091RPADC\",\n      \"product\": \"muyu\",\n      \"transport_id\": \"1\"\n    },\n    \"label\": \"24091RPADC  [device]  d1de99c4\",\n    \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n    \"serial\": \"d1de99c4\",\n    \"state\": \"device\"\n  },\n  \"devices\": [\n    {\n      \"fields\": {\n        \"device\": \"muyu\",\n        \"model\": \"24091RPADC\",\n        \"product\": \"muyu\",\n        \"transport_id\": \"1\"\n      },\n      \"label\": \"24091RPADC  [device]  d1de99c4\",\n      \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n      \"serial\": \"d1de99c4\",\n      \"state\": \"device\"\n    }\n  ],\n  \"error\": null,\n  \"ok\": true,\n  \"outcome\": \"ready\",\n  \"raw\": \"List of devices attached\\r\\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\\r\\n\\r\\n\",\n  \"user_message\": null\n}\n",
+      "stderr": ""
+    }
+  }
+}

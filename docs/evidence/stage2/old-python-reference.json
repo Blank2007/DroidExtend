@@ -1,0 +1,81 @@
+{
+  "taken_at": "2026-12-15 23:37:30",
+  "lang": "zh",
+  "adb_exe": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+  "adb_version": "1.0.41",
+  "devices_raw": "List of devices attached\r\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\r\n\r\n",
+  "devices": [
+    {
+      "serial": "d1de99c4",
+      "state": "device",
+      "raw": "d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1",
+      "product": "muyu",
+      "model": "24091RPADC",
+      "device": "muyu",
+      "transport_id": "1",
+      "label": "24091RPADC  [device]  d1de99c4"
+    }
+  ],
+  "serial": "d1de99c4",
+  "display_info": "Physical size: 2136x3200",
+  "physical_size": [
+    2136,
+    3200
+  ],
+  "screen_portrait": false,
+  "phone_info": {
+    "ro.build.version.release": "17",
+    "ro.build.version.sdk": "37",
+    "ro.product.brand": "Xiaomi",
+    "ro.product.manufacturer": "Xiaomi",
+    "ro.product.model": "24091RPADC"
+  },
+  "is_huawei": false,
+  "describe_phone": "Xiaomi 24091RPADC · Android 17 (API 37)",
+  "huawei_hints": [
+    "华为设备请先确认三件事：",
+    "  1. 开发者选项里打开「仅充电时允许 ADB 调试」；插线后通知栏把 USB 用途改成「传输文件」，停在「仅充电」时 adb 看不到手机。",
+    "  2. 关掉 hdc：DevEco Studio、华为电脑管家、HiSuite 都会启动 hdc，它和 adb 共用 8710 端口，会把设备抢走。",
+    "  3. 手机端 App 装不上时，检查「设置 → 系统和更新 → 纯净模式」，它会拦截应用市场以外来源的安装包。",
+    "  详细排查：https://github.com/Blank2007/DroidExtend/blob/main/docs/HUAWEI.md"
+  ],
+  "installed": true,
+  "installed_version": {
+    "code": 65,
+    "name": "2.4.9"
+  },
+  "reverse_list": {
+    "rc": 0,
+    "text": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n"
+  },
+  "window_displays_grep": {
+    "rc": 0,
+    "text": "    init=2136x3200 440dpi mMinSizeOfResizeableTaskDp=200 base=2136x3200 352dpi cur=3200x2136 app=3200x2136 rng=2136x2136-3200x3200\r\n"
+  },
+  "surface_orientation_grep": {
+    "rc": 1,
+    "text": ""
+  },
+  "ports": {},
+  "hdc_processes": [],
+  "hdc_conflict": "",
+  "problem_devices": [
+    [
+      "Error",
+      "Display",
+      "Virtual Display Driver"
+    ],
+    [
+      "Error",
+      "System",
+      "�߾����¼���ʱ��"
+    ]
+  ],
+  "android_problem_devices": [],
+  "usb_mode_hint": "",
+  "apk_path": "D:/dsh projects/droid-extend\\dist\\DroidExtend.apk",
+  "apk_version": [
+    67,
+    "3.0.0-beta.2"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "taken_at": "2026-12-16T01:05:00+08:00",
+  "branch": "rust-rewrite",
+  "base_commit": "1587d02",
+  "workspace_version": "3.0.0-beta.2",
+  "stage": 2,
+  "stage_name": "device-management",
+  "toolchain": {
+    "cargo": "1.100.1 (3acc79c0c 2026-11-05)",
+    "rustc": "1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "dx_app_release": {
+    "path": "rust/target/release/dx-app.exe",
+    "bytes": 1099776,
+    "sha256": "D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305"
+  },
+  "local_apk": {
+    "path": "dist/DroidExtend.apk",
+    "bytes": 153891,
+    "sha256": "D56E2C4B5A86E36C2E96D363ECE0D0B03A16A5A35F51381A4D5751F8F6D9750F",
+    "version_code": 67,
+    "version_name": "3.0.0-beta.2"
+  },
+  "phone_apk_restored": {
+    "version_code": 65,
+    "version_name": "2.4.9",
+    "sha256": "57D56F77046FC938EAB3CABA0640371DA058099B3C4A449117783EF4DF5005A2"
+  },
+  "old_install": {
+    "exe_sha256": "69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1",
+    "exe_bytes": 6256700,
+    "settings_sha256": "8181AA4F2CB3D4925D9BC76A604E21BC31AE0A76EC5774E792F4081344337A7D",
+    "settings_bytes": 1059,
+    "note": "settings.json differs from the stage-1 backup only by update_offered=3.0.0-beta.2 (test channel), written externally at 23:44:18; stage-2 scripts never write D:/DroidExtend."
+  },
+  "phone": {
+    "serial": "d1de99c4",
+    "model": "24091RPADC",
+    "brand": "Xiaomi",
+    "android": "17",
+    "sdk": 37,
+    "state_at_end": "vc65/2.4.9, reverse 27183/27184, transport_id=2"
+  },
+  "adb": {
+    "version": "1.0.41",
+    "path": "tools/platform-tools/adb.exe"
+  },
+  "dependencies_added": [
+    "miniz_oxide 0.8.9 (with-alloc, default-features=false)",
+    "adler2 2.0.1 (transitive)"
+  ],
+  "cargo_lock_bytes": 4164
+}

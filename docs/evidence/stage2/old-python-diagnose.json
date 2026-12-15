@@ -1,0 +1,36 @@
+{
+  "taken_at": "2026-12-15 23:41:16",
+  "lan": "zh",
+  "lines": [
+    {
+      "level": "info",
+      "text": "—— 连接诊断 ——"
+    },
+    {
+      "level": "info",
+      "text": "  adb 1.0.41"
+    },
+    {
+      "level": "info",
+      "text": "  手机：24091RPADC  [device]  d1de99c4"
+    },
+    {
+      "level": "info",
+      "text": "    Xiaomi 24091RPADC · Android 17 (API 37)"
+    },
+    {
+      "level": "info",
+      "text": "  端口 27183：空闲"
+    },
+    {
+      "level": "info",
+      "text": "  端口 27184：空闲"
+    },
+    {
+      "level": "info",
+      "text": "—— 诊断结束 ——"
+    }
+  ],
+  "ports": {},
+  "hdc": ""
+}

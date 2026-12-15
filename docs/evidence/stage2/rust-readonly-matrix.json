@@ -1,0 +1,214 @@
+{
+  "taken_at": "2026-12-16 00:08:58",
+  "dx_app_sha256": "d21cabbbcdef43e5f42f2be00c10f42000f45b4ddbe356a8b565c4788d967305",
+  "commands": {
+    "adb_version": {
+      "argv": [
+        "device",
+        "adb-version",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 272,
+      "stdout": "{\n  \"adb_path\": \"D:/dsh projects/droid-extend\\\\tools\\\\platform-tools\\\\adb.exe\",\n  \"error\": null,\n  \"ok\": true,\n  \"version\": \"1.0.41\"\n}\n",
+      "stderr": ""
+    },
+    "devices": {
+      "argv": [
+        "device",
+        "devices",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 254,
+      "stdout": "{\n  \"devices\": [\n    {\n      \"fields\": {\n        \"device\": \"muyu\",\n        \"model\": \"24091RPADC\",\n        \"product\": \"muyu\",\n        \"transport_id\": \"1\"\n      },\n      \"label\": \"24091RPADC  [device]  d1de99c4\",\n      \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n      \"serial\": \"d1de99c4\",\n      \"state\": \"device\"\n    }\n  ],\n  \"ok\": true,\n  \"raw\": \"List of devices attached\\r\\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\\r\\n\\r\\n\"\n}\n",
+      "stderr": ""
+    },
+    "probe": {
+      "argv": [
+        "device",
+        "probe",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 304,
+      "stdout": "{\n  \"device\": {\n    \"fields\": {\n      \"device\": \"muyu\",\n      \"model\": \"24091RPADC\",\n      \"product\": \"muyu\",\n      \"transport_id\": \"1\"\n    },\n    \"label\": \"24091RPADC  [device]  d1de99c4\",\n    \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n    \"serial\": \"d1de99c4\",\n    \"state\": \"device\"\n  },\n  \"devices\": [\n    {\n      \"fields\": {\n        \"device\": \"muyu\",\n        \"model\": \"24091RPADC\",\n        \"product\": \"muyu\",\n        \"transport_id\": \"1\"\n      },\n      \"label\": \"24091RPADC  [device]  d1de99c4\",\n      \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n      \"serial\": \"d1de99c4\",\n      \"state\": \"device\"\n    }\n  ],\n  \"error\": null,\n  \"ok\": true,\n  \"outcome\": \"ready\",\n  \"raw\": \"List of devices attached\\r\\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\\r\\n\\r\\n\",\n  \"user_message\": null\n}\n",
+      "stderr": ""
+    },
+    "probe_zh": {
+      "argv": [
+        "device",
+        "probe",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4"
+      ],
+      "rc": 0,
+      "ms": 283,
+      "stdout": "24091RPADC  [device]  d1de99c4\n",
+      "stderr": ""
+    },
+    "info": {
+      "argv": [
+        "device",
+        "info",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 367,
+      "stdout": "{\n  \"describe\": \"Xiaomi 24091RPADC · Android 17 (API 37)\",\n  \"hints\": [],\n  \"huawei\": false,\n  \"label\": \"24091RPADC  [device]  d1de99c4\",\n  \"ok\": true,\n  \"phone_info\": {\n    \"android_release\": \"17\",\n    \"brand\": \"Xiaomi\",\n    \"emui\": \"\",\n    \"harmonyos\": \"\",\n    \"hw_sc\": \"\",\n    \"manufacturer\": \"Xiaomi\",\n    \"model\": \"24091RPADC\",\n    \"sdk\": \"37\"\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "screen": {
+      "argv": [
+        "device",
+        "screen",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 643,
+      "stdout": "{\n  \"display_info\": \"Physical size: 2136x3200\",\n  \"ok\": true,\n  \"physical_size\": {\n    \"height\": 3200,\n    \"width\": 2136\n  },\n  \"screen_portrait\": false,\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "reverse_list": {
+      "argv": [
+        "device",
+        "reverse",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--list",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 342,
+      "stdout": "{\n  \"code\": 0,\n  \"error\": null,\n  \"list\": \"UsbFfs tcp:27183 tcp:27183\\r\\nUsbFfs tcp:27184 tcp:27184\\r\\n\\r\\n\",\n  \"mode\": \"list\",\n  \"ok\": true,\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "apk_version": {
+      "argv": [
+        "device",
+        "apk-version",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--apk",
+        "D:/probe_test/stage2_real\\apk-3.0.0-beta.2.apk",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 212,
+      "stdout": "{\n  \"error\": null,\n  \"ok\": true,\n  \"path\": \"D:/probe_test/stage2_real\\\\apk-3.0.0-beta.2.apk\",\n  \"version_code\": 67,\n  \"version_name\": \"3.0.0-beta.2\"\n}\n",
+      "stderr": ""
+    },
+    "apk_plan": {
+      "argv": [
+        "device",
+        "apk-plan",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--apk",
+        "D:/probe_test/stage2_real\\apk-3.0.0-beta.2.apk",
+        "--answer-update",
+        "no",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 539,
+      "stdout": "{\n  \"apk_path\": \"D:/probe_test/stage2_real\\\\apk-3.0.0-beta.2.apk\",\n  \"decision\": {\n    \"installed_code\": 65,\n    \"installed_name\": \"2.4.9\",\n    \"kind\": \"older_on_phone\",\n    \"local_code\": 67,\n    \"local_name\": \"3.0.0-beta.2\"\n  },\n  \"installed\": {\n    \"code\": 65,\n    \"name\": \"2.4.9\"\n  },\n  \"local\": {\n    \"code\": 67,\n    \"name\": \"3.0.0-beta.2\"\n  },\n  \"ok\": true,\n  \"package\": \"com.droidextend\",\n  \"serial\": \"d1de99c4\",\n  \"suggestion\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\"\n}\n",
+      "stderr": ""
+    },
+    "apk_plan_zh": {
+      "argv": [
+        "device",
+        "apk-plan",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--apk",
+        "D:/probe_test/stage2_real\\apk-3.0.0-beta.2.apk",
+        "--answer-update",
+        "no"
+      ],
+      "rc": 0,
+      "ms": 512,
+      "stdout": "serial: d1de99c4\ndecision: older_on_phone\n手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\n",
+      "stderr": ""
+    },
+    "diagnose": {
+      "argv": [
+        "device",
+        "diagnose",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 2346,
+      "stdout": "{\n  \"lines\": [\n    {\n      \"level\": \"info\",\n      \"text\": \"—— 连接诊断 ——\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  adb 1.0.41\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  手机：24091RPADC  [device]  d1de99c4\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"    Xiaomi 24091RPADC · Android 17 (API 37)\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  端口 27183：空闲\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  端口 27184：空闲\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"—— 诊断结束 ——\"\n    }\n  ],\n  \"ok\": true,\n  \"rendered\": \"—— 连接诊断 ——\\n  adb 1.0.41\\n  手机：24091RPADC  [device]  d1de99c4\\n    Xiaomi 24091RPADC · Android 17 (API 37)\\n  端口 27183：空闲\\n  端口 27184：空闲\\n—— 诊断结束 ——\"\n}\n",
+      "stderr": ""
+    },
+    "diagnose_zh": {
+      "argv": [
+        "device",
+        "diagnose",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4"
+      ],
+      "rc": 0,
+      "ms": 2182,
+      "stdout": "—— 连接诊断 ——\n  adb 1.0.41\n  手机：24091RPADC  [device]  d1de99c4\n    Xiaomi 24091RPADC · Android 17 (API 37)\n  端口 27183：空闲\n  端口 27184：空闲\n—— 诊断结束 ——\n",
+      "stderr": ""
+    },
+    "diagnose_en": {
+      "argv": [
+        "device",
+        "diagnose",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--lang",
+        "en"
+      ],
+      "rc": 0,
+      "ms": 2287,
+      "stdout": "—— 连接诊断 ——\n  adb 1.0.41\n  手机：24091RPADC  [device]  d1de99c4\n    Xiaomi 24091RPADC · Android 17 (API 37)\n  端口 27183：空闲\n  端口 27184：空闲\n—— 诊断结束 ——\n",
+      "stderr": ""
+    },
+    "help": {
+      "argv": [
+        "device",
+        "help"
+      ],
+      "rc": 0,
+      "ms": 192,
+      "stdout": "DroidExtend device CLI -- 阶段 2 设备管理入口 (dx-app device)\n\n用法:\n    dx-app device <子命令> [选项]\n    dx-app device --help\n    dx-app help device\n\n子命令:\n    adb-version   显示 adb 版本（失败时为 ?）\n    devices       列出设备（adb devices -l）\n    probe         探测设备分类（不建 reverse、不装包、不启动）\n    info          显示所选设备信息（getprop / 华为提示）\n    screen        显示屏幕信息（wm size / 方向）\n    reverse       建立自有端口 reverse（--remove-own 只删自有；--list 只读列表）\n    apk-version   读取本地 APK 版本（--apk 或 root 下的 DroidExtend.apk）\n    apk-plan      只读判断 APK 安装/更新计划（不安装、不询问）\n    apk-install   安装本地 APK（默认重装；--no-reinstall 关闭重装）\n    prepare       建立 reverse → 检查/安装 APK → 可选启动 App\n    diagnose      只读连接诊断（不杀进程、不装驱动、不改配置）\n    help          显示本帮助\n\n共享选项:\n    --adb <PATH>                 指定 adb.exe\n    --root <DIR>                 程序根目录（定位 adb / APK）\n    --serial <SN>                固定设备序列号（绝不回落到其它设备）\n    --package <PKG>              包名（默认 com.droidextend）\n    --json                       仅向 stdout 输出 JSON\n    --lang zh|en                 消息语言（默认 zh）\n    --help, -h                   显示本帮助\n\n子命令选项:\n    --apk <PATH>                 apk-version / apk-plan / apk-install / prepare 使用的 APK\n    --no-reinstall               apk-install / prepare 不强制重装（默认重装）\n    --no-launch                  prepare 不启动 App\n    --answer-update yes|no|timeout|unavailable\n                                 prepare 的更新询问回答（默认 no；timeout 立即返回）\n    --approve-on-timeout         prepare 询问超时视为同意更新\n    --remove-own                 reverse 只删除自有端口 27183 / 27184\n    --list                       reverse 只列出当前映射\n\n退出码: 0 成功；1 运行时/设备错误；2 用法错误。\n--json 模式下 stdout 仅输出 JSON；普通模式下人话在 stdout，诊断信息在 stderr。\n",
+      "stderr": ""
+    }
+  }
+}

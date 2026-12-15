@@ -44,6 +44,24 @@ pub enum DxError {
         /// Highest version supported by this build.
         supported: u32,
     },
+    /// An external adb command failed or could not be executed.
+    Adb {
+        /// Exit code reported by adb, when the process exited normally.
+        code: Option<i32>,
+        /// Diagnostic text from adb or from the transport layer.
+        msg: String,
+    },
+    /// An operation exceeded its deadline and the child process was stopped.
+    Timeout {
+        /// Short name of the operation that timed out.
+        what: &'static str,
+        /// Deadline in milliseconds.
+        ms: u64,
+    },
+    /// An operation was cancelled by the caller.
+    Cancelled,
+    /// A feature or input is not supported by this build.
+    Unsupported(String),
     /// Any other domain error with a human-readable message.
     Other(String),
 }
@@ -74,6 +92,29 @@ impl DxError {
     pub fn other(message: impl Into<String>) -> Self {
         Self::Other(message.into())
     }
+
+    /// Build an adb failure error.
+    pub fn adb(code: Option<i32>, msg: impl Into<String>) -> Self {
+        Self::Adb {
+            code,
+            msg: msg.into(),
+        }
+    }
+
+    /// Build a timeout error for an operation with a millisecond budget.
+    pub fn timeout(what: &'static str, ms: u64) -> Self {
+        Self::Timeout { what, ms }
+    }
+
+    /// Build a cancellation error.
+    pub fn cancelled() -> Self {
+        Self::Cancelled
+    }
+
+    /// Build an unsupported-feature error.
+    pub fn unsupported(what: impl Into<String>) -> Self {
+        Self::Unsupported(what.into())
+    }
 }
 
 impl fmt::Display for DxError {
@@ -95,6 +136,15 @@ impl fmt::Display for DxError {
                 "{} uses settings schema version {found}, newer than supported version {supported}; it is opened read-only and will not be overwritten",
                 path.display()
             ),
+            Self::Adb { code, msg } => match code {
+                Some(code) => write!(f, "adb failed (code {code}): {msg}"),
+                None => write!(f, "adb failed: {msg}"),
+            },
+            Self::Timeout { what, ms } => {
+                write!(f, "adb timed out after {ms} ms: {what}")
+            }
+            Self::Cancelled => write!(f, "operation cancelled"),
+            Self::Unsupported(what) => write!(f, "unsupported: {what}"),
             Self::Other(message) => write!(f, "{message}"),
         }
     }
@@ -108,6 +158,10 @@ impl std::error::Error for DxError {
             Self::InvalidInput(_)
             | Self::UnsupportedSchema { .. }
             | Self::ReadOnly { .. }
+            | Self::Adb { .. }
+            | Self::Timeout { .. }
+            | Self::Cancelled
+            | Self::Unsupported(_)
             | Self::Other(_) => None,
         }
     }
@@ -178,5 +232,27 @@ mod tests {
             .expect_err("invalid json")
             .into();
         assert!(matches!(json, DxError::Json { .. }));
+    }
+
+    #[test]
+    fn adb_timeout_cancel_and_unsupported_display() {
+        assert_eq!(
+            DxError::adb(Some(1), "device offline").to_string(),
+            "adb failed (code 1): device offline"
+        );
+        assert_eq!(
+            DxError::adb(None, "program missing").to_string(),
+            "adb failed: program missing"
+        );
+        assert_eq!(
+            DxError::timeout("devices", 25_000).to_string(),
+            "adb timed out after 25000 ms: devices"
+        );
+        assert_eq!(DxError::cancelled().to_string(), "operation cancelled");
+        assert_eq!(
+            DxError::unsupported("zip64").to_string(),
+            "unsupported: zip64"
+        );
+        assert!(std::error::Error::source(&DxError::cancelled()).is_none());
     }
 }

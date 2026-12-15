@@ -1,10 +1,12 @@
-//! Minimal stage 1 command-line entry point for dx-app.
+//! Command-line entry point for dx-app (stage 2: device-management).
 //!
-//! The binary demonstrates the dx-core foundation without replacing the Python
-//! host: it resolves paths, runs the old data-directory and legacy settings
-//! migrations when booting normally, loads schema v1 settings (quarantining
-//! corrupt files), optionally saves them, and writes a startup log. The full
-//! GUI, single-instance guard and --fix-display mode arrive in later stages.
+//! Plain invocations run the stage 1 dx-core startup path: resolve paths, run
+//! old data-directory and legacy settings migrations, load schema v1 settings
+//! (quarantining corrupt files), optionally save, and write a startup log.
+//! The `device` subcommand (and `help device`) is dispatched before stage 1
+//! parsing to the read-only-capable device CLI in [`device`], which never
+//! reads or writes settings, logs or data files. The full GUI, single-instance
+//! guard and --fix-display mode arrive in later stages.
 
 use std::env;
 use std::fs;
@@ -19,15 +21,20 @@ use dx_core::settings::{
 };
 use dx_core::{STAGE, STAGE_NAME, STAGE_SUMMARY, VERSION};
 
+pub mod device;
+
 /// Usage text printed by --help and on usage errors.
-pub const USAGE: &str = r#"DroidExtend dx-app -- minimal host skeleton (stage 1: workspace-and-skeleton)
+pub const USAGE: &str = r#"DroidExtend dx-app -- host entry point (stage 2: device-management)
 
 USAGE:
     dx-app [OPTIONS]
+    dx-app device <SUBCOMMAND> [OPTIONS]
+    dx-app help device
 
 OPTIONS:
     --version, -V              Print the version and stage, then exit
     --help, -h                 Show this help, then exit
+    device <SUBCOMMAND>        Manage devices (stage 2; see 'dx-app device --help')
     --json                     Print a machine-readable JSON report
     --data-dir <DIR>           Use DIR as the data directory (created if missing)
     --config <PATH>            Settings file to load/save (default: <data-dir>/settings.json)
@@ -43,6 +50,10 @@ Default startup (no path options) runs old data-directory migration, legacy
 settings migration and old TEMP cleanup, loads settings, writes a log, and
 creates schema v1 defaults when no settings file exists. Passing --data-dir,
 --config or --legacy-settings skips implicit migrations unless requested.
+
+Device management (stage 2) lives under `dx-app device`: probe, info, screen,
+reverse, apk-version, apk-plan, apk-install and prepare, plus the read-only
+`diagnose`. The device CLI never reads or writes settings, logs or data files.
 
 Exit codes: 0 success, 1 runtime error, 2 usage error.
 "#;
@@ -622,6 +633,9 @@ fn run_startup(options: &CliOptions, env: Option<PathEnvironment>) -> Result<Cli
 
 /// Run the CLI with an explicit environment (used by tests and embedders).
 pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
+    if let Some(tokens) = device::dispatch_tokens(args) {
+        return device::run_device_cli_real(&tokens);
+    }
     let options = match parse_args(args) {
         Ok(options) => options,
         Err(message) => {
@@ -672,6 +686,22 @@ pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
 /// Run the CLI with the process environment.
 pub fn run(args: &[String]) -> CliRun {
     run_with(args, None)
+}
+
+/// Run the CLI with OS arguments (the real binary entry point).
+///
+/// Device subcommands keep their original OS strings (so `--root` paths are
+/// not lossily converted before they are resolved); everything else goes
+/// through the stage 1 parser.
+pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
+    if let Some(tokens) = device::dispatch_tokens_os(args) {
+        return device::run_device_cli_real(&tokens);
+    }
+    let lossy: Vec<String> = args
+        .iter()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    run_with(&lossy, None)
 }
 
 #[cfg(test)]
@@ -798,12 +828,12 @@ mod tests {
         assert_eq!(text.code, 0);
         assert!(text.stdout.starts_with("DroidExtend "));
         assert!(text.stdout.contains(VERSION));
-        assert!(text.stdout.contains("stage 1"));
+        assert!(text.stdout.contains(&format!("stage {STAGE}")));
         let json_run = run_with(&args(&["--version", "--json"]), None);
         assert_eq!(json_run.code, 0);
         let value: Value = serde_json::from_str(&json_run.stdout).unwrap();
         assert_eq!(value["version"], VERSION);
-        assert_eq!(value["stage"], 1);
+        assert_eq!(value["stage"], STAGE);
         assert_eq!(value["stage_name"], STAGE_NAME);
     }
 
@@ -813,6 +843,35 @@ mod tests {
         assert_eq!(run.code, 0);
         assert!(run.stdout.contains("USAGE:"));
         assert!(run.stdout.contains("--legacy-settings"));
+    }
+
+    #[test]
+    fn device_subcommand_dispatches_before_stage1() {
+        let help = run_with(&args(&["device", "--help"]), None);
+        assert_eq!(help.code, 0);
+        assert!(help.stdout.contains("用法:"));
+        assert!(help.stderr.is_empty());
+        let help_en = run_with(&args(&["device", "--help", "--lang", "en"]), None);
+        assert_eq!(help_en.code, 0);
+        assert!(help_en.stdout.contains("USAGE:"));
+        let alias = run_with(&args(&["help", "device"]), None);
+        assert_eq!(alias.code, 0);
+        assert_eq!(alias.stdout, help.stdout);
+        let unknown = run_with(&args(&["device", "bogus"]), None);
+        assert_eq!(unknown.code, 2);
+        assert!(unknown.stderr.contains("unknown subcommand"));
+        let json_usage = run_with(&args(&["device", "bogus", "--json"]), None);
+        assert_eq!(json_usage.code, 2);
+        let value: Value = serde_json::from_str(&json_usage.stdout).unwrap();
+        assert_eq!(value["ok"], false);
+    }
+
+    #[test]
+    fn device_word_as_stage1_option_value_does_not_dispatch() {
+        let parsed = parse_args(&args(&["--data-dir", "device"])).unwrap();
+        assert_eq!(parsed.data_dir, Some(PathBuf::from("device")));
+        assert!(device::dispatch_tokens(&args(&["--data-dir", "device"])).is_none());
+        assert!(device::dispatch_tokens(&args(&["--log", "device"])).is_none());
     }
 
     #[test]
@@ -1141,7 +1200,7 @@ mod tests {
         let temp = TempDir::new("human");
         make_standard_dirs(&temp);
         let run = run_with(&args(&["--version"]), Some(env_for(&temp)));
-        assert!(run.stdout.contains("stage 1"));
+        assert!(run.stdout.contains(&format!("stage {STAGE}")));
         let data_dir = temp.join("data");
         std::fs::create_dir_all(&data_dir).unwrap();
         let config = data_dir.join("settings.json");

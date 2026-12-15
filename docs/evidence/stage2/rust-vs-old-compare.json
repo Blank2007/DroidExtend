@@ -1,0 +1,91 @@
+{
+  "checks": [
+    {
+      "check": "adb_version",
+      "old": "1.0.41",
+      "new": "1.0.41",
+      "match": true
+    },
+    {
+      "check": "device_label",
+      "old": "24091RPADC  [device]  d1de99c4",
+      "new": "24091RPADC  [device]  d1de99c4",
+      "match": true
+    },
+    {
+      "check": "physical_size",
+      "old": [
+        2136,
+        3200
+      ],
+      "new": [
+        2136,
+        3200
+      ],
+      "match": true
+    },
+    {
+      "check": "screen_portrait",
+      "old": false,
+      "new": false,
+      "match": true
+    },
+    {
+      "check": "describe_phone",
+      "old": "Xiaomi 24091RPADC · Android 17 (API 37)",
+      "new": "Xiaomi 24091RPADC · Android 17 (API 37)",
+      "match": true
+    },
+    {
+      "check": "apk_version_local",
+      "old": [
+        67,
+        "3.0.0-beta.2"
+      ],
+      "new": [
+        67,
+        "3.0.0-beta.2"
+      ],
+      "match": true
+    },
+    {
+      "check": "reverse_list_at_start",
+      "old": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n",
+      "new": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n",
+      "match": true
+    },
+    {
+      "check": "diagnose_rendered",
+      "old": "—— 连接诊断 ——\n  adb 1.0.41\n  手机：24091RPADC  [device]  d1de99c4\n    Xiaomi 24091RPADC · Android 17 (API 37)\n  端口 27183：空闲\n  端口 27184：空闲\n—— 诊断结束 ——",
+      "new": "—— 连接诊断 ——\n  adb 1.0.41\n  手机：24091RPADC  [device]  d1de99c4\n    Xiaomi 24091RPADC · Android 17 (API 37)\n  端口 27183：空闲\n  端口 27184：空闲\n—— 诊断结束 ——",
+      "match": true
+    },
+    {
+      "check": "installed_version_at_start",
+      "old": [
+        65,
+        "2.4.9"
+      ],
+      "new": [
+        65,
+        "2.4.9"
+      ],
+      "match": true
+    }
+  ],
+  "matches": 9,
+  "total": 9,
+  "apk_plan_at_start": {
+    "installed_code": 65,
+    "installed_name": "2.4.9",
+    "kind": "older_on_phone",
+    "local_code": 67,
+    "local_name": "3.0.0-beta.2"
+  },
+  "old_reverse_list": {
+    "rc": 0,
+    "text": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n"
+  },
+  "old_diagnose_rendered": "—— 连接诊断 ——\n  adb 1.0.41\n  手机：24091RPADC  [device]  d1de99c4\n    Xiaomi 24091RPADC · Android 17 (API 37)\n  端口 27183：空闲\n  端口 27184：空闲\n—— 诊断结束 ——",
+  "rust_diagnose_rendered": "—— 连接诊断 ——\n  adb 1.0.41\n  手机：24091RPADC  [device]  d1de99c4\n    Xiaomi 24091RPADC · Android 17 (API 37)\n  端口 27183：空闲\n  端口 27184：空闲\n—— 诊断结束 ——"
+}

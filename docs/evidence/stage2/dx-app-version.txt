@@ -1,0 +1,1 @@
+DroidExtend 3.0.0-beta.2 (stage 2: device-management)

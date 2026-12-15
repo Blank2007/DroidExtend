@@ -14,6 +14,7 @@ are skipped instead of failing CI without a Rust build.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -42,9 +43,10 @@ RUST_KNOWN_KEYS = ("schema_version",) + FROZEN_KEYS + ("theme", "auto_extra")
 def _find_dx_app():
     """DX_APP_BIN wins; then the debug and release cargo outputs."""
     candidates = []
-    override = os.environ.get("DX_APP_BIN")
-    if override:
-        candidates.append(override)
+    for env_name in ("DX_APP_BIN", "DX_APP_EXE"):
+        override = os.environ.get(env_name)
+        if override:
+            candidates.append(override)
     candidates.extend([
         os.path.join(_ROOT, "rust", "target", "debug", "dx-app.exe"),
         os.path.join(_ROOT, "rust", "target", "release", "dx-app.exe"),
@@ -57,6 +59,37 @@ def _find_dx_app():
 
 DX_APP = _find_dx_app()
 SKIP_REASON = "dx-app binary not found; build the rust workspace or set DX_APP_BIN"
+
+
+def _expected_identity(binary):
+    """Read the version/stage printed by the binary under test.
+
+    Stage 1 is a fixed baseline, but the workspace version and stage advance
+    with every phase, so hard-coding them here makes the interoperability
+    suite fail after a version bump.  The binary is the single source of truth.
+    """
+    if not binary:
+        return "3.0.0-beta.2", 2, "device-management"
+    proc = subprocess.run(
+        [binary, "--version"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+        check=False,
+    )
+    line = proc.stdout.strip()
+    match = re.fullmatch(r"DroidExtend (\S+) \(stage (\d+): ([^)]+)\)", line)
+    if proc.returncode != 0 or not match:
+        raise RuntimeError(f"cannot parse dx-app --version output: {line!r}")
+    return match.group(1), int(match.group(2)), match.group(3)
+
+
+EXPECTED_VERSION, EXPECTED_STAGE, EXPECTED_STAGE_NAME = _expected_identity(DX_APP)
+EXPECTED_VERSION_LINE = (
+    f"DroidExtend {EXPECTED_VERSION} (stage {EXPECTED_STAGE}: {EXPECTED_STAGE_NAME})"
+)
 
 
 def _read_bytes(path):
@@ -231,9 +264,9 @@ class DxAppSettingsInteropTests(_DxAppCase):
         ])
         self.assertEqual(stderr, "")
         self.assertIs(report["ok"], True)
-        self.assertEqual(report["version"], "3.0.0-beta.1")
-        self.assertEqual(report["stage"], 1)
-        self.assertEqual(report["stage_name"], "workspace-and-skeleton")
+        self.assertEqual(report["version"], EXPECTED_VERSION)
+        self.assertEqual(report["stage"], EXPECTED_STAGE)
+        self.assertEqual(report["stage_name"], EXPECTED_STAGE_NAME)
         self.assertTrue(_same_path(report["data_dir"], data_dir))
         self.assertTrue(_same_path(report["settings_path"], target))
         self.assertTrue(_same_path(report["log_path"],
@@ -271,7 +304,7 @@ class DxAppSettingsInteropTests(_DxAppCase):
             self.assertEqual(obj[key], FIXTURE_SETTINGS[key], key)
         self.assertEqual(report["settings"], obj)
         log_text = _read_bytes(os.path.join(data_dir, "DroidExtend.log")).decode("utf-8")
-        self.assertIn("DroidExtend 3.0.0-beta.1 (stage 1: workspace-and-skeleton)", log_text)
+        self.assertIn(EXPECTED_VERSION_LINE, log_text)
         self.assertIn("legacy migration:", log_text)
         self.assertIn("settings loaded:", log_text)
         # The old Python host reads the Rust-written v1 file to the fixture values.
@@ -580,9 +613,9 @@ class DxAppSettingsInteropTests(_DxAppCase):
         error = json.loads(stdout)
         self.assertIs(error["ok"], False)
         self.assertIn("read-only", error["error"])
-        self.assertEqual(error["version"], "3.0.0-beta.1")
-        self.assertEqual(error["stage"], 1)
-        self.assertEqual(error["stage_name"], "workspace-and-skeleton")
+        self.assertEqual(error["version"], EXPECTED_VERSION)
+        self.assertEqual(error["stage"], EXPECTED_STAGE)
+        self.assertEqual(error["stage_name"], EXPECTED_STAGE_NAME)
         self.assertEqual(_read_bytes(main), before)
         self.assertEqual(os.listdir(cfg_dir), ["settings.json"])
 
@@ -622,7 +655,7 @@ class DxAppSettingsInteropTests(_DxAppCase):
         error = json.loads(stdout)
         self.assertIs(error["ok"], False)
         self.assertIn("cannot create data directory", error["error"])
-        self.assertEqual(error["version"], "3.0.0-beta.1")
+        self.assertEqual(error["version"], EXPECTED_VERSION)
         self.assertEqual(_read_bytes(main), before)
         self.assertFalse(os.path.exists(main + ".bak"))
         self.assertEqual(os.listdir(cfg_dir), ["settings.json"])
@@ -631,16 +664,15 @@ class DxAppSettingsInteropTests(_DxAppCase):
         code, stdout, stderr = self.run_dx(["--version"])
         self.assertEqual(code, 0)
         self.assertEqual(stderr, "")
-        self.assertEqual(stdout.strip(),
-                         "DroidExtend 3.0.0-beta.1 (stage 1: workspace-and-skeleton)")
+        self.assertEqual(stdout.strip(), EXPECTED_VERSION_LINE)
         code, stdout, stderr = self.run_dx(["--version", "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(stderr, "")
         value = json.loads(stdout)
         self.assertIs(value["ok"], True)
-        self.assertEqual(value["version"], "3.0.0-beta.1")
-        self.assertEqual(value["stage"], 1)
-        self.assertEqual(value["stage_name"], "workspace-and-skeleton")
+        self.assertEqual(value["version"], EXPECTED_VERSION)
+        self.assertEqual(value["stage"], EXPECTED_STAGE)
+        self.assertEqual(value["stage_name"], EXPECTED_STAGE_NAME)
         self.assertIsInstance(value["stage_summary"], str)
         self.assertTrue(value["stage_summary"])
         for args in (["--help"], ["-h"]):

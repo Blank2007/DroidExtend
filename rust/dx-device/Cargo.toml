@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 dx-core = { path = "../dx-core" }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 
 [lints]
 workspace = true

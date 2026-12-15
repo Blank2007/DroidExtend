@@ -17,7 +17,7 @@
 
 | ADR | Decision topic | Status | Main verification / review stage |
 |---|---|---|---|
-| ADR-001 | No async runtime: OS threads + crossbeam/parking_lot | Accepted | Stages 1, 3, 6, 7 |
+| ADR-001 | No async runtime: OS threads + crossbeam/parking_lot | Accepted (reviewed in Stages 1/2) | Stages 1, 3, 6, 7 |
 | ADR-002 | Keep HTML/CSS/JS and migrate the host bridge | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-003 | Freeze DroidCapture.exe as a sidecar | Accepted | Stage 5 gate |
 | ADR-004 | Freeze protocol; compatible auth / capability negotiation | Accepted | Stages 0, 3, 6, 8 |
@@ -28,12 +28,12 @@
 | ADR-009 | Final Python removal and keep list | Accepted | Stages 8, 9, 10 |
 | ADR-010 | Title bar: verify hybrid at runtime first, full HTML if needed | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-011 | Port 27184 touch auth and minimal elevated-helper assessment | Accepted in Stage 0 | Stages 6, 8, 9 |
-| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1) | Stages 0, 1, 9 |
+| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1; reused in Stage 2) | Stages 0, 1, 9 |
 | ADR-013 | Prerelease / update semantics, rollback and install receipt | Accepted in Stage 0 | Stages 0, 9 |
 
 ## ADR-001 No async runtime: OS threads + crossbeam/parking_lot
 
-**Status**: Accepted (frozen in Stage 0; implementation reviewed in Stage 1).
+**Status**: Accepted (frozen in Stage 0; implementation reviewed in Stages 1 and 2).
 
 **Context**: The host workload is the Win32 message loop and WebView2 STA, blocking child processes and pipes, adb calls, local TCP listeners, COM and the tray; it serves one phone, at most one video client and one touch connection. The audit shows existing problems cluster in shared socket timeouts, unguarded start/stop, `Event` races and cleanup timeouts (H2, H4, H8), not in a missing async I/O framework.
 
@@ -57,6 +57,8 @@
 **Verification / rollback**: Stage 1 validates with a minimal program and `clippy -D warnings`; Stages 3/6/7 check stop latency, timeout injection, concurrent Start/Stop, 40-minute stability and thread count. If a module truly benefits from async, it may be tried inside that crate with a separate ADR, never spread into a global runtime; every stage can fall back to the old Python implementation.
 
 **Stage 1 implementation record (2026-12-15)**: No async runtime or thread pool was introduced; `dx-core` uses only the standard library plus `serde`/`serde_json`, and `dx-app` is a single-threaded CLI skeleton; `cargo clippy --workspace --all-targets -- -D warnings` passes. `crossbeam`/`parking_lot` will be added on demand when Stage 3 threads and queues land, still under the no-async-runtime constraint.
+
+**Stage 2 implementation record (2026-12-16)**: `dx-device` remains synchronous and blocking: adb and PowerShell children use a per-call capture file plus polling, with `taskkill /F /T` reclamation after timeout/cancellation (`process.rs`); APK reading is pure synchronous ZIP/AXML parsing. No Tokio/thread pool, and no `crossbeam`/`parking_lot`, was added. The only new external dependency is `miniz_oxide` 0.8.9 (`default-features = false`, `features = ["with-alloc"]`, no unsafe, no C, used only by `dx-device` for DEFLATE; D2-1). Results are in `STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md` §2/§3.
 
 ## ADR-002 Keep HTML/CSS/JS and migrate the host bridge
 
@@ -333,7 +335,7 @@
 
 ## ADR-012 Rust toolchain, CI and release toolchain pinning/verification
 
-**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; extended to full builds in Stage 9).
+**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; reused in Stage 2; extended to full builds in Stage 9).
 
 **Context**: This machine has no rustc/cargo/rustup and no `g++`/`gcc`, but has MSVC 2022 (`D:\msvc2022`), WebView2 158 and Inno Setup 6; §2 suggested a GNU toolchain, while the audit revision recommends MSVC. Release reproducibility is weak: `tools/sdk` is ignored and unverified, the extension version drifts between `sdk_manifest`, `provision2.py` and CI, a missing keystore triggers random generation with a hard-coded password, CI does not build a signed APK, Inno paths are hard-coded with no dependency pinning, `.spec` is stale with hard-coded developer paths, `release.py` uses `git add -A` and skips same-named assets, and notes verification is missing (M9). Accepted defaults #1 and #13 confirm rustup + MSVC + CI and the Windows 10 2004+/11 x64 support scope.
 
@@ -360,6 +362,8 @@
 **Verification / rollback**: Stage 1 verifies the minimal program + real fmt/clippy/test output and green CI; `xtask check` verifies toolchain/dependency hashes and manifest consistency; rebuild in a clean environment and compare hashes. Toolchain or manifest changes roll back by commit; before Stage 9, the old Python release chain is the fallback; on failure roll back to the previous stage tag.
 
 **Stage 1 implementation record (2026-12-15)**: Landed `rust/rust-toolchain.toml` (pinned `1.100.1`, minimal + rustfmt/clippy), committed `Cargo.lock`, and updated `.github/workflows/rust.yml` (pinned 1.100.1; `fmt --check`, `clippy -D warnings`, `test --workspace --all-targets`, `dx-app --version/--help` smoke, `xtask version/check`; CI does not use `--offline`, so a clean runner can fetch `serde`/`serde_json`). Locally the pinned toolchain passes fmt/clippy/test/`xtask check`; results are in `STAGE1_WORKSPACE_SKELETON.en.md` §3. The Stage 1 commit has not been pushed yet, so remote CI green is pending acceptance and push; full builds, signing and toolchain-manifest hash verification remain Stage 9 work — `xtask` currently checks members/version and test suites only, not hashes.
+
+**Stage 2 implementation record (2026-12-16)**: The pinned `1.100.1` toolchain and `Cargo.lock` continue (now 4164 B after adding `miniz_oxide` 0.8.9 and `adler2` 2.0.1); `.github/workflows/rust.yml` is unchanged and still runs fmt/clippy/test, the `dx-app --version/--help` smoke and `xtask version/check`. Locally: 24 suites, 586 tests; fmt/clippy/xtask all pass (`docs/evidence/stage2/gates-2026-12-16.txt`). Stage 2 is not pushed yet, so remote CI remains pending acceptance; `xtask` still does not verify dependency hashes or full builds (Stage 9).
 
 ## ADR-013 Prerelease / update semantics, rollback and install receipt
 

@@ -1,0 +1,75 @@
+{
+  "prepare_prompt_yes": {
+    "argv": [
+      "device",
+      "prepare",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--apk",
+      "D:/probe_test/stage2_real\\apk-3.0.0-beta.2.apk",
+      "--no-reinstall",
+      "--answer-update",
+      "yes",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 2251,
+    "stdout": "{\n  \"apk\": {\n    \"apk_path\": \"D:/probe_test/stage2_real\\\\apk-3.0.0-beta.2.apk\",\n    \"installed\": {\n      \"code\": 65,\n      \"name\": \"2.4.9\"\n    },\n    \"local\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    },\n    \"outcome\": \"installed\",\n    \"reinstall\": false,\n    \"version\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    }\n  },\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    },\n    {\n      \"en\": \"The phone's app is older: 2.4.9 (versionCode 65) on the phone, 3.0.0-beta.2 (67) here\",\n      \"kind\": \"apk_older\",\n      \"level\": \"info\",\n      \"text\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\",\n      \"zh\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\"\n    },\n    {\n      \"en\": \"The app is not on the phone; installing 3.0.0-beta.2...\",\n      \"kind\": \"apk_installing\",\n      \"level\": \"info\",\n      \"text\": \"手机上没有 App，正在安装 3.0.0-beta.2…\",\n      \"zh\": \"手机上没有 App，正在安装 3.0.0-beta.2…\"\n    },\n    {\n      \"en\": \"  Install ok: Success\",\n      \"kind\": \"install_result\",\n      \"level\": \"info\",\n      \"text\": \"  安装成功: Success\",\n      \"zh\": \"  安装成功: Success\"\n    },\n    {\n      \"en\": \"已停止手机端 App (rc=0)\",\n      \"kind\": \"app_force_stop\",\n      \"level\": \"info\",\n      \"text\": \"已停止手机端 App (rc=0)\",\n      \"zh\": \"已停止手机端 App (rc=0)\"\n    },\n    {\n      \"en\": \"已启动手机端 App (rc=0)\",\n      \"kind\": \"app_launched\",\n      \"level\": \"info\",\n      \"text\": \"已启动手机端 App (rc=0)\",\n      \"zh\": \"已启动手机端 App (rc=0)\"\n    }\n  ],\n  \"launch\": {\n    \"force_stop_code\": 0,\n    \"launched\": true,\n    \"start_code\": 0,\n    \"start_output\": \"Starting: Intent { cmp=com.droidextend/.MainActivity }\\r\\n\"\n  },\n  \"ok\": true,\n  \"reverse\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 0\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 0\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": ""
+  },
+  "apk_plan_after_upgrade": {
+    "argv": [
+      "device",
+      "apk-plan",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--apk",
+      "D:/probe_test/stage2_real\\apk-3.0.0-beta.2.apk",
+      "--no-reinstall",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 4560,
+    "stdout": "{\n  \"apk_path\": \"D:/probe_test/stage2_real\\\\apk-3.0.0-beta.2.apk\",\n  \"decision\": {\n    \"installed_code\": 67,\n    \"installed_name\": \"3.0.0-beta.2\",\n    \"kind\": \"up_to_date\",\n    \"local_name\": \"3.0.0-beta.2\"\n  },\n  \"installed\": {\n    \"code\": 67,\n    \"name\": \"3.0.0-beta.2\"\n  },\n  \"local\": {\n    \"code\": 67,\n    \"name\": \"3.0.0-beta.2\"\n  },\n  \"ok\": true,\n  \"package\": \"com.droidextend\",\n  \"serial\": \"d1de99c4\",\n  \"suggestion\": \"APK 已是最新（手机 3.0.0-beta.2 / versionCode 67，这里 3.0.0-beta.2）\"\n}\n",
+    "stderr": ""
+  },
+  "prepare_reinstall_launch": {
+    "argv": [
+      "device",
+      "prepare",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--apk",
+      "D:/probe_test/stage2_real\\apk-3.0.0-beta.2.apk",
+      "--answer-update",
+      "no",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 11743,
+    "stdout": "{\n  \"apk\": {\n    \"apk_path\": \"D:/probe_test/stage2_real\\\\apk-3.0.0-beta.2.apk\",\n    \"installed\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    },\n    \"local\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    },\n    \"outcome\": \"installed\",\n    \"reinstall\": true,\n    \"version\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    }\n  },\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    },\n    {\n      \"en\": \"Reinstalling the APK as configured (3.0.0-beta.2)...\",\n      \"kind\": \"apk_reinstalling\",\n      \"level\": \"info\",\n      \"text\": \"按设置重新安装 APK（3.0.0-beta.2）…\",\n      \"zh\": \"按设置重新安装 APK（3.0.0-beta.2）…\"\n    },\n    {\n      \"en\": \"  Install ok: Success\",\n      \"kind\": \"install_result\",\n      \"level\": \"info\",\n      \"text\": \"  安装成功: Success\",\n      \"zh\": \"  安装成功: Success\"\n    },\n    {\n      \"en\": \"已停止手机端 App (rc=0)\",\n      \"kind\": \"app_force_stop\",\n      \"level\": \"info\",\n      \"text\": \"已停止手机端 App (rc=0)\",\n      \"zh\": \"已停止手机端 App (rc=0)\"\n    },\n    {\n      \"en\": \"已启动手机端 App (rc=0)\",\n      \"kind\": \"app_launched\",\n      \"level\": \"info\",\n      \"text\": \"已启动手机端 App (rc=0)\",\n      \"zh\": \"已启动手机端 App (rc=0)\"\n    }\n  ],\n  \"launch\": {\n    \"force_stop_code\": 0,\n    \"launched\": true,\n    \"start_code\": 0,\n    \"start_output\": \"Starting: Intent { cmp=com.droidextend/.MainActivity }\\r\\n\"\n  },\n  \"ok\": true,\n  \"reverse\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 0\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 0\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": ""
+  },
+  "reverse_list_after": {
+    "argv": [
+      "device",
+      "reverse",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--list",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 6343,
+    "stdout": "{\n  \"code\": 0,\n  \"error\": null,\n  \"list\": \"UsbFfs tcp:27183 tcp:27183\\r\\nUsbFfs tcp:27184 tcp:27184\\r\\n\\r\\n\",\n  \"mode\": \"list\",\n  \"ok\": true,\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": ""
+  }
+}

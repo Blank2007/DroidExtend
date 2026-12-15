@@ -1,10 +1,11 @@
 //! `dx-core` -- shared foundation of the DroidExtend Rust rewrite.
 //!
-//! Stage 1 ("workspace and application skeleton") implements the foundation
+//! Stage 1 ("workspace and application skeleton") implemented the foundation
 //! that later crates build on: explicit schema v1 settings with legacy
 //! migration, backup and corruption recovery, paths and data-directory
 //! migration, logging with rotation, clocks, error types, version/i18n basics
-//! and notification types. The release pipeline is untouched; see the audit
+//! and notification types. Stage 2 ("device management") builds `dx-device` on
+//! top of that foundation. The release pipeline is untouched; see the audit
 //! report (docs/, section 9.1) and ADR-005/ADR-012.
 //!
 //! The workspace version comes from `[workspace.package]` in the root
@@ -35,14 +36,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`1` = workspace and application skeleton).
-pub const STAGE: u32 = 1;
+/// Current stage of the Rust rewrite (`2` = device management).
+pub const STAGE: u32 = 2;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "workspace-and-skeleton";
+pub const STAGE_NAME: &str = "device-management";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 1: workspace and application skeleton; dx-core implements schema v1 settings, legacy migration, paths, logging, clock, errors, version/i18n basics and notification types, with a minimal dx-app binary; the release pipeline is untouched.";
+pub const STAGE_SUMMARY: &str = "Stage 2: device management; dx-device implements timeout/cancel-safe adb subprocess control, device discovery and selection, screen orientation queries, reverse mappings, APK version/install/update checks with a safe ZIP/AXML reader, PowerShell-based read-only diagnostics, and a dx-app device CLI for verification; the release pipeline is untouched.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -70,9 +71,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_one() {
-        assert_eq!(STAGE, 1);
-        assert_eq!(STAGE_NAME, "workspace-and-skeleton");
+    fn stage_constants_describe_stage_two() {
+        assert_eq!(STAGE, 2);
+        assert_eq!(STAGE_NAME, "device-management");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 

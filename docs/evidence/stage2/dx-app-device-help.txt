@@ -1,0 +1,42 @@
+DroidExtend device CLI -- 阶段 2 设备管理入口 (dx-app device)
+
+用法:
+    dx-app device <子命令> [选项]
+    dx-app device --help
+    dx-app help device
+
+子命令:
+    adb-version   显示 adb 版本（失败时为 ?）
+    devices       列出设备（adb devices -l）
+    probe         探测设备分类（不建 reverse、不装包、不启动）
+    info          显示所选设备信息（getprop / 华为提示）
+    screen        显示屏幕信息（wm size / 方向）
+    reverse       建立自有端口 reverse（--remove-own 只删自有；--list 只读列表）
+    apk-version   读取本地 APK 版本（--apk 或 root 下的 DroidExtend.apk）
+    apk-plan      只读判断 APK 安装/更新计划（不安装、不询问）
+    apk-install   安装本地 APK（默认重装；--no-reinstall 关闭重装）
+    prepare       建立 reverse → 检查/安装 APK → 可选启动 App
+    diagnose      只读连接诊断（不杀进程、不装驱动、不改配置）
+    help          显示本帮助
+
+共享选项:
+    --adb <PATH>                 指定 adb.exe
+    --root <DIR>                 程序根目录（定位 adb / APK）
+    --serial <SN>                固定设备序列号（绝不回落到其它设备）
+    --package <PKG>              包名（默认 com.droidextend）
+    --json                       仅向 stdout 输出 JSON
+    --lang zh|en                 消息语言（默认 zh）
+    --help, -h                   显示本帮助
+
+子命令选项:
+    --apk <PATH>                 apk-version / apk-plan / apk-install / prepare 使用的 APK
+    --no-reinstall               apk-install / prepare 不强制重装（默认重装）
+    --no-launch                  prepare 不启动 App
+    --answer-update yes|no|timeout|unavailable
+                                 prepare 的更新询问回答（默认 no；timeout 立即返回）
+    --approve-on-timeout         prepare 询问超时视为同意更新
+    --remove-own                 reverse 只删除自有端口 27183 / 27184
+    --list                       reverse 只列出当前映射
+
+退出码: 0 成功；1 运行时/设备错误；2 用法错误。
+--json 模式下 stdout 仅输出 JSON；普通模式下人话在 stdout，诊断信息在 stderr。

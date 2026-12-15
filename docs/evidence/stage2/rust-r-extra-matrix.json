@@ -1,0 +1,286 @@
+{
+  "taken_at": "2026-12-16 00:45:50",
+  "before": {
+    "installed": {
+      "versionCode": 65,
+      "versionName": "2.4.9"
+    },
+    "reverse": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n"
+  },
+  "reverse_restore": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "reverse",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 450,
+    "stdout": "{\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    }\n  ],\n  \"mode\": \"ensure\",\n  \"ok\": true,\n  \"report\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 0\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 0\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": ""
+  },
+  "reverse_list_after_restore": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n",
+  "third_party": {
+    "add": {
+      "argv": [
+        "D:/dsh projects/droid-extend/tools/platform-tools/adb.exe",
+        "-s",
+        "d1de99c4",
+        "reverse",
+        "tcp:27299",
+        "tcp:27299"
+      ],
+      "rc": 0,
+      "ms": 31,
+      "stdout": "27299\r\n",
+      "stderr": ""
+    },
+    "list_after_add": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\nUsbFfs tcp:27299 tcp:27299\r\n\r\n",
+    "reverse_ensure": {
+      "argv": [
+        "D:/probe_test/stage2_real/dx-app.exe",
+        "device",
+        "reverse",
+        "--root",
+        "D:/dsh projects/droid-extend",
+        "--serial",
+        "d1de99c4",
+        "--json"
+      ],
+      "rc": 0,
+      "ms": 424,
+      "stdout": "{\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    }\n  ],\n  \"mode\": \"ensure\",\n  \"ok\": true,\n  \"report\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 0\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 0\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+      "stderr": ""
+    },
+    "list_after_ensure": "UsbFfs tcp:27299 tcp:27299\r\nUsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n",
+    "remove": {
+      "argv": [
+        "D:/dsh projects/droid-extend/tools/platform-tools/adb.exe",
+        "-s",
+        "d1de99c4",
+        "reverse",
+        "--remove",
+        "tcp:27299"
+      ],
+      "rc": 0,
+      "ms": 31,
+      "stdout": "",
+      "stderr": ""
+    },
+    "list_after_cleanup": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n"
+  },
+  "prepare_no": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "prepare",
+      "--apk",
+      "D:/probe_test/stage2_real/apk-3.0.0-beta.2.apk",
+      "--no-reinstall",
+      "--answer-update",
+      "no",
+      "--no-launch",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 726,
+    "stdout": "{\n  \"apk\": {\n    \"apk_path\": \"D:/probe_test/stage2_real/apk-3.0.0-beta.2.apk\",\n    \"installed\": {\n      \"code\": 65,\n      \"name\": \"2.4.9\"\n    },\n    \"local\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    },\n    \"outcome\": \"update_declined\"\n  },\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    },\n    {\n      \"en\": \"The phone's app is older: 2.4.9 (versionCode 65) on the phone, 3.0.0-beta.2 (67) here\",\n      \"kind\": \"apk_older\",\n      \"level\": \"info\",\n      \"text\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\",\n      \"zh\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\"\n    },\n    {\n      \"en\": \"  Not updating this time (old and new can disagree; update the phone app first if anything looks odd)\",\n      \"kind\": \"apk_update_declined\",\n      \"level\": \"info\",\n      \"text\": \"  这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）\",\n      \"zh\": \"  这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）\"\n    }\n  ],\n  \"launch\": null,\n  \"ok\": true,\n  \"reverse\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 0\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 0\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": "",
+    "installed_after": {
+      "versionCode": 65,
+      "versionName": "2.4.9"
+    }
+  },
+  "prepare_timeout": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "prepare",
+      "--apk",
+      "D:/probe_test/stage2_real/apk-3.0.0-beta.2.apk",
+      "--no-reinstall",
+      "--answer-update",
+      "timeout",
+      "--no-launch",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 767,
+    "stdout": "{\n  \"apk\": {\n    \"apk_path\": \"D:/probe_test/stage2_real/apk-3.0.0-beta.2.apk\",\n    \"installed\": {\n      \"code\": 65,\n      \"name\": \"2.4.9\"\n    },\n    \"local\": {\n      \"code\": 67,\n      \"name\": \"3.0.0-beta.2\"\n    },\n    \"outcome\": \"update_declined\"\n  },\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    },\n    {\n      \"en\": \"The phone's app is older: 2.4.9 (versionCode 65) on the phone, 3.0.0-beta.2 (67) here\",\n      \"kind\": \"apk_older\",\n      \"level\": \"info\",\n      \"text\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\",\n      \"zh\": \"手机上的 App 是旧的：手机 2.4.9（versionCode 65），这里是 3.0.0-beta.2（67）\"\n    },\n    {\n      \"en\": \"  Not updating this time (old and new can disagree; update the phone app first if anything looks odd)\",\n      \"kind\": \"apk_update_declined\",\n      \"level\": \"info\",\n      \"text\": \"  这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）\",\n      \"zh\": \"  这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）\"\n    }\n  ],\n  \"launch\": null,\n  \"ok\": true,\n  \"reverse\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 0\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 0\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": "",
+    "installed_after": {
+      "versionCode": 65,
+      "versionName": "2.4.9"
+    }
+  },
+  "port_occupied": {
+    "bound": true,
+    "pid": 39720,
+    "diag_rc": 0,
+    "diag_stdout": "{\n  \"lines\": [\n    {\n      \"level\": \"info\",\n      \"text\": \"—— 连接诊断 ——\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  adb 1.0.41\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  手机：24091RPADC  [device]  d1de99c4\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"    Xiaomi 24091RPADC · Android 17 (API 37)\"\n    },\n    {\n      \"level\": \"error\",\n      \"text\": \"  端口 27183 被 python (pid 39720) 占用，投屏起不来，先关掉它\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  端口 27184：空闲\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"—— 诊断结束 ——\"\n    }\n  ],\n  \"ok\": true,\n  \"rendered\": \"—— 连接诊断 ——\\n  adb 1.0.41\\n  手机：24091RPADC  [device]  d1de99c4\\n    Xiaomi 24091RPADC · Android 17 (API 37)\\n  端口 27183 被 python (pid 39720) 占用，投屏起不来，先关掉它\\n  端口 27184：空闲\\n—— 诊断结束 ——\"\n}\n",
+    "diag_stderr": ""
+  },
+  "after_port_release": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "diagnose",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 2923,
+    "stdout": "{\n  \"lines\": [\n    {\n      \"level\": \"info\",\n      \"text\": \"—— 连接诊断 ——\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  adb 1.0.41\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  手机：24091RPADC  [device]  d1de99c4\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"    Xiaomi 24091RPADC · Android 17 (API 37)\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  端口 27183：空闲\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"  端口 27184：空闲\"\n    },\n    {\n      \"level\": \"info\",\n      \"text\": \"—— 诊断结束 ——\"\n    }\n  ],\n  \"ok\": true,\n  \"rendered\": \"—— 连接诊断 ——\\n  adb 1.0.41\\n  手机：24091RPADC  [device]  d1de99c4\\n    Xiaomi 24091RPADC · Android 17 (API 37)\\n  端口 27183：空闲\\n  端口 27184：空闲\\n—— 诊断结束 ——\"\n}\n",
+    "stderr": ""
+  },
+  "kill_server": {
+    "argv": [
+      "D:/dsh projects/droid-extend/tools/platform-tools/adb.exe",
+      "kill-server"
+    ],
+    "rc": 0,
+    "ms": 46,
+    "stdout": "",
+    "stderr": ""
+  },
+  "devices_after_kill": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "devices",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 5332,
+    "stdout": "{\n  \"devices\": [\n    {\n      \"fields\": {\n        \"device\": \"muyu\",\n        \"model\": \"24091RPADC\",\n        \"product\": \"muyu\",\n        \"transport_id\": \"1\"\n      },\n      \"label\": \"24091RPADC  [device]  d1de99c4\",\n      \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n      \"serial\": \"d1de99c4\",\n      \"state\": \"device\"\n    }\n  ],\n  \"ok\": true,\n  \"raw\": \"* daemon not running; starting now at tcp:5037\\r\\n* daemon started successfully\\r\\nList of devices attached\\r\\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\\r\\n\\r\\n\"\n}\n",
+    "stderr": ""
+  },
+  "probe_after_kill": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "probe",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 287,
+    "stdout": "{\n  \"device\": {\n    \"fields\": {\n      \"device\": \"muyu\",\n      \"model\": \"24091RPADC\",\n      \"product\": \"muyu\",\n      \"transport_id\": \"1\"\n    },\n    \"label\": \"24091RPADC  [device]  d1de99c4\",\n    \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n    \"serial\": \"d1de99c4\",\n    \"state\": \"device\"\n  },\n  \"devices\": [\n    {\n      \"fields\": {\n        \"device\": \"muyu\",\n        \"model\": \"24091RPADC\",\n        \"product\": \"muyu\",\n        \"transport_id\": \"1\"\n      },\n      \"label\": \"24091RPADC  [device]  d1de99c4\",\n      \"raw\": \"d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\",\n      \"serial\": \"d1de99c4\",\n      \"state\": \"device\"\n    }\n  ],\n  \"error\": null,\n  \"ok\": true,\n  \"outcome\": \"ready\",\n  \"raw\": \"List of devices attached\\r\\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\\r\\n\\r\\n\",\n  \"user_message\": null\n}\n",
+    "stderr": ""
+  },
+  "reverse_after_kill": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "reverse",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 405,
+    "stdout": "{\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    }\n  ],\n  \"mode\": \"ensure\",\n  \"ok\": true,\n  \"report\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 1\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 1\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": ""
+  },
+  "reverse_list_after_kill": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n",
+  "installed_after_reconnect": {
+    "versionCode": 65,
+    "versionName": "2.4.9"
+  },
+  "adb_usb": {
+    "argv": [
+      "D:/dsh projects/droid-extend/tools/platform-tools/adb.exe",
+      "-s",
+      "d1de99c4",
+      "usb"
+    ],
+    "rc": 0,
+    "ms": 47,
+    "stdout": "restarting in USB mode\r\n",
+    "stderr": ""
+  },
+  "devices_after_usb": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "devices",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 231,
+    "stdout": "{\n  \"devices\": [],\n  \"ok\": true,\n  \"raw\": \"List of devices attached\\r\\n\\r\\n\"\n}\n",
+    "stderr": ""
+  },
+  "probe_after_usb": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "probe",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 1,
+    "ms": 225,
+    "stdout": "{\n  \"error\": \"device operation failed\",\n  \"ok\": false,\n  \"serial\": \"d1de99c4\",\n  \"user_message\": \"找不到序列号为 d1de99c4 的设备（检查数据线和 USB 调试）\"\n}\n",
+    "stderr": "device operation failed\n"
+  },
+  "reverse_after_usb": {
+    "argv": [
+      "D:/probe_test/stage2_real/dx-app.exe",
+      "device",
+      "reverse",
+      "--root",
+      "D:/dsh projects/droid-extend",
+      "--serial",
+      "d1de99c4",
+      "--json"
+    ],
+    "rc": 0,
+    "ms": 547,
+    "stdout": "{\n  \"events\": [\n    {\n      \"en\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27183 -> tcp:27183  (rc=0)\"\n    },\n    {\n      \"en\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"kind\": \"reverse_attempt\",\n      \"level\": \"info\",\n      \"text\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\",\n      \"zh\": \"adb reverse tcp:27184 -> tcp:27184  (rc=0)\"\n    }\n  ],\n  \"mode\": \"ensure\",\n  \"ok\": true,\n  \"report\": {\n    \"all_ok\": true,\n    \"attempts\": [\n      {\n        \"add_code\": 0,\n        \"local\": 27183,\n        \"output\": \"27183\\r\\n\",\n        \"remote\": 27183,\n        \"remove_code\": 1\n      },\n      {\n        \"add_code\": 0,\n        \"local\": 27184,\n        \"output\": \"27184\\r\\n\",\n        \"remote\": 27184,\n        \"remove_code\": 1\n      }\n    ]\n  },\n  \"serial\": \"d1de99c4\"\n}\n",
+    "stderr": ""
+  },
+  "reverse_list_after_usb": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n",
+  "installed_after_usb": {
+    "versionCode": 65,
+    "versionName": "2.4.9"
+  },
+  "after": {
+    "installed": {
+      "versionCode": 65,
+      "versionName": "2.4.9"
+    },
+    "reverse": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184\r\n\r\n"
+  }
+}
