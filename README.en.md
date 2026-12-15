@@ -70,7 +70,7 @@ That lives in **[CHANGELOG.en.md](CHANGELOG.en.md)** (English) and its Chinese o
 time and the pitfalls hit along the way.
 This document only covers how to use it.
 
-The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze) acceptance report is [STAGE0_ACCEPTANCE.en.md](docs/STAGE0_ACCEPTANCE.en.md); its cloud backup is published as [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1) (prerelease, behavior identical to 2.4.9, no Rust replacement yet). The Stage 1 (Rust workspace and application skeleton) report is [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md) (local stage commit and tag, pending user acceptance and push; it does not replace 2.4.9, which remains runnable).
+The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze) acceptance report is [STAGE0_ACCEPTANCE.en.md](docs/STAGE0_ACCEPTANCE.en.md); its cloud backup is published as [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1) (prerelease, behavior identical to 2.4.9, no Rust replacement yet). Stage 1 (Rust workspace and application skeleton) was accepted on 2026-12-15; its report is [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md), and its cloud backup is published as [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) (prerelease, behavior identical to 2.4.9, no Stage 2 implementation). Stage 2 is in progress.
 
 ---
 

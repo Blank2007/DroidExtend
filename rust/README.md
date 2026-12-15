@@ -2,19 +2,19 @@
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
-> **阶段 1：工作区与应用骨架。** `dx-core` 已实现配置 schema v1、旧数据迁移、路径、日志、时钟、错误、版本/i18n 与通知类型；`dx-app` 从占位横幅升级为最小可执行程序（加载/迁移/保存/日志/版本报告）。发布流程**未替换**、Rust **仍未接入** `tools/release.py`；旧版 2.4.9 仍是稳定发布版，本阶段不产生新 Release。
+> **阶段 1：工作区与应用骨架。** `dx-core` 已实现配置 schema v1、旧数据迁移、路径、日志、时钟、错误、版本/i18n 与通知类型；`dx-app` 从占位横幅升级为最小可执行程序（加载/迁移/保存/日志/版本报告）。发布流程**未替换**、Rust **仍未接入** `tools/release.py`；阶段 1 已验收（2026-12-15），验收后按预发布发布 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) 作为云端备份（prerelease，行为等同 2.4.9，不含阶段 2 实现）；旧版 2.4.9 仍是稳定发布版。
 
 > 关联文档：[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)（英文：[STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md)）、[阶段 1 验证员报告](../docs/evidence/stage1/verifier-report.md)、[阶段 0 验收报告](../docs/阶段0验收报告.md)、[Rust 迁移深度审计报告](../docs/Rust迁移深度审计报告.md)、[ADR](../docs/ADR.md)、[配置兼容冻结清单](../docs/配置兼容冻结清单.md)。
 
 ## 当前状态
 
-- **版本**：工作区版本为 `3.0.0-beta.1`；`host/version.py` 同为 `3.0.0-beta.1`（阶段 0 预发布备份）。阶段 1 未修改任何发布版本标识，`2.4.9` 仍是稳定发布版。
+- **版本**：工作区版本为 `3.0.0-beta.2`；`host/version.py` 同为 `3.0.0-beta.2`（阶段 1 预发布备份）。阶段 1 实现与验收时为 `3.0.0-beta.1`；验收后按用户要求统一 bump 为 `3.0.0-beta.2`（仅版本标识，行为等同 2.4.9），`2.4.9` 仍是稳定发布版。
 - **代码状态**：`dx-core` 的 8 个模块已实现（`settings`、`paths`、`log`、`clock`、`error`、`version`、`i18n`、`notify`），`dx-app` 提供最小 CLI（`--version`/`--help`/`--json`/`--save`/`--data-dir`/`--config`/`--legacy-settings`/`--migrate-*`/`--no-migrate`/`--log`/`--no-log`）；其余 8 个 `dx-*` crate 仍是阶段 0 的占位常量与 3 个单元测试，尚未实现功能。
 - **配置 schema v1**：47 个已知键 = 冻结的 44 键 + `schema_version`（=1）+ `theme`（默认 `auto`）+ `auto_extra`（默认 `""`）；保留未知键；高版本 schema 只读且拒绝保存；损坏文件隔离为 `settings.json.corrupt-<unix_ms>`，并可恢复/拒绝 `.bak`；保存前备份旧有效文件；canonical JSON（UTF-8 无 BOM、LF、2 空格、键排序、无尾换行）；进程内按路径加锁 + 同目录临时文件 fsync + 原子替换。
 - **旧数据迁移**：`data_dir.txt` 指针迁移仅在全部复制/跳过成功且无错误时删除指针，失败保留指针；旧 TEMP 只清理已知 4 项；`~/.droidextend/settings.json` 迁移保留旧文件且不覆盖目标。
 - **依赖**：仅 `dx-core` 使用 `serde = 1`（derive）与 `serde_json = 1`；其他成员（含 `dx-app`、`xtask`）零外部依赖；不采用 Tokio（ADR-001）。`Cargo.lock` 已入库并固定依赖版本。
 - **工具链**：`rust-toolchain.toml` 固定 `channel = "1.100.1"`、`profile = "minimal"`、`components = ["rustfmt", "clippy"]`（x86_64-pc-windows-msvc）；`rust-version = "1.74"` 仅表示最低声明。CI 与本地使用同一固定工具链。
-- **验证状态**（2026-12-15，Windows，`cargo`/`rustc` 1.100.1）：`cargo test --workspace --all-targets --offline` **237 passed / 0 failed / 0 ignored（23 套件）**；`cargo xtask check` **23 suites; 237 passed; 0 failed; PASS**；`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets --offline -- -D warnings` 通过；`dx-app` release 构建 512512 字节、SHA256 `E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F`。Python 全量 207 测试通过（含 13 个 Rust/Python 互操作测试）；旧 2.4.9 可启动且安装文件哈希未变。详见[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)。
+- **验证状态**（2026-12-15，Windows，`cargo`/`rustc` 1.100.1）：`cargo test --workspace --all-targets --offline` **237 passed / 0 failed / 0 ignored（23 套件）**；`cargo xtask check` **23 suites; 237 passed; 0 failed; PASS**；`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets --offline -- -D warnings` 通过；`dx-app` release 构建 512512 字节；阶段 1 实现构建 SHA256 `E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F`，预发布构建（3.0.0-beta.2）SHA256 `2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE`。Python 全量 207 测试通过（含 13 个 Rust/Python 互操作测试）；旧 2.4.9 可启动且安装文件哈希未变；GitHub Actions `Rust CI` 在 `0d7c79b` 上通过（run 49573075000）。详见[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)。
 - **`Cargo.lock`**：未加入 `.gitignore`（工作区包含二进制 crate），随本阶段提交。
 - **文档语言**：遵循根目录 `../AGENTS.md` 的双语要求，本目录文档以 `README.md`（中文）与 `README.en.md`（英文）成对维护。
 
@@ -101,7 +101,7 @@ dx-app.exe --json --no-migrate
 
 ```text
 DroidExtend workspace
-  version : 3.0.0-beta.1
+  version : 3.0.0-beta.2
   stage   : 1 (workspace-and-skeleton)
   summary : Stage 1: workspace and application skeleton; dx-core implements schema v1 settings, legacy migration, paths, logging, clock, errors, version/i18n basics and notification types, with a minimal dx-app binary; the release pipeline is untouched.
   members : 11 (dx-core, dx-protocol, dx-media, dx-display, dx-device, dx-input, dx-session, dx-update, dx-shell, dx-app, xtask)
@@ -128,17 +128,17 @@ DroidExtend workspace
 
 ## 与发布流程 / CI 的关系
 
-- **未接入现有发布流程**：`tools/release.py` 仍从 `host/version.py` 读取 `APP_VERSION`（当前 `3.0.0-beta.1`），同步写入 `tools/installer/DroidExtend.iss`，再构建 APK/exe/安装包、打标签、创建 GitHub Release 并上传资产。阶段 1 未修改 `tools/release.py`、`host/`、`android/` 或 `.github/workflows/ci.yml`；Rust 仍不接入发布。
+- **未接入现有发布流程**：`tools/release.py` 仍从 `host/version.py` 读取 `APP_VERSION`（当前 `3.0.0-beta.2`），同步写入 `tools/installer/DroidExtend.iss`，再构建 APK/exe/安装包、打标签、创建 GitHub Release 并上传资产。阶段 1 主体未修改 `tools/release.py`、`host/`、`android/` 或 `.github/workflows/ci.yml`；验收后的预发布备份仅 bump 版本标识（`host/version.py`、`DroidExtend.iss`、`AndroidManifest.xml`、Rust 版本号），并沿用 `tools/release.py` 的 `--branch`/`--asset` 上传 prerelease 与报告/证据；Rust 仍不接入发布。
 - **Rust CI 匹配固定工具链**：`.github/workflows/rust.yml` 在 `push`/`pull_request` 且改动涉及 `rust/**` 或该工作流本身时运行（`windows-latest`），使用 `dtolnay/rust-toolchain@master` + `toolchain: 1.100.1` + `rustfmt, clippy`，依次执行 `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets`（不加 `--offline`，干净 runner 需联网取 serde）、`dx-app --version/--help` 冒烟、`cargo run -p xtask -- version/check`。原有 `../.github/workflows/ci.yml` 不变。
 - **分阶段计划**（审计报告 §9.1）：阶段 1 完成 `dx-core` 与最小 `dx-app`；阶段 2–8 按 `dx-device` → `dx-protocol`/`dx-session` → `dx-display` → `dx-media` → `dx-input` → `dx-shell` → `dx-update`/`dx-app` 的顺序迁移；阶段 9 由 `xtask` 替换 `tools/release.py`、`android/build.py`、`provision2.py`（旧 `release.py` 保留为回退）；阶段 10 删除 Python 实现。
 - **阶段文档**：阶段 0 基线/冻结文档与阶段 1 报告均在 `../docs/`；本目录不复制内容，只引用。
 
 ## 阶段 1 文档与证据
 
-- 验收报告：[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)｜[STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md)。
+- 验收报告：[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)｜[STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md)（已验收）。
 - 验证员报告：[verifier-report.md](../docs/evidence/stage1/verifier-report.md)（独立契约/互操作测试与 ADR 核对）。
 - 证据目录：`../docs/evidence/stage1/`（真实配置迁移、旧 Python 互操作、9 个真实场景、旧 2.4.9 启动冒烟、门禁汇总）。
-- 阶段 tag：`stage1-workspace-skeleton`（本地；验收后推送），基线 `3636bb4`。
+- 阶段 tag：`stage1-workspace-skeleton` → `d96fb39`（已推送），基线 `3636bb4`；预发布备份：[v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（prerelease，行为等同 2.4.9，不含阶段 2 实现）。
 
 ## 许可
 

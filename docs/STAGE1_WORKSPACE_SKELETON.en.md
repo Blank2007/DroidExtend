@@ -1,18 +1,18 @@
 # DroidExtend Stage 1 Acceptance Report (Rust Workspace and Application Skeleton)
 
-> Date: 2026-12-15 | Workspace version: `3.0.0-beta.1` | Branch: `rust-rewrite` (base `3636bb4`) | Stage tag: `stage1-workspace-skeleton` (local, to be pushed after acceptance) | Status: **Stage 1 complete, awaiting user acceptance; Stage 2 not started, release pipeline not replaced, 2.4.9 remains the stable release**.
+> Date: 2026-12-15 | Workspace version: `3.0.0-beta.2` (`3.0.0-beta.1` during Stage 1 implementation; bumped for the post-acceptance prerelease backup) | Branch: `rust-rewrite` (base `3636bb4`) | Stage tag: `stage1-workspace-skeleton` (pushed) | Status: **Stage 1 accepted (2026-12-15); prerelease backup [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) uploaded; Stage 2 in progress; release pipeline not replaced, 2.4.9 remains the stable release**.
 > Chinese original: [阶段1-工作区与应用骨架.md](阶段1-工作区与应用骨架.md) (Chinese). Related documents: [Rust migration audit](RUST_AUDIT.en.md), [ADR](ADR.en.md), [configuration freeze](STAGE0_CONFIG_FREEZE.en.md), [Stage 0 acceptance report](STAGE0_ACCEPTANCE.en.md), [Stage 1 verifier report](evidence/stage1/verifier-report.md).
-> Evidence: `docs/evidence/stage1/`; real-run scratch directory: `D:/probe_test/stage1_real/` (not committed); no new release in this stage.
+> Evidence: `docs/evidence/stage1/`; real-run scratch directory: `D:/probe_test/stage1_real/` (not committed); this stage publishes a prerelease backup v3.0.0-beta.2 (section 2.7), not a new stable release.
 
 ## 1. Conclusion
 
 ### 1.1 Overall verdict
 
-- **PASS (awaiting user acceptance)**. Every Stage 1 scope item and DoD in audit section 9.1 is met: `dx-core` implements settings schema v1 (with legacy migration, corruption quarantine, backup, and concurrent-save serialization), paths and old-data migration, logging, clock, errors, version, i18n, and notification types; `dx-app` is upgraded from a placeholder banner to a minimal program demonstrating load/migrate/save/log/version; `rust-toolchain.toml` pins the toolchain and Rust CI matches local commands; the release pipeline is untouched.
+- **PASS (accepted by the user on 2026-12-15, m52619)**. Every Stage 1 scope item and DoD in audit section 9.1 is met: `dx-core` implements settings schema v1 (with legacy migration, corruption quarantine, backup, and concurrent-save serialization), paths and old-data migration, logging, clock, errors, version, i18n, and notification types; `dx-app` is upgraded from a placeholder banner to a minimal program demonstrating load/migrate/save/log/version; `rust-toolchain.toml` pins the toolchain and Rust CI matches local commands; the release pipeline is untouched.
 - **Test results**: Rust workspace **237 passed / 0 failed / 0 ignored** (23 test suites): `dx-core` unit 131, public API contract 48 (added by the verifier), `dx-app` 18, `xtask` 16, and 3 each in the eight later crates. `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo xtask check` (23 suites / 237 passed), and `cargo build -p dx-app --release` all pass. Python full suite: **207 tests OK** (194 existing + 13 new Rust/Python interop tests).
 - **Independent verification**: verifier `stage1-verifier` (task-14) verdict **PASS**, with no High/Medium/blocking defects; it produced 48 contract tests, 13 interop tests, and the English [verifier report](evidence/stage1/verifier-report.md). One low interoperability observation (OBS-1, old Python `pointer_default` read-back), one info note (OBS-2), one deferred item (GAP-1, settings-page hint), and three environment-limited unverified items are recorded in section 4.
-- **Old version unaffected**: hashes of the installed `D:/DroidExtend/DroidExtend.exe` and its `settings.json` are unchanged; old 2.4.9 was launched under an isolated data directory up to the first-run terms dialog (`v2.4.9`); the pre-existing Python suite still passes; `host/`, `tools/`, and `android/` are unchanged; no new GitHub Release was created, and `releases/latest` remains 2.4.9.
-- **Stage 2 not started**. Stage 1 commits and tags are local only; pushing is decided after user acceptance.
+- **Old version unaffected**: hashes of the installed `D:/DroidExtend/DroidExtend.exe` and its `settings.json` are unchanged; old 2.4.9 was launched under an isolated data directory up to the first-run terms dialog (`v2.4.9`); the pre-existing Python suite still passes; the Stage 1 body (`3636bb4..d96fb39`) did not change `host/`, `tools/release.py`, `android/`, or `.github/workflows/ci.yml`; the prerelease backup `v3.0.0-beta.2` is uploaded (section 2.7), and `releases/latest` remains 2.4.9.
+- **Acceptance and next steps**: the user accepted Stage 1 on 2026-12-15 (accepting section 4 deviations, UTC logging, and handling OBS-1/OBS-2 at cutover); Stage 2 (`dx-device`, section 5) has started. Stage 1 commits and tags are pushed and GitHub Actions Rust CI passed (section 6.3).
 
 ### 1.2 Audit section 9.1 Stage 1 scope and DoD mapping
 
@@ -21,12 +21,12 @@
 | 10 crate shells + xtask skeleton | 11 members retained; `dx-core`/`dx-app` implemented for Stage 1; the other eight `dx-*` crates stay zero-dependency shells | Done | `rust/Cargo.toml`, crate `lib.rs` files; 237 tests |
 | `dx-core` settings, paths, logging, clock, errors, version unit tests | All eight modules implemented; 131 `dx-core` unit tests | Done | Sections 2.2-2.4, 3.1; `rust/dx-core/src/` |
 | Minimal executable | `dx-app` CLI (`--version/--help/--json/--save/--data-dir/--config/--legacy-settings/--migrate-*/--no-migrate/--log/--no-log`) | Done | Section 2.5; `dx-app-version.txt`, `dx-app-help.txt`, real-run JSON |
-| CI `cargo fmt --check` / `clippy -D warnings` / `test` | `.github/workflows/rust.yml` pins `1.100.1` and runs fmt/clippy/test, `dx-app` smoke, and `xtask version/check` | Done locally; remote run pending push | Section 2.6, 3.7; `verifier-report.md` section 5 |
-| Do not replace release | No diff in `tools/release.py`, `host/`, `android/`, or `.github/workflows/ci.yml`; `xtask` is not wired into release | Done | Section 6.3; `git diff --stat` only touches Rust/tests/docs |
+| CI `cargo fmt --check` / `clippy -D warnings` / `test` | `.github/workflows/rust.yml` pins `1.100.1` and runs fmt/clippy/test, `dx-app` smoke, and `xtask version/check` | Done (local all pass; remote Rust CI passed on 0d7c79b) | Section 2.6, 3.7, 6.3; `github-actions-rust-ci-0d7c79b.json` |
+| Do not replace release | Stage 1 body did not change `tools/release.py`, `host/`, `android/`, or `.github/workflows/ci.yml`; `xtask` is not wired into release; the post-acceptance prerelease only bumps version identifiers (section 2.7) | Done | Section 6.3; `git diff 3636bb4 d96fb39` only touches Rust/tests/docs |
 | Existing settings fixture round-trips identically | All 44 frozen keys retained plus schema v1 `schema_version`/`theme`/`auto_extra`; `tests/fixtures/settings-2.4.9.json` loads and saves with all 44 values equal | Done | Section 3.2, 3.3; contract and interop tests |
 | Corrupt/migration/concurrent-save tests | Corruption quarantine + `.bak` restore/reject, old-layout migration, legacy settings migration, in-process concurrent save serialization | Done | Section 3.1-3.4; `settings.rs` 36 tests, `paths.rs` 35 tests, 48 contract, 13 interop |
 | Minimal program compiles and prints real test/CLI output | Debug/release builds; real `--version`/`--help`/`--json` output; real config migration and old-directory migration exercises | Done | Section 3.4, 6 |
-| Old version unaffected | Installed hashes unchanged, old 2.4.9 launches, old Python suite passes, no new release | Done | Section 3.5 |
+| Old version unaffected | Installed hashes unchanged, old 2.4.9 launches, old Python suite passes; only prerelease backup `v3.0.0-beta.2` was created (`latest` remains 2.4.9) | Done | Section 3.5, 2.7 |
 
 ### 1.3 Deliverables
 
@@ -39,7 +39,7 @@
 | Toolchain and automation | `rust/rust-toolchain.toml`, `rust/Cargo.lock`, `rust/xtask/src/main.rs`, `.github/workflows/rust.yml` | Pinned `1.100.1` + rustfmt/clippy; `xtask version/check` updated to Stage 1; CI matches local |
 | Tests | `rust/dx-core/tests/stage1_contract.rs` (48), `tests/test_rust_settings_interop.py` (13), per-module unit tests | Written by the independent verifier |
 | Documentation | This report and its Chinese mirror; `docs/ADR.md`/`ADR.en.md`, `rust/README.md`/`README.en.md`, root README, `开发日志.md`/`CHANGELOG.en.md` section 57 | Bilingual pairs |
-| Evidence | `docs/evidence/stage1/` | Real-run JSON/logs, old 2.4.9 launch screenshot, verifier report, gate summary |
+| Evidence | `docs/evidence/stage1/` | Real-run JSON/logs, old 2.4.9 launch screenshot, verifier report, gate summary, prerelease smoke/asset/CI records |
 
 ### 1.4 Explicitly out of scope
 
@@ -55,7 +55,7 @@
 - **Toolchain**: `rust/rust-toolchain.toml` pins `channel = "1.100.1"`, `profile = "minimal"`, `components = ["rustfmt", "clippy"]`; locally verified `rustc 1.100.1 (20ddd0171 2026-11-25)`, `cargo 1.100.1 (3acc79c0c 2026-11-05)`, target `x86_64-pc-windows-msvc`. `rust-version = "1.74"` remains only a minimum declaration.
 - **Dependencies**: `dx-core` adds `serde = 1` (derive) and `serde_json = 1`; the other ten members keep zero external dependencies; `dx-app` reuses `dx_core::serde_json` and adds none. `Cargo.lock` is committed (3733 bytes) and pins serde 1.0.230 / serde_json 1.0.157 and transitive crates. No Tokio or async runtime; std threads and mutexes only (ADR-001).
 - **Lints**: workspace lints apply: `unsafe_code = "deny"`, `unused_must_use = "deny"`, `missing_docs = "warn"`, `rust_2018_idioms = "warn"`, `unreachable_pub = "warn"`, `clippy::all = "warn"`; full `clippy -D warnings` passes for `dx-core` and `dx-app`.
-- **Version and stage**: `dx_core::VERSION = "3.0.0-beta.1"`, `STAGE = 1`, `STAGE_NAME = "workspace-and-skeleton"`; `xtask version` verifies `Cargo.toml` against these.
+- **Version and stage**: during Stage 1 implementation and acceptance, `dx_core::VERSION = "3.0.0-beta.1"`, `STAGE = 1`, `STAGE_NAME = "workspace-and-skeleton"`; the post-acceptance prerelease backup bumps the workspace and `dx-app` version to `3.0.0-beta.2` (`STAGE`/`STAGE_NAME` unchanged, section 2.7); `xtask version` verifies `Cargo.toml` against `dx_core::VERSION`.
 
 ### 2.2 `dx-core` settings schema v1
 
@@ -129,6 +129,24 @@ Exit codes: `0` success, `1` runtime error (e.g. data directory is a regular fil
 - `xtask` updated to Stage 1: `version` prints stage 1 and `workspace-and-skeleton`; `check` parses test suites and summarizes; it still depends only on `dx-core`.
 - `.github/workflows/rust.yml`: `windows-latest`, `dtolnay/rust-toolchain@master` with `toolchain: 1.100.1` and `components: rustfmt, clippy`; runs `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --all-targets` (no `--offline`; a clean runner needs serde from the network), `dx-app --version/--help` smoke, and `cargo run -p xtask -- version`/`check`. The existing `ci.yml` is untouched; `rust-toolchain.toml` lives under `rust/`, matching the CI working-directory `rust`.
 
+### 2.7 Prerelease backup 3.0.0-beta.2 (cloud backup)
+
+After Stage 1 acceptance, per the user's request (m52619) the stage is published as a **pre-release** as a cloud backup of Stage 1 artifacts and reports. It **does not replace the release pipeline**; runtime behavior is identical to 2.4.9 (version identifiers only), and it contains no Stage 2 implementation.
+
+- **Version identifiers**: `host/version.py` (`APP_VERSION=3.0.0-beta.2`, `APP_DATE=2026-12-15`), `tools/installer/DroidExtend.iss` (`AppVer`), `android/AndroidManifest.xml` (versionCode 67 / versionName `3.0.0-beta.2`), the `rust/Cargo.toml` workspace version, the current version in `rust/dx-core/src/version.rs`, and the version assertion in `rust/dx-core/tests/stage1_contract.rs` were unified to `3.0.0-beta.2`; `Cargo.lock` changed only in version strings and stays 3733 bytes. Built on 2026-12-15 23:10-23:11 (UTC+8); Rust 237 tests were rerun after the bump and pass.
+- **Artifacts** (`dist/`):
+
+| Artifact | Size | SHA256 |
+| --- | --- | --- |
+| `DroidExtend-Setup-3.0.0-beta.2.exe` | 41538116 B | `C7096A9A931B62A32737234CF55CF3F7671BD08E76225E81644D9755549C89FC` |
+| `DroidExtend.apk` (vc67) | 153891 B | `D56E2C4B5A86E36C2E96D363ECE0D0B03A16A5A35F51381A4D5751F8F6D9750F` |
+| `DroidExtend.exe` (embedded in installer) | 6256705 B | `4218A20E3943A7B0FC539AB8C7681A92F036856B083AF9CBEE75636B17E48278` |
+| `dx-app-3.0.0-beta.2.exe` | 512512 B | `2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE` |
+
+- **Smoke**: isolated copy `D:/probe_test/v300b2` (fresh home + new APK) launched elevated; title bar and first log line show `v3.0.0-beta.2`, the APK is recognized, and the UI reaches ready; screenshot `release-3.0.0-beta.2-smoke.png`. `dx-app --version` prints `DroidExtend 3.0.0-beta.2 (stage 1: workspace-and-skeleton)` (`release-3.0.0-beta.2-dx-app-version.txt`).
+- **CI and push**: version commit `0d7c79b` pushed to `rust-rewrite`; GitHub Actions `Rust CI` run [49573075000](https://github.com/Blank2007/DroidExtend/actions/runs/49573075000) on `0d7c79b` is **success** (10 steps: checkout, pinned toolchain, fmt, clippy, test, `dx-app` smoke, `xtask version/check`); tag `stage1-workspace-skeleton` points to `d96fb39` and is pushed. Evidence: `github-actions-rust-ci-0d7c79b.json`, `release-3.0.0-beta.2-assets.json`.
+- **Release assets**: `DroidExtend-Setup-3.0.0-beta.2.exe`, `DroidExtend.apk`, `dx-app-3.0.0-beta.2.exe`, `Stage1-AcceptanceReport-zh.md`, `Stage1-AcceptanceReport-en.md`, `Stage1-Evidence-and-Rust-Skeleton.zip`; the release is `prerelease=true` and `releases/latest` remains `v2.4.9`; the body and full checksum table are generated by `tools/release.py`, see [v3.0.0-beta.2 prerelease](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2).
+
 ## 3. Verification results
 
 ### 3.1 Rust automated tests and build
@@ -139,7 +157,7 @@ Exit codes: `0` success, `1` runtime error (e.g. data directory is a regular fil
 | Lint | `cargo clippy --workspace --all-targets --offline -- -D warnings` | Pass (exit 0) |
 | All tests | `cargo test --workspace --all-targets --offline` | **237 passed, 0 failed, 0 ignored** (23 suites) |
 | xtask summary | `cargo run -p xtask --offline -- check` | **23 suites; 237 passed; 0 failed; 0 ignored; PASS** |
-| Build | `cargo build -p dx-app --offline` / `--release --offline` | Pass; release `dx-app.exe` 512512 bytes, SHA256 `E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F` |
+| Build | `cargo build -p dx-app --offline` / `--release --offline` | Pass; Stage 1 implementation build `dx-app.exe` 512512 B, SHA256 `E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F`; rebuilt for prerelease 512512 B, SHA256 `2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE` (section 2.7) |
 
 Test distribution: `dx-core` unit 131 (settings 36, paths 35, log 10, version 11, i18n 14, notify 10, error 5, clock 6, lib 4); `stage1_contract` 48; `dx-app` 18; `xtask` 16; `dx-device/display/input/media/protocol/session/shell/update` 3 each (24). Total 237.
 
@@ -181,7 +199,7 @@ All cases ran in separate directories under `D:/probe_test/stage1_real/`; the re
 
 - Installed `D:/DroidExtend/DroidExtend.exe` SHA256 is still `69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1`; installed `settings.json` SHA256 is still `DB279F42F72D52F5D940E34A316D6DA2E0CE9BCB6DEADEAA3EE7558D21A95A8E` (untouched in this stage).
 - Old 2.4.9 launched with isolated `DROIDEXTEND_HOME=D:/probe_test/stage1_real/old-home`: window [646,361,1268,818], title/log show `v2.4.9`, reached the first-run Privacy Policy and Terms dialog, then was force-stopped (installed data untouched, main UI not entered); screenshot `old-2.4.9-smoke.png`. Stage 0 already covered 2.4.9 streaming/titlebar/close end to end.
-- Old Python full suite passes (207 tests, including the original 194); `host/`, `tools/release.py`, `android/`, `.github/workflows/ci.yml` have no diff; no new Release; `releases/latest` remains v2.4.9 (this stage was not pushed).
+- Old Python full suite passes (207 tests, including the original 194); the Stage 1 body (`3636bb4..d96fb39`) has no diff in `host/`, `tools/release.py`, `android/`, or `.github/workflows/ci.yml`; the post-acceptance prerelease backup only bumps version identifiers (section 2.7) with no behavior change; only prerelease `v3.0.0-beta.2` was created and `releases/latest` remains v2.4.9.
 
 ### 3.6 Independent verifier verdict
 
@@ -199,10 +217,12 @@ The verifier's `docs/evidence/stage1/verifier-report.md` gives **PASS**:
 | Gate | Command | Result |
 | --- | --- | --- |
 | Docs format (docs) | `python D:/probe_test/doc_check_docs.py` | 18 docs files, 0 issues |
-| Docs format (repository) | `python tools/tmp/doc_tidy_test.py` | 110 files, 0 issues |
+| Docs format (repository) | `python tools/tmp/doc_tidy_test.py` | 113 files, 0 issues |
 | Rust | fmt / clippy / test / xtask check | All pass (section 3.1) |
 | Python | `python -B -m unittest discover -s tests -t .` | 207 tests OK |
-| Release scripts unchanged | `git diff 3636bb4 -- tools/release.py host android .github/workflows/ci.yml` | Empty |
+| Stage 1 body left release scripts unchanged | `git diff 3636bb4 d96fb39 -- tools/release.py host android .github/workflows/ci.yml` | Empty (`d96fb39` is the Stage 1 implementation commit) |
+| Prerelease bumps version identifiers only | `git diff d96fb39 0d7c79b --stat` | 8 files (version numbers + smoke screenshot) |
+| Remote Rust CI | GitHub Actions run 49573075000 (`0d7c79b`) | success (10 steps) |
 | Old install unchanged | exe/settings SHA256 comparison | Match (section 3.5) |
 
 ### 3.8 Environment limitations
@@ -214,7 +234,7 @@ The verifier's `docs/evidence/stage1/verifier-report.md` gives **PASS**:
 
 ### 4.1 OBS-1: old Python `pointer_default` read-back difference
 
-Old `host/settings.py` forces `draw_mouse=true`, `pointer_default=true` whenever it loads an existing file whose `pointer_default` is falsy. Rust v1 allows explicit `pointer_default=false` (and defaults to false), so: old Python reading a Rust default v1 file reports `pointer_default=true` in memory (`draw_mouse` remains true); if a Rust file has `draw_mouse=false` and `pointer_default=false`, old Python flips `draw_mouse` to true. **Impact**: only when downgrading so old 2.4.9 reads a Rust v1 file; Rust read-back is unaffected and remains false. **Disposition**: Stage 1 does not modify old Python (frozen); document it in Stage 7/9 cutover and downgrade notes; it disappears when Python is removed in Stage 10.
+Old `host/settings.py` forces `draw_mouse=true`, `pointer_default=true` whenever it loads an existing file whose `pointer_default` is falsy. Rust v1 allows explicit `pointer_default=false` (and defaults to false), so: old Python reading a Rust default v1 file reports `pointer_default=true` in memory (`draw_mouse` remains true); if a Rust file has `draw_mouse=false` and `pointer_default=false`, old Python flips `draw_mouse` to true. **Impact**: only when downgrading so old 2.4.9 reads a Rust v1 file; Rust read-back is unaffected and remains false. **Disposition**: Stage 1 does not modify old Python (frozen); document it in Stage 7/9 cutover and downgrade notes; it disappears when Python is removed in Stage 10. **Accepted by the user (2026-12-15, m52619)**: handle at cutover.
 
 ### 4.2 Old Python save drops v1 extension keys
 
@@ -230,15 +250,15 @@ ADR-005 asks for migration/corruption results in both startup logs and the setti
 
 ### 4.5 Log timestamps use UTC
 
-New logs use UTC (`HH:MM:SS` and `=== YYYY-MM-DD HH:MM:SS ===`), while old Python used local time. This avoids local-time/DST issues without a timezone dependency; on this +08:00 host, log times are 8 hours behind local (e.g. `real-migrate.log` 14:37 UTC = 22:37 local). **Deviation**: existing log analysis scripts must account for the time-base change; the Stage 7 UI/log export can render local time. User confirmation is requested on accepting UTC.
+New logs use UTC (`HH:MM:SS` and `=== YYYY-MM-DD HH:MM:SS ===`), while old Python used local time. This avoids local-time/DST issues without a timezone dependency; on this +08:00 host, log times are 8 hours behind local (e.g. `real-migrate.log` 14:37 UTC = 22:37 local). **Deviation**: existing log analysis scripts must account for the time-base change; the Stage 7 UI/log export can render local time. **Accepted by the user (2026-12-15, m52619)**: UTC stays.
 
 ### 4.6 Failure-path disk log not asserted separately (UNVERIFIED-3)
 
 CLI stderr, JSON `error`, and issue codes are asserted for corruption/read-only; whether a disk log line is also written on those failure paths was not asserted separately. Deferred to the UI/reporting stage.
 
-### 4.7 Remote CI not run (UNVERIFIED-2)
+### 4.7 Remote CI verified (formerly UNVERIFIED-2, closed)
 
-This stage was not pushed; the remote run of `.github/workflows/rust.yml` is confirmed after push. Local equivalents (fmt/clippy/test all-targets, `dx-app` smoke, `xtask`) all pass.
+After the Stage 1 commits were pushed, GitHub Actions `Rust CI` succeeded on `0d7c79b` (run [49573075000](https://github.com/Blank2007/DroidExtend/actions/runs/49573075000), 10 steps including fmt/clippy/test, `dx-app` smoke and `xtask`); evidence `github-actions-rust-ci-0d7c79b.json`. Local equivalents passed earlier and remote is now confirmed.
 
 ### 4.8 Old-version maintenance list
 
@@ -254,9 +274,9 @@ Follows the Stage 0 accepted approach: section 6 must-fix items map to Rust stag
 
 ## 5. Rollback and next steps
 
-- **Rollback**: this stage only adds/modifies `rust/`, `tests/`, `docs/`, and the root README; `git reset --hard 3636bb4` (or rebasing on `stage0-baseline`) returns to Stage 0; the old 2.4.9 installation is unaffected. For generated data: `settings.json.bak` is the previous valid config in the same directory; quarantined files remain as `settings.json.corrupt-<unix_ms>`; old `~/.droidextend` files are kept during migration.
-- **Next (after user acceptance)**: Stage 2 `dx-device` (ADB wrapper, device discovery, orientation/physical size, reverse, APK version/install, USB diagnostics), verified on the real device before Stage 3.
-- **Follow-ups**: push `rust-rewrite` and tag `stage1-workspace-skeleton` and confirm GitHub Actions; Stage 7 settings-page hints and theme; Stage 9 release-pipeline integration; Stage 10 remove Python; handle OBS-1/OBS-2 at cutover.
+- **Rollback**: the Stage 1 body only adds/modifies `rust/`, `tests/`, `docs/`, and the root README; `git reset --hard 3636bb4` (or rebasing on `stage0-baseline`) returns to Stage 0; to revert only the prerelease version identifiers, reinstall [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9) or roll back to `d96fb39`. The old 2.4.9 installation is unaffected. For generated data: `settings.json.bak` is the previous valid config in the same directory; quarantined files remain as `settings.json.corrupt-<unix_ms>`; old `~/.droidextend` files are kept during migration.
+- **Next (started)**: Stage 2 `dx-device` (ADB wrapper, device discovery, orientation/physical size, reverse, APK version/install, USB diagnostics), verified on the real device before Stage 3.
+- **Follow-ups**: Stage 7 settings-page hints and theme; Stage 9 release-pipeline integration; Stage 10 remove Python; handle OBS-1/OBS-2 and local-time rendering at cutover.
 
 ## 6. Evidence and reproduction
 
@@ -272,9 +292,13 @@ Follows the Stage 0 accepted approach: section 6 must-fix items map to Rust stag
 | `dx-app-version.txt`, `dx-app-help.txt` | Actual minimal-program output |
 | `dx-app-default-run.json`, `dx-app-default-save.json` | Explicit data-dir first run and `--save` defaults (1031 bytes) |
 | `old-2.4.9-smoke.png` | Old 2.4.9 launch screenshot under an isolated directory (`v2.4.9` and terms dialog) |
+| `release-3.0.0-beta.2-smoke.png` | Prerelease 3.0.0-beta.2 isolated-copy smoke screenshot (title/log show the new version, APK recognized) |
+| `release-3.0.0-beta.2-dx-app-version.txt` | Prerelease `dx-app --version` output |
+| `release-3.0.0-beta.2-assets.json` | Prerelease artifact sizes/SHA256, APK version, smoke and CI index |
+| `github-actions-rust-ci-0d7c79b.json` | Remote Rust CI run 49573075000 result and steps (success) |
 | `gates-2026-12-15.txt` | Local gate summary for this stage (Rust/Python/docs/hashes) |
 
-Raw run directory (not committed): `D:/probe_test/stage1_real/` (with `data/`, `case_*/`, `old-home/`); `D:/probe_test/stage1_real/dx-app.exe` has the same hash as the repository release build (`E752...5A0F`).
+Raw run directory (not committed): `D:/probe_test/stage1_real/` (with `data/`, `case_*/`, `old-home/`); `D:/probe_test/stage1_real/dx-app.exe` has the same hash as the Stage 1 implementation build (`E752...5A0F`); the prerelease build is `dx-app-3.0.0-beta.2.exe` (`2B4A...12BE`, section 2.7).
 
 ### 6.2 Reproduction commands
 
@@ -300,8 +324,9 @@ D:/probe_test/stage1_real/dx-app.exe --data-dir D:/probe_test/stage1_real/data -
 ### 6.3 Commit, tag, and untouched scope
 
 - Base: branch `rust-rewrite`, `3636bb4` (3.0.0-beta.1 Stage 0 cloud backup); `stage0-baseline` -> `73e6c41`, `v3.0.0-beta.1` -> `3636bb4`.
-- This stage: local commit (see `git log -1`) and annotated tag `stage1-workspace-skeleton`; **not pushed**, no new Release.
-- Changed scope: `rust/`, `tests/`, `docs/`, `README.md`/`README.en.md`, `开发日志.md`/`CHANGELOG.en.md`; no changes to `tools/release.py`, `host/`, `android/`, or `.github/workflows/ci.yml`.
+- Stage 1 implementation: commit `d96fb39` (`阶段 1：Rust 工作区与应用骨架（stage1-workspace-skeleton）`), annotated tag `stage1-workspace-skeleton` -> `d96fb39`; both are pushed to the remote.
+- Prerelease backup: version commit `0d7c79b` (`版本 3.0.0-beta.2：阶段 1 预发布备份（版本标识）`) is pushed; the release commit and annotated tag `v3.0.0-beta.2` point to `git log v3.0.0-beta.2 -1` (including this report and release-notes updates); `rust-rewrite` and the tag are pushed, GitHub Actions Rust CI run 49573075000 is **success**, the release is a prerelease (6 assets), and `releases/latest` remains v2.4.9.
+- Changed scope: the Stage 1 implementation commit (`3636bb4..d96fb39`) touches only `rust/`, `tests/`, `docs/`, `README.md`/`README.en.md`, `开发日志.md`/`CHANGELOG.en.md`, with no changes to `tools/release.py`, `host/`, `android/`, or `.github/workflows/ci.yml`; the prerelease commit only bumps version identifiers (`host/version.py`, `DroidExtend.iss`, `AndroidManifest.xml`, `rust/Cargo.toml`, `Cargo.lock`, `version.rs`, version assertions) and adds the smoke screenshot (section 2.7).
 
 ### 6.4 Environment
 
@@ -320,15 +345,15 @@ D:/probe_test/stage1_real/dx-app.exe --data-dir D:/probe_test/stage1_real/data -
 | --- | --- | --- |
 | Audit section 9.1 Stage 1 | 10 crate shells + xtask; `dx-core` config/paths/logging/clock/errors/version unit tests; minimal program; CI; no release replacement | All done (section 1.2) |
 | ADR-005 | Schema v1, 44 frozen keys, restored `theme`/`auto_extra`, strict parsing, unknown-key preservation, higher-schema read-only, corruption quarantine, `.bak`, atomic save, old data/settings migration, verification matrix | Implemented and tested; UI hint deferred to Stage 7; OBS-1/OBS-2 recorded (section 4) |
-| ADR-012 | Pinned toolchain, `Cargo.lock`, `rust-toolchain.toml`, CI fmt/clippy/test/minimal smoke, no release replacement | Done; remote CI pending push |
+| ADR-012 | Pinned toolchain, `Cargo.lock`, `rust-toolchain.toml`, CI fmt/clippy/test/minimal smoke, no release replacement | Done; remote Rust CI run 49573075000 success (section 6.3) |
 | AGENTS.md | New docs bilingual, UI Chinese, English references to Chinese filenames marked (Chinese) | This report is paired; no UI change |
 
-## 8. Questions for user confirmation
+## 8. Acceptance outcome and next steps
 
-1. Accept Stage 1 (including section 4 deviations/limits, especially UTC logging and handling of OBS-1/OBS-2 at cutover)?
-2. After acceptance, push branch `rust-rewrite` and tag `stage1-workspace-skeleton` (no new Release) and confirm the GitHub Actions Rust workflow?
-3. Accept UTC for startup/diagnostic logs (section 4.5), or switch to local time before Stage 7?
-4. After acceptance, proceed to Stage 2 (`dx-device`)? Stage 2 will not start before that instruction.
+1. Stage 1 was accepted by the user (2026-12-15, m52619): section 4 deviations/limits accepted; UTC logging accepted (section 4.5); OBS-1/OBS-2 handled at the Stage 7/9 cutover (sections 4.1, 3.6).
+2. Branch `rust-rewrite` and tag `stage1-workspace-skeleton` (`d96fb39`) are pushed; GitHub Actions Rust CI succeeded on `0d7c79b` (sections 6.3, 4.7).
+3. [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) was uploaded as a prerelease (6 assets; behavior identical to 2.4.9, no Stage 2 implementation; `latest` remains v2.4.9, section 2.7).
+4. Stage 2 (`dx-device`) has started; after Stage 2 is implemented and verified on the real device, it will be reported and Stage 3 begins only after acceptance. Cutover still needs OBS-1/OBS-2, local-time rendering, and settings-page migration/corruption hints.
 
 ---
 

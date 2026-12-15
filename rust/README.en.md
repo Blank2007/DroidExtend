@@ -2,19 +2,19 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
-> **Stage 1: workspace and application skeleton.** `dx-core` now implements settings schema v1, old-data migration, paths, logging, clock, errors, version/i18n and notification types; `dx-app` is upgraded from a placeholder banner to a minimal executable (load/migrate/save/log/version report). The release flow is **not replaced** and Rust is **still not wired into** `tools/release.py`; old 2.4.9 remains the stable release and this stage creates no new Release.
+> **Stage 1: workspace and application skeleton.** `dx-core` now implements settings schema v1, old-data migration, paths, logging, clock, errors, version/i18n and notification types; `dx-app` is upgraded from a placeholder banner to a minimal executable (load/migrate/save/log/version report). The release flow is **not replaced** and Rust is **still not wired into** `tools/release.py`; Stage 1 was accepted on 2026-12-15 and published as the prerelease [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) for cloud backup (behavior identical to 2.4.9, no Stage 2 implementation); old 2.4.9 remains the stable release.
 
 > Related: [Stage 1 acceptance report](../docs/STAGE1_WORKSPACE_SKELETON.en.md) (Chinese: [阶段1-工作区与应用骨架.md](../docs/阶段1-工作区与应用骨架.md)), [Stage 1 verifier report](../docs/evidence/stage1/verifier-report.md), [Stage 0 acceptance report](../docs/STAGE0_ACCEPTANCE.en.md), [Rust migration audit](../docs/RUST_AUDIT.en.md), [ADR](../docs/ADR.en.md), [Configuration freeze](../docs/STAGE0_CONFIG_FREEZE.en.md).
 
 ## Current status
 
-- **Version**: the workspace version is `3.0.0-beta.1`; `host/version.py` is also `3.0.0-beta.1` (Stage 0 prerelease backup). Stage 1 did not modify any release version identifier; `2.4.9` remains the stable release.
+- **Version**: the workspace version is `3.0.0-beta.2`; `host/version.py` is also `3.0.0-beta.2` (Stage 1 prerelease backup). Stage 1 implementation and acceptance used `3.0.0-beta.1`; after acceptance the version was bumped to `3.0.0-beta.2` per the user's request (identifiers only, behavior identical to 2.4.9); `2.4.9` remains the stable release.
 - **Code state**: `dx-core` implements eight modules (`settings`, `paths`, `log`, `clock`, `error`, `version`, `i18n`, `notify`); `dx-app` provides a minimal CLI (`--version`/`--help`/`--json`/`--save`/`--data-dir`/`--config`/`--legacy-settings`/`--migrate-*`/`--no-migrate`/`--log`/`--no-log`); the other eight `dx-*` crates remain Stage 0 placeholder constants with three unit tests each.
 - **Settings schema v1**: 47 known keys = the 44 frozen keys + `schema_version` (=1) + `theme` (default `auto`) + `auto_extra` (default `""`); unknown keys are preserved; a higher schema version is read-only and refuses to save; corrupt files are quarantined as `settings.json.corrupt-<unix_ms>` with `.bak` restore/reject; the old valid file is backed up before saving; canonical JSON (UTF-8 no BOM, LF, two-space indent, sorted keys, no trailing newline); in-process per-path lock + same-directory temp file fsync + atomic rename.
 - **Old-data migration**: the `data_dir.txt` pointer is removed only when every copy/skip succeeds with no errors; failures keep the pointer; old TEMP cleanup touches only the four known items; `~/.droidextend/settings.json` migration keeps the old file and never overwrites an existing target.
 - **Dependencies**: only `dx-core` uses `serde = 1` (derive) and `serde_json = 1`; all other members (including `dx-app` and `xtask`) have zero external dependencies; Tokio is not used (ADR-001). `Cargo.lock` is committed and pins dependency versions.
 - **Toolchain**: `rust-toolchain.toml` pins `channel = "1.100.1"`, `profile = "minimal"`, `components = ["rustfmt", "clippy"]` (x86_64-pc-windows-msvc); `rust-version = "1.74"` is only a minimum declaration. CI and local runs use the same pinned toolchain.
-- **Verification state** (2026-12-15, Windows, `cargo`/`rustc` 1.100.1): `cargo test --workspace --all-targets --offline` **237 passed / 0 failed / 0 ignored (23 suites)**; `cargo xtask check` **23 suites; 237 passed; 0 failed; PASS**; `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --offline -- -D warnings` pass; the `dx-app` release build is 512512 bytes, SHA256 `E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F`. The Python full suite passes 207 tests (including 13 Rust/Python interop tests); old 2.4.9 launches and installed hashes are unchanged. See the [Stage 1 acceptance report](../docs/STAGE1_WORKSPACE_SKELETON.en.md).
+- **Verification state** (2026-12-15, Windows, `cargo`/`rustc` 1.100.1): `cargo test --workspace --all-targets --offline` **237 passed / 0 failed / 0 ignored (23 suites)**; `cargo xtask check` **23 suites; 237 passed; 0 failed; PASS**; `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --offline -- -D warnings` pass; the `dx-app` release build is 512512 bytes; the Stage 1 implementation build has SHA256 `E75250C881C2F1BE1CC1605A9E6D4480657A917E5DC905DB813E7E2597A05A0F`, and the prerelease (3.0.0-beta.2) build has SHA256 `2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE`. The Python full suite passes 207 tests (including 13 Rust/Python interop tests); old 2.4.9 launches and installed hashes are unchanged; GitHub Actions `Rust CI` passed on `0d7c79b` (run 49573075000). See the [Stage 1 acceptance report](../docs/STAGE1_WORKSPACE_SKELETON.en.md).
 - **`Cargo.lock`**: not ignored by `.gitignore` (the workspace contains binary crates) and committed with this stage.
 - **Documentation language**: following the bilingual rule in `../AGENTS.md`, docs in this directory are maintained as a pair: `README.md` (Chinese) and `README.en.md` (English).
 
@@ -101,7 +101,7 @@ Reads `[workspace.package].version` from `Cargo.toml` and compares it with `VERS
 
 ```text
 DroidExtend workspace
-  version : 3.0.0-beta.1
+  version : 3.0.0-beta.2
   stage   : 1 (workspace-and-skeleton)
   summary : Stage 1: workspace and application skeleton; dx-core implements schema v1 settings, legacy migration, paths, logging, clock, errors, version/i18n basics and notification types, with a minimal dx-app binary; the release pipeline is untouched.
   members : 11 (dx-core, dx-protocol, dx-media, dx-display, dx-device, dx-input, dx-session, dx-update, dx-shell, dx-app, xtask)
@@ -128,17 +128,17 @@ DroidExtend workspace
 
 ## Relation to the release pipeline and CI
 
-- **Not wired into the existing release pipeline**: `tools/release.py` still reads `APP_VERSION` from `host/version.py` (currently `3.0.0-beta.1`), syncs it into `tools/installer/DroidExtend.iss`, then builds the APK/exe/installer, commits and tags, creates the GitHub release and uploads assets. Stage 1 did not modify `tools/release.py`, `host/`, `android/` or `.github/workflows/ci.yml`; Rust is still not wired into releases.
+- **Not wired into the existing release pipeline**: `tools/release.py` still reads `APP_VERSION` from `host/version.py` (currently `3.0.0-beta.2`), syncs it into `tools/installer/DroidExtend.iss`, then builds the APK/exe/installer, commits and tags, creates the GitHub release and uploads assets. The Stage 1 body did not modify `tools/release.py`, `host/`, `android/` or `.github/workflows/ci.yml`; the post-acceptance prerelease backup only bumps version identifiers (`host/version.py`, `DroidExtend.iss`, `AndroidManifest.xml`, Rust version numbers) and reuses `tools/release.py`'s `--branch`/`--asset` to upload the prerelease and reports/evidence; Rust is still not wired into releases.
 - **Rust CI matches the pinned toolchain**: `.github/workflows/rust.yml` runs on `push`/`pull_request` when `rust/**` or the workflow itself changes (`windows-latest`), using `dtolnay/rust-toolchain@master` + `toolchain: 1.100.1` + `rustfmt, clippy`, then `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --all-targets` (no `--offline`; a clean runner needs serde from the network), `dx-app --version/--help` smoke, and `cargo run -p xtask -- version/check`. The existing `../.github/workflows/ci.yml` is unchanged.
 - **Staged plan** (audit report section 9.1): Stage 1 completes `dx-core` and minimal `dx-app`; stages 2-8 migrate in the order `dx-device` -> `dx-protocol`/`dx-session` -> `dx-display` -> `dx-media` -> `dx-input` -> `dx-shell` -> `dx-update`/`dx-app`; stage 9 has `xtask` replace `tools/release.py`, `android/build.py` and `provision2.py` (the old `release.py` is kept as a fallback); stage 10 removes the Python implementation.
 - **Stage documents**: Stage 0 baseline/freeze documents and the Stage 1 report live under `../docs/`; this directory does not duplicate them and only references them.
 
 ## Stage 1 documents and evidence
 
-- Acceptance report: [STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md) | [阶段1-工作区与应用骨架.md](../docs/阶段1-工作区与应用骨架.md) (Chinese).
+- Acceptance report: [STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md) | [阶段1-工作区与应用骨架.md](../docs/阶段1-工作区与应用骨架.md) (Chinese) (accepted).
 - Verifier report: [verifier-report.md](../docs/evidence/stage1/verifier-report.md) (independent contract/interop tests and ADR checks).
 - Evidence directory: `../docs/evidence/stage1/` (real config migration, old-Python interop, nine real scenarios, old 2.4.9 launch smoke, gate summary).
-- Stage tag: `stage1-workspace-skeleton` (local; pushed after acceptance), base `3636bb4`.
+- Stage tag: `stage1-workspace-skeleton` -> `d96fb39` (pushed), base `3636bb4`; prerelease backup: [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) (prerelease, behavior identical to 2.4.9, no Stage 2 implementation).
 
 ## License
 

@@ -36,3 +36,26 @@ $ git diff --stat 3636bb4 -- tools/release.py host android .github/workflows/ci.
 ## Old installation unchanged
 D:/DroidExtend/DroidExtend.exe  SHA256 69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1
 D:/DroidExtend/settings.json   SHA256 DB279F42F72D52F5D940E34A316D6DA2E0CE9BCB6DEADEAA3EE7558D21A95A8E
+
+## Post-acceptance prerelease 3.0.0-beta.2 (2026-12-15 23:10-23:18, Asia/Shanghai; base d96fb39, version commit 0d7c79b)
+$ C:/Python314/python.exe D:/probe_test/doc_check_docs.py
+  -> 18 docs files OK, TOTAL issues: 0, exit 0
+$ C:/Python314/python.exe tools/tmp/doc_tidy_test.py
+  -> files checked: 113, 0 issue(s), exit 0
+$ C:/Python314/python.exe -B -m unittest discover -s tests -t .
+  -> Ran 207 tests in 2.672s / OK, exit 0
+$ cargo fmt --all -- --check                                      -> exit 0
+$ cargo clippy --workspace --all-targets --offline -- -D warnings -> exit 0
+$ cargo test --workspace --all-targets --offline                 -> exit 0
+  TOTAL (23 suites) 237 0 0
+$ cargo run -p xtask --offline -- check                           -> exit 0
+  Result: PASS - 23 suites; 237 passed; 0 failed; 0 ignored
+GitHub Actions Rust CI on 0d7c79b: run 49573075000 -> success (10 steps)
+Build outputs (2026-12-15 23:10-23:11):
+  dist/DroidExtend-Setup-3.0.0-beta.2.exe  41538116 B  C7096A9A931B62A32737234CF55CF3F7671BD08E76225E81644D9755549C89FC
+  dist/DroidExtend.apk                     153891 B    D56E2C4B5A86E36C2E96D363ECE0D0B03A16A5A35F51381A4D5751F8F6D9750F  (versionCode 67, versionName 3.0.0-beta.2)
+  DroidExtend.exe                          6256705 B   4218A20E3943A7B0FC539AB8C7681A92F036856B083AF9CBEE75636B17E48278
+  rust/target/release/dx-app.exe           512512 B    2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE
+Old installation still unchanged:
+  D:/DroidExtend/DroidExtend.exe  69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1
+  D:/DroidExtend/settings.json    DB279F42F72D52F5D940E34A316D6DA2E0CE9BCB6DEADEAA3EE7558D21A95A8E

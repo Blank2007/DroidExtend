@@ -1,0 +1,79 @@
+{
+  "stage": 1,
+  "version": "3.0.0-beta.2",
+  "kind": "prerelease cloud backup",
+  "generated_at_utc": "2026-12-15T15:20:00Z",
+  "commit": "0d7c79b",
+  "parent": "d96fb39",
+  "branch": "rust-rewrite",
+  "tag_stage1": {
+    "name": "stage1-workspace-skeleton",
+    "target": "d96fb39"
+  },
+  "tag_stage0": {
+    "name": "stage0-baseline",
+    "target": "73e6c41"
+  },
+  "git_remote_branch_head": "0d7c79b",
+  "github_actions": {
+    "workflow": "Rust CI",
+    "run_id": 49573075000,
+    "url": "https://github.com/Blank2007/DroidExtend/actions/runs/49573075000",
+    "status": "success",
+    "commit": "0d7c79b"
+  },
+  "release": {
+    "tag": "v3.0.0-beta.2",
+    "url": "https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2",
+    "prerelease": true,
+    "latest_remains": "v2.4.9"
+  },
+  "artifacts": {
+    "installer": {
+      "file": "DroidExtend-Setup-3.0.0-beta.2.exe",
+      "bytes": 41538116,
+      "sha256": "C7096A9A931B62A32737234CF55CF3F7671BD08E76225E81644D9755549C89FC"
+    },
+    "apk": {
+      "file": "DroidExtend.apk",
+      "bytes": 153891,
+      "sha256": "D56E2C4B5A86E36C2E96D363ECE0D0B03A16A5A35F51381A4D5751F8F6D9750F"
+    },
+    "host_exe": {
+      "file": "DroidExtend.exe",
+      "bytes": 6256705,
+      "sha256": "4218A20E3943A7B0FC539AB8C7681A92F036856B083AF9CBEE75636B17E48278"
+    },
+    "dx_app": {
+      "file": "dx-app-3.0.0-beta.2.exe",
+      "bytes": 512512,
+      "sha256": "2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE"
+    }
+  },
+  "apk_badge": {
+    "versionCode": 67,
+    "versionName": "3.0.0-beta.2",
+    "package": "com.droidextend.app"
+  },
+  "dx_app_version": "DroidExtend 3.0.0-beta.2 (stage 1: workspace-and-skeleton)",
+  "smoke": {
+    "copy": "D:/probe_test/v300b2",
+    "pid": 38984,
+    "hwnd": 2230908,
+    "evidence": "docs/evidence/stage1/release-3.0.0-beta.2-smoke.png",
+    "title_version": "v3.0.0-beta.2"
+  },
+  "assets_planned": [
+    "DroidExtend-Setup-3.0.0-beta.2.exe",
+    "DroidExtend.apk",
+    "dx-app-3.0.0-beta.2.exe",
+    "Stage1-AcceptanceReport-zh.md",
+    "Stage1-AcceptanceReport-en.md",
+    "Stage1-Evidence-and-Rust-Skeleton.zip"
+  ],
+  "old_install": {
+    "exe_sha256": "69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1",
+    "settings_sha256": "DB279F42F72D52F5D940E34A316D6DA2E0CE9BCB6DEADEAA3EE7558D21A95A8E",
+    "unchanged": true
+  }
+}

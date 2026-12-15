@@ -6181,16 +6181,55 @@ Stage 1 moved the Rust workspace from "placeholder constants only" to "configura
 - **Old Python saving drops v1 extension keys**: `schema_version`/`theme`/`auto_extra` and unknown keys are not written to the old 44-key file; before cutover do not save Rust settings with the old version (rollback reinstalls 2.4.9 rather than saving Rust-generated files with the old version).
 - **GAP-1**: the settings-page migration/corruption hint is deferred to the Stage 7 UI per ADR-005; Stage 1 has startup logs and the CLI JSON report only.
 - **No cross-process lock**: saves only use an in-process per-path mutex; fine with a single instance, and a file lock or mtime check follows once single-instance and UI land (Stages 7/9).
-- **Logs use UTC**: new log `HH:MM:SS` lines and headers are UTC, eight hours behind local time on this +08:00 host; user confirmation is requested (or the Stage 7 UI can render local time).
-- **Unverified**: whether failure paths for corrupt/read-only settings also write a disk log line is not asserted separately (CLI stderr/JSON/issues are asserted); remote GitHub Actions did not run because this stage is not pushed (local equivalents all pass); tested only on Win11 x64 + MSVC + 1.100.1; real install-directory upgrade/downgrade/uninstall are not implemented in this stage; no fuzz/property tests.
+- **Logs use UTC**: new log `HH:MM:SS` lines and headers are UTC, eight hours behind local time on this +08:00 host; **accepted by the user (2026-12-15, m52619): UTC stays** (the Stage 7 UI can render local time).
+- **Unverified**: whether failure paths for corrupt/read-only settings also write a disk log line is not asserted separately (CLI stderr/JSON/issues are asserted); remote GitHub Actions passed after push (run 49573075000, see section 58); tested only on Win11 x64 + MSVC + 1.100.1; real install-directory upgrade/downgrade/uninstall are not implemented in this stage; no fuzz/property tests.
 - **Current environment**: in the DSH sandbox, a workspace executable writing outside the workspace fails with `os error 5`; tests point `TEMP`/`TMP` at `rust/target/test-tmp`, and real scenarios copy the exe to `D:/probe_test/stage1_real/`. This is a test-environment limit, not product behavior.
 
 ### 57.4 Evidence, commit, and next steps
 
 - Acceptance report: [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md) (Chinese: [阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md)); verifier report `docs/evidence/stage1/verifier-report.md`; real-run evidence under `docs/evidence/stage1/` (see report section 6).
-- Base `3636bb4`; this stage is committed locally on `rust-rewrite` with annotated tag `stage1-workspace-skeleton`, **not pushed**; push and confirm GitHub Actions after acceptance; no new Release.
+- Base `3636bb4`; this stage is committed on `rust-rewrite` (`d96fb39`) with annotated tag `stage1-workspace-skeleton`; after acceptance it was pushed and GitHub Actions confirmed (run 49573075000 success); prerelease `v3.0.0-beta.2` is covered in section 58.
 - Rollback: `git reset --hard 3636bb4` (or rebase on `stage0-baseline`) returns to Stage 0; the old 2.4.9 installation is unaffected; generated data can keep `.bak` and `settings.json.corrupt-<unix_ms>` for inspection.
-- Next: after user acceptance, Stage 2 (`dx-device`: ADB wrapper/device discovery/orientation and physical size/reverse/APK version and install/USB diagnostics), verified on real hardware before Stage 3; Stage 7 settings-page hints and theme, Stage 9 release integration, Stage 10 remove Python.
+- Next: after user acceptance Stage 2 has started (`dx-device`: ADB wrapper/device discovery/orientation and physical size/reverse/APK version and install/USB diagnostics), verified on real hardware before Stage 3; Stage 7 settings-page hints and theme, Stage 9 release integration, Stage 10 remove Python.
+
+## 58. 3.0.0-beta.2: Stage 1 cloud backup (prerelease)
+
+After the user accepted the Stage 1 deliverable (Rust workspace and application skeleton, see section 57) on 2026-12-15 (m52619), it was published as **v3.0.0-beta.2 (prerelease)** per the "prerelease-only cloud backup" requirement. Runtime behavior is identical to 2.4.9, only version identifiers changed, no Stage 2 implementation is included, and `latest` remains v2.4.9. Stage 2 (`dx-device`) started the same day.
+
+### 58.1 What is in this release
+
+- **Stage 1 reports and evidence**: Chinese/English acceptance reports ([阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md) / [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md)), verifier report, real-run JSON/logs, old 2.4.9 launch smoke, gate summary, plus prerelease smoke screenshot, `dx-app` version output, artifact manifest and CI result.
+- **Rust workspace**: 11 members; `dx-core` implements settings schema v1 (47 known keys, strict/legacy parsing, range and enum validation, unknown-key preservation, higher-schema read-only, corruption quarantine, `.bak`, atomic save with in-process locking), paths/old-data migration, 2 MiB rotating logs (UTC), clock, errors, SemVer, i18n and seven notification kinds; `dx-app` minimal CLI; pinned toolchain `1.100.1` and CI.
+- **Standalone `dx-app-3.0.0-beta.2.exe`**: Stage 1 minimal program release build (512512 bytes).
+- **Evidence archive**: `Stage1-Evidence-and-Rust-Skeleton.zip` (both reports, `docs/evidence/stage1/` evidence, `rust/` sources, `dx-app` and `MANIFEST.sha256`).
+
+### 58.2 Changes relative to 2.4.9
+
+Version identifiers, docs/evidence and Rust sources only; no capture/encoding/protocol/touch/display/update/UI behavior change: `host/version.py` (`APP_VERSION=3.0.0-beta.2`, `APP_DATE=2026-12-15`), `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml` (versionCode 67 / versionName `3.0.0-beta.2`), `rust/Cargo.toml`, `rust/Cargo.lock`, `rust/dx-core/src/version.rs` and `rust/dx-core/tests/stage1_contract.rs`; added `docs/` (Stage 1 reports and evidence), the `rust/` Stage 1 implementation, `tests/test_rust_settings_interop.py` and `rust/dx-core/tests/stage1_contract.rs`. `tools/release.py` reuses the Stage 0 `--branch`/`--asset` arguments; the release pipeline is not replaced and Rust is not yet wired into releases.
+
+### 58.3 Verification and publication results
+
+| Check | Result |
+| --- | --- |
+| Rust full suite | `cargo test --workspace --all-targets --offline`: **237 passed / 0 failed / 0 ignored** (23 suites); fmt, clippy `-D warnings`, `xtask check` all pass |
+| Python full suite | 207 tests OK (194 existing + 13 Rust/Python interop) |
+| Prerelease build | Setup `C7096A9A...49C89FC` (41538116 B); APK `D56E2C4B...6D9750F` (153891 B, vc67); exe `4218A20E...7E48278` (6256705 B); `dx-app` `2B4A9580...3E012BE` (512512 B) |
+| Smoke | Isolated copy `D:/probe_test/v300b2`: title bar / first log line `v3.0.0-beta.2`, APK recognized, UI ready; `dx-app --version` prints `DroidExtend 3.0.0-beta.2 (stage 1: workspace-and-skeleton)` |
+| Remote CI | `Rust CI` run [49573075000](https://github.com/Blank2007/DroidExtend/actions/runs/49573075000) **success** (10 steps) on version commit `0d7c79b` |
+| Release assets | 6: Setup, APK, `dx-app-3.0.0-beta.2.exe`, Chinese/English reports, evidence and source zip; release is prerelease and `releases/latest` remains v2.4.9 |
+| Old version unaffected | Installed 2.4.9 exe and `settings.json` hashes unchanged; old Python suite passes; Stage 1 body did not change `host/`, `tools/release.py`, `android/`, or `ci.yml` (prerelease only bumps version identifiers) |
+
+### 58.4 Known deviations and limits (all confirmed at acceptance)
+
+- New logs use UTC; accepted by the user; the Stage 7 UI/export can render local time.
+- OBS-1 (Low, old Python `pointer_default` read-back difference) and OBS-2 (Info, `legacy_migrated` only in migration result) are handled at the Stage 7/9 cutover; GAP-1 (settings-page migration/corruption hint) arrives with the Stage 7 UI.
+- Saving has an in-process per-path mutex only, no cross-process file lock; old Python saves drop v1 extension keys; tested only on Win11 x64 + MSVC + 1.100.1; no fuzzing/property tests; old 2.4.9 was only smoke-launched to the terms page.
+- The three accepted Stage 0 baseline deviations and A/A MDE limits still apply (see the Stage 0 acceptance report).
+
+### 58.5 Rollback and next steps
+
+- Rollback: reinstall [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9) or roll back to `d96fb39`; the old 2.4.9 installation is unaffected; if `dx-app` schema v1 settings were used, note that saving with the old version drops v1 extension keys. See [v3.0.0-beta.2 prerelease](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) and the [Stage 1 acceptance report](docs/STAGE1_WORKSPACE_SKELETON.en.md) for details.
+- Next: Stage 2 (`dx-device`: ADB wrapper, device discovery, orientation/physical size, reverse, APK version/install, USB diagnostics) has started; report and wait for acceptance after real-device verification; then stages 3-10 proceed in order, removing Python at the end.
 
 ---
 
