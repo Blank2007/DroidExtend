@@ -62,6 +62,8 @@
 放在 **[开发日志.md](开发日志.md)** 里（英文版：**[CHANGELOG.en.md](CHANGELOG.en.md)**），
 一版一节，附带当时的实测数据和踩过的坑。这里只讲怎么用。
 
+Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告见 [阶段0验收报告.md](docs/阶段0验收报告.md)；该阶段的云端备份发布为 [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1)（预发布，行为等同 2.4.9，不含 Rust 替换实现）。
+
 ---
 
 ## 系统要求

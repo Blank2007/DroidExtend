@@ -6105,6 +6105,47 @@ extended screen, H.264 at 40 Mbps):
 | After the abuse stops | the tunnel is back in **2.0 s**, the picture returns by itself: 120 fps captured, 120 fps on the phone / 120 shown, 14 ms, with no button pressed |
 | Counters while down | capture 0 fps, sent 0.0 Mbps -- no minus signs |
 
+## 56. 3.0.0-beta.1: Stage 0 baseline backup (prerelease)
+
+The Rust rewrite proceeds in stages. This version is not a feature release; it is the **cloud backup of Stage 0 (baseline and admission freeze)**: baseline data, freeze documents, acceptance reports and runtime evidence packed into a GitHub **prerelease**, with the version label moved from 2.4.9 to 3.0.0-beta.1. Behavior is identical to 2.4.9, it contains no Rust replacement implementation, and `latest` still points to 2.4.9.
+
+### 56.1 What Stage 0 did
+
+- Built a reproducible P0 baseline tooling set (`tools/bench/`) on top of old 2.4.9 without modifying production code: four scenarios (static/dynamic x 2560x1600@120 / 1920x1080@60), 5 rounds each, 20 rounds total, all 5/5 valid: 0 invalid, 0 hard events, no drop-limit breach, 0 automatic invalidation reasons.
+- Froze protocol test vectors (438 vectors, 63 tests), the config compatibility list (44 keys, 35 tests), the feature compatibility matrix and ADRs (ADR-001 to ADR-013, including the mapping of the fourteen section 11 defaults and the ADR-010 title-bar branch).
+- Established an 11-member Rust workspace skeleton and standalone CI (`rust/`, `.github/workflows/rust.yml`): `cargo test --workspace --offline` passes 49 tests, `xtask check` 22 suites / 49 tests, `fmt`/`clippy` all pass; the release flow is still executed on the Python side and Rust is not wired in yet.
+- The acceptance report is [阶段0验收报告.md](docs/阶段0验收报告.md) (English: [STAGE0_ACCEPTANCE.en.md](docs/STAGE0_ACCEPTANCE.en.md)); raw baseline data, hashes, tables, deviations and unverified items are all there. Title-bar runtime evidence is under `docs/evidence/stage0/`.
+
+### 56.2 What the baseline found
+
+| Group | Scenario | p50 ms | p90 ms | max ms | Capture fps | Shown fps | Drops | Link Mbps |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A | Static 2560x1600@120 | 36.2 | 47.0 | 59.8 | 119.65 | 119.06 | 67 (0.71%) | 851.5 -> 857.4 |
+| B | Dynamic 2560x1600@120 | 14.8 | 18.2 | 50.0 | 119.99 | 119.86 | 13 (0.25%) | 899.3 -> 918.2 |
+| C | Static 1920x1080@60 | 16.0 | 19.2 | 43.8 | 60.01 | 60.00 | 0 | 879.5 -> 705.3 |
+| D | Dynamic 1920x1080@60 | 16.2 | 21.6 | 41.8 | 59.99 | 59.97 | 3 (0.17%) | 655.1 -> 630.5 |
+
+A few unexpected facts:
+
+- Static 2560x1600@120 p50 is 36.2 ms, far above dynamic 120 (14.8 ms) and static 1080p60 (16.0 ms); the breakdown shows higher decode/present (23.8 ms) and encoder side (16.4 ms). The phenomenon is stable and reproducible under A/A, but the root cause is not localized and is deferred to P1 / Stage 5 per-frame timestamps; **never judge Rust against A's baseline across scenarios** -- every scenario must be compared with its own baseline.
+- A/A noise floor: all four groups have `reliable=true`, but the main-scenario p50 MDE is already 1.0 ms, exactly the Rust acceptance threshold of +1 ms, and the p90 MDE is 2.61 ms, above +2 ms; the 1080p60 MDE is larger still. With n=5, cross-version means cannot resolve +1/+2 ms; Stage 5 needs more repetitions or paired sampling.
+- The C group link dropped from 879.5 to 705.3 Mbps (-19.8%, above the 10% review line and below the 20% auto-invalid line); it is still far above the 80 Mbps floor with 0 dropped frames. Kept as a deviation and deferred to P1.
+- `env.json` missed the `repo.git` field (the bench copy has no `.git` and `GIT_EXE` was not passed); substitute evidence is HEAD `5bcd20d` and 17 artifact hashes matching the repository and bench copy one by one. The user accepted these three deviations.
+- Title-bar runtime verification (ADR-010, old 2.4.9 on real hardware): on Windows 11 10.0.26100 / 100% DPI / single display, hit-testing (caption child returns HTCAPTION, parent HTCLIENT, button zone HTCLIENT), real drag, double-click maximize/restore, right-click system menu, HTML maximize/restore/minimize/close-quit, and instant light-theme switching in settings all pass. Two old problems were also confirmed: `theme` is not in the settings whitelist, so saving drops it and restart returns to dark (M1), and under `auto` the title bar is always dark (M7). Windows 10, 125%/150% DPI, cross-display, drag while maximized, tray send-to-tray and system-light `auto` were not verified and remain to be covered before Stage 7.
+
+### 56.3 What changed and what did not
+
+- Only version identifiers and release-tool arguments changed: `host/version.py` (`3.0.0-beta.1` / 2026-12-15), `tools/installer/DroidExtend.iss` (`AppVer`), `android/AndroidManifest.xml` (versionCode 66 / versionName 3.0.0-beta.1), and `tools/release.py` (new `--branch`, `--asset` to push a specified branch and attach report/evidence assets).
+- No capture, protocol, touch, display, update or UI behavior code changed; 3.0.0-beta.1 is only the Stage 0 cloud backup and contains no Rust replacement implementation.
+- Build outputs: `DroidExtend-Setup-3.0.0-beta.1.exe` 41,529,402 B (SHA256 `CC856A9F...7DF0`), `dist/DroidExtend.apk` 153,891 B (SHA256 `6617A8E4...75A1`, versionCode 66), `DroidExtend.exe` 6,256,705 B (SHA256 `891F9C9B...AC46`).
+- Smoke-tested from the separate directory `D:/probe_test/v300b1` (new exe/_internal + separate `DROIDEXTEND_HOME`): the title bar and log show `v3.0.0-beta.1`; after accepting the first-run terms, device 24091RPADC is ready and encoder detection completes; evidence `docs/evidence/stage0/release-3.0.0-beta.1-smoke.png`. The smoke copy had no `dist/`, so the log shows the APK as missing; that is test setup, not a build defect.
+- Release: GitHub Release `v3.0.0-beta.1` is marked prerelease; assets include the installer, APK, `Stage0-AcceptanceReport-zh.md`, `Stage0-AcceptanceReport-en.md` and `Stage0-Evidence-and-Baseline.zip` (four raw datasets + evidence + report data summary). Every asset SHA256 is written into the release checksum table by `release.py`. The Stage 0 baseline commit is `73e6c41`; branch `rust-rewrite` and tag `stage0-baseline` are pushed; `latest` still points to v2.4.9.
+
+### 56.4 Rollback and next steps
+
+- To stay on stable, keep using 2.4.9; to try the backup, install 3.0.0-beta.1 over the old version -- settings and the paired phone are kept; to roll back, reinstall [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9).
+- Stage 1 has not started and needs an explicit user instruction; before it starts, commit `rust-toolchain.toml` per ADR-012 and add `GIT_EXE`/repo visibility to the bench `env` collection; P1 adds p99/`fresh_ratio`/`true_present_p50_ms` and A-group root-cause contrasts.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

@@ -3,6 +3,8 @@
     python tools/release.py --bump patch --notes dist/notes-2.4.7.release.md
     python tools/release.py 2.4.7 --notes dist/notes-2.4.7.release.md
     python tools/release.py 2.4.7 --build        # rebuild APK + exe + installer first
+    python tools/release.py 3.0.0-beta.1 --prerelease --branch rust-rewrite \
+           --asset dist/Stage0-AcceptanceReport-zh.md --asset dist/Stage0-Evidence.zip
 
 The notes file is the merged one: the Chinese section, a line with three hyphens,
 then the English section.  It becomes the release body as-is.
@@ -12,9 +14,9 @@ The whole loop, in order:
     1. write the new version into host/version.py and tools/installer/DroidExtend.iss
     2. (--build) rebuild dist/DroidExtend.apk, DroidExtend.exe + _internal, the installer
     3. commit everything, tag vX.Y.Z (annotated)
-    4. push main + the tag over HTTPS using the stored token
+    4. push the current branch (or --branch) + the tag over HTTPS using the stored token
     5. create the GitHub release, with the SHA256 of every asset in the body
-    6. upload the installer and the APK
+    6. upload the installer and the APK, plus any extra --asset files
 
 Two things this script knows that are easy to get wrong by hand:
 
@@ -367,6 +369,9 @@ def main():
                     help="标成预发布（beta 一类）：GitHub 的 latest 不会指向它，"
                          "程序里的「检查更新」也就不会催用户装")
     ap.add_argument("--dry-run", action="store_true", help="只打印将要做什么")
+    ap.add_argument("--branch", help="要推送的分支（默认当前分支；预发布备份可推 rust-rewrite）")
+    ap.add_argument("--asset", action="append", default=[], metavar="PATH",
+                    help="额外随 release 上传的资产文件，可重复（例如验收报告、证据包）")
     args = ap.parse_args()
 
     cur = current_version()
@@ -386,9 +391,14 @@ def main():
     git = Git(find_git())
 
     notes = read_text(args.notes) if args.notes else ""
+    extra_assets = [os.path.abspath(p) for p in args.asset]
+    for f in extra_assets:
+        if not os.path.isfile(f):
+            die("缺少额外资产 %s" % f)
 
     if args.dry_run:
-        say("\n[dry-run] 会写入版本号、提交、打 %s、推送、建 release 并上传两个产物" % tag)
+        say("\n[dry-run] 会写入版本号、提交、打 %s、推送分支 %s、建 release 并上传 %d 个产物"
+            % (tag, args.branch or "<current>", 2 + len(extra_assets)))
         return 0
 
     # 1. version
@@ -405,6 +415,13 @@ def main():
     for f in (exe, apk):
         if not os.path.isfile(f):
             die("缺少产物 %s —— 加 --build 让它现场构建" % f)
+    assets = [exe, apk] + extra_assets
+    seen_names = set()
+    for f in assets:
+        n = os.path.basename(f)
+        if n in seen_names:
+            die("资产文件名重复: %s" % n)
+        seen_names.add(n)
 
     # 3. commit + tag
     git("add", "-A")
@@ -427,8 +444,12 @@ def main():
 
     # 4. push commits (one-shot authenticated URL; the remote stays clean)
     auth = "https://%s:%s@github.com/%s.git" % (REPO.split("/")[0], token, REPO)
-    say("pushing main ...")
-    _, out = git("push", auth, "main")
+    _, cur_branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    branch = (args.branch or cur_branch).strip()
+    if not branch or branch == "HEAD":
+        die("当前是 detached HEAD，请用 --branch 指定要推送的分支")
+    say("pushing %s ..." % branch)
+    _, out = git("push", auth, branch)
     say("  " + (out.splitlines()[-1] if out else "ok"))
 
     # The tag goes through the API rather than `git push <tag>`: pushing a brand
@@ -454,7 +475,7 @@ def main():
     # 5. release (create, or patch the body of an existing one)
     body = notes.rstrip()
     hashes = []
-    for f in (exe, apk):
+    for f in assets:
         n = os.path.basename(f)
         hashes.append("| `%s` | %d bytes | `%s` |" % (n, os.path.getsize(f), sha256(f)))
     body += ("\n\n### 校验\n\n| 文件 | 大小 | SHA256 |\n|---|---|---|\n"
@@ -483,13 +504,13 @@ def main():
 
     # 6. upload
     have = {a["name"] for a in rel.get("assets", [])}
-    for f in (exe, apk):
+    for f in assets:
         n = os.path.basename(f)
         if n in have:
             say("  %s already uploaded - skipping" % n)
             continue
         say("  uploading %s (%d bytes) ..." % (n, os.path.getsize(f)))
-        st, r = upload_asset(rel["id"], token, f)
+        st, r = upload_asset(rel["id"], token, f, name=n)
         if st not in (200, 201):
             die("上传 %s 失败 (%s): %s" % (n, st, r))
         say("    -> %s" % r.get("browser_download_url", "?"))

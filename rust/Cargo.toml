@@ -3,9 +3,12 @@
 #
 # Stage 0 (baseline and admission freeze) only establishes the workspace
 # layout, the crate dependency DAG from the audit report (docs/ section 7.2-7.3)
-# and the xtask `version` / `check` commands. The release pipeline is untouched.
+# and the xtask `version` / `check` commands. The release pipeline is untouched;
+# the stage 0 prerelease backup only bumps version identifiers and adds
+# `--branch` / `--asset` to release.py, and Rust is still not wired in.
 # 阶段 0（基线与准入冻结）只建立工作区结构、审计报告第 7.2-7.3 节的依赖 DAG
-# 以及 xtask 的 version / check 命令；发布流程保持不变。
+# 以及 xtask 的 version / check 命令；发布流程保持不变（阶段 0 预发布备份仅升级
+# 版本标识并给 release.py 增加 --branch / --asset，Rust 仍未接入）。
 #
 # Zero external dependencies on purpose: stage 0 must build offline.
 # 刻意保持零外部依赖：阶段 0 必须能够离线构建。
@@ -27,11 +30,13 @@ members = [
 ]
 
 [workspace.package]
-# Single version source for the Rust rewrite, independent from the shipped
-# Python host version (host/version.py currently 2.4.9); the two are only
-# unified in stage 9 when xtask takes over the release scripts.
-# Rust 重写的唯一版本源；与当前发布的 Python 主机版本（host/version.py 中为
-# 2.4.9）相互独立，阶段 9 由 xtask 接管发布脚本时才统一。
+# Single version source for the Rust rewrite; the Python host version
+# (host/version.py) is currently 3.0.0-beta.1 for the stage 0 prerelease
+# backup (previous stable: 2.4.9). Stage 0 did not modify the host version;
+# the two are only unified in stage 9 when xtask takes over release scripts.
+# Rust 重写的唯一版本源；Python 主机版本（host/version.py）当前为 3.0.0-beta.1
+# （阶段 0 预发布备份，前一个稳定版 2.4.9）；阶段 0 未修改主机版本，阶段 9 由
+# xtask 接管发布脚本时才统一。
 version = "3.0.0-beta.1"
 edition = "2021"
 # Cargo workspace lints ([workspace.lints]) require Rust 1.74.

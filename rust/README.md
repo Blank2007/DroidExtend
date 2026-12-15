@@ -6,7 +6,7 @@
 
 ## 当前状态
 
-- **版本**：工作区版本为 `3.0.0-beta.1`（审计报告 §9.1 规划的 Rust 重写版本）；当前仍随 Python 实现发行的版本是 `2.4.9`（见 `../host/version.py:30`）。两者并存、互不影响：阶段 0 不修改 `host/version.py`、`tools/installer/DroidExtend.iss` 或 `android/AndroidManifest.xml`。
+- **版本**：工作区版本为 `3.0.0-beta.1`（审计报告 §9.1 规划的 Rust 重写版本）；Python 实现当前版本同样标为 `3.0.0-beta.1`（见 `../host/version.py:30`）。阶段 0 基线期间未修改 `host/version.py`、`tools/installer/DroidExtend.iss` 或 `android/AndroidManifest.xml`；验收后发布的 3.0.0-beta.1 仅为阶段 0 云端备份升级版本标识，行为等同 2.4.9，不含任何 Rust 替换实现。两者版本号暂时相同，但互不影响：Rust 仍未接入发布流程。
 - **代码状态**：10 个 `dx-*` crate 目前只导出身份常量 `CRATE_NAME`、`RESPONSIBILITY`、`VERSION` 和 `version()`；`dx-core` 额外定义 `STAGE`、`STAGE_NAME`、`STAGE_SUMMARY`（阶段 0 的唯一事实来源）；`dx-app` 额外导出 `banner()`，它的 `main` 只打印一行横幅。其余模块、协议实现和测试计划按审计报告 §9.1 在后续阶段加入。
 - **依赖**：当前**零外部依赖**，可离线编译。`crossbeam`、`parking_lot` 等计划在后续阶段按需引入；不采用 Tokio（见审计报告 ADR-001，`../docs/Rust迁移深度审计报告.md:555` 起 / `../docs/RUST_AUDIT.en.md:557` 起）。
 - **工具链**：`rust-version = "1.74"`（`[workspace.lints]` 需要 1.74+）。**尚未提交 `rust-toolchain.toml`**：MSVC 与 GNU 工具链的选择需按 ADR-012 在阶段 1 前确认（`../docs/Rust迁移深度审计报告.md:564` / `../docs/RUST_AUDIT.en.md:572`）。
@@ -98,7 +98,7 @@ DroidExtend workspace
 
 ## 与发布流程 / CI 的关系
 
-- **未接入现有发布流程**：`tools/release.py` 仍从 `host/version.py` 读取 `APP_VERSION`（当前为 `2.4.9`，见 `../host/version.py:30`），同步写入 `tools/installer/DroidExtend.iss`，再构建 APK/exe/安装包、打标签、创建 GitHub Release 并上传资产（见 `../tools/release.py:10-17` 及 `current_version()` / `set_version()`）。它不读取 `rust/Cargo.toml`，也不调用 `cargo` 或 `xtask`；本工作区同样不修改它的任何输入。
+- **未接入现有发布流程**：`tools/release.py` 仍从 `host/version.py` 读取 `APP_VERSION`（当前为 `3.0.0-beta.1` 阶段 0 预发布备份版本，见 `../host/version.py:30`；前一个稳定版为 `2.4.9`），同步写入 `tools/installer/DroidExtend.iss`，再构建 APK/exe/安装包、打标签、创建 GitHub Release 并上传资产（见 `../tools/release.py:10-17` 及 `current_version()` / `set_version()`）。它不读取 `rust/Cargo.toml`，也不调用 `cargo` 或 `xtask`；本工作区不修改它的任何输入。为阶段 0 预发布备份，`release.py` 仅新增 `--branch` 与 `--asset` 参数（用于推送指定分支并附带报告/证据资产），发布流程本身未替换、Rust 仍未接入。
 - **Rust CI 独立就绪**：新增的 `.github/workflows/rust.yml` 在 `push`/`pull_request` 且改动涉及 `rust/**` 或该工作流本身时运行（`windows-latest`），依次执行 `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets` 与 `cargo run -p xtask -- version/check`。原有 `../.github/workflows/ci.yml` 仍只有 `guards`（Python 静态检查、单元测试、版本号一致性、禁止写死开发机路径等）与 `android` 两个 job，不含 `cargo` 步骤；本工作区不替换发布流程。
 - **分阶段计划**（审计报告 §9.1，`../docs/Rust迁移深度审计报告.md:648-666` / `../docs/RUST_AUDIT.en.md:652-668`）：Rust CI 已随阶段 0 建立，阶段 1 起随各 crate 实现扩展测试与检查，且仍不替换发布；阶段 2–8 按 `dx-device` → `dx-protocol`/`dx-session` → `dx-display` → `dx-media` → `dx-input` → `dx-shell` → `dx-update`/`dx-app` 的顺序迁移；阶段 9 由 `xtask` 替换 `tools/release.py`、`android/build.py`、`provision2.py`（旧 `release.py` 保留为回退），阶段 10 删除 Python 实现。
 - **阶段 0 其他冻结文档**：协议、配置、功能与兼容矩阵、架构决策记录、性能基线与测试计划等以 `docs/` 下的对应文档为准；本目录不复制这些内容，只引用审计报告作为工作区布局依据。
