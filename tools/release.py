@@ -9,6 +9,16 @@
 The notes file is the merged one: the Chinese section, a line with three hyphens,
 then the English section.  It becomes the release body as-is.
 
+Every beta / prerelease body must start with three identical warning lines:
+
+    ⚠️极度不建议更新该beta版
+    ⚠️极度不建议更新该beta版
+    ⚠️极度不建议更新该beta版
+
+The script enforces that prefix on the release body (and on the commit message
+body) for --prerelease or any version containing "beta"; the commit subject is
+taken from the first non-warning heading instead.
+
 The whole loop, in order:
 
     1. write the new version into host/version.py and tools/installer/DroidExtend.iss
@@ -60,6 +70,12 @@ REPO = "Blank2007/DroidExtend"
 API = "https://api.github.com/repos/" + REPO
 UPLOADS = "https://uploads.github.com/repos/" + REPO
 UA = "DroidExtend-release/1.0"
+
+# 3.0.0-beta.3: the owner requires every beta release page to open with three
+# identical warning lines.  Keep the exact text (including U+FE0F) in one place;
+# release.py prepends it automatically so a forgotten line cannot slip through.
+BETA_WARNING = "⚠️极度不建议更新该beta版"
+BETA_WARNING_LINES = 3
 
 GIT_CANDIDATES = [
     os.environ.get("GIT_EXE"),
@@ -133,6 +149,39 @@ def read_token():
             if tok:
                 return tok, p
     die("找不到 GitHub token。放到 %s，或设 GITHUB_TOKEN" % TOKEN_PATHS[0])
+
+
+# ------------------------------------------------------------------- notes
+
+def is_beta_release(version, prerelease=False):
+    """True when the release page must carry the beta warning prefix."""
+    return bool(prerelease) or "beta" in (version or "").lower()
+
+
+def ensure_beta_warning(notes):
+    """Return *notes* with exactly three warning lines at the very top."""
+    text = (notes or "").replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    while lines and (not lines[0].strip() or lines[0].strip() == BETA_WARNING):
+        lines.pop(0)
+    return "\n".join([BETA_WARNING] * BETA_WARNING_LINES + lines)
+
+
+def normalize_release_notes(notes, version, prerelease=False):
+    """Apply the beta warning prefix when needed; return (notes, prefixed)."""
+    if not is_beta_release(version, prerelease):
+        return notes or "", False
+    return ensure_beta_warning(notes), True
+
+
+def commit_subject_from_notes(notes, fallback="Release"):
+    """First non-warning, non-empty line of the notes, without leading marks."""
+    for line in (notes or "").splitlines():
+        s = line.strip()
+        if not s or s == BETA_WARNING:
+            continue
+        return s.lstrip("# ").strip()
+    return fallback
 
 
 # ----------------------------------------------------------------------- github
@@ -391,6 +440,10 @@ def main():
     git = Git(find_git())
 
     notes = read_text(args.notes) if args.notes else ""
+    notes, beta_prefixed = normalize_release_notes(notes, ver, args.prerelease)
+    if beta_prefixed:
+        say("  beta warning: release body starts with %d x %s"
+            % (BETA_WARNING_LINES, BETA_WARNING))
     extra_assets = [os.path.abspath(p) for p in args.asset]
     for f in extra_assets:
         if not os.path.isfile(f):
@@ -427,8 +480,7 @@ def main():
     git("add", "-A")
     _, status = git("status", "--porcelain")
     if status:
-        subject = args.message or (notes.splitlines()[0].lstrip("# ").strip()
-                                   if notes.strip() else "Release " + ver)
+        subject = args.message or commit_subject_from_notes(notes, "Release " + ver)
         msg = subject if not notes else subject + "\n\n" + notes
         f = os.path.join(os.environ.get("TEMP", "."), "de_release_msg.txt")
         write_text(f, msg)

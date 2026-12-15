@@ -364,7 +364,7 @@
 
 **阶段 1 实施记录（2026-12-15）**：已落地 `rust/rust-toolchain.toml`（固定 `1.100.1`，minimal + rustfmt/clippy）、`Cargo.lock` 入库与 `.github/workflows/rust.yml`（固定 1.100.1；`fmt --check`、`clippy -D warnings`、`test --workspace --all-targets`、`dx-app --version/--help` 冒烟、`xtask version/check`；CI 不使用 `--offline`，以便干净 runner 拉取 `serde`/`serde_json`）。本机以该固定工具链通过 fmt/clippy/test/`xtask check`，结果见 `阶段1-工作区与应用骨架.md` §3。阶段 1 提交尚未推送，远端 CI 绿灯待验收推送后确认；阶段 9 的完整构建、签名、工具链清单校验仍未实施，`xtask` 目前只校验成员/版本与测试套件，不校验哈希。
 
-**阶段 2 实施记录（2026-12-16）**：继续使用固定 `1.100.1` 与 `Cargo.lock`（新增 `miniz_oxide` 0.8.9、`adler2` 2.0.1 后 4164 B）；`.github/workflows/rust.yml` 未改，仍跑 fmt/clippy/test、`dx-app --version/--help` 冒烟与 `xtask version/check`。本机全量：24 套件 586 tests、fmt/clippy/xtask 全过（`docs/evidence/stage2/gates-2026-12-16.txt`）；阶段 2 尚未 push，故远端 CI 待验收后确认；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
+**阶段 2 实施记录（2026-12-16）**：继续使用固定 `1.100.1` 与 `Cargo.lock`（新增 `miniz_oxide` 0.8.9、`adler2` 2.0.1 后 4164 B）；`.github/workflows/rust.yml` 未改，仍跑 fmt/clippy/test、`dx-app --version/--help` 冒烟与 `xtask version/check`。本机全量：24 套件 586 tests、fmt/clippy/xtask 全过（`docs/evidence/stage2/gates-2026-12-16.txt`）；阶段 2 实现提交 `324bef9`、tag `stage2-device` 与预发布 3.0.0-beta.3 已推送，远端 CI 结果记录于 `docs/evidence/stage2/github-actions-rust-ci-*.json`；验收后按用户 m53737 仅改 `tools/release.py`（beta 正文强制三行警告）并新增 `tools/auto_release.py`（编排 bump/门禁/构建/`release.py`/API 校验），工具链、`rust.yml` 与 `Cargo.lock` 未因此变化；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
 
 ## ADR-013 预发布 / 更新语义、回滚与安装回执
 

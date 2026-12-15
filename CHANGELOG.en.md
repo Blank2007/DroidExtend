@@ -6273,11 +6273,37 @@ Stage 2 moves the device layer from old Python `host/adb.py`, `host/apkver.py` a
 
 ### 59.4 Evidence, commit, and next steps
 
-- Acceptance report: [STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md) (Chinese: [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md)); verifier report `docs/evidence/stage2/verifier-report.md`; real-device matrices, old-Python comparison, environment and gate evidence under `docs/evidence/stage2/` (14 files, see report section 6).
-- Base `1587d02` (after the Stage 1 prerelease); Stage 2 changes are committed locally on `rust-rewrite` with annotated tag `stage2-device`; **this stage is not pushed, not bumped and not prereleased**, pending user acceptance, after which the Stage 1 pattern applies (bump `3.0.0-beta.3`, push, prerelease, CI).
+- Acceptance report: [STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md) (Chinese: [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md)); verifier report `docs/evidence/stage2/verifier-report.md`; real-device matrices, old-Python comparison, environment and gate evidence under `docs/evidence/stage2/` (15 files before publication; release verification and CI evidence were added afterwards, see section 60 and report section 6).
+- Base `1587d02` (after the Stage 1 prerelease); Stage 2 changes were committed as `324bef9` on `rust-rewrite` with annotated tag `stage2-device`; after acceptance they were pushed and prereleased as `3.0.0-beta.3` (see section 60).
 - Rollback: `git reset --hard 1587d02` and delete the local `stage2-device` tag; the old 2.4.9 installation, the `v3.0.0-beta.2` prerelease and the phone are unaffected (after testing the phone was restored to 2.4.9 vc65 and reverse 27183/27184).
 - Next: user acceptance of Stage 2 and confirmation of the four items in report section 8; then Stage 3 starts (in the audit section 9.1 order), with the device-layer API and `device` CLI as the base for the session/connection layer; Stage 7 adds the UI update prompt and migration hints, Stage 9 wires releases, and Stage 10 removes Python.
 
+## 60. 3.0.0-beta.3: Stage 2 cloud backup (prerelease) and automated release
+
+### 60.1 User instruction and scope
+
+- On 2026-12-16 the user accepted Stage 2 and instructed (m53737): release a prerelease, then implement automated release, and every release must start with three lines of 「⚠️极度不建议更新该beta版」. This round delivered three things: the Stage 2 prerelease `v3.0.0-beta.3`, enforcement of three beta warning lines in the release body, and the `tools/auto_release.py` orchestrator; Stage 3 has not started.
+- Stage 2 deliverables and acceptance evidence are in [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md) (Chinese) and [STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md), plus `docs/evidence/stage2/`. This prerelease changes version identifiers only, behaves identically to 2.4.9, contains no Stage 3 implementation, and leaves the old 2.4.9 installation, `v3.0.0-beta.2` and the phone state untouched.
+
+### 60.2 The 3.0.0-beta.3 prerelease
+
+- Version bump: `host/version.py` (`APP_VERSION=3.0.0-beta.3`, `APP_DATE=2026-12-16`), `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml` (versionCode 68 / 3.0.0-beta.3), `rust/Cargo.toml`/`Cargo.lock`/`version.rs`, Stage 1/2 contract tests, APK tests and interop tests.
+- Builds (2026-12-16 01:33-01:34 UTC+8): APK 153891 B `5D332F45…D5E7`, exe 6256705 B `03F3CBBC…D77F`, Setup 41523762 B `6C9C7F68…466E`, dx-app 1099776 B `BB06BED9…92D2B`. The isolated-copy smoke at `D:/probe_test/v300b3` showed title `v3.0.0-beta.3`, first log line and APK recognition (screenshot `docs/evidence/stage2/release-3.0.0-beta.3-smoke.png`).
+- Publication: driven by `tools/auto_release.py 3.0.0-beta.3 --notes dist/notes-3.0.0-beta.3.release.md --no-build --asset dist/Stage2-AcceptanceReport-zh.md --asset dist/Stage2-AcceptanceReport-en.md --asset dist/Stage2-Evidence-and-Rust-Device.zip` (`--no-build` reuses the four smoke-tested artifacts). `tools/release.py` committed and pushed `rust-rewrite`, tagged `v3.0.0-beta.3`, created the prerelease and uploaded 6 assets; afterwards `auto_release` verified the prerelease flag, the three warning lines, asset sizes and body SHA256s, and that `latest` is not this tag; the summary is `docs/evidence/stage2/auto-release-3.0.0-beta.3.json`.
+- Remote: tag `stage2-device` points to `324bef9` (pushed); `releases/latest` is still v2.4.9; GitHub Actions `Rust CI` results are in `docs/evidence/stage2/github-actions-rust-ci-*.json`.
+
+### 60.3 Automated release and the three beta warning lines
+
+- `tools/release.py`: added `BETA_WARNING='⚠️极度不建议更新该beta版'` and `BETA_WARNING_LINES=3`; for any version containing `beta` or with `--prerelease`, note normalization strips leading blank/warning lines and prepends exactly three lines; commit subjects skip warning lines; stable releases get no prefix. Added 9 tests in `tests/test_release_notes.py`.
+- `tools/auto_release.py`: beta-only; form `[version|--next] --notes <merged zh/en notes> [--asset ...] [--no-bump] [--no-build] [--skip-gates] [--summary PATH] [--dry-run]`; flow: read version/optional bump -> cargo fmt/clippy/test/xtask + release `dx-app` build + APK/exe/Setup builds -> full Python suite -> `tools/release.py --prerelease` (the only commit/push/publish entry) -> API verification -> write `dist/auto-release-<ver>.json`; stable versions are rejected and keep using `release.py` directly.
+- The rule is recorded in `AGENTS.md`; `release.py`'s `--branch`/`--asset` come from the Stage 0 extension, the release pipeline is not replaced, and Rust is still not wired into `release.py`.
+
+### 60.4 Verification, deviations and next steps
+
+- Gates: Rust 24 suites, 586 tests; fmt/clippy/xtask pass; Python 237 tests (207 previous + 21 Stage 2 interop + 9 release-script tests) pass; docs 20 files and repository docs 116 files 0 issues; py_compile passes. Old installed exe SHA256 remains `69A1AF1C…49CF1`, settings `8181AA4F…7A7D`, APK `57D56F77…05A2`; phone end state vc65/2.4.9 with reverse 27183/27184.
+- Deviations and unverified items: R-13 heterogeneous-signature sample missing (logic covered by unit tests), R-1/R-4 real-device orientation-switch scenes, R-5 uninstall/reinstall incompatible real-device path, non-UTF-8 PowerShell code pages, old Chinese hard-coded diagnosis lines in English mode (D2-3); after an `adb usb` restart the device layer does not auto-retry (left to the Stage 3 session layer); see report §4.
+- Rollback: reinstall v2.4.9; if `dx-app` modified schema v1 settings, note that saving with the old version drops v1 extension keys.
+- Next: Stage 3 (session and streaming pipeline) waits for the user's instruction; then Stages 4-10, eventually removing Python.
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

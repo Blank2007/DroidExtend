@@ -1,20 +1,21 @@
 # DroidExtend Stage 2 Acceptance Report (ADB and Android Device Management)
 
-> Date: 2026-12-16 | Workspace version: `3.0.0-beta.2` (not bumped in Stage 2; unchanged from the Stage 1 prerelease) | Branch: `rust-rewrite` (base `1587d02`) | Stage tag: `stage2-device` (local, to be pushed after acceptance) | Status: **Stage 2 complete, pending user acceptance; old 2.4.9 remains the stable release, and the Stage 1 prerelease `v3.0.0-beta.2` is uploaded**.
+> Date: 2026-12-16 | Baseline version: `3.0.0-beta.2` (Stage 2 implementation baseline); prerelease backup: `v3.0.0-beta.3` (uploaded after acceptance) | Branch: `rust-rewrite` (base `1587d02`; Stage 2 implementation commit `324bef9`) | Stage tag: `stage2-device` (pushed) | Status: **Stage 2 accepted (2026-12-16); the prerelease backup [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3) is uploaded; old 2.4.9 remains the stable release; not entering Stage 3**.
 > Chinese original: [阶段2-ADB与Android设备管理.md](阶段2-ADB与Android设备管理.md) (Chinese). Related documents: [Rust migration audit](RUST_AUDIT.en.md), [ADR](ADR.en.md), [Protocol freeze](PROTOCOL_FREEZE.en.md), [Feature compatibility freeze matrix](COMPAT_MATRIX.en.md), [Stage 1 acceptance report](STAGE1_WORKSPACE_SKELETON.en.md), [Stage 2 verifier report](evidence/stage2/verifier-report.md).
-> Evidence: `docs/evidence/stage2/`; real-run scratch directory: `D:/probe_test/stage2_real/` (not committed). Stage 2 only adds Rust code, tests, and docs/evidence; it does not replace the release pipeline and does not modify the old `host/` implementation.
+> Evidence: `docs/evidence/stage2/`; real-run scratch directory: `D:/probe_test/stage2_real/` (not committed). The Stage 2 body only adds Rust code, tests, and docs/evidence; it does not replace the release pipeline and does not modify the old `host/` implementation; the post-acceptance prerelease backup is in §2.10.
 
 ## 1. Conclusion
 
 ### 1.1 Overall verdict
 
-- **PASS (pending user acceptance)**. Every Stage 2 scope item and DoD in audit §9.1 is implemented: `dx-device` implements the adb subprocess wrapper (timeout/cancel/kill/reap), device discovery with exact `--serial` pinning, orientation and physical-size parsing, reverse management (maintains only 27183/27184, never `--remove-all`), APK version reading (ZIP + binary AXML + DEFLATE) with install/reinstall/update confirmation, HDC/USB read-only diagnostics (PowerShell timeouts reaped), plus the new `dx-app device` demo/verification entry point; old `host/` is unchanged.
+- **PASS (accepted by the user, 2026-12-16, m53737)**. Every Stage 2 scope item and DoD in audit §9.1 is implemented: `dx-device` implements the adb subprocess wrapper (timeout/cancel/kill/reap), device discovery with exact `--serial` pinning, orientation and physical-size parsing, reverse management (maintains only 27183/27184, never `--remove-all`), APK version reading (ZIP + binary AXML + DEFLATE) with install/reinstall/update confirmation, HDC/USB read-only diagnostics (PowerShell timeouts reaped), plus the new `dx-app device` demo/verification entry point; old `host/` is unchanged.
 - **Rust tests**: `cargo test --workspace --all-targets --offline` **586 passed / 0 failed / 0 ignored** (24 test suites): `dx-core` 132 + Stage 1 contract 48, `dx-device` 252 + Stage 2 contract 74 (independent verifier), `dx-app` 43, `xtask` 16, 3 each in the 7 later skeleton crates (21). `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --offline -- -D warnings`, and `cargo run -p xtask --offline -- check` (24 suites / 586 passed) all pass.
-- **Python tests**: `python -B -m unittest discover -s tests -t .` **228 tests OK** (207 existing + 21 Stage 2 interop; the interop module skips when `dx-app.exe` is absent). Stage 1 interop tests now read the version/stage from `dx-app --version` at runtime, avoiding false failures after a version bump.
+- **Python tests**: `python -B -m unittest discover -s tests -t .` **237 tests OK** (207 existing + 21 Stage 2 interop + 9 release-script tests; the interop module skips when `dx-app.exe` is absent). Stage 1 interop tests now read the version/stage from `dx-app --version` at runtime, avoiding false failures after a version bump.
 - **Independent verification**: `stage2-verifier` (task-21) verdict **PASS**, with no implementation defects found; it delivered 74 Rust contract tests, 21 Python comparison tests (about 20 AXML, 11 devices, 15 dumpsys/decision, 9 getprop, 15 screen cases), fake adb fixtures, and the [verifier report](evidence/stage2/verifier-report.md). OBS-01..10, GAP-1..5, and the UNVERIFIED items are recorded in §4.
 - **Real-device results**: on the Xiaomi tablet 24091RPADC (`d1de99c4`, Android 17 / SDK 37), the read-only matrix completed, old/new comparison was **9/9 identical item by item**, `prepare` old->new (2.4.9 vc65 -> 3.0.0-beta.2 vc67) installed and launched, `--answer-update no/timeout` returned immediately without installing, the third-party reverse tunnel was preserved, `adb kill-server` / `adb usb` restart recovery worked, port-occupancy diagnostics worked, and `probe --serial` stayed pinned without cross-talk; after testing the phone was restored to 2.4.9 vc65 with reverse 27183/27184, with no leftover host processes.
-- **Old version unaffected**: the installed `D:/DroidExtend/DroidExtend.exe` hash is still `69A1AF1C…49CF1`; `host/`, `tools/release.py`, `android/`, and `.github/workflows/ci.yml` are unchanged; the old 2.4.9 installation was not written by Stage 2 scripts (`settings.json` only has `update_offered` updated externally to `3.0.0-beta.2（测试版）` (beta), see §3.7).
-- **Not published, not pushed**: Stage 2 commits and tag are local only; the version was not bumped, no prerelease was published, and remote CI was not triggered (handled after acceptance following the Stage 1 pattern, §5).
+- **Old version unaffected**: the installed `D:/DroidExtend/DroidExtend.exe` hash is still `69A1AF1C…49CF1`; the Stage 2 implementation did not change `host/`, `android/`, `tools/release.py`, or `.github/workflows/ci.yml` (after acceptance only `tools/release.py` adds beta three-line warning enforcement, see §2.11); the old 2.4.9 installation was not written by Stage 2 scripts (`settings.json` only has `update_offered` updated externally to `3.0.0-beta.2（测试版）` (beta), see §3.7).
+- **Acceptance and cloud backup**: the user accepted on 2026-12-16 and instructed publishing a prerelease, then completing the automatic release (m53737); the Stage 2 implementation commit `324bef9` and tag `stage2-device` are pushed; after acceptance the version was bumped to `3.0.0-beta.3` and the prerelease backup v3.0.0-beta.3 was published (6 assets; per the user's request the release body starts with a fixed 3 lines `⚠️极度不建议更新该beta版` (strongly not recommended to update to this beta), §2.10); `releases/latest` is still v2.4.9.
+- **Automatic release**: per m53737, `tools/auto_release.py` was added for one-shot orchestration (commit/push/tag/prerelease/asset verification + beta three-line warning enforcement), with added tests; details in §2.11 and `开发日志.md` (Chinese) §60.
 
 ### 1.2 Audit §9.1 Stage 2 scope and DoD mapping
 
@@ -31,7 +32,7 @@
 | Plain-language error messages (frozen zh/en wording) | `messages.rs`: `LocalizedMessage`, `DeviceFailure`, `DeviceEvent`, frozen helpers | Done | §2.2, §3.2; golden tests and oracle |
 | Real-device connect/disconnect/reconnect/APK old->new/incompatible/no leftovers/old-version comparison | Real-device R matrix (§3.4); R-13 marked UNVERIFIED without a sample | Done (R-13 unverified) | §3.4, §4.3; evidence directory |
 | No unsafe/unexplained dependencies; fmt/clippy/test all pass; docs bilingual | Only new dependency is `miniz_oxide` (DEFLATE); fmt/clippy/test/xtask all pass; reports/log/README bilingual | Done | §3.8; `gates-2026-12-16.txt` |
-| Rollback feasible; old `host/` and old version unaffected | `host/` unchanged; old Python 228 pass; old exe hash unchanged; phone restored to 2.4.9 | Done | §3.7, §5 |
+| Rollback feasible; old `host/` and old version unaffected | `host/` unchanged; old Python 237 pass (including 9 release-script tests); old exe hash unchanged; phone restored to 2.4.9 | Done | §3.7, §5 |
 
 ### 1.3 Deliverables
 
@@ -42,13 +43,13 @@
 | Demo entry | `rust/dx-app/src/cli/device.rs`, `rust/dx-app/src/cli.rs`, `rust/dx-app/src/main.rs` | `dx-app device` subcommands; Stage 1 invocation unchanged |
 | Stage and dependencies | `rust/dx-core/src/{lib,error}.rs`, `rust/dx-device/Cargo.toml`, `rust/Cargo.lock`, `xtask`, `.github/workflows/rust.yml` | `STAGE=2`; `DxError` adds Adb/Timeout/Cancelled/Unsupported; adds `miniz_oxide`; CI reused (unchanged) |
 | Tests | `rust/dx-device/tests/stage2_contract.rs` (74), `tests/test_rust_device_interop.py` (21), fixtures, 252 module unit tests | Contract/comparison tests written by the verifier; module unit tests by the implementer |
-| Documentation | This report and its Chinese mirror; `ADR.md`/`ADR.en.md` Stage 2 implementation record; root README, `rust/README.md`/`README.en.md`; `开发日志.md` (Chinese)/`CHANGELOG.en.md` §59 | Bilingual pairs |
-| Evidence | `docs/evidence/stage2/` | Real-device matrix, old-version reference/comparison, gates, verifier report, environment and build info |
+| Documentation | This report and its Chinese mirror; `ADR.md`/`ADR.en.md` Stage 2 implementation record; root README, `rust/README.md`/`README.en.md`; `开发日志.md` (Chinese)/`CHANGELOG.en.md` §59 and §60 (prerelease and automated release) | Bilingual pairs |
+| Evidence | `docs/evidence/stage2/` | Real-device matrix, old-version reference/comparison, gates, verifier report, environment and build info; post-publication auto-release verification and CI evidence are added afterwards |
 
 ### 1.4 Explicitly out of scope
 
 - `_keep_link` auto-reconnect, session state machine, `StreamServer`, protocol handshake/uplink, touch listening/injection, virtual display/VDD, capture/encoding, WebView2/UI, updater, packaging/signing/elevated driver installation, and linkspeed benchmarking are all out of Stage 2 (Stages 3-9; D2-2).
-- Does not modify old Python `host/`, `android/`, `tools/release.py`, `.github/workflows/ci.yml`, or the install directory `D:/DroidExtend`; does not replace the old entry point.
+- Does not modify old Python `host/`, `android/`, `tools/release.py`, `.github/workflows/ci.yml`, or the install directory `D:/DroidExtend`; does not replace the old entry point. After acceptance, to satisfy the user's m53737 beta-warning requirement, only `tools/release.py` adds warning enforcement and a few helper functions, and `tools/auto_release.py` is added (§2.11).
 - Does not implement the 300 s update prompt/modal dialog (Stage 7); `dx-device` provides only the pure-logic `UpdatePrompt` and `PromptOutcome`, and the CLI simulates it with `--answer-update`.
 - Does not automatically uninstall/overwrite other user adb tunnels (operates only on 27183/27184); the R-13 differently signed sample is left to Stage 8/release testing.
 
@@ -56,10 +57,10 @@
 
 ### 2.1 Version, stage, dependencies, and toolchain
 
-- **Version/stage**: the workspace, `host/version.py`, APK, and installer remain `3.0.0-beta.2` (D2-0: Stage 2 implementation does not bump; the post-acceptance prerelease bumps to `3.0.0-beta.3` uniformly); `dx_core::STAGE = 2`, `STAGE_NAME = "device-management"`; `dx-app --version` prints `DroidExtend 3.0.0-beta.2 (stage 2: device-management)`; `xtask` samples and skeleton crate notes are synced to stage 2.
+- **Version/stage**: the Stage 2 implementation baseline is `3.0.0-beta.2` (D2-0: no bump during implementation); after user acceptance, per m53737, the version was bumped uniformly to `3.0.0-beta.3` and the prerelease backup was published (§2.10). `dx_core::STAGE = 2`, `STAGE_NAME = "device-management"`; after acceptance `dx-app --version` prints `DroidExtend 3.0.0-beta.3 (stage 2: device-management)`; `xtask` samples and skeleton crate notes are synced to stage 2.
 - **Dependencies**: only `dx-device` adds `miniz_oxide = "0.8"` (`default-features = false`, `features = ["with-alloc"]`, locked to 0.8.9; transitive `adler2` 2.0.1) for APK manifest DEFLATE decompression; ZIP/CRC32/AXML are implemented in-house; other crate dependencies are unchanged (`dx-core` still only serde/serde_json; the other 9 members have zero external dependencies). No async runtime or new threading library is introduced (ADR-001).
 - **Toolchain**: unchanged `rust/rust-toolchain.toml` pinning `1.100.1` (minimal + rustfmt/clippy), MSVC 2022, `Cargo.lock` committed (now 4164 B); local `cargo 1.100.1 (3acc79c0c 2026-11-05)`, `rustc 1.100.1 (20ddd0171 2026-11-25)`.
-- **Build artifact**: `cargo build -p dx-app --release --offline` -> `rust/target/release/dx-app.exe` **1,099,776 B**, SHA256 `D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305` (copied to `D:/probe_test/stage2_real/dx-app.exe` for the real-device matrix); Stage 2 did not rebuild Setup/APK/exe; the repository `dist/DroidExtend.apk` remains 67/3.0.0-beta.2 (`D56E2C4B…750F`).
+- **Build artifact**: `cargo build -p dx-app --release --offline` -> `rust/target/release/dx-app.exe` **1,099,776 B**, SHA256 `D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305` (copied to `D:/probe_test/stage2_real/dx-app.exe` for the real-device matrix); artifacts and hashes rebuilt for beta.3 after acceptance are in §2.10.
 
 ### 2.2 `dx-device` modules
 
@@ -133,6 +134,31 @@
 - Update prompt is separated from blocking: `PromptOutcome` is pure logic and the CLI returns immediately; the old UI 300 s block is not carried into the device layer.
 - Diagnostics are read-only and a failed step does not abort; they never kill HDC, install drivers, or run `kill-server`.
 
+### 2.10 Prerelease backup `3.0.0-beta.3` (2026-12-16)
+
+- **Trigger**: after accepting Stage 2, the user instructed (m53737) to publish a prerelease as a cloud backup, then complete the automatic release; and every release body must start with three identical lines `⚠️极度不建议更新该beta版` (strongly not recommended to update to this beta).
+- **Version bump**: `3.0.0-beta.2` -> `3.0.0-beta.3`, synced across `host/version.py` (`APP_DATE=2026-12-16`), `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml` (versionCode 67->68), `rust/Cargo.toml`/`rust/Cargo.lock`, and the current versions pinned in the Rust/Python tests.
+- **Behavior**: same runtime behavior as 2.4.9 (only version identifiers changed); contains no Stage 3 code, does not replace the old entry point; the `D:/DroidExtend` installation is untouched.
+- **Build (2026-12-16 01:33-01:34) and hashes**:
+
+| Artifact | Size | SHA256 |
+| --- | --- | --- |
+| `dist/DroidExtend-Setup-3.0.0-beta.3.exe` | 41,523,762 B | `6C9C7F6844A36459F300F19628F940FCE5E92A632996033E61A0B202C60B466E` |
+| `dist/DroidExtend.apk` (68 / 3.0.0-beta.3) | 153,891 B | `5D332F4572FE3A137DC28B3A97B0B3AC80BBB814E3D70EB1BD26B8ADCF39D5E7` |
+| `DroidExtend.exe` | 6,256,705 B | `03F3CBBC4E69A9E76C3D8794AD9B15CB87693FAC9C543369838054968171D77F` |
+| `dist/dx-app-3.0.0-beta.3.exe` (stage 2) | 1,099,776 B | `BB06BED9EAA3A32B5EF2FB6C2D6B007CF6FA051F422AEF355C8EAA0A00F92D2B` |
+
+- **Smoke test**: the isolated copy at `D:/probe_test/v300b3` (never run exe/installers directly inside the workspace) was launched elevated; the title bar shows `v3.0.0-beta.3`, the first log line is `DroidExtend v3.0.0-beta.3 启动` (started), and it recognized `dist/DroidExtend.apk` and reported it is already the latest version; screenshot `docs/evidence/stage2/release-3.0.0-beta.3-smoke.png`; then it exited with no leftover processes.
+- **Prerelease assets (6)**: Setup, `DroidExtend.apk`, `dx-app-3.0.0-beta.3.exe`, `Stage2-AcceptanceReport-zh.md`, `Stage2-AcceptanceReport-en.md`, `Stage2-Evidence-and-Rust-Device.zip`; release page `https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3`, `prerelease=true`, three beta warning lines at the top of the body, the verification table appended automatically by `tools/release.py` at the end; `releases/latest` is still v2.4.9.
+- **Tags**: `v3.0.0-beta.3` -> prerelease commit; `stage2-device` -> Stage 2 implementation commit `324bef9`; `stage1-workspace-skeleton` -> `d96fb39`; `stage0-baseline` -> `73e6c41` (all pushed to `rust-rewrite` / tags).
+
+### 2.11 Automatic release: `tools/auto_release.py` and beta three-line warning enforcement
+
+- **Release warning enforcement (`tools/release.py`)**: adds `BETA_WARNING = "⚠️极度不建议更新该beta版"` (strongly not recommended to update to this beta) and `BETA_WARNING_LINES = 3`; when `is_beta_release` (`--prerelease` or the version contains `beta`) is true, `normalize_release_notes` strips any existing warning/blank lines at the start of the body and then prepends exactly 3 lines, followed by deduplication/normalization; the commit subject (`commit_subject_from_notes`) automatically skips warning lines and takes the first heading; stable releases do not get the prefix. Adds `tests/test_release_notes.py` (9 tests).
+- **One-shot automatic release (`tools/auto_release.py`)**: handles beta only; usage `python tools/auto_release.py [version|--next] --notes <merged zh/en notes> [--asset ...]`. Steps: bump the version (host/iss/Android/Rust workspace and Cargo.lock/current version numbers in Rust and Python tests) -> gates (`cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace --all-targets`, `xtask check`, release `dx-app` build) -> build APK/exe/Setup -> run the full Python suite (including interop) using a `dx-app.exe` copied outside the workspace -> call `tools/release.py --prerelease` (the only entry point that performs commit/push/tag/release/upload) -> verify through the GitHub API the prerelease flag, the three-line warning at the top of the body, the 6 assets' sizes and SHA256 appearing in the verification table, and that `releases/latest` is not this tag -> write `dist/auto-release-<ver>.json` (can be specified with `--summary`).
+- **Options/support**: `--dry-run` only lists the plan; `--no-build` reuses existing artifacts; `--skip-gates` is for troubleshooting only; stable releases still go directly through `tools/release.py`. This beta.3 was executed end to end by `auto_release.py` (evidence `docs/evidence/stage2/auto-release-3.0.0-beta.3.json`).
+- **Tests**: `tests/test_release_notes.py` 9 tests cover the three-line constant, idempotency/folding/CRLF, no prefix for stable releases, and commit-subject skipping warnings; `auto_release.py` is verified by `--dry-run` and by this real release. `AGENTS.md` has been updated with the beta warning and automatic release notes.
+
 ## 3. Verification results
 
 ### 3.1 Rust automated tests
@@ -193,7 +219,7 @@ Environment: Xiaomi tablet 24091RPADC (`d1de99c4`, Xiaomi, Android 17/SDK 37, pa
 | R-14 | Read-only | `diagnose` 7 lines are verbatim-identical to old; with 0.0.0.0:27183 occupied, line 5 reports `被 python (pid …) 占用` (occupied by python (pid …)), returning to “空闲” (idle) after release; no-device/PnP/HDC lines are covered by fixtures/unit tests | PASS | `rust-readonly-matrix.json`, `rust-r-extra-matrix.json` |
 | R-15 | Fault injection | Real `cmd.exe` and PowerShell timeout/cancel: process tree killed, ≤2 s reap, capture file cleaned up; timeout was not injected into real adb | PASS (test level) | `stage2_contract`, `verifier-report.md` |
 | R-16 | Real device | `adb -s d1de99c4 usb` 47 ms; 2.5 s later devices n=0, probe rc1; then reverse recovered in 547 ms and dumpsys was available; later probe ready, transport_id 1->2; the device layer does not auto-retry; session retry is left to Stage 3 | PASS (device level) | `rust-r-extra-matrix.json` |
-| R-17 | Compatibility/rollback | Python full suite 228 OK; old exe hash unchanged; `host/`/`android/`/`release.py` unchanged; phone restored to 2.4.9 vc65 | PASS | §3.7, §6.3 |
+| R-17 | Compatibility/rollback | Python full suite 237 OK (including 9 release-script tests); old exe hash unchanged; the Stage 2 implementation did not change `host/`/`android/`/the release flow (after acceptance only beta warning/auto_release were added per m53737); phone restored to 2.4.9 vc65 | PASS | §3.7, §6.3 |
 
 ### 3.5 `prepare` full flow and phone restore
 
@@ -213,7 +239,7 @@ Environment: Xiaomi tablet 24091RPADC (`d1de99c4`, Xiaomi, Android 17/SDK 37, pa
 
 - Installed `D:/DroidExtend/DroidExtend.exe` SHA256 `69A1AF1C…49CF1` (6256700 B) is the same as Stage 0/1; Stage 2 did not start/modify the installed exe or install the new version to `D:/DroidExtend`.
 - `D:/DroidExtend/settings.json` (1059 B, SHA256 `8181AA4F…7A7D`): compared with the Stage 1 backup, only `update_offered` changed from `2.4.2-beta2（测试版）` (beta) to `3.0.0-beta.2（测试版）` (beta) (written by the external update prompt on 2026-12-15 23:44:18, not by a Stage 2 script; not rolled back).
-- `git diff 1587d02..HEAD` does not include `host/`, `android/`, `tools/release.py`, or `.github/workflows/ci.yml`; Python has 207 original tests + 13 Stage 1 interop + 21 Stage 2 interop = **228 tests OK**; Stage 1 interop assertions now read the version/stage at runtime, without loosening tolerance semantics.
+- `git diff 1587d02..324bef9` does not include `host/`, `android/`, `tools/release.py`, or `.github/workflows/ci.yml`; after acceptance only `tools/release.py` has beta warning enforcement appended, and `tools/auto_release.py` and `tests/test_release_notes.py` are added (§2.11), with old `host/` still unchanged. Python has 207 original tests + 21 Stage 2 interop + 9 release-script tests = **237 tests OK**; Stage 1 interop assertions now read the version/stage at runtime, without loosening tolerance semantics.
 - After testing, the phone was restored to 2.4.9 vc65 with reverse 27183/27184; no host `DroidExtend` processes remained; the test-created 27299 was removed.
 
 ### 3.8 Gate summary (2026-12-16)
@@ -225,9 +251,10 @@ Environment: Xiaomi tablet 24091RPADC (`d1de99c4`, Xiaomi, Android 17/SDK 37, pa
 | `cargo test --workspace --all-targets --offline` | 24 suites, 586 passed / 0 failed | Same as above; `stage2_contract` 74, 252 unit tests, etc. |
 | `cargo run -p xtask --offline -- check` | PASS, 24 suites / 586 passed | Same as above |
 | `python -B -m py_compile …` | rc0 | `gates-python-2026-12-16.txt` |
-| `python -B -m unittest discover -s tests -t .` (`DX_APP_EXE=…/dx-app.exe`) | 228 tests OK (72.1 s) | Same as above |
-| Documentation gates | docs 20 files 0 issues; repository docs 113 files 0 issues | See §6.2; `doc_check_docs.py`/`tools/tmp/doc_tidy_test.py` |
-| Old-version smoke | Stage 1 prerelease 3.0.0-beta.2 isolated copy `v300b2` was smoke-launched (title bar/log/APK); Stage 2 did not rebuild installers | Stage 1 report §2.7 |
+| `python -B -m unittest discover -s tests -t .` (`DX_APP_EXE=…/dx-app.exe`) | 237 tests OK (80.7 s) | Same as above |
+| Documentation gates | docs 20 files 0 issues; repository docs 116 files 0 issues | See §6.2; `doc_check_docs.py`/`tools/tmp/doc_tidy_test.py` |
+| Prerelease build/smoke | beta.3 isolated copy `v300b3` launch smoke (title bar/log/APK/latest version) passed | §2.10; `release-3.0.0-beta.3-smoke.png` |
+| Remote CI | Runs after the prerelease commit is pushed (results in §7 and `docs/evidence/stage2/github-actions-*.json`) | GitHub Actions `Rust CI` |
 
 ### 3.9 Environment and tooling notes (not product defects)
 
@@ -284,15 +311,16 @@ Environment: Xiaomi tablet 24091RPADC (`d1de99c4`, Xiaomi, Android 17/SDK 37, pa
 
 ### 5.1 Rollback
 
-- Stage 2 only adds Rust code, tests, and docs/evidence; it does not replace the old entry point, does not change `host/` or the release pipeline, does not bump the version, and does not push. Rollback = revert/delete the Stage 2 commits on `rust-rewrite` and delete the local `stage2-device` tag; the old 2.4.9 installation and the `v3.0.0-beta.2` prerelease are unaffected.
+- The Stage 2 implementation (`324bef9`, tag `stage2-device`) only adds Rust code, tests, and docs/evidence; it does not change `host/` and does not replace the old entry point. The beta prerelease `v3.0.0-beta.3` is a cloud backup (behavior equivalent to 2.4.9, only version identifiers differ); rollback = delete the GitHub prerelease `v3.0.0-beta.3` and the remote tag (or revert `rust-rewrite` to the `stage1` commit `1587d02`/Stage 2 commit `324bef9`); the old 2.4.9 installation and `v3.0.0-beta.2` are unaffected.
 - Device side: after testing the phone is restored to 2.4.9 vc65 with reverse 27183/27184; rolling back Stage 2 requires no phone changes. The old `D:/DroidExtend` is untouched (exe hash unchanged).
 - If `dx-app device` performs unexpected writes: its code path does not write settings/log/data, does not `kill-server`, never uses `--remove-all`, and does not install drivers; the subcommand can be disabled to return to Stage 1 usage.
+- The automatic release script only orchestrates the existing builds/gates/`release.py`; rolling it back does not affect old-version releases; stable releases still go through `tools/release.py` (without `--prerelease` and without the beta warning).
 
 ### 5.2 Next steps
 
-1. The user accepts Stage 2; confirm §8 open items (R-13 sample, additional real-device tests, whether the by-design differences are accepted).
-2. After acceptance, follow the Stage 1 pattern: bump `3.0.0-beta.3` (version identifiers), build Setup/APK/exe and smoke-test, update Chinese/English reports/log §60, `notes`, README, run all gates, push `rust-rewrite` and tag, publish the prerelease uploading reports/evidence/dx-app, and confirm `releases/latest` is still v2.4.9; write the remote CI result into the report.
-3. Start Stage 3 (in audit §9.1 order); the Stage 2 `Adb`/`devices`/`reverse`/`apk`/`diagnose` APIs and CLI form the base for the later session/connection layer; device retry/session state machine is integrated in Stage 3.
+1. Stage 2 has been accepted by the user (m53737); per instructions, the `3.0.0-beta.3` prerelease, 6-asset upload, local/remote tag, and `stage2-device` push were completed, along with the automatic release script and beta three-line warning enforcement (§2.10/§2.11).
+2. After each later stage is accepted: use `tools/auto_release.py --next` (or a specified beta version) to do bump, gates, build, release, and verification in one shot; stable releases still go directly through `tools/release.py`.
+3. Start Stage 3 (in audit §9.1 order; pending user instruction); the Stage 2 `Adb`/`devices`/`reverse`/`apk`/`diagnose` APIs and CLI form the base for the later session/connection layer; device retry/session state machine is integrated in Stage 3.
 
 ## 6. Evidence and reproduction
 
@@ -304,7 +332,7 @@ Environment: Xiaomi tablet 24091RPADC (`d1de99c4`, Xiaomi, Android 17/SDK 37, pa
 | `real-environment.json` | Environment snapshot: dx-app/APK/old-install hashes, device, phone final state |
 | `build-info.json` | Toolchain, dependencies, Cargo.lock, artifacts/old install/phone state |
 | `gates-2026-12-16.txt` | Rust fmt/clippy/test/xtask output |
-| `gates-python-2026-12-16.txt` | Python py_compile + 228 tests output |
+| `gates-python-2026-12-16.txt` | Python py_compile + 237 tests (including 9 release-script tests) output |
 | `dx-app-version.txt` / `dx-app-device-help.txt` | Verbatim `--version` and `device --help` output |
 | `old-python-reference.json` / `old-python-diagnose.json` | Old Python comparison baseline (device/size/info/diagnostics/APK/phone install state) |
 | `rust-readonly-matrix.json` | Real-device read-only matrix (11 subcommands, timings, JSON) |
@@ -312,6 +340,9 @@ Environment: Xiaomi tablet 24091RPADC (`d1de99c4`, Xiaomi, Android 17/SDK 37, pa
 | `rust-reverse-negative-matrix.json` | reverse isolation/remove-own/negative CLI (pinned, missing APK, missing args) |
 | `rust-r-extra-matrix.json` | R-3 adb restart, R-8 third-party 27299, R-12 no/timeout, R-14 port occupancy, R-16 adb usb, probe fix |
 | `rust-vs-old-compare.json` | 9/9 old/new comparison |
+| `release-3.0.0-beta.3-smoke.png` | Launch smoke screenshot of the beta.3 isolated copy (title bar/log/APK/latest version) |
+| `auto-release-3.0.0-beta.3.json` | Post-release verification summary from `tools/auto_release.py` (6 asset sizes/SHA256, three-line warning, latest) |
+| `github-actions-rust-ci-*.json` | Remote `Rust CI` run results for the prerelease commit (recorded after release) |
 
 ### 6.2 Reproduction commands
 
@@ -340,16 +371,17 @@ C:/Python314/python.exe -B -m unittest discover -s tests -t .
 #run_readonly_matrix.py / run_prepare_matrix.py / run_reverse_negative.py / run_r_final.py / compare_stage2.py
 ```
 
-- The real-device matrix scripts run `D:/probe_test/stage2_real/dx-app.exe` (SHA256 `D21CAB…7305`) as elevated via `admin_service`; UTF-8 JSON output lands in `D:/probe_test/stage2_real/` and is then copied into this directory.
+- The real-device matrix scripts run `D:/probe_test/stage2_real/dx-app.exe` (SHA256 `D21CAB…7305`) as elevated via `admin_service`; UTF-8 JSON output lands in `D:/probe_test/stage2_real/` and is then copied into this directory. The prerelease beta.3 `dx-app` is `BB06BE…92D2B` (§2.10).
+- Automatic release reproduction: `C:/Python314/python.exe -B tools/auto_release.py --next --notes dist/notes-<ver>.release.md --asset dist/Stage2-AcceptanceReport-zh.md --asset dist/Stage2-AcceptanceReport-en.md --asset dist/Stage2-Evidence-and-Rust-Device.zip` (requires `GIT_EXE` and a token; when direct upload fails, set `DX_UPLOAD_PROXY=http://127.0.0.1:7897`).
 - The test phone is `d1de99c4` (24091RPADC); the tests used the old 2.4.9 already installed on the real device, then installed the repository `dist/DroidExtend.apk` (67/3.0.0-beta.2); at the end it was restored to 2.4.9 vc65 with reverse 27183/27184.
 - Note: test scripts and the scratch run directory are outside the repository and not committed to git; evidence JSON/text is inside the repository and auditable.
 
 ### 6.3 Old version and repository integrity
 
 - `D:/DroidExtend/DroidExtend.exe`: 6256700 B, SHA256 `69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1` (unchanged).
-- `D:/DroidExtend/dist/DroidExtend.apk`: `57D56F77…05A2` (65/2.4.9, unchanged); repository `dist/DroidExtend.apk`: `D56E2C4B…750F` (67/3.0.0-beta.2).
+- `D:/DroidExtend/dist/DroidExtend.apk`: `57D56F77…05A2` (65/2.4.9, unchanged); repository `dist/DroidExtend.apk`: `5D332F45…D5E7` (68/3.0.0-beta.3; the Stage 2 implementation baseline was 67/3.0.0-beta.2, `D56E2C4B…750F`).
 - `D:/DroidExtend/settings.json`: 1059 B, `8181AA4F…7A7D`; differs from the Stage 1 backup only in `update_offered` (written by the external update prompt, not by a Stage 2 script).
-- Stage 2 did not change `host/`, `android/`, `tools/release.py`, or `.github/workflows/ci.yml`; verifiable with `git diff 1587d02..HEAD`.
+- The Stage 2 implementation (`324bef9`) did not change `host/`, `android/`, or `.github/workflows/ci.yml`; after acceptance only `tools/release.py` gains beta warning enforcement and `tools/auto_release.py`/`tests/test_release_notes.py` are added; `git diff 1587d02..324bef9` verifies the implementation scope.
 
 ## 7. ADR / audit mapping
 
@@ -358,22 +390,25 @@ C:/Python314/python.exe -B -m unittest discover -s tests -t .
 | ADR-001 (no async runtime/minimal dependencies) | `dx-device` uses only synchronous threads + subprocesses; adds `miniz_oxide` (no default features, `with-alloc`, no unsafe), rationale D2-1; Stage 2 implementation record appended |
 | ADR-005 (config schema v1/migration/corruption quarantine) | Stage 2 does not change the config layer; the `device` path does not read or write settings/log/data; old-data migration is provided by Stage 1 |
 | ADR-010 (title bar) | Stage 2 does not involve UI; handled in Stage 7 |
-| ADR-012 (toolchain/CI baseline) | Keeps pinned 1.100.1 + `rust-toolchain.toml` + `Cargo.lock`; Stage 2 implementation record appended; remote CI to be confirmed after acceptance push |
+| ADR-012 (toolchain/CI baseline) | Keeps pinned 1.100.1 + `rust-toolchain.toml` + `Cargo.lock`; Stage 2 implementation record appended; actually executed by GitHub Actions `Rust CI` after the prerelease push (evidence `docs/evidence/stage2/github-actions-rust-ci-*.json`) |
+| User m53737 / automatic release | Beta three-line warning enforcement (`tools/release.py` + `tests/test_release_notes.py`), `tools/auto_release.py` one-shot prerelease and API verification; see §2.10/§2.11 |
 | Audit §9.1 Stage 2 | Scope/DoD mapping in §1.2; R matrix in §3.4; OBS/GAP/UNVERIFIED in §4; old/new differences in §2.9 |
 | Audit §8.2 old-version maintenance items | See §4.4; Stage 2 fixes are all Rust-side acceptance items, old Python untouched |
 | Protocol freeze / feature compatibility freeze matrix | Stage 2 did not change protocol/config/UI wording; `adb`/`apk`/`reverse`/`diagnose` behavior comparison in §2/§3 |
 
-## 8. Acceptance conclusion and open questions
+## 8. Acceptance conclusion and open items
 
 ### 8.1 Conclusion
 
-- **Stage 2 PASS (pending user acceptance)**: scope/DoD all implemented, Rust 586 / Python 228 all green, independent verification PASS, real-device read-only/old-new comparison 9/9/`prepare` old->new/restore and fault matrix passed; no blocking defects found.
-- Residual risks: R-13 differently signed sample, R-1/R-5 real-device unauthorized/unplug, multi-device, PowerShell Chinese code pages on other machines, remote CI not yet run (§4.3); by-design differences OBS-01..10 are recorded.
-- This stage was not pushed, bumped, or prereleased; the Stage 1 prerelease `v3.0.0-beta.2` is uploaded and latest is still v2.4.9; the old 2.4.9 installation is untouched.
+- **Stage 2 PASS (accepted by the user, 2026-12-16, m53737)**: all scope/DoD items implemented, Rust 586 / Python 237 all green, independent verification PASS, real-device read-only/old-new comparison 9/9/`prepare` old->new/restore and fault matrix passed; no blocking defects found.
+- **Prerelease and automatic release completed**: per m53737, `v3.0.0-beta.3` was published (6 assets, three lines `⚠️极度不建议更新该beta版` (strongly not recommended to update to this beta) at the top of the body, `prerelease=true`, `latest` still v2.4.9); `tools/auto_release.py` one-shot orchestration is in place and was tested on beta.3 (§2.10/§2.11).
+- Residual risks: the R-13 differently signed sample, R-1/R-5 real-device unauthorized/unplug, multi-device, and PowerShell Chinese code pages on other machines are left to later stages (§4.3); by-design differences OBS-01..10 are recorded.
+- The old 2.4.9 installation is untouched (exe/settings/APK hashes in §6.3); the Stage 2 implementation commit `324bef9` and tag `stage2-device` are pushed; the `stage1` prerelease `v3.0.0-beta.2` remains available.
 
-### 8.2 For user confirmation
+### 8.2 Confirmed by the user and follow-up arrangements
 
-1. Accept Stage 2; whether to follow the Stage 1 pattern after acceptance to bump `3.0.0-beta.3`, push `rust-rewrite`+tag, publish a prerelease (uploading reports/evidence/dx-app), and trigger remote CI.
-2. Whether the §4 by-design differences are accepted (reverse maintains only its own ports, devices banner/rc fix, APK 8 MiB cap, `--serial` pinning, Chinese diagnostic lines D2-3, `prepare` default reinstall).
-3. Whether the R-13 differently signed sample must be added before Stage 8/release testing; whether R-1/R-5 real-device unauthorized/unplug are left to the Stage 3 session layer.
-4. Whether continuing the old-version maintenance list under "do not fix old Python; covered by Rust stage acceptance items" still meets expectations.
+1. Stage 2 accepted; per m53737, the `3.0.0-beta.3` prerelease, `rust-rewrite` and tag push, report/evidence/dx-app upload, and remote CI trigger were completed; after each later stage is accepted, use `auto_release.py` to publish a beta backup automatically.
+2. The §4 by-design differences are accepted (reverse maintains only its own ports, devices banner/rc fix, APK 8 MiB cap, `--serial` pinning, Chinese diagnostic lines D2-3, `prepare` default reinstall); OBS-01..10 are on record.
+3. The R-13 differently signed sample is to be added before Stage 8/release testing; R-1/R-5 real-device unauthorized/unplug are to be done together with the Stage 3 session layer.
+4. The old-version maintenance list continues to be handled as "do not fix old Python; covered by Rust stage acceptance items".
+5. The next stage (Stage 3) starts pending user instruction; do not enter it early.

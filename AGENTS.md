@@ -63,6 +63,29 @@ build first, look at the exe by hand, then release.  `release.py` does not rebui
 anything unless asked, so a stale `dist\` will be published if nobody rebuilt it.
 The notes file is the merged one (Chinese, `---`, English); it becomes the body as-is.
 
+**Beta warning (user rule, m53737).** Every beta/prerelease release body must start
+with exactly three identical lines:
+
+```
+⚠️极度不建议更新该beta版
+⚠️极度不建议更新该beta版
+⚠️极度不建议更新该beta版
+```
+
+`release.py` enforces this for any version containing `beta` or with `--prerelease`:
+it strips leading blank/warning lines, prepends the three lines, and skips them when
+deriving the commit subject. Notes files should not contain the warning lines
+themselves.
+
+**Automated beta prerelease.** `python tools\auto_release.py [version|--next] --notes
+<notes> [--asset ...]` runs bump (unless the target already matches), fmt/clippy/test/
+xtask, a release `dx-app` build, the three product builds, the Python suite, then
+`tools\release.py --prerelease` (the only code that commits, pushes, tags and
+publishes), and finally verifies the release via the API (prerelease flag, the
+three warning lines, asset sizes/SHA256, `latest` not the new tag). `--dry-run`
+plans only; `--skip-gates` and `--no-build` exist for recovery. Stable releases keep
+using `tools\release.py` directly (no three-line warning).
+
 `tools/release.py` reads the GitHub token from `$GITHUB_TOKEN`, then
 `%USERPROFILE%\.config\droidextend\github.token`. It never writes the token to
 disk or into `.git/config`.

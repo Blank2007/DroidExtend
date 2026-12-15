@@ -2,19 +2,19 @@
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
-> **阶段 2：ADB 与 Android 设备管理。** `dx-device` 已实现 adb 子进程封装（超时/取消/回收）、设备发现与固定 serial、方向/物理尺寸、reverse（只维护 27183/27184）、APK 版本读取/安装/更新确认与只读诊断；`dx-app` 新增 `device` 子命令。阶段 2 已完成、待用户验收（2026-12-16；本阶段未 bump 版本、未发布）；发布流程**未替换**、Rust **仍未接入** `tools/release.py`。阶段 1 已验收（2026-12-15），其预发布 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) 仍是云端备份（行为等同 2.4.9，不含阶段 2 实现）；旧版 2.4.9 仍是稳定发布版。
+> **阶段 2：ADB 与 Android 设备管理。** `dx-device` 已实现 adb 子进程封装（超时/取消/回收）、设备发现与固定 serial、方向/物理尺寸、reverse（只维护 27183/27184）、APK 版本读取/安装/更新确认与只读诊断；`dx-app` 新增 `device` 子命令。阶段 2 已验收（2026-12-16）；验收后 bump `3.0.0-beta.3` 并发布预发布 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)（行为等同 2.4.9、不含后续阶段实现）；发布流程**未替换**、Rust **仍未接入** `tools/release.py`，但新增 `tools/auto_release.py` 自动编排 beta 预发布并在正文顶部强制三行 beta 警告。阶段 1 已验收（2026-12-15），其预发布 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) 仍是云端备份；旧版 2.4.9 仍是稳定发布版。
 
 > 关联文档：[阶段 2 验收报告](../docs/阶段2-ADB与Android设备管理.md)（英文：[STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](../docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md)）、[阶段 2 验证员报告](../docs/evidence/stage2/verifier-report.md)、[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)（英文：[STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md)）、[阶段 0 验收报告](../docs/阶段0验收报告.md)、[Rust 迁移深度审计报告](../docs/Rust迁移深度审计报告.md)、[ADR](../docs/ADR.md)、[配置兼容冻结清单](../docs/配置兼容冻结清单.md)。
 
 ## 当前状态
 
-- **版本**：工作区版本为 `3.0.0-beta.2`；`host/version.py` 同为 `3.0.0-beta.2`（阶段 1 预发布备份）。阶段 2 实现与验收期间保持 `3.0.0-beta.2` 不 bump，验收通过后如需预发布再统一 bump 为 `3.0.0-beta.3`（仅版本标识，行为等同 2.4.9），`2.4.9` 仍是稳定发布版。
+- **版本**：工作区与 `host/version.py` 现为 `3.0.0-beta.3`（阶段 2 预发布备份；阶段 2 实现基线为 `3.0.0-beta.2`）。beta.3 仅版本标识变化，行为等同 2.4.9；`2.4.9` 仍是稳定发布版。
 - **代码状态**：`dx-core` 的 8 个模块已实现（`settings`、`paths`、`log`、`clock`、`error`、`version`、`i18n`、`notify`）；`dx-device` 已实现（`adb`/`locator`/`transport`/`process`/`devices`/`screen`/`reverse`/`prepare`/`messages`/`powershell`/`diagnose` 与 `apk/{mod,zip,axml,inflate}`）；`dx-app` 在阶段 1 最小 CLI 基础上新增 `device` 子命令（`adb-version`/`devices`/`probe`/`info`/`screen`/`reverse`/`apk-version`/`apk-plan`/`apk-install`/`prepare`/`diagnose`）；其余 7 个 `dx-*` crate 仍是阶段 0 的占位常量与 3 个单元测试，尚未实现功能。
 - **配置 schema v1**：47 个已知键 = 冻结的 44 键 + `schema_version`（=1）+ `theme`（默认 `auto`）+ `auto_extra`（默认 `""`）；保留未知键；高版本 schema 只读且拒绝保存；损坏文件隔离为 `settings.json.corrupt-<unix_ms>`，并可恢复/拒绝 `.bak`；保存前备份旧有效文件；canonical JSON（UTF-8 无 BOM、LF、2 空格、键排序、无尾换行）；进程内按路径加锁 + 同目录临时文件 fsync + 原子替换。
 - **旧数据迁移**：`data_dir.txt` 指针迁移仅在全部复制/跳过成功且无错误时删除指针，失败保留指针；旧 TEMP 只清理已知 4 项；`~/.droidextend/settings.json` 迁移保留旧文件且不覆盖目标。
 - **依赖**：`dx-core` 使用 `serde = 1`（derive）与 `serde_json = 1`；`dx-device` 新增 `miniz_oxide = 0.8.9`（`default-features = false`、`features = ["with-alloc"]`；传递 `adler2` 2.0.1）用于 APK manifest DEFLATE；其他成员（含 `dx-app`、`xtask`）零外部依赖；不采用 Tokio（ADR-001）。`Cargo.lock` 已入库并固定依赖版本（4164 B）。
 - **工具链**：`rust-toolchain.toml` 固定 `channel = "1.100.1"`、`profile = "minimal"`、`components = ["rustfmt", "clippy"]`（x86_64-pc-windows-msvc）；`rust-version = "1.74"` 仅表示最低声明。CI 与本地使用同一固定工具链。
-- **验证状态**（2026-12-16，Windows，`cargo`/`rustc` 1.100.1）：`cargo test --workspace --all-targets --offline` **586 passed / 0 failed / 0 ignored（24 套件）**；`cargo xtask check` **24 suites; 586 passed; 0 failed; PASS**；`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets --offline -- -D warnings` 通过；阶段 2 `dx-app` release 构建 **1,099,776 字节**，SHA256 `D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305`。Python 全量 **228 测试通过**（207 原有 + 21 阶段 2 互操作；13 阶段 1 互操作 + 21 阶段 2 互操作均含在内）。真机（24091RPADC，d1de99c4）：旧 Python 对拍 9/9 一致、旧 2.4.5/2.4.9 升 3.0.0-beta.2 安装并启动、手机恢复 2.4.9，详见[阶段 2 验收报告](../docs/阶段2-ADB与Android设备管理.md) §3。阶段 1 预发布构建（3.0.0-beta.2）仍为 512512 字节、SHA256 `2B4A958016BC20F5C158CEA3F668E538BB880E5F9F88101DCF18B5C0A3E012BE`；旧 2.4.9 可启动且安装文件哈希未变；阶段 1 GitHub Actions `Rust CI` 在 `0d7c79b` 上通过（run 49573075000），阶段 2 未推送故远端 CI 待验收后确认。
+- **验证状态**（2026-12-16，Windows，`cargo`/`rustc` 1.100.1）：`cargo test --workspace --all-targets --offline` **586 passed / 0 failed / 0 ignored（24 套件）**；`cargo xtask check` **24 suites; 586 passed; 0 failed; PASS**；`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets --offline -- -D warnings` 通过；阶段 2 `dx-app` release 构建 **1,099,776 字节**，SHA256 `D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305`。Python 全量 **237 测试通过**（207 原有 + 21 阶段 2 互操作 + 9 发布脚本测试；13 阶段 1 互操作与 21 阶段 2 互操作均含在内）。真机（24091RPADC，d1de99c4）：旧 Python 对拍 9/9 一致、旧 2.4.9 升 3.0.0-beta.2 安装并启动、手机恢复 2.4.9，详见[阶段 2 验收报告](../docs/阶段2-ADB与Android设备管理.md) §3。阶段 2 预发布构建（3.0.0-beta.3）：`dx-app` 1,099,776 字节 SHA256 `BB06BED9…92D2B`、APK 153,891 字节 `5D332F45…D5E7`、Setup 41,523,762 字节 `6C9C7F68…466E`；旧 2.4.9 可启动且安装文件哈希未变；阶段 1 GitHub Actions `Rust CI` 在 `0d7c79b` 上通过（run 49573075000），beta.3 远端 CI 结果见 `docs/evidence/stage2/`。
 - **`Cargo.lock`**：未加入 `.gitignore`（工作区包含二进制 crate），随本阶段提交。
 - **文档语言**：遵循根目录 `../AGENTS.md` 的双语要求，本目录文档以 `README.md`（中文）与 `README.en.md`（英文）成对维护。
 
@@ -133,7 +133,7 @@ dx-app.exe device reverse --remove-own --serial d1de99c4 --json
 
 ```text
 DroidExtend workspace
-  version : 3.0.0-beta.2
+  version : 3.0.0-beta.3
   stage   : 2 (device-management)
   summary : Stage 2: device management; dx-device implements timeout/cancel-safe adb subprocess control, device discovery and selection, screen orientation queries, reverse mappings, APK version/install/update checks with a safe ZIP/AXML reader, PowerShell-based read-only diagnostics, and a dx-app device CLI for verification; the release pipeline is untouched.
   members : 11 (dx-core, dx-protocol, dx-media, dx-display, dx-device, dx-input, dx-session, dx-update, dx-shell, dx-app, xtask)
@@ -154,24 +154,24 @@ DroidExtend workspace
 
 - 工作区统一 lint（`[workspace.lints]`）：`unsafe_code = "deny"`、`unused_must_use = "deny"`、`missing_docs = "warn"`、`rust_2018_idioms = "warn"`、`unreachable_pub = "warn"`，以及 `clippy::all = "warn"`；所有成员通过 `[lints] workspace = true` 继承。
 - 当前所有 crate 均 `publish = false`。
-- 测试构成（共 586）：`dx-core` 单元 132（settings 36、paths 35、log 10、version 11、i18n 14、notify 10、error 5、clock 6、lib 5）、阶段 1 公共 API 契约 48、`dx-device` 单元 252、阶段 2 契约 74、`dx-app` 43、`xtask` 16、其余 7 个骨架 crate 各 3（21）。另有 `tests/test_rust_settings_interop.py` 的 13 个与 `tests/test_rust_device_interop.py` 的 21 个 Rust/Python 互操作测试（无 `dx-app.exe` 时 skip）。
+- 测试构成（共 586）：`dx-core` 单元 132（settings 36、paths 35、log 10、version 11、i18n 14、notify 10、error 5、clock 6、lib 5）、阶段 1 公共 API 契约 48、`dx-device` 单元 252、阶段 2 契约 74、`dx-app` 43、`xtask` 16、其余 7 个骨架 crate 各 3（21）。另有 `tests/test_rust_settings_interop.py` 的 13 个与 `tests/test_rust_device_interop.py` 的 21 个 Rust/Python 互操作测试（无 `dx-app.exe` 时 skip），以及 `tests/test_release_notes.py` 的 9 个发布说明/警告测试。
 - `xtask` 自身有 16 个单元测试；`members_match_root_manifest` 与 `manifest_version_matches_dx_core` 会校验 `rust/Cargo.toml` 与 `xtask` 内的成员列表、版本是否一致。
 - 本地 `cargo test` 在受限沙箱会话中需要把 `TEMP`/`TMP` 指向工作区内目录（如 `rust/target/test-tmp`），原因见验收报告 §3.8。
 
 ## 与发布流程 / CI 的关系
 
-- **未接入现有发布流程**：`tools/release.py` 仍从 `host/version.py` 读取 `APP_VERSION`（当前 `3.0.0-beta.2`），同步写入 `tools/installer/DroidExtend.iss`，再构建 APK/exe/安装包、打标签、创建 GitHub Release 并上传资产。阶段 1 主体未修改 `tools/release.py`、`host/`、`android/` 或 `.github/workflows/ci.yml`；验收后的预发布备份仅 bump 版本标识（`host/version.py`、`DroidExtend.iss`、`AndroidManifest.xml`、Rust 版本号），并沿用 `tools/release.py` 的 `--branch`/`--asset` 上传 prerelease 与报告/证据；Rust 仍不接入发布。
+- **未接入现有发布流程**：`tools/release.py` 仍从 `host/version.py` 读取 `APP_VERSION`（当前 `3.0.0-beta.3`），同步写入 `tools/installer/DroidExtend.iss`，再构建 APK/exe/安装包、打标签、创建 GitHub Release 并上传资产。阶段 1/2 主体未修改 `tools/release.py`、`host/`、`android/` 或 `.github/workflows/ci.yml`；阶段 2 验收后为用户 m53737 增加：`tools/release.py` 对 beta 正文强制前置三行 `⚠️极度不建议更新该beta版`，新增 `tools/auto_release.py` 一键编排 bump/门禁/构建/发布/校验（`--next` 取下一 beta 版本、`--dry-run` 仅计划），仍由 `tools/release.py` 唯一执行提交与发布；Rust 仍不接入发布。
 - **Rust CI 匹配固定工具链**：`.github/workflows/rust.yml` 在 `push`/`pull_request` 且改动涉及 `rust/**` 或该工作流本身时运行（`windows-latest`），使用 `dtolnay/rust-toolchain@master` + `toolchain: 1.100.1` + `rustfmt, clippy`，依次执行 `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets`（不加 `--offline`，干净 runner 需联网取 serde）、`dx-app --version/--help` 冒烟、`cargo run -p xtask -- version/check`。原有 `../.github/workflows/ci.yml` 不变。
 - **分阶段计划**（审计报告 §9.1）：阶段 1 完成 `dx-core` 与最小 `dx-app`；阶段 2–8 按 `dx-device` → `dx-protocol`/`dx-session` → `dx-display` → `dx-media` → `dx-input` → `dx-shell` → `dx-update`/`dx-app` 的顺序迁移；阶段 9 由 `xtask` 替换 `tools/release.py`、`android/build.py`、`provision2.py`（旧 `release.py` 保留为回退）；阶段 10 删除 Python 实现。
 - **阶段文档**：阶段 0 基线/冻结文档、阶段 1 与阶段 2 报告均在 `../docs/`；本目录不复制内容，只引用。
 
 ## 阶段 1–2 文档与证据
 
-- **阶段 2**：验收报告 [阶段2-ADB与Android设备管理.md](../docs/阶段2-ADB与Android设备管理.md)｜[STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](../docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md)（待用户验收）；验证员报告 [docs/evidence/stage2/verifier-report.md](../docs/evidence/stage2/verifier-report.md)；证据目录 `../docs/evidence/stage2/`（真机只读/prepare/逆向/负向矩阵、旧 Python 对拍、验证员报告、构建信息、门禁）；阶段 tag `stage2-device`（本地；验收后推送）；阶段 2 未发布、未 bump、未替换 2.4.9。
+- **阶段 2**：验收报告 [阶段2-ADB与Android设备管理.md](../docs/阶段2-ADB与Android设备管理.md)｜[STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](../docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md)（已验收 2026-12-16）；验证员报告 [docs/evidence/stage2/verifier-report.md](../docs/evidence/stage2/verifier-report.md)；证据目录 `../docs/evidence/stage2/`（真机只读/prepare/逆向/负向矩阵、旧 Python 对拍、验证员报告、构建信息、门禁、预发布冒烟与校验）；阶段 tag `stage2-device` → `324bef9`（已推送）；预发布备份 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)（prerelease，行为等同 2.4.9，不含阶段 3+）。
 - 验收报告：[阶段 1 验收报告](../docs/阶段1-工作区与应用骨架.md)｜[STAGE1_WORKSPACE_SKELETON.en.md](../docs/STAGE1_WORKSPACE_SKELETON.en.md)（已验收）。
 - 验证员报告：[verifier-report.md](../docs/evidence/stage1/verifier-report.md)（独立契约/互操作测试与 ADR 核对）。
 - 证据目录：`../docs/evidence/stage1/`（真实配置迁移、旧 Python 互操作、9 个真实场景、旧 2.4.9 启动冒烟、门禁汇总）。
-- 阶段 tag：`stage1-workspace-skeleton` → `d96fb39`（已推送），基线 `3636bb4`；预发布备份：[v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（prerelease，行为等同 2.4.9，不含阶段 2 实现）。
+- 阶段 tag：`stage1-workspace-skeleton` → `d96fb39`（已推送），基线 `3636bb4`；预发布备份：[v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（prerelease，行为等同 2.4.9，不含阶段 2 实现）。阶段 2：`stage2-device` → `324bef9`（已推送）；预发布备份 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)。
 
 ## 许可
 

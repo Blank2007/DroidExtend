@@ -1,20 +1,21 @@
 # DroidExtend 阶段 2 验收报告（ADB 与 Android 设备管理）
 
-> 日期：2026-12-16｜工作区版本：`3.0.0-beta.2`（阶段 2 未 bump，保持与阶段 1 预发布一致）｜分支：`rust-rewrite`（基线 `1587d02`）｜阶段 tag：`stage2-device`（本地，待验收后推送）｜状态：**阶段 2 已完成，待用户验收；旧 2.4.9 仍为稳定发布版，阶段 1 预发布 `v3.0.0-beta.2` 已上传**。
+> 日期：2026-12-16｜基线版本：`3.0.0-beta.2`（阶段 2 实现基线）；预发布备份：`v3.0.0-beta.3`（验收后已上传）｜分支：`rust-rewrite`（基线 `1587d02`；阶段 2 实现提交 `324bef9`）｜阶段 tag：`stage2-device`（已推送）｜状态：**阶段 2 已验收（2026-12-16）；预发布备份 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3) 已上传；旧 2.4.9 仍为稳定发布版；不进入阶段 3**。
 > 英文版：[STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md)。关联文档：[Rust 迁移深度审计报告](Rust迁移深度审计报告.md)、[ADR](ADR.md)、[协议冻结清单](协议冻结清单.md)、[功能兼容冻结矩阵](功能兼容冻结矩阵.md)、[阶段 1 验收报告](阶段1-工作区与应用骨架.md)、[阶段 2 验证员报告](evidence/stage2/verifier-report.md)。
-> 证据：`docs/evidence/stage2/`；真实运行临时目录：`D:/probe_test/stage2_real/`（不进仓库）。阶段 2 只新增 Rust 代码、测试与文档/证据，未替换发布流程，未改 `host/` 旧实现。
+> 证据：`docs/evidence/stage2/`；真实运行临时目录：`D:/probe_test/stage2_real/`（不进仓库）。阶段 2 主体只新增 Rust 代码、测试与文档/证据，未替换发布流程，未改 `host/` 旧实现；验收后的预发布备份见 §2.10。
 
 ## 1. 结论
 
 ### 1.1 总体判定
 
-- **PASS（待用户验收）**。审计 §9.1 阶段 2 范围全部落地：`dx-device` 实现 adb 子进程封装（超时/取消/kill/回收）、设备发现与精确 `--serial`、方向与物理尺寸解析、reverse 管理（只维护 27183/27184，绝不 `--remove-all`）、APK 版本读取（ZIP + 二进制 AXML + DEFLATE）与安装/重装/更新确认、HDC/USB 只读诊断（PowerShell 超时可回收），并新增 `dx-app device` 演示/验证入口；旧 `host/` 未改。
+- **PASS（用户已验收，2026-12-16，m53737）**。审计 §9.1 阶段 2 范围全部落地：`dx-device` 实现 adb 子进程封装（超时/取消/kill/回收）、设备发现与精确 `--serial`、方向与物理尺寸解析、reverse 管理（只维护 27183/27184，绝不 `--remove-all`）、APK 版本读取（ZIP + 二进制 AXML + DEFLATE）与安装/重装/更新确认、HDC/USB 只读诊断（PowerShell 超时可回收），并新增 `dx-app device` 演示/验证入口；旧 `host/` 未改。
 - **Rust 测试**：`cargo test --workspace --all-targets --offline` **586 passed / 0 failed / 0 ignored**（24 个测试套件）：`dx-core` 132 + 阶段 1 契约 48、`dx-device` 252 + 阶段 2 契约 74（独立验证员）、`dx-app` 43、`xtask` 16、7 个后续骨架 crate 各 3（21）。`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets --offline -- -D warnings`、`cargo run -p xtask --offline -- check`（24 suites / 586 passed）全部通过。
-- **Python 测试**：`python -B -m unittest discover -s tests -t .` **228 tests OK**（原有 207 + 阶段 2 互操作 21；无 `dx-app.exe` 时互操作模块 skip）。阶段 1 互操作测试已改为从 `dx-app --version` 运行时读取版本/阶段，避免版本推进后误报。
+- **Python 测试**：`python -B -m unittest discover -s tests -t .` **237 tests OK**（原有 207 + 阶段 2 互操作 21 + 发布脚本测试 9；无 `dx-app.exe` 时互操作模块 skip）。阶段 1 互操作测试已改为从 `dx-app --version` 运行时读取版本/阶段，避免版本推进后误报。
 - **独立验证**：`stage2-verifier`（task-21）结论 **PASS**，未发现实现缺陷；交付 74 个 Rust 契约测试、21 个 Python 对拍测试（约 20 组 AXML、11 组 devices、15 组 dumpsys/决策、9 组 getprop、15 组 screen）、假 adb fixture 与 [验证员报告](evidence/stage2/verifier-report.md)。OBS-01..10、GAP-1..5、UNVERIFIED 均记录在 §4。
 - **真机结果**：小米平板 24091RPADC（`d1de99c4`，Android 17 / SDK 37）上完成只读矩阵、旧/新对拍 **9/9 逐项一致**、`prepare` 旧→新（2.4.9 vc65 → 3.0.0-beta.2 vc67）安装并启动、`--answer-update no/timeout` 立即返回且不安装、reverse 第三方隧道保留、`adb kill-server` / `adb usb` 重启恢复、端口占用诊断、`probe --serial` 固定不串台；测试后手机恢复为 2.4.9 vc65、reverse 27183/27184，无残留宿主机进程。
-- **旧版未受影响**：安装版 `D:/DroidExtend/DroidExtend.exe` 哈希仍为 `69A1AF1C…49CF1`；`host/`、`tools/release.py`、`android/`、`.github/workflows/ci.yml` 未改；旧 2.4.9 安装未被阶段 2 脚本写入（`settings.json` 仅 `update_offered` 被外部更新为 `3.0.0-beta.2（测试版）`，见 §3.7）。
-- **未发布、未推送**：本阶段提交与 tag 仅本地；未 bump 版本、未发预发布、未触发远端 CI（待验收后按阶段 1 模式处理，§5）。
+- **旧版未受影响**：安装版 `D:/DroidExtend/DroidExtend.exe` 哈希仍为 `69A1AF1C…49CF1`；阶段 2 实现未改 `host/`、`android/`、`tools/release.py`、`.github/workflows/ci.yml`（验收后仅 `tools/release.py` 增加 beta 三行警告强制，见 §2.11）；旧 2.4.9 安装未被阶段 2 脚本写入（`settings.json` 仅 `update_offered` 被外部更新为 `3.0.0-beta.2（测试版）`，见 §3.7）。
+- **验收与云端备份**：用户 2026-12-16 验收并指示发布 prerelease、之后完成自动发布（m53737）；阶段 2 实现提交 `324bef9`、tag `stage2-device` 已推送；验收后 bump `3.0.0-beta.3` 并发布预发布备份 v3.0.0-beta.3（6 个资产，发布正文顶部按用户要求固定 3 行 `⚠️极度不建议更新该beta版`，§2.10）；`releases/latest` 仍为 v2.4.9。
+- **自动发布**：按 m53737 新增 `tools/auto_release.py` 一键编排（提交/推送/tag/预发布/资产校验 + beta 三行警告强制），并补充测试；细节见 §2.11 与 `开发日志.md` §60。
 
 ### 1.2 审计 §9.1 阶段 2 范围与 DoD 对照
 
@@ -31,7 +32,7 @@
 | 错误信息人话（冻结文案 zh/en） | `messages.rs`：`LocalizedMessage`、`DeviceFailure`、`DeviceEvent`、冻结 helper | 完成 | §2.2、§3.2；golden 测试与 oracle |
 | 真机连接/断开/重连/APK 旧→新/不兼容/无残留/旧版对照 | 真机 R 矩阵（§3.4）；R-13 无样本标 UNVERIFIED | 完成（R-13 未验证） | §3.4、§4.3；证据目录 |
 | 无 unsafe/未解释依赖；fmt/clippy/test 全过；文档中英成对 | 新增依赖仅 `miniz_oxide`（DEFLATE）；fmt/clippy/test/xtask 全过；报告/日志/README 中英 | 完成 | §3.8；`gates-2026-12-16.txt` |
-| 回滚可行；旧 `host/` 与旧版不受影响 | 未改 `host/`；旧 Python 228 通过；旧 exe 哈希不变；手机恢复 2.4.9 | 完成 | §3.7、§5 |
+| 回滚可行；旧 `host/` 与旧版不受影响 | 未改 `host/`；旧 Python 237 通过（含发布脚本 9）；旧 exe 哈希不变；手机恢复 2.4.9 | 完成 | §3.7、§5 |
 
 ### 1.3 交付物清单
 
@@ -42,13 +43,13 @@
 | 演示入口 | `rust/dx-app/src/cli/device.rs`、`rust/dx-app/src/cli.rs`、`rust/dx-app/src/main.rs` | `dx-app device` 子命令；阶段 1 运行方式不变 |
 | 阶段与依赖 | `rust/dx-core/src/{lib,error}.rs`、`rust/dx-device/Cargo.toml`、`rust/Cargo.lock`、`xtask`、`.github/workflows/rust.yml` | `STAGE=2`；`DxError` 新增 Adb/Timeout/Cancelled/Unsupported；新增 `miniz_oxide`；CI 沿用（未改） |
 | 测试 | `rust/dx-device/tests/stage2_contract.rs`（74）、`tests/test_rust_device_interop.py`（21）、fixture、模块单测 252 | 验证员编写契约/对拍；模块单测由实现者编写 |
-| 文档 | 本报告及英文镜像；`ADR.md`/`ADR.en.md` 阶段 2 实施记录；根 README、`rust/README.md`/`README.en.md`；`开发日志.md`/`CHANGELOG.en.md` §59 | 中英成对 |
-| 证据 | `docs/evidence/stage2/` | 真机矩阵、旧版参考/对拍、门禁、验证员报告、环境与构建信息 |
+| 文档 | 本报告及英文镜像；`ADR.md`/`ADR.en.md` 阶段 2 实施记录；根 README、`rust/README.md`/`README.en.md`；`开发日志.md`/`CHANGELOG.en.md` §59、§60（预发布与自动发布） | 中英成对 |
+| 证据 | `docs/evidence/stage2/` | 真机矩阵、旧版参考/对拍、门禁、验证员报告、环境与构建信息；发布后追加自动发布校验与 CI 证据 |
 
 ### 1.4 本阶段明确不包含
 
 - `_keep_link` 自动重连、会话状态机、`StreamServer`、协议握手/上行、触摸监听/注入、虚拟屏/VDD、采集/编码、WebView2/UI、更新器、打包/签名/提权驱动安装、linkspeed 测速均不在阶段 2（阶段 3–9；D2-2）。
-- 不修改 `host/` 旧 Python、`android/`、`tools/release.py`、`.github/workflows/ci.yml`、安装目录 `D:/DroidExtend`；不替换旧版入口。
+- 阶段 2 实现不修改 `host/` 旧 Python、`android/`、`tools/release.py`、`.github/workflows/ci.yml`、安装目录 `D:/DroidExtend`；不替换旧版入口。验收后为满足用户 m53737 的 beta 警告要求，仅 `tools/release.py` 增加警告强制与若干工具函数、新增 `tools/auto_release.py`（§2.11）。
 - 不实现 300 s 更新询问/模态框（阶段 7）；`dx-device` 只提供纯逻辑 `UpdatePrompt` 与 `PromptOutcome`，CLI 用 `--answer-update` 模拟。
 - 不自动卸载/覆盖用户其他 adb 隧道（只操作 27183/27184）；R-13 不同签名样本留阶段 8/发布测试。
 
@@ -56,10 +57,10 @@
 
 ### 2.1 版本、阶段、依赖与工具链
 
-- **版本/stage**：工作区、`host/version.py`、APK、安装器仍为 `3.0.0-beta.2`（D2-0：阶段 2 实现不 bump，验收后预发布再统一 bump `3.0.0-beta.3`）；`dx_core::STAGE = 2`、`STAGE_NAME = "device-management"`；`dx-app --version` 输出 `DroidExtend 3.0.0-beta.2 (stage 2: device-management)`；`xtask` 示例与骨架 crate 说明已同步到 stage 2。
+- **版本/stage**：阶段 2 实现基线为 `3.0.0-beta.2`（D2-0：实现期不 bump）；用户验收后按 m53737 统一 bump `3.0.0-beta.3` 并发布预发布备份（§2.10）。`dx_core::STAGE = 2`、`STAGE_NAME = "device-management"`；验收后 `dx-app --version` 输出 `DroidExtend 3.0.0-beta.3 (stage 2: device-management)`；`xtask` 示例与骨架 crate 说明已同步到 stage 2。
 - **依赖**：仅 `dx-device` 新增 `miniz_oxide = "0.8"`（`default-features = false`、`features = ["with-alloc"]`，锁定 0.8.9；传递 `adler2` 2.0.1）用于 APK manifest 的 DEFLATE 解压；ZIP/CRC32/AXML 自行实现；其余 crate 依赖不变（`dx-core` 仍只有 serde/serde_json；其他 9 个 member 零外部依赖）。未引入异步运行时或新线程库（ADR-001）。
 - **工具链**：沿用 `rust/rust-toolchain.toml` 固定 `1.100.1`（minimal + rustfmt/clippy）、MSVC 2022、`Cargo.lock` 入库（现 4164 B）；本机 `cargo 1.100.1 (3acc79c0c 2026-11-05)`、`rustc 1.100.1 (20ddd0171 2026-11-25)`。
-- **构建产物**：`cargo build -p dx-app --release --offline` → `rust/target/release/dx-app.exe` **1,099,776 B**、SHA256 `D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305`（复制到 `D:/probe_test/stage2_real/dx-app.exe` 用于真机矩阵）；阶段 2 未重建 Setup/APK/exe，仓库 `dist/DroidExtend.apk` 仍为 67/3.0.0-beta.2（`D56E2C4B…750F`）。
+- **构建产物**：实现期 `cargo build -p dx-app --release --offline` → `rust/target/release/dx-app.exe` **1,099,776 B**、SHA256 `D21CABBBCDEF43E5F42F2BE00C10F42000F45B4DDBE356A8B565C4788D967305`（复制到 `D:/probe_test/stage2_real/dx-app.exe` 用于真机矩阵）；验收后 beta.3 重新构建的产物与哈希见 §2.10。
 
 ### 2.2 `dx-device` 模块
 
@@ -133,6 +134,31 @@
 - 更新询问与阻塞分离：`PromptOutcome` 纯逻辑，CLI 立即返回；旧 UI 300 s 阻塞不带入设备层。
 - 诊断只读且单步失败不中断，不杀 HDC、不装驱动、不 `kill-server`。
 
+### 2.10 预发布备份 `3.0.0-beta.3`（2026-12-16）
+
+- **触发**：用户验收阶段 2 后指示（m53737）：发布 prerelease 作为云端备份；之后完成自动发布；且每一版发布正文顶部必须先写三行完全相同的 `⚠️极度不建议更新该beta版`。
+- **版本 bump**：`3.0.0-beta.2` → `3.0.0-beta.3`，同步 `host/version.py`（`APP_DATE=2026-12-16`）、`tools/installer/DroidExtend.iss`、`android/AndroidManifest.xml`（versionCode 67→68）、`rust/Cargo.toml`/`rust/Cargo.lock` 及 Rust/Python 测试中固定的当前版本。
+- **行为**：与 2.4.9 运行时行为相同（仅版本标识变化）；不含阶段 3 代码，不替换旧版入口；`D:/DroidExtend` 安装未动。
+- **构建（2026-12-16 01:33–01:34）与哈希**：
+
+| 构件 | 大小 | SHA256 |
+| --- | --- | --- |
+| `dist/DroidExtend-Setup-3.0.0-beta.3.exe` | 41,523,762 B | `6C9C7F6844A36459F300F19628F940FCE5E92A632996033E61A0B202C60B466E` |
+| `dist/DroidExtend.apk`（68 / 3.0.0-beta.3） | 153,891 B | `5D332F4572FE3A137DC28B3A97B0B3AC80BBB814E3D70EB1BD26B8ADCF39D5E7` |
+| `DroidExtend.exe` | 6,256,705 B | `03F3CBBC4E69A9E76C3D8794AD9B15CB87693FAC9C543369838054968171D77F` |
+| `dist/dx-app-3.0.0-beta.3.exe`（stage 2） | 1,099,776 B | `BB06BED9EAA3A32B5EF2FB6C2D6B007CF6FA051F422AEF355C8EAA0A00F92D2B` |
+
+- **冒烟**：`D:/probe_test/v300b3` 独立副本（不得在仓库内直接运行 exe/安装器）提权启动，标题栏显示 `v3.0.0-beta.3`，日志首行为 `DroidExtend v3.0.0-beta.3 启动`，识别 `dist/DroidExtend.apk` 并提示已是最新版本；截图 `docs/evidence/stage2/release-3.0.0-beta.3-smoke.png`；随后退出，无残留进程。
+- **预发布资产（6 个）**：Setup、`DroidExtend.apk`、`dx-app-3.0.0-beta.3.exe`、`Stage2-AcceptanceReport-zh.md`、`Stage2-AcceptanceReport-en.md`、`Stage2-Evidence-and-Rust-Device.zip`；发布页 `https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3`，`prerelease=true`，正文顶部三行 beta 警告，末尾由 `tools/release.py` 自动追加校验表；`releases/latest` 仍为 v2.4.9。
+- **标签**：`v3.0.0-beta.3` → 预发布提交；`stage2-device` → 阶段 2 实现提交 `324bef9`；`stage1-workspace-skeleton` → `d96fb39`；`stage0-baseline` → `73e6c41`（全部推送到 `rust-rewrite` / tags）。
+
+### 2.11 自动发布：`tools/auto_release.py` 与 beta 三行警告强制
+
+- **发布警告强制（`tools/release.py`）**：新增 `BETA_WARNING = "⚠️极度不建议更新该beta版"` 与 `BETA_WARNING_LINES = 3`；`is_beta_release`（`--prerelease` 或版本含 `beta`）为真时，`normalize_release_notes` 会剥离正文开头已有警告/空行后固定前置恰好 3 行，再去重/规范化；提交标题（`commit_subject_from_notes`）自动跳过警告行取首个标题；稳定版不前置。新增 `tests/test_release_notes.py`（9 tests）。
+- **一键自动发布（`tools/auto_release.py`）**：只处理 beta；用法 `python tools/auto_release.py [版本|--next] --notes <合并中英 notes> [--asset ...]`。步骤：bump 版本（host/iss/Android/Rust 工作区与 Cargo.lock/Rust 与 Python 测试的当前版本号）→ 门禁（`cargo fmt --check`、`clippy -D warnings`、`cargo test --workspace --all-targets`、`xtask check`、release `dx-app` 构建）→ 构建 APK/exe/Setup → 用工作区外复制的 `dx-app.exe` 跑 Python 全套（含互操作）→ 调 `tools/release.py --prerelease`（唯一执行提交/推送/tag/发布/上传的入口）→ 通过 GitHub API 校验 prerelease 标志、正文前三行警告、6 个资产的大小与 SHA256 出现在校验表中、`releases/latest` 不是本 tag → 写 `dist/auto-release-<ver>.json`（可用 `--summary` 指定）。
+- **目标/支持**：`--dry-run` 只列计划；`--no-build` 复用现有产物；`--skip-gates` 仅排障；稳定版仍直接走 `tools/release.py`。本次 beta.3 即由 `auto_release.py` 全流程执行（证据 `docs/evidence/stage2/auto-release-3.0.0-beta.3.json`）。
+- **测试**：`tests/test_release_notes.py` 9 tests 覆盖三行常量、幂等/折叠/CRLF、稳定版不前置、提交标题跳过警告；`auto_release.py` 通过 `--dry-run` 与本次真实发布验证。`AGENTS.md` 已补充 beta 警告与自动发布说明。
+
 ## 3. 验证结果
 
 ### 3.1 Rust 自动测试
@@ -193,7 +219,7 @@
 | R-14 | 只读 | `diagnose` 7 行与旧逐字一致；占 0.0.0.0:27183 时第 5 行报 `被 python (pid …) 占用`，释放后恢复“空闲”；无设备/PnP/HDC 行由 fixture/单测覆盖 | PASS | `rust-readonly-matrix.json`、`rust-r-extra-matrix.json` |
 | R-15 | 故障注入 | 真实 `cmd.exe` 与 PowerShell 超时/取消：进程树被杀、≤2 s 回收、捕获文件清理；未对真 adb 注入超时 | PASS（测试级） | `stage2_contract`、`verifier-report.md` |
 | R-16 | 真机 | `adb -s d1de99c4 usb` 47 ms；2.5 s 后 devices n=0、probe rc1；随后 reverse 547 ms 恢复、dumpsys 可用；稍后 probe ready，transport_id 1→2；设备层不自动重试，会话重试留阶段 3 | PASS（设备级） | `rust-r-extra-matrix.json` |
-| R-17 | 兼容/回滚 | Python 全量 228 OK；旧 exe 哈希不变；`host/`/`android/`/`release.py` 未改；手机恢复 2.4.9 vc65 | PASS | §3.7、§6.3 |
+| R-17 | 兼容/回滚 | Python 全量 237 OK（含发布脚本 9）；旧 exe 哈希不变；阶段 2 实现未改 `host/`/`android/`/发布流程（验收后仅按 m53737 增加 beta 警告/auto_release）；手机恢复 2.4.9 vc65 | PASS | §3.7、§6.3 |
 
 ### 3.5 `prepare` 全链路与手机恢复
 
@@ -213,7 +239,7 @@
 
 - 安装版 `D:/DroidExtend/DroidExtend.exe` SHA256 `69A1AF1C…49CF1`（6256700 B）与阶段 0/1 相同；阶段 2 未启动/修改安装版 exe、未安装新版到 `D:/DroidExtend`。
 - `D:/DroidExtend/settings.json`（1059 B，SHA256 `8181AA4F…7A7D`）：与阶段 1 备份相比仅 `update_offered` 由 `2.4.2-beta2（测试版）` 变为 `3.0.0-beta.2（测试版）`（2026-12-15 23:44:18 由外部更新提示写入，非阶段 2 脚本；未回滚）。
-- `git diff 1587d02..HEAD` 不包含 `host/`、`android/`、`tools/release.py`、`.github/workflows/ci.yml`；Python 原有 207 测试 + 阶段 1 互操作 13 + 阶段 2 互操作 21 = **228 tests OK**；阶段 1 互操作断言改为运行时读取版本/阶段，未放宽容错语义。
+- `git diff 1587d02..324bef9` 不包含 `host/`、`android/`、`tools/release.py`、`.github/workflows/ci.yml`；验收后仅在 `tools/release.py` 追加 beta 警告强制、新增 `tools/auto_release.py` 与 `tests/test_release_notes.py`（§2.11），旧 `host/` 仍未改。Python 原有 207 测试 + 阶段 2 互操作 21 + 发布脚本测试 9 = **237 tests OK**；阶段 1 互操作断言改为运行时读取版本/阶段，未放宽容错语义。
 - 手机测试后恢复 2.4.9 vc65、reverse 27183/27184；无宿主机 `DroidExtend` 进程残留；测试创建的 27299 已删除。
 
 ### 3.8 门禁汇总（2026-12-16）
@@ -225,9 +251,10 @@
 | `cargo test --workspace --all-targets --offline` | 24 套件，586 passed / 0 failed | 同上；`stage2_contract` 74、单测 252 等 |
 | `cargo run -p xtask --offline -- check` | PASS，24 suites / 586 passed | 同上 |
 | `python -B -m py_compile …` | rc0 | `gates-python-2026-12-16.txt` |
-| `python -B -m unittest discover -s tests -t .`（`DX_APP_EXE=…/dx-app.exe`） | 228 tests OK（72.1 s） | 同上 |
-| 文档门禁 | docs 20 文件 0 issue；仓内文档 113 文件 0 issue | 见 §6.2；`doc_check_docs.py`/`tools/tmp/doc_tidy_test.py` |
-| 旧版冒烟 | 阶段 1 预发布 3.0.0-beta.2 独立副本 `v300b2` 已启动冒烟（标题栏/日志/APK）；阶段 2 未重新构建安装包 | 阶段 1 报告 §2.7 |
+| `python -B -m unittest discover -s tests -t .`（`DX_APP_EXE=…/dx-app.exe`） | 237 tests OK（80.7 s） | 同上 |
+| 文档门禁 | docs 20 文件 0 issue；仓内文档 116 文件 0 issue | 见 §6.2；`doc_check_docs.py`/`tools/tmp/doc_tidy_test.py` |
+| 预发布构建/冒烟 | beta.3 独立副本 `v300b3` 启动冒烟（标题栏/日志/APK/最新版本）通过 | §2.10；`release-3.0.0-beta.3-smoke.png` |
+| 远端 CI | 预发布提交推送后运行（结果见 §7 与 `docs/evidence/stage2/github-actions-*.json`） | GitHub Actions `Rust CI` |
 
 ### 3.9 环境与工具层说明（非产品缺陷）
 
@@ -284,15 +311,16 @@
 
 ### 5.1 回滚
 
-- 阶段 2 仅新增 Rust 代码、测试与文档/证据；未替换旧版入口、未改 `host/`、未改发布流程、未 bump 版本、未推送。回滚 = 回退/删除 `rust-rewrite` 上阶段 2 提交并删除本地 `stage2-device` tag；旧 2.4.9 安装与 `v3.0.0-beta.2` 预发布不受影响。
+- 阶段 2 实现（`324bef9`、tag `stage2-device`）只新增 Rust 代码、测试与文档/证据，未改 `host/`、未替换旧版入口。β 预发布 `v3.0.0-beta.3` 为云端备份（行为等同 2.4.9，仅版本标识）；回滚 = 删除 GitHub 预发布 `v3.0.0-beta.3` 与远端 tag（或将 `rust-rewrite` 回退到 `stage1` 提交 `1587d02`/阶段 2 提交 `324bef9`）；旧 2.4.9 安装与 `v3.0.0-beta.2` 不受影响。
 - 真机侧：测试后已恢复 2.4.9 vc65、reverse 27183/27184；如回滚阶段 2，无需改手机。旧 `D:/DroidExtend` 未动（exe 哈希不变）。
 - 若 `dx-app device` 出现不可预期写操作：其代码路径不写 settings/log/data、不 `kill-server`、不 `--remove-all`、不装驱动；可停用该子命令回到阶段 1 用法。
+- 自动发布脚本只编排既有构建/门禁/`release.py`；回滚它不影响旧版发布；稳定版仍走 `tools/release.py`（不带 `--prerelease`，不加 beta 警告）。
 
 ### 5.2 下一步
 
-1. 用户验收阶段 2；确认 §8 待确认项（R-13 样本、真机补测、是否接受设计内差异）。
-2. 验收后按阶段 1 模式：bump `3.0.0-beta.3`（版本标识），构建 Setup/APK/exe 冒烟，更新中英报告/日志 §60、`notes`、README，全量门禁，push `rust-rewrite` 与 tag、发 prerelease 上传报告/证据/dx-app，并确认 `releases/latest` 仍为 v2.4.9；远端 CI 结果写入报告。
-3. 启动阶段 3（按审计 §9.1 顺序）；阶段 2 建立 `Adb`/`devices`/`reverse`/`apk`/`diagnose` API 与 CLI 作为后续会话/连接层基座，设备重试/会话状态机在阶段 3 接入。
+1. 阶段 2 已由用户验收（m53737）；按指示完成 `3.0.0-beta.3` 预发布、6 资产上传、本地/远端 tag 与 `stage2-device` 推送，以及自动发布脚本与 beta 三行警告强制（§2.10/§2.11）。
+2. 后续每阶段验收后：以 `tools/auto_release.py --next`（或指定 beta 版本）一键完成 bump、门禁、构建、发布与校验；稳定版仍直接走 `tools/release.py`。
+3. 启动阶段 3（按审计 §9.1 顺序；待用户指示）；阶段 2 建立的 `Adb`/`devices`/`reverse`/`apk`/`diagnose` API 与 CLI 作为后续会话/连接层基座，设备重试/会话状态机在阶段 3 接入。
 
 ## 6. 证据与复现
 
@@ -304,7 +332,7 @@
 | `real-environment.json` | 环境快照：dx-app/APK/旧安装哈希、设备、手机终态 |
 | `build-info.json` | 工具链、依赖、Cargo.lock、各产物/旧安装/手机状态 |
 | `gates-2026-12-16.txt` | Rust fmt/clippy/test/xtask 输出 |
-| `gates-python-2026-12-16.txt` | Python py_compile + 228 tests 输出 |
+| `gates-python-2026-12-16.txt` | Python py_compile + 237 tests（含发布脚本 9）输出 |
 | `dx-app-version.txt` / `dx-app-device-help.txt` | `--version` 与 `device --help` 原文 |
 | `old-python-reference.json` / `old-python-diagnose.json` | 旧 Python 对拍基线（设备/尺寸/信息/诊断/APK/手机安装态） |
 | `rust-readonly-matrix.json` | 真机只读矩阵（11 子命令、耗时、JSON） |
@@ -312,6 +340,9 @@
 | `rust-reverse-negative-matrix.json` | reverse 隔离/remove-own/负向 CLI（pinned、缺 APK、缺参） |
 | `rust-r-extra-matrix.json` | R-3 adb 重启、R-8 第三方 27299、R-12 no/timeout、R-14 端口占用、R-16 adb usb、probe 修复 |
 | `rust-vs-old-compare.json` | 9/9 旧新对拍 |
+| `release-3.0.0-beta.3-smoke.png` | beta.3 独立副本启动冒烟截图（标题栏/日志/APK/最新版本） |
+| `auto-release-3.0.0-beta.3.json` | `tools/auto_release.py` 发布后校验摘要（6 资产大小/SHA256、三行警告、latest） |
+| `github-actions-rust-ci-*.json` | 预发布提交的远端 `Rust CI` 运行结果（发布后记录） |
 
 ### 6.2 复现命令
 
@@ -340,16 +371,17 @@ C:/Python314/python.exe -B -m unittest discover -s tests -t .
 #run_readonly_matrix.py / run_prepare_matrix.py / run_reverse_negative.py / run_r_final.py / compare_stage2.py
 ```
 
-- 真机矩阵脚本经 `admin_service` 以提权身份执行 `D:/probe_test/stage2_real/dx-app.exe`（SHA256 `D21CAB…7305`）；输出 UTF-8 JSON 落 `D:/probe_test/stage2_real/` 后复制到本目录。
+- 真机矩阵脚本经 `admin_service` 以提权身份执行 `D:/probe_test/stage2_real/dx-app.exe`（SHA256 `D21CAB…7305`）；输出 UTF-8 JSON 落 `D:/probe_test/stage2_real/` 后复制到本目录。预发布 beta.3 的 `dx-app` 为 `BB06BE…92D2B`（§2.10）。
+- 自动发布复现：`C:/Python314/python.exe -B tools/auto_release.py --next --notes dist/notes-<ver>.release.md --asset dist/Stage2-AcceptanceReport-zh.md --asset dist/Stage2-AcceptanceReport-en.md --asset dist/Stage2-Evidence-and-Rust-Device.zip`（需 `GIT_EXE` 与 token；上传直连失败时设 `DX_UPLOAD_PROXY=http://127.0.0.1:7897`）。
 - 测试手机为 `d1de99c4`（24091RPADC）；测试中使用真机已装旧的 2.4.9，随后安装仓库 `dist/DroidExtend.apk`（67/3.0.0-beta.2）；结束时已恢复 2.4.9 vc65、reverse 27183/27184。
 - 注：测试脚本与临时运行目录在仓库外，不进 git；证据 JSON/文本在仓库内，可审计。
 
 ### 6.3 旧版与仓库完整性
 
 - `D:/DroidExtend/DroidExtend.exe`：6256700 B，SHA256 `69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1`（未变）。
-- `D:/DroidExtend/dist/DroidExtend.apk`：`57D56F77…05A2`（65/2.4.9，未变）；仓库 `dist/DroidExtend.apk`：`D56E2C4B…750F`（67/3.0.0-beta.2）。
+- `D:/DroidExtend/dist/DroidExtend.apk`：`57D56F77…05A2`（65/2.4.9，未变）；仓库 `dist/DroidExtend.apk`：`5D332F45…D5E7`（68/3.0.0-beta.3；阶段 2 实现基线为 67/3.0.0-beta.2，`D56E2C4B…750F`）。
 - `D:/DroidExtend/settings.json`：1059 B，`8181AA4F…7A7D`；与阶段 1 备份仅 `update_offered` 差异（外部更新提示写入，非阶段 2 脚本）。
-- 阶段 2 未改 `host/`、`android/`、`tools/release.py`、`.github/workflows/ci.yml`；`git diff 1587d02..HEAD` 可核对。
+- 阶段 2 实现（`324bef9`）未改 `host/`、`android/`、`.github/workflows/ci.yml`；验收后仅 `tools/release.py` 加 beta 警告强制并新增 `tools/auto_release.py`/`tests/test_release_notes.py`；`git diff 1587d02..324bef9` 可核对实现范围。
 
 ## 7. ADR / 审计映射
 
@@ -358,7 +390,8 @@ C:/Python314/python.exe -B -m unittest discover -s tests -t .
 | ADR-001（无异步运行时/最小依赖） | `dx-device` 只用同步线程 + 子进程；新增 `miniz_oxide`（无默认特性、`with-alloc`、无 unsafe），理由 D2-1；阶段 2 实施记录已追加 |
 | ADR-005（配置 schema v1/迁移/损坏隔离） | 阶段 2 不改配置层；`device` 路径不读写 settings/log/data；旧数据迁移由阶段 1 提供 |
 | ADR-010（标题栏） | 阶段 2 不涉及 UI；阶段 7 处理 |
-| ADR-012（工具链/CI 基线） | 沿用固定 1.100.1 + `rust-toolchain.toml` + `Cargo.lock`；阶段 2 实施记录已追加；远端 CI 待验收推送后确认 |
+| ADR-012（工具链/CI 基线） | 沿用固定 1.100.1 + `rust-toolchain.toml` + `Cargo.lock`；阶段 2 实施记录已追加；预发布推送后由 GitHub Actions `Rust CI` 实际执行（证据 `docs/evidence/stage2/github-actions-rust-ci-*.json`） |
+| 用户 m53737 / 自动发布 | beta 三行警告强制（`tools/release.py` + `tests/test_release_notes.py`）、`tools/auto_release.py` 一键预发布与 API 校验；见 §2.10/§2.11 |
 | 审计 §9.1 阶段 2 | 范围/DoD 对照见 §1.2；R 矩阵见 §3.4；OBS/GAP/UNVERIFIED 见 §4；旧版/new 差异见 §2.9 |
 | 审计 §8.2 旧版维护项 | 见 §4.4；阶段 2 修复均为 Rust 侧验收项，旧 Python 不动 |
 | 协议冻结清单 / 功能兼容冻结矩阵 | 阶段 2 未改协议/配置/UI 文案；`adb`/`apk`/`reverse`/`diagnose` 行为对照见 §2/§3 |
@@ -367,13 +400,15 @@ C:/Python314/python.exe -B -m unittest discover -s tests -t .
 
 ### 8.1 结论
 
-- **阶段 2 PASS（待用户验收）**：范围/DoD 全部落地，Rust 586 / Python 228 全绿，独立验证 PASS，真机只读/旧新对拍 9/9/`prepare` 旧→新/恢复与故障矩阵通过；未发现阻塞缺陷。
-- 残余风险：R-13 不同签名样本、R-1/R-5 真机未授权/拔线、多设备、PowerShell 其他机代码页、远端 CI 尚未执行（§4.3）；设计内差异 OBS-01..10 已记录。
-- 本阶段未 push、未 bump、未发预发布；阶段 1 预发布 `v3.0.0-beta.2` 已上传且 latest 仍 v2.4.9；旧 2.4.9 安装未动。
+- **阶段 2 PASS（用户已验收，2026-12-16，m53737）**：范围/DoD 全部落地，Rust 586 / Python 237 全绿，独立验证 PASS，真机只读/旧新对拍 9/9/`prepare` 旧→新/恢复与故障矩阵通过；未发现阻塞缺陷。
+- **预发布与自动发布已完成**：按 m53737 发布 `v3.0.0-beta.3`（6 资产、正文顶部三行 `⚠️极度不建议更新该beta版`、`prerelease=true`、`latest` 仍 v2.4.9）；`tools/auto_release.py` 一键编排已落地并在 beta.3 上实测（§2.10/§2.11）。
+- 残余风险：R-13 不同签名样本、R-1/R-5 真机未授权/拔线、多设备、PowerShell 其他机代码页留后续阶段（§4.3）；设计内差异 OBS-01..10 已记录。
+- 旧 2.4.9 安装未动（exe/settings/APK 哈希见 §6.3）；阶段 2 实现提交 `324bef9`、tag `stage2-device` 已推送；`stage1` 预发布 `v3.0.0-beta.2` 保持可用。
 
-### 8.2 请用户确认
+### 8.2 用户已确认与后续安排
 
-1. 阶段 2 验收通过；是否按阶段 1 模式在验收后 bump `3.0.0-beta.3`、push `rust-rewrite`+tag、发 prerelease（上传报告/证据/dx-app）并触发远端 CI。
-2. 是否接受 §4 设计内差异（reverse 只维护自有端口、devices banner/rc 修复、APK 8 MiB 上限、`--serial` 固定、诊断中文行 D2-3、`prepare` 默认重装）。
-3. R-13 不同签名样本是否需要在阶段 8/发布测试前补齐；R-1/R-5 真机未授权/拔线是否留阶段 3 会话层一起做。
-4. 旧版维护清单继续按“不修旧 Python、由 Rust 各阶段验收项覆盖”执行是否仍符合预期。
+1. 阶段 2 验收通过；按 m53737 完成 `3.0.0-beta.3` 预发布、push `rust-rewrite` 与 tags、上传报告/证据/dx-app、触发远端 CI；后续每阶段验收后使用 `auto_release.py` 自动发布 beta 备份。
+2. 接受 §4 设计内差异（reverse 只维护自有端口、devices banner/rc 修复、APK 8 MiB 上限、`--serial` 固定、诊断中文行 D2-3、`prepare` 默认重装）；OBS-01..10 记录在案。
+3. R-13 不同签名样本留阶段 8/发布测试前补齐；R-1/R-5 真机未授权/拔线留阶段 3 会话层一起做。
+4. 旧版维护清单继续按“不修旧 Python、由 Rust 各阶段验收项覆盖”执行。
+5. 下一阶段（阶段 3）待用户指示启动；不提前进入。
