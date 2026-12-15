@@ -331,7 +331,7 @@ def run_release(version, notes, assets, branch):
 
 def verify_release(version, assets):
     """Check the published prerelease through the GitHub API."""
-    token = release.read_token()
+    token, _ = release.read_token()
     tag = "v" + version
     st, rel = release.api("GET", release.API + "/releases/tags/" + tag, token)
     if st != 200:
@@ -420,6 +420,10 @@ def main(argv=None):
     assets = [os.path.join(DIST, "DroidExtend-Setup-%s.exe" % target),
               os.path.join(DIST, "DroidExtend.apk")]
     extra_assets = [from_root(p) for p in args.asset]
+    dxapp = os.path.join(DIST, "dx-app-%s.exe" % target)
+    if os.path.isfile(dxapp) and all(os.path.basename(a) != os.path.basename(dxapp) for a in extra_assets):
+        extra_assets.append(dxapp)
+        say("including Rust binary asset: " + os.path.basename(dxapp))
     assets += extra_assets
     for asset in assets:
         if not args.dry_run and not os.path.isfile(asset):
