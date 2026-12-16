@@ -1,0 +1,596 @@
+[
+  {
+    "name": "normal20",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 20011,
+    "frames_sent": 1109,
+    "bytes": 65382851,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 7,
+      "server_stop_ms": 7,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 932000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.0259
+    },
+    "p_frames": 1108,
+    "p_kf": 19,
+    "p_bytes": 65322347,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 27138,
+        "latency_ms": 12,
+        "recv_fps": 59,
+        "shown_fps": 59
+      },
+      "portrait": false,
+      "stats_age_ms": 896
+    },
+    "logs": [
+      "15:03:52 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:03:52 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:03:53 [INFO] 手机面板刷新率 120Hz",
+      "15:03:53 [INFO] 手机已连接: 127.0.0.1:50065",
+      "15:03:53 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:03:54 [INFO] 手机方向: 横屏",
+      "15:04:05 [INFO] 采集 61 fps · 发送 29.2 Mbps · 手机 收 60 fps / 显示 60 fps · 12 ms",
+      "15:04:12 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "latehello",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 7046,
+    "frames_sent": 292,
+    "bytes": 17223377,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 7,
+      "server_stop_ms": 7,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 1485000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.6403
+    },
+    "p_frames": 291,
+    "p_kf": 5,
+    "p_bytes": 17164730,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 27490,
+        "latency_ms": 12,
+        "recv_fps": 60,
+        "shown_fps": 60
+      },
+      "portrait": false,
+      "stats_age_ms": 1024
+    },
+    "logs": [
+      "15:04:12 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:04:13 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:14 [INFO] 手机已连接: 127.0.0.1:56155",
+      "15:04:14 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:04:14 [INFO] 手机面板刷新率 120Hz（握手之后才到）",
+      "15:04:14 [INFO] 手机方向: 横屏",
+      "15:04:20 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "nohello",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 6509,
+    "frames_sent": 204,
+    "bytes": 12021701,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 5,
+      "server_stop_ms": 4,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 2490000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 1.6139
+    },
+    "p_frames": 203,
+    "p_kf": 3,
+    "p_bytes": 11962333,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 0,
+      "keyframe_requests": 0,
+      "last_stats": null,
+      "portrait": null,
+      "stats_age_ms": null
+    },
+    "logs": [
+      "15:04:20 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:04:20 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:22 [INFO] 手机已连接: 127.0.0.1:57714",
+      "15:04:22 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:04:26 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "latehello22",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 7508,
+    "frames_sent": 646,
+    "bytes": 38105642,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 5,
+      "server_stop_ms": 4,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 120,
+      "host_now_us": 1470000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.6231
+    },
+    "p_frames": 644,
+    "p_kf": 12,
+    "p_bytes": 37984215,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 60,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 54583,
+        "latency_ms": 12,
+        "recv_fps": 119,
+        "shown_fps": 119
+      },
+      "portrait": false,
+      "stats_age_ms": 1015
+    },
+    "logs": [
+      "15:04:26 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:04:26 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:28 [INFO] 手机已连接: 127.0.0.1:57718",
+      "15:04:28 [INFO] 已发送握手 1920x1080@120  NVENC VBR Q20 · 40Mbps",
+      "15:04:29 [INFO] 手机面板刷新率 60Hz（握手之后才到）",
+      "15:04:29 [INFO] 手机方向: 横屏",
+      "15:04:29 [INFO] 编码帧率 120 → 60 fps（对齐手机面板 60Hz）",
+      "15:04:29 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:34 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "reconnect",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 11008,
+    "frames_sent": 419,
+    "bytes": 24643822,
+    "clients": 2,
+    "reconnects": 1,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 4,
+      "server_stop_ms": 4,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 3956000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.0296
+    },
+    "p_frames": 298,
+    "p_kf": 5,
+    "p_bytes": 17542567,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 27677,
+        "latency_ms": 12,
+        "recv_fps": 60,
+        "shown_fps": 60
+      },
+      "portrait": false,
+      "stats_age_ms": 2510
+    },
+    "logs": [
+      "15:04:34 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:04:34 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:35 [INFO] 手机面板刷新率 120Hz",
+      "15:04:35 [INFO] 手机已连接: 127.0.0.1:57333",
+      "15:04:35 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:04:35 [INFO] 手机方向: 横屏",
+      "15:04:38 [INFO] 手机面板刷新率 120Hz",
+      "15:04:38 [INFO] 手机已连接: 127.0.0.1:57334",
+      "15:04:38 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:04:38 [INFO] 手机方向: 横屏",
+      "15:04:45 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "slowclient",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 8541,
+    "frames_sent": 66,
+    "bytes": 3868718,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 1,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 2,
+      "server_stop_ms": 2,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 849000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.0069
+    },
+    "p_frames": 60,
+    "p_kf": 1,
+    "p_bytes": 3515035,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 0,
+        "latency_ms": 0,
+        "recv_fps": 0,
+        "shown_fps": 0
+      },
+      "portrait": false,
+      "stats_age_ms": 4641
+    },
+    "logs": [
+      "15:04:45 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:04:45 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:46 [INFO] 手机面板刷新率 120Hz",
+      "15:04:46 [INFO] 手机已连接: 127.0.0.1:60093",
+      "15:04:46 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:04:46 [INFO] 手机方向: 横屏",
+      "15:04:49 [INFO] 手机停止接收数据（2.0 秒写不进去），断开等它重连",
+      "15:04:53 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "stall",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 9511,
+    "frames_sent": 218,
+    "bytes": 12747727,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 2,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 7,
+      "server_stop_ms": 7,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 864000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.0222
+    },
+    "p_frames": 218,
+    "p_kf": 5,
+    "p_bytes": 12747727,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 0,
+        "latency_ms": 0,
+        "recv_fps": 0,
+        "shown_fps": 0
+      },
+      "portrait": false,
+      "stats_age_ms": 819
+    },
+    "logs": [
+      "15:04:53 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:04:53 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:04:54 [INFO] 手机面板刷新率 120Hz",
+      "15:04:54 [INFO] 手机已连接: 127.0.0.1:50599",
+      "15:04:54 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:04:55 [INFO] 手机方向: 横屏",
+      "15:04:55 [INFO] 采集中断：采集卡住（3 秒没有画面），正在重连采集…",
+      "15:04:55 [INFO]   采集已恢复: replay  1920x1080@60",
+      "15:04:59 [INFO] 采集中断：采集卡住（3 秒没有画面），正在重连采集…",
+      "15:04:59 [INFO]   采集已恢复: replay  1920x1080@60",
+      "15:05:03 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "die",
+    "dx_rc": 0,
+    "fake_rc": 0,
+    "ok": true,
+    "state": "stopped",
+    "dur": 9514,
+    "frames_sent": 220,
+    "bytes": 12866278,
+    "clients": 1,
+    "reconnects": 0,
+    "recoveries": 2,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 2,
+      "server_stop_ms": 2,
+      "state": "stopped"
+    },
+    "header": {
+      "magic": "DXS3",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "host_now_us": 851000,
+      "note": "NVENC VBR Q20 · 40Mbps",
+      "note_len": 23,
+      "elapsed": 0.0068
+    },
+    "p_frames": 220,
+    "p_kf": 5,
+    "p_bytes": 12866278,
+    "p_closed": false,
+    "p_errors": [],
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 0,
+      "last_stats": {
+        "kbps": 0,
+        "latency_ms": 0,
+        "recv_fps": 0,
+        "shown_fps": 0
+      },
+      "portrait": false,
+      "stats_age_ms": 820
+    },
+    "logs": [
+      "15:05:03 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:05:03 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:05:04 [INFO] 手机面板刷新率 120Hz",
+      "15:05:04 [INFO] 手机已连接: 127.0.0.1:54221",
+      "15:05:04 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:05:04 [INFO] 手机方向: 横屏",
+      "15:05:04 [INFO] 采集中断：采集进程已退出，正在重连采集…",
+      "15:05:04 [INFO]   采集已恢复: replay  1920x1080@60",
+      "15:05:08 [INFO] 采集中断：采集进程已退出，正在重连采集…",
+      "15:05:08 [INFO]   采集已恢复: replay  1920x1080@60",
+      "15:05:12 [INFO] 会话已停止"
+    ]
+  },
+  {
+    "name": "noclient",
+    "dx_rc": 0,
+    "fake_rc": null,
+    "ok": true,
+    "state": "stopped",
+    "dur": 4005,
+    "frames_sent": 0,
+    "bytes": 0,
+    "clients": 0,
+    "reconnects": 0,
+    "recoveries": 0,
+    "slow": 0,
+    "dropped": 0,
+    "warnings": [],
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 2,
+      "server_stop_ms": 2,
+      "state": "stopped"
+    },
+    "header": null,
+    "p_frames": null,
+    "p_kf": null,
+    "p_bytes": null,
+    "p_closed": null,
+    "p_errors": null,
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "last_stats": {
+      "connected": false,
+      "hz": 0,
+      "keyframe_requests": 0,
+      "last_stats": null,
+      "portrait": null,
+      "stats_age_ms": null
+    },
+    "logs": [
+      "15:05:12 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:05:12 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:05:16 [INFO] 会话已停止"
+    ]
+  }
+]

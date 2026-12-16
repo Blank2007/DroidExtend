@@ -13,6 +13,7 @@ dx-session = { path = "../dx-session" }
 dx-update = { path = "../dx-update" }
 dx-display = { path = "../dx-display" }
 dx-device = { path = "../dx-device" }
+dx-protocol = { path = "../dx-protocol" }
 dx-core = { path = "../dx-core" }
 
 [lints]

@@ -1,12 +1,13 @@
-//! Command-line entry point for dx-app (stage 2: device-management).
+//! Command-line entry point for dx-app (stage 3: protocol-and-session).
 //!
 //! Plain invocations run the stage 1 dx-core startup path: resolve paths, run
 //! old data-directory and legacy settings migrations, load schema v1 settings
 //! (quarantining corrupt files), optionally save, and write a startup log.
-//! The `device` subcommand (and `help device`) is dispatched before stage 1
-//! parsing to the read-only-capable device CLI in [`device`], which never
-//! reads or writes settings, logs or data files. The full GUI, single-instance
-//! guard and --fix-display mode arrive in later stages.
+//! The `device` (stage 2), `proto` and `session` (stage 3) subcommands (and
+//! `help device` / `help proto` / `help session`) are dispatched before stage 1
+//! parsing to their own CLIs in [`device`], [`proto`] and [`session`]. Those
+//! subcommands never read or write settings, logs or data files. The full GUI,
+//! single-instance guard and --fix-display mode arrive in later stages.
 
 use std::env;
 use std::fs;
@@ -22,19 +23,25 @@ use dx_core::settings::{
 use dx_core::{STAGE, STAGE_NAME, STAGE_SUMMARY, VERSION};
 
 pub mod device;
+pub mod proto;
+pub mod session;
 
 /// Usage text printed by --help and on usage errors.
-pub const USAGE: &str = r#"DroidExtend dx-app -- host entry point (stage 2: device-management)
+pub const USAGE: &str = r#"DroidExtend dx-app -- host entry point (stage 3: protocol-and-session)
 
 USAGE:
     dx-app [OPTIONS]
     dx-app device <SUBCOMMAND> [OPTIONS]
-    dx-app help device
+    dx-app proto <SUBCOMMAND> [OPTIONS]
+    dx-app session run --replay FILE [OPTIONS]
+    dx-app help device | proto | session
 
 OPTIONS:
     --version, -V              Print the version and stage, then exit
     --help, -h                 Show this help, then exit
     device <SUBCOMMAND>        Manage devices (stage 2; see 'dx-app device --help')
+    proto <SUBCOMMAND>         Inspect the wire protocol (stage 3; see 'dx-app proto --help')
+    session <SUBCOMMAND>       Run a replay-backed streaming session (stage 3; see 'dx-app session --help')
     --json                     Print a machine-readable JSON report
     --data-dir <DIR>           Use DIR as the data directory (created if missing)
     --config <PATH>            Settings file to load/save (default: <data-dir>/settings.json)
@@ -54,6 +61,11 @@ creates schema v1 defaults when no settings file exists. Passing --data-dir,
 Device management (stage 2) lives under `dx-app device`: probe, info, screen,
 reverse, apk-version, apk-plan, apk-install and prepare, plus the read-only
 `diagnose`. The device CLI never reads or writes settings, logs or data files.
+
+Protocol and session (stage 3): `dx-app proto` exposes the DXS3 header, frame,
+uplink, touch and clock helpers as JSON commands; `dx-app session run` streams
+a replay capture through the real loopback session server and prints a summary
+(JSON with --json). Neither reads or writes settings files.
 
 Exit codes: 0 success, 1 runtime error, 2 usage error.
 "#;
@@ -636,6 +648,12 @@ pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
     if let Some(tokens) = device::dispatch_tokens(args) {
         return device::run_device_cli_real(&tokens);
     }
+    if let Some(tokens) = proto::dispatch_tokens(args) {
+        return proto::run_proto_cli_real(&tokens);
+    }
+    if let Some(tokens) = session::dispatch_tokens(args) {
+        return session::run_session_cli_real(&tokens);
+    }
     let options = match parse_args(args) {
         Ok(options) => options,
         Err(message) => {
@@ -690,12 +708,18 @@ pub fn run(args: &[String]) -> CliRun {
 
 /// Run the CLI with OS arguments (the real binary entry point).
 ///
-/// Device subcommands keep their original OS strings (so `--root` paths are
-/// not lossily converted before they are resolved); everything else goes
-/// through the stage 1 parser.
+/// Device, proto and session subcommands keep their original OS strings (so
+/// `--root` paths and tokens are not lossily converted before they are
+/// resolved); everything else goes through the stage 1 parser.
 pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
     if let Some(tokens) = device::dispatch_tokens_os(args) {
         return device::run_device_cli_real(&tokens);
+    }
+    if let Some(tokens) = proto::dispatch_tokens_os(args) {
+        return proto::run_proto_cli_real(&tokens);
+    }
+    if let Some(tokens) = session::dispatch_tokens_os(args) {
+        return session::run_session_cli_real(&tokens);
     }
     let lossy: Vec<String> = args
         .iter()
@@ -843,6 +867,54 @@ mod tests {
         assert_eq!(run.code, 0);
         assert!(run.stdout.contains("USAGE:"));
         assert!(run.stdout.contains("--legacy-settings"));
+        assert!(run.stdout.contains("stage 3"));
+        assert!(run.stdout.contains("dx-app proto <SUBCOMMAND>"));
+        assert!(run.stdout.contains("dx-app session run --replay FILE"));
+    }
+
+    #[test]
+    fn proto_subcommand_dispatches_before_stage1() {
+        let help = run_with(&args(&["proto", "--help"]), None);
+        assert_eq!(help.code, 0);
+        assert!(help.stdout.contains("dx-app proto - protocol inspection"));
+        assert!(help.stderr.is_empty());
+        let alias = run_with(&args(&["help", "proto"]), None);
+        assert_eq!(alias.code, 0);
+        assert_eq!(alias.stdout, help.stdout);
+        let header = run_with(
+            &args(&[
+                "proto", "header", "--width", "1920", "--height", "1080", "--fps", "60",
+            ]),
+            None,
+        );
+        assert_eq!(header.code, 0, "stderr: {}", header.stderr);
+        let value: Value = serde_json::from_str(&header.stdout).unwrap();
+        assert_eq!(value["ok"], true);
+        assert_eq!(value["magic"], "DXS3");
+        let unknown = run_with(&args(&["proto", "bogus"]), None);
+        assert_eq!(unknown.code, 2);
+        assert!(unknown.stderr.contains("unknown subcommand"));
+        assert!(proto::dispatch_tokens(&args(&["--log", "proto"])).is_none());
+    }
+
+    #[test]
+    fn session_subcommand_dispatches_before_stage1() {
+        let help = run_with(&args(&["session", "--help"]), None);
+        assert_eq!(help.code, 0);
+        assert!(help.stdout.contains("dx-app session run --replay FILE"));
+        assert!(help.stderr.is_empty());
+        let alias = run_with(&args(&["help", "session"]), None);
+        assert_eq!(alias.code, 0);
+        assert_eq!(alias.stdout, help.stdout);
+        let missing = run_with(&args(&["session", "run", "--json"]), None);
+        assert_eq!(missing.code, 2);
+        let value: Value = serde_json::from_str(&missing.stdout).unwrap();
+        assert_eq!(value["ok"], false);
+        assert!(value["error"].as_str().unwrap().contains("--replay"));
+        let unknown = run_with(&args(&["session", "bogus"]), None);
+        assert_eq!(unknown.code, 2);
+        assert!(unknown.stderr.contains("unknown subcommand"));
+        assert!(session::dispatch_tokens(&args(&["--data-dir", "session"])).is_none());
     }
 
     #[test]

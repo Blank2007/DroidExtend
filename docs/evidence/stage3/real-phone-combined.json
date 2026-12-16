@@ -1,0 +1,225 @@
+{
+  "dx_rc": 0,
+  "summary": {
+    "bytes_sent": 92408786,
+    "capture": {
+      "active": false,
+      "backend": "replay",
+      "bytes": 122466829,
+      "capture_fps": 59.602649006622514,
+      "capture_mbps": 28.19940662251656,
+      "fps": 60,
+      "frames": 2078,
+      "height": 1080,
+      "width": 1920
+    },
+    "client": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 30,
+      "last_stats": {
+        "kbps": 28193,
+        "latency_ms": 16,
+        "recv_fps": 60,
+        "shown_fps": 61
+      },
+      "portrait": false,
+      "stats_age_ms": 369
+    },
+    "clients_total": 2,
+    "dropped": 0,
+    "duration_requested_ms": 34000,
+    "elapsed_ms": 34672,
+    "events": [
+      {
+        "at_ms": 0,
+        "detail": "idle->starting",
+        "kind": "state_changed",
+        "seq": 1
+      },
+      {
+        "at_ms": 47,
+        "detail": "starting->listening",
+        "kind": "state_changed",
+        "seq": 2
+      },
+      {
+        "at_ms": 47,
+        "detail": "replay 1920x1080@60",
+        "kind": "capture_started",
+        "seq": 3
+      },
+      {
+        "at_ms": 2959,
+        "detail": "127.0.0.1:60146 hz=120",
+        "kind": "client_connected",
+        "seq": 4
+      },
+      {
+        "at_ms": 2959,
+        "detail": "listening->streaming",
+        "kind": "state_changed",
+        "seq": 5
+      },
+      {
+        "at_ms": 12128,
+        "detail": "采集 60 fps · 发送 28.6 Mbps · 手机 收 60 fps / 显示 60 fps · 17 ms",
+        "kind": "stats",
+        "seq": 6
+      },
+      {
+        "at_ms": 12481,
+        "detail": "streaming->listening",
+        "kind": "state_changed",
+        "seq": 7
+      },
+      {
+        "at_ms": 12481,
+        "detail": "",
+        "kind": "client_disconnected",
+        "seq": 8
+      },
+      {
+        "at_ms": 12754,
+        "detail": "ok=true serial=d1de99c4",
+        "kind": "link_repair",
+        "seq": 9
+      },
+      {
+        "at_ms": 18562,
+        "detail": "127.0.0.1:57986 hz=0",
+        "kind": "client_connected",
+        "seq": 10
+      },
+      {
+        "at_ms": 18562,
+        "detail": "listening->streaming",
+        "kind": "state_changed",
+        "seq": 11
+      },
+      {
+        "at_ms": 22341,
+        "detail": "采集 13 fps · 发送 6.1 Mbps · 手机 收 10 fps / 显示 0 fps · 643 ms",
+        "kind": "stats",
+        "seq": 12
+      },
+      {
+        "at_ms": 32920,
+        "detail": "采集 61 fps · 发送 28.3 Mbps · 手机 收 60 fps / 显示 60 fps · 15 ms",
+        "kind": "stats",
+        "seq": 13
+      },
+      {
+        "at_ms": 34664,
+        "detail": "streaming->stopping",
+        "kind": "state_changed",
+        "seq": 14
+      },
+      {
+        "at_ms": 34664,
+        "detail": "",
+        "kind": "stopping",
+        "seq": 15
+      },
+      {
+        "at_ms": 34672,
+        "detail": "stopping->stopped",
+        "kind": "state_changed",
+        "seq": 16
+      },
+      {
+        "at_ms": 34672,
+        "detail": "",
+        "kind": "stopped",
+        "seq": 17
+      }
+    ],
+    "ever_client": true,
+    "frames_sent": 1567,
+    "keyframe_requests": 0,
+    "last_stats_line": "采集 61 fps · 发送 28.3 Mbps · 手机 收 60 fps / 显示 60 fps · 15 ms",
+    "link": {
+      "attempts": 1,
+      "enabled": true,
+      "link_back": false,
+      "repairs": 1,
+      "serial": "d1de99c4"
+    },
+    "logs": [
+      "15:02:36 [INFO] ensure-reverse: ok (serial d1de99c4)",
+      "15:02:36 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "15:02:36 [INFO] 编码器 h264_nvenc / 采集 replay",
+      "15:02:36 [INFO] launch: force-stop com.droidextend",
+      "15:02:36 [INFO] launch: started com.droidextend/.MainActivity",
+      "15:02:38 [INFO] 手机面板刷新率 120Hz",
+      "15:02:38 [INFO] 手机已连接: 127.0.0.1:60146",
+      "15:02:38 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:02:38 [INFO] 手机方向: 横屏",
+      "15:02:38 [INFO] 手机: first access unit has no SPS/PPS yet, asking for a keyframe",
+      "15:02:38 [INFO] 手机重新连上了，画面继续",
+      "15:02:39 [INFO] 手机: behind (decoder busy), asking the host for a keyframe",
+      "15:02:39 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+      "15:02:40 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+      "15:02:40 [INFO] 手机: decoder configured video/avc 1920x1080 lowLatency=true csd=37",
+      "15:02:40 [INFO] 手机: behind (behind by 946 ms), asking the host for a keyframe",
+      "15:02:40 [INFO] 手机: decoder output format: {crop-right=1919, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+      "15:02:40 [INFO] 手机: first frame rendered to the surface",
+      "15:02:48 [INFO] 采集 60 fps · 发送 28.6 Mbps · 手机 收 60 fps / 显示 60 fps · 17 ms",
+      "15:02:48 [INFO] 手机回来了，adb 转发已经重新建立，等它连上来…",
+      "15:02:50 [INFO] 手机断开了，等它回来(插回数据线会自动恢复，不用重新点开始投屏)",
+      "15:02:54 [INFO] 手机已连接: 127.0.0.1:57986",
+      "15:02:54 [INFO] 已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+      "15:02:54 [INFO] 手机面板刷新率 120Hz（握手之后才到）",
+      "15:02:54 [INFO] 手机方向: 横屏",
+      "15:02:54 [INFO] 手机重新连上了，画面继续",
+      "15:02:54 [INFO] 手机: first access unit has no SPS/PPS yet, asking for a keyframe",
+      "15:02:54 [INFO] 手机: behind (decoder busy), asking the host for a keyframe",
+      "15:02:58 [INFO] 采集 13 fps · 发送 6.1 Mbps · 手机 收 10 fps / 显示 0 fps · 643 ms",
+      "15:03:00 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+      "15:03:00 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+      "15:03:00 [INFO] 手机: decoder configured video/avc 1920x1080 lowLatency=true csd=37",
+      "15:03:00 [INFO] 手机: behind (behind by 4733 ms), asking the host for a keyframe",
+      "15:03:00 [INFO] 手机: behind (behind by 3388 ms), asking the host for a keyframe",
+      "15:03:00 [INFO] 手机: decoder output format: {crop-right=1919, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+      "15:03:00 [INFO] 手机: first frame rendered to the surface",
+      "15:03:00 [INFO] 手机: decoder input queue full, waiting for it to drain",
+      "15:03:00 [INFO] 手机: behind (input queue full), asking the host for a keyframe",
+      "15:03:00 [INFO] 手机: behind (input queue full), asking the host for a keyframe",
+      "15:03:00 [INFO] 手机: behind (input queue full), asking the host for a keyframe",
+      "15:03:08 [INFO] 采集 61 fps · 发送 28.3 Mbps · 手机 收 60 fps / 显示 60 fps · 15 ms",
+      "15:03:10 [INFO] 会话已停止"
+    ],
+    "ok": true,
+    "port": 27183,
+    "reconnects": 1,
+    "recoveries": 0,
+    "server": {
+      "bytes": 92408786,
+      "clients": 2,
+      "dropped": 0,
+      "send_ms": 5256.143499999996,
+      "sent": 1567,
+      "slow": 7
+    },
+    "slow": 7,
+    "stage": 3,
+    "stage_name": "protocol-and-session",
+    "state": "stopped",
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 0,
+      "elapsed_ms": 7,
+      "server_stop_ms": 7,
+      "state": "stopped"
+    },
+    "version": "3.0.0-beta.3",
+    "warnings": []
+  },
+  "snaps": {
+    "mid1": true,
+    "mid2": true,
+    "mid3": true,
+    "mid4": true,
+    "mid5": true
+  }
+}

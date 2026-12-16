@@ -1,4 +1,4 @@
-//! Stage 2 workspace automation for the DroidExtend Rust rewrite.
+//! Stage 3 workspace automation for the DroidExtend Rust rewrite.
 //!
 //! Supported commands:
 //!
@@ -7,7 +7,7 @@
 //!   raw output, then print a per-suite summary with totals.
 //!
 //! `build`, `release` and `provision` arrive in later stages (stage 9
-//! replaces the Python release scripts); stage 2 still leaves `tools/release.py`
+//! replaces the Python release scripts); stage 3 still leaves `tools/release.py`
 //! and the existing release pipeline untouched. See the audit report (docs/, section
 //! 9.1).
 
@@ -32,7 +32,7 @@ const MEMBERS: [&str; 11] = [
     "xtask",
 ];
 
-const USAGE: &str = r#"DroidExtend xtask (stage 2)
+const USAGE: &str = r#"DroidExtend xtask (stage 3)
 
 USAGE:
     cargo xtask <COMMAND>        (run from the rust/ directory)
@@ -42,7 +42,7 @@ COMMANDS:
     check      Run cargo test --workspace --offline and summarize the results
     help       Show this help
 
-Stage 2 still only provides version and check; build/release commands arrive in later
+Stage 3 still only provides version and check; build/release commands arrive in later
 stages. The existing Python release pipeline is not affected.
 "#;
 
@@ -683,13 +683,13 @@ version = "3.0.0-beta.1"
     fn render_version_lists_identity_and_members() {
         let text = render_version(
             "3.0.0-beta.1",
-            2,
-            "device-management",
+            3,
+            "protocol-and-session",
             "summary text",
             &["dx-core", "xtask"],
         );
         assert!(text.contains("version : 3.0.0-beta.1"));
-        assert!(text.contains("stage   : 2 (device-management)"));
+        assert!(text.contains("stage   : 3 (protocol-and-session)"));
         assert!(text.contains("summary : summary text"));
         assert!(text.contains("members : 2 (dx-core, xtask)"));
         assert!(text.ends_with('\n'));

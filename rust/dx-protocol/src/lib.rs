@@ -1,43 +1,53 @@
-//! `dx-protocol` -- DXS3 video header, codec payload formats, 9-byte touch records and
+//! `dx-protocol` -- frozen DroidExtend wire protocol, uplink parsing and phone-side models.
 //!
-//! Stage 0 scaffold: this crate only records its identity and shares the
-//! workspace version from `dx-core`. Protocol codecs, test vectors and compatibility tests arrive in stage 3.
-//! See the audit report (docs/, section 9.1) for the migration plan.
+//! Stage 3 ports the protocol contract frozen in `docs/协议冻结清单.md` and
+//! `docs/PROTOCOL_FREEZE.md`: the 27183 DXS3/DXS2 handshake and frame headers,
+//! the DXH1/DXP1/DXU1/DXL1/DXK1 uplink lines, and the phone-side clock, latency
+//! and touch/input arithmetic that the Android client implements. The crate has
+//! no external dependencies; vector tests load `tests/fixtures/protocol/*.json`.
 
-/// Cargo package name.
-pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
+pub mod clock;
+pub mod error;
+pub mod frame;
+pub mod touch;
+pub mod uplink;
+pub mod video;
 
-/// Single-line summary of the crate's responsibilities.
-pub const RESPONSIBILITY: &str = "DXS3 video header, DXH1/DXP1/DXU1/DXL1/DXK1 payload formats, 9-byte touch records, clock-drift helpers and protocol test vectors.";
+pub use error::{ProtocolError, ProtocolResult};
 
-/// Workspace version, inherited from `[workspace.package]` through `dx-core`.
-pub const VERSION: &str = dx_core::VERSION;
-
-/// Returns the workspace version shared by every crate.
-#[must_use]
-pub fn version() -> &'static str {
-    VERSION
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn crate_name_matches_cargo() {
-        assert_eq!(CRATE_NAME, env!("CARGO_PKG_NAME"));
-        assert_eq!(CRATE_NAME, "dx-protocol");
-    }
-
-    #[test]
-    fn version_matches_package_and_core() {
-        assert_eq!(version(), VERSION);
-        assert_eq!(VERSION, env!("CARGO_PKG_VERSION"));
-        assert_eq!(VERSION, dx_core::VERSION);
-    }
-
-    #[test]
-    fn responsibility_is_not_empty() {
-        assert!(!RESPONSIBILITY.trim().is_empty());
-    }
-}
+/// DXS3 handshake magic.
+pub const MAGIC_DXS3: &[u8; 4] = b"DXS3";
+/// DXS2 handshake magic (no quality note).
+pub const MAGIC_DXS2: &[u8; 4] = b"DXS2";
+/// TCP port the host listens on for the video stream (and ADB reverse).
+pub const HOST_PORT: u16 = 27183;
+/// TCP port used by the touch input channel.
+pub const INPUT_PORT: u16 = 27184;
+/// Maximum accepted Annex-B access-unit payload (8 MiB).
+pub const MAX_UNIT: usize = 8 * 1024 * 1024;
+/// Fixed part of the DXS3/DXS2 handshake header (`<4sIIIQ>`).
+pub const HEADER_SIZE: usize = 24;
+/// Maximum UTF-8 note length in the DXS3 handshake.
+pub const NOTE_MAX: usize = 255;
+/// Frame header size (`<IQ>`).
+pub const FRAME_HEADER_SIZE: usize = 12;
+/// Host-side hello timeout (ms).
+pub const HELLO_TIMEOUT_MS: u64 = 1600;
+/// Host-side late-hello read timeout (ms).
+pub const HELLO_LATE_MS: u64 = 3000;
+/// Host-side normal uplink polling timeout (ms).
+pub const UPLINK_POLL_MS: u64 = 500;
+/// Maximum buffered uplink line length before the buffer is cleared.
+pub const UPLINK_LINE_MAX: usize = 400;
+/// Maximum bytes scanned while reading the initial hello line.
+pub const HELLO_MAX: usize = 32;
+/// Phone-to-host panel refresh greeting prefix.
+pub const HELLO_MAGIC: &str = "DXH1";
+/// Phone-to-host statistics prefix.
+pub const UPLINK_MAGIC: &str = "DXU1";
+/// Phone-to-host log text prefix.
+pub const EVENT_MAGIC: &str = "DXL1";
+/// Phone-to-host keyframe request prefix.
+pub const KEYFRAME_MAGIC: &str = "DXK1";
+/// Phone-to-host screen orientation prefix.
+pub const PORTRAIT_MAGIC: &str = "DXP1";

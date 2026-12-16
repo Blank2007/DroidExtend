@@ -15,6 +15,7 @@ dependencies = [
  "dx-core",
  "dx-device",
  "dx-display",
+ "dx-protocol",
  "dx-session",
  "dx-shell",
  "dx-update",

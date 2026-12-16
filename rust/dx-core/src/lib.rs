@@ -4,9 +4,11 @@
 //! that later crates build on: explicit schema v1 settings with legacy
 //! migration, backup and corruption recovery, paths and data-directory
 //! migration, logging with rotation, clocks, error types, version/i18n basics
-//! and notification types. Stage 2 ("device management") builds `dx-device` on
-//! top of that foundation. The release pipeline is untouched; see the audit
-//! report (docs/, section 9.1) and ADR-005/ADR-012.
+//! and notification types. Stage 2 ("device management") added `dx-device`.
+//! Stage 3 ("protocol and session") adds `dx-protocol` (wire format, uplink
+//! parsing, phone clock/touch models) and `dx-session` (stream server, session
+//! supervisor, keep-link and capture watchdog). The release pipeline is
+//! untouched; see the audit report (docs/, section 9.1) and ADR-001/007/012.
 //!
 //! The workspace version comes from `[workspace.package]` in the root
 //! `Cargo.toml` and is inherited through `version.workspace = true`; every
@@ -36,14 +38,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`2` = device management).
-pub const STAGE: u32 = 2;
+/// Current stage of the Rust rewrite (`3` = protocol and session).
+pub const STAGE: u32 = 3;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "device-management";
+pub const STAGE_NAME: &str = "protocol-and-session";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 2: device management; dx-device implements timeout/cancel-safe adb subprocess control, device discovery and selection, screen orientation queries, reverse mappings, APK version/install/update checks with a safe ZIP/AXML reader, PowerShell-based read-only diagnostics, and a dx-app device CLI for verification; the release pipeline is untouched.";
+pub const STAGE_SUMMARY: &str = "Stage 3: protocol and session; dx-protocol ports the frozen DXS3/DXS2 handshake, frame headers, uplink parsing, phone clock, latency and touch/input models against all test vectors, and dx-session implements the single-writer stream server with independent read/write timeouts, the explicit session state machine, keep-link reconnection, capture watchdog and a dx-app session/proto CLI for verification; the release pipeline is untouched.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -71,9 +73,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_two() {
-        assert_eq!(STAGE, 2);
-        assert_eq!(STAGE_NAME, "device-management");
+    fn stage_constants_describe_stage_three() {
+        assert_eq!(STAGE, 3);
+        assert_eq!(STAGE_NAME, "protocol-and-session");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 

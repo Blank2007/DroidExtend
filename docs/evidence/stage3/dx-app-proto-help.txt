@@ -1,0 +1,18 @@
+dx-app proto - protocol inspection (stage 3)
+
+USAGE:
+    dx-app proto header --width W --height H --fps F [--note TEXT] [--stamp US] [--dxs2]
+    dx-app proto parse-header --hex HEX
+    dx-app proto frame-header --len N --stamp US
+    dx-app proto parse-frame-header --hex HEX
+    dx-app proto encode-frame --payload-hex HEX --stamp US
+    dx-app proto decode-stream --hex HEX
+    dx-app proto stats --line TEXT
+    dx-app proto hello --line TEXT
+    dx-app proto touch --action A --x X --y Y --z Z
+    dx-app proto parse-touch --hex HEX
+    dx-app proto decode-scroll --z N
+    dx-app proto help | --help
+
+Successful commands print one JSON object on stdout.
+Exit codes: 0 success, 1 runtime error, 2 usage error.

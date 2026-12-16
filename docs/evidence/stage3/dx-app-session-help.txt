@@ -1,0 +1,46 @@
+DroidExtend dx-app session -- replay-driven streaming session (stage 3: protocol-and-session)
+
+USAGE:
+    dx-app session run --replay FILE [OPTIONS]
+    dx-app session help
+
+OPTIONS:
+    --replay <FILE>          Replay capture file to stream (required)
+    --fps <N>                Stream frame rate (default: 60)
+    --width <N>              Frame width in pixels (default: 1920)
+    --height <N>             Frame height in pixels (default: 1080)
+    --port <N>               TCP listen port (default: 27183; 0 picks a free port)
+    --duration <SEC>         How long to run before stopping (default: 20; > 0)
+    --loop / --no-loop       Loop the replay file (default: --loop)
+    --stall-after <SEC>      Make the replay capture stall after SEC seconds
+    --die-after <SEC>        Make the replay capture die after SEC seconds
+    --encoder <NAME>         Encoder name used in the quality note (default: h264_nvenc)
+    --rate-control <NAME>    Rate control used in the quality note (default: vbr)
+    --quality <N>            Quality value used in the quality note (default: 20)
+    --bitrate <N>            Bitrate in Mbps used in the quality note (default: 40)
+    --note <TEXT>            Override the generated quality note
+    --match-phone / --no-match-phone
+                             Cap the stream rate by the phone panel rate (default: on)
+    --keep-link              Keep the adb reverse tunnel alive via AdbLinkManager
+    --no-keep-link           Do not run the keep-link manager (default)
+    --ensure-reverse         Run 'adb reverse' for the stream ports before starting
+    --launch                 Force-stop, then start the phone app once listening
+    --keep-app               Do not force-stop the phone app on exit
+    --component <NAME>       Activity component for --launch (default: com.droidextend/.MainActivity)
+    --serial <SERIAL>        Target device serial (default: pick the only ready device)
+    --adb <PATH>             Path to adb (default: auto-detect)
+    --root <DIR>             Installation root used to locate bundled tools
+    --force-stop-on-exit     Force-stop the phone app when the session ends
+                             (--launch implies this unless --keep-app is given)
+    --log <PATH>             Append log lines (HH:MM:SS [INFO] text) to PATH
+    --json                   Print only the final JSON summary on stdout
+    --quiet                  Do not print log lines to stderr
+    --no-log                 Disable stderr and log-file output; summary.logs still records lines
+    --help, -h               Show this help, then exit
+
+The session starts a loopback stream server, streams the replay capture and runs
+for --duration seconds (or until the session enters the failed state). With
+--json, stdout carries only the summary object; log lines go to stderr and to
+--log, and are always collected in summary.logs.
+
+Exit codes: 0 success, 1 runtime error, 2 usage error.

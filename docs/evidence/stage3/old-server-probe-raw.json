@@ -1,0 +1,32 @@
+{
+  "port": 53236,
+  "phone_stdout": "{\"frames\": 3, \"keyframes\": 0, \"bytes\": 507, \"header\": {\"magic\": \"DXS3\", \"width\": 1920, \"height\": 1080, \"fps\": 60, \"host_now_us\": 9816042311, \"note\": \"NVENC VBR Q20 路 40Mbps\", \"note_len\": 23, \"elapsed\": 0.0552}, \"header_elapsed\": 0.0552, \"first_frame_elapsed\": 0.0553, \"last_frame_elapsed\": 0.0555, \"closed_by_peer\": false, \"errors\": []}",
+  "phone_stderr": "",
+  "phone_returncode": 0,
+  "logs": [
+    "监听 127.0.0.1:53236，等待手机连接…",
+    "手机面板刷新率 120Hz",
+    "手机已连接: 127.0.0.1:53237",
+    "已发送握手 1920x1080@60  NVENC VBR Q20 · 40Mbps",
+    "手机方向: 竖屏",
+    "手机: hello from fake phone",
+    "监听线程退出"
+  ],
+  "server_stats": {
+    "sent": 3,
+    "dropped": 0,
+    "bytes": 507,
+    "clients": 1,
+    "slow": 0,
+    "send_ms": 0.14910000027157366
+  },
+  "client_hz": 120,
+  "keyframe_requests": 1,
+  "client_portrait": true,
+  "client_stats": {
+    "recv_fps": 0,
+    "shown_fps": 0,
+    "kbps": 0,
+    "latency_ms": 0
+  }
+}

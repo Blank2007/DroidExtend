@@ -1,0 +1,51 @@
+{
+  "taken_at": "2026-12-16 23:13:34",
+  "dx_app": {
+    "path": "D:/probe_test/stage3_real/dx-app.exe",
+    "size": 1719808,
+    "sha256": "0d4bc63cc60e827e5fd67582cc81385d15b26efc26a61649de82af4e688d21b3"
+  },
+  "replay_1080p60": {
+    "path": "D:/probe_test/stage3_real/replay-1080p60-4s.h264",
+    "size": 14149818,
+    "sha256": "ed429e87847ca992d90bccc2718e2fe773fb0aa8bc2820efa80a409a73daa9f1"
+  },
+  "fixture_replay_320x180": {
+    "path": "D:/dsh projects/droid-extend/tests/fixtures/stage3/replay-320x180-2s.h264",
+    "size": 292137,
+    "sha256": "5d8d4088b3bf7ccd9b35876cde366e7425b2c1b828c174f0dc0f7cb38394d636"
+  },
+  "dist_apk": {
+    "path": "D:/dsh projects/droid-extend/dist/DroidExtend.apk",
+    "size": 153891,
+    "sha256": "5d332f4572fe3a137dc28b3a97b0b3ac80bbb814e3d70eb1bd26b8adcf39d5e7"
+  },
+  "old_install": {
+    "exe_sha256": "69a1af1c6ef1017ed4a6eb1321e4376d4a66d79fc4e008044ca5d5a809549cf1",
+    "apk_sha256": "57d56f77046fc938eab3caba0640371da058099b3c4a449117783ef4df5005a2",
+    "settings_sha256": "6c2a5c7d57f079f6396de178508bed59a1c47d334d88ce851c5c5544e82f5ba8",
+    "settings_size": 1059
+  },
+  "phone": {
+    "android_release": "17",
+    "sdk": "37",
+    "model": "24091RPADC",
+    "brand": "Xiaomi",
+    "serial": "d1de99c4",
+    "installed": {
+      "versionCode": 65,
+      "versionName": "2.4.9"
+    },
+    "reverse": [
+      "UsbFfs tcp:27183 tcp:27183",
+      "UsbFfs tcp:27184 tcp:27184"
+    ],
+    "wm_size": "Physical size: 2136x3200"
+  },
+  "adb_version": "Android Debug Bridge version 1.0.41",
+  "ffmpeg_version": "ffmpeg version 6.0-essentials_build-www.gyan.dev Copyright (c) 2000-2023 the FFmpeg developers",
+  "os": "Windows-11-10.0.26100-SP0",
+  "cpu_logical": 32,
+  "os_version": "10.0.26100",
+  "python": "3.14.7"
+}

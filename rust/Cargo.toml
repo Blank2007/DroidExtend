@@ -1,19 +1,23 @@
-# DroidExtend Rust workspace -- stage 1 (workspace and application skeleton).
-# DroidExtend Rust 工作区 —— 阶段 1（工作区与应用骨架）。
+# DroidExtend Rust workspace -- stage 3 (protocol and session).
+# DroidExtend Rust 工作区 —— 阶段 3（协议与会话）。
 #
-# Stage 1 implements the dx-core foundation (schema v1 settings with legacy
-# migration, paths, logging, clock, errors, version/i18n basics and notification
-# types) and the minimal dx-app binary. The release pipeline is untouched and
-# Rust is still not wired in; tools/release.py remains the only release path.
-# 阶段 1 实现 dx-core 基础层（schema v1 配置与旧版迁移、路径、日志、时钟、错误、
-# 版本/i18n 基础与通知类型）以及最小 dx-app 程序；发布流程保持不变，Rust 仍未
-# 接入发布，tools/release.py 仍是唯一发版路径。
+# Stage 3 implements dx-protocol (DXS3/DXS2 handshake, frame headers, uplink
+# parsing, phone clock/latency and touch/input models) and dx-session (stream
+# server with independent read/write timeouts, explicit session state machine,
+# keep-link reconnection and capture watchdog), on top of the stage 1
+# foundation (dx-core) and stage 2 device layer (dx-device). The release
+# pipeline is untouched and Rust is still not wired in; tools/release.py /
+# tools/auto_release.py remain the only release paths.
+# 阶段 3 实现 dx-protocol（DXS3/DXS2 握手、帧头、上行解析、手机时钟/延迟与触摸/
+# 输入模型）与 dx-session（读/写超时独立的流服务、显式会话状态机、keep-link
+# 重连与采集 watchdog），建立在阶段 1 的 dx-core 基础层与阶段 2 的 dx-device
+# 设备层之上；发布流程保持不变，Rust 仍未接入发布，tools/release.py /
+# tools/auto_release.py 仍是唯一发版路径。
 #
-# External dependencies are limited to serde/serde_json in dx-core (ADR-005 and
-# the stage 0 freeze recommend serde for explicit schema handling). Other crates
-# keep zero external dependencies in stage 1.
-# 外部依赖仅限 dx-core 的 serde/serde_json（ADR-005 与阶段 0 冻结建议用 serde
-# 做显式 schema 解析）；阶段 1 其他 crate 保持零外部依赖。
+# External dependencies: serde/serde_json in dx-core (settings), miniz_oxide in
+# dx-device (APK ZIP inflate); dx-protocol and dx-session stay zero-dependency.
+# 外部依赖：dx-core 的 serde/serde_json（配置）、dx-device 的 miniz_oxide（APK
+# ZIP 解压）；dx-protocol 与 dx-session 保持零外部依赖。
 
 [workspace]
 resolver = "2"

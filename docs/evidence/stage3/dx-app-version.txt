@@ -1,0 +1,1 @@
+DroidExtend 3.0.0-beta.3 (stage 3: protocol-and-session)

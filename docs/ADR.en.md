@@ -17,7 +17,7 @@
 
 | ADR | Decision topic | Status | Main verification / review stage |
 |---|---|---|---|
-| ADR-001 | No async runtime: OS threads + crossbeam/parking_lot | Accepted (reviewed in Stages 1/2) | Stages 1, 3, 6, 7 |
+| ADR-001 | No async runtime: OS threads + crossbeam/parking_lot | Accepted (reviewed in Stages 1/2/3) | Stages 1, 3, 6, 7 |
 | ADR-002 | Keep HTML/CSS/JS and migrate the host bridge | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-003 | Freeze DroidCapture.exe as a sidecar | Accepted | Stage 5 gate |
 | ADR-004 | Freeze protocol; compatible auth / capability negotiation | Accepted | Stages 0, 3, 6, 8 |
@@ -28,7 +28,7 @@
 | ADR-009 | Final Python removal and keep list | Accepted | Stages 8, 9, 10 |
 | ADR-010 | Title bar: verify hybrid at runtime first, full HTML if needed | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-011 | Port 27184 touch auth and minimal elevated-helper assessment | Accepted in Stage 0 | Stages 6, 8, 9 |
-| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1; reused in Stage 2) | Stages 0, 1, 9 |
+| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1; reused in Stages 2/3) | Stages 0, 1, 9 |
 | ADR-013 | Prerelease / update semantics, rollback and install receipt | Accepted in Stage 0 | Stages 0, 9 |
 
 ## ADR-001 No async runtime: OS threads + crossbeam/parking_lot
@@ -59,6 +59,8 @@
 **Stage 1 implementation record (2026-12-15)**: No async runtime or thread pool was introduced; `dx-core` uses only the standard library plus `serde`/`serde_json`, and `dx-app` is a single-threaded CLI skeleton; `cargo clippy --workspace --all-targets -- -D warnings` passes. `crossbeam`/`parking_lot` will be added on demand when Stage 3 threads and queues land, still under the no-async-runtime constraint.
 
 **Stage 2 implementation record (2026-12-16)**: `dx-device` remains synchronous and blocking: adb and PowerShell children use a per-call capture file plus polling, with `taskkill /F /T` reclamation after timeout/cancellation (`process.rs`); APK reading is pure synchronous ZIP/AXML parsing. No Tokio/thread pool, and no `crossbeam`/`parking_lot`, was added. The only new external dependency is `miniz_oxide` 0.8.9 (`default-features = false`, `features = ["with-alloc"]`, no unsafe, no C, used only by `dx-device` for DEFLATE; D2-1). Results are in `STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md` §2/§3.
+
+**Stage 3 implementation record (2026-12-16)**: `dx-protocol` is a pure synchronous codec/parser model; `dx-session` still uses OS threads + `std::sync::mpsc::sync_channel` + `Mutex`/`Condvar` + blocking `TcpListener` (each connection is a non-blocking socket with logical deadlines). No Tokio/async, thread pool, `crossbeam` or `parking_lot` was introduced, and Stage 3 **adds no external dependencies**. `StreamServer` has a single writer, independent read/write deadlines and slow-client isolation; the session supervisor handles commands serially and drives pump/watchdog/stats on a 50 ms tick; the replay capture source is the Stage 3 verification stand-in, with real capture left to Stage 5. Results are in `STAGE3_PROTOCOL_AND_SESSION.en.md` §2/§3.
 
 ## ADR-002 Keep HTML/CSS/JS and migrate the host bridge
 
@@ -199,7 +201,7 @@
 
 ## ADR-007 Shutdown, exit, recovery state machine and .dx-running semantics
 
-**Status**: Accepted in Stage 0 (semantics frozen in Stage 0; accepted in Stage 7).
+**Status**: Accepted in Stage 0 (semantics frozen in Stage 0; Stage 3 implements the session state machine/supervisor/StreamServer stop and cleanup; full close/exit accepted in Stage 7).
 
 **Context**: Start/stop has no busy guard and old server/pump processes may survive; `_lastrun_done` is pre-set so the 20-second wait is ineffective; self-healing and `开始` (Start) race implicitly; exit only `join(30)` cuts cleanup short; abnormal close branches do not really exit; and `skip_vdd_off` is bypassed by a power-off backstop (H2). Link-drop recovery relies on write failure or a new accept, `_tick` does not run when `capture=None`, and an unattended APK update prompt can last 300 seconds (H8). The `.dx-running` marker exists for post-crash self-healing, so its semantics must be defined afresh.
 
@@ -223,6 +225,8 @@
 **Consequences**: `dx-session` becomes the only orchestration layer; `dx-shell`/`dx-app`, update, tray and single instance all join the same state machine; every stage needs a budget and an error chain; `.dx-running` fields and cleanup must stay compatible across old/new versions.
 
 **Verification / rollback**: Stage 7 covers normal close, abnormal branches, tray hide, single instance, power-off fast path, update with VDD skipped, concurrent Start/Stop and self-heal; checks cleanup order, budgets, logs and absence of leftover processes/nodes. On failure, roll back to the old pywebview path or old host; `.dx-running` cleanup stays common to old/new versions (§9.3).
+
+**Stage 3 implementation record (2026-12-16)**: `dx-session` now has an explicit `SessionState` (Idle/Starting/Listening/Streaming/RecoveringCapture/Stopping/Stopped/Failed) and a `SessionHandle` supervisor thread; commands are serialised through a bounded channel and `start`/`stop`/`shutdown` are idempotent; the pump drives `StreamServer` via 400 ms `get_units`; the stop order covers stop accepting new connections -> stop capture -> close phone connection -> clear stats/stop supervisor, and records `stop_ms` (7 ms measured). `.dx-running`, display/touch/VDD cleanup, tray/single-instance/power-off fast path and full exit budgets remain in Stages 4/6/7; Stage 3 does not delete the old `host/session.py`. Results are in `STAGE3_PROTOCOL_AND_SESSION.en.md` §2.4/§3.
 
 ## ADR-008 Update signing and install receipt
 
@@ -335,7 +339,7 @@
 
 ## ADR-012 Rust toolchain, CI and release toolchain pinning/verification
 
-**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; reused in Stage 2; extended to full builds in Stage 9).
+**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; reused in Stages 2/3; extended to full builds in Stage 9).
 
 **Context**: This machine has no rustc/cargo/rustup and no `g++`/`gcc`, but has MSVC 2022 (`D:\msvc2022`), WebView2 158 and Inno Setup 6; §2 suggested a GNU toolchain, while the audit revision recommends MSVC. Release reproducibility is weak: `tools/sdk` is ignored and unverified, the extension version drifts between `sdk_manifest`, `provision2.py` and CI, a missing keystore triggers random generation with a hard-coded password, CI does not build a signed APK, Inno paths are hard-coded with no dependency pinning, `.spec` is stale with hard-coded developer paths, `release.py` uses `git add -A` and skips same-named assets, and notes verification is missing (M9). Accepted defaults #1 and #13 confirm rustup + MSVC + CI and the Windows 10 2004+/11 x64 support scope.
 
@@ -364,6 +368,8 @@
 **Stage 1 implementation record (2026-12-15)**: Landed `rust/rust-toolchain.toml` (pinned `1.100.1`, minimal + rustfmt/clippy), committed `Cargo.lock`, and updated `.github/workflows/rust.yml` (pinned 1.100.1; `fmt --check`, `clippy -D warnings`, `test --workspace --all-targets`, `dx-app --version/--help` smoke, `xtask version/check`; CI does not use `--offline`, so a clean runner can fetch `serde`/`serde_json`). Locally the pinned toolchain passes fmt/clippy/test/`xtask check`; results are in `STAGE1_WORKSPACE_SKELETON.en.md` §3. The Stage 1 commit has not been pushed yet, so remote CI green is pending acceptance and push; full builds, signing and toolchain-manifest hash verification remain Stage 9 work — `xtask` currently checks members/version and test suites only, not hashes.
 
 **Stage 2 implementation record (2026-12-16)**: The pinned `1.100.1` toolchain and `Cargo.lock` continue (now 4164 B after adding `miniz_oxide` 0.8.9 and `adler2` 2.0.1); `.github/workflows/rust.yml` is unchanged and still runs fmt/clippy/test, the `dx-app --version/--help` smoke and `xtask version/check`. Locally: 24 suites, 586 tests; fmt/clippy/xtask all pass (`docs/evidence/stage2/gates-2026-12-16.txt`). Stage 2 implementation commit `324bef9`, tag `stage2-device` and prerelease 3.0.0-beta.3 are pushed; remote CI results are recorded in `docs/evidence/stage2/github-actions-rust-ci-*.json`. After acceptance, per user m53737 only `tools/release.py` changed (beta body forced to start with three warning lines) and `tools/auto_release.py` was added (orchestrates bump/gates/build/`release.py`/API verification); the toolchain, `rust.yml` and `Cargo.lock` are unchanged by this; `xtask` still does not verify dependency hashes or full builds (Stage 9).
+
+**Stage 3 implementation record (2026-12-16)**: The pinned `1.100.1`, `Cargo.lock` (unchanged, 4164 B) and `rust.yml` (unchanged) continue; Stage 3 adds no dependencies. `xtask` now reports stage 3 (`protocol-and-session`) and `check` covers 33 suites and 873 tests; `docs/evidence/stage3/gates-rust.txt` and `gates-python.txt` record the full local runs (Python 259). Per user m54231, Stage 3 is auto-published as 3.0.0-beta.4 by `tools/auto_release.py` after completion; remote CI results are recorded in `docs/evidence/stage3/github-actions-rust-ci-*.json`; `xtask` still does not verify dependency hashes or full builds (Stage 9).
 
 ## ADR-013 Prerelease / update semantics, rollback and install receipt
 
