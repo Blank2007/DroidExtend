@@ -173,9 +173,12 @@ def bump_versions(current, target, root=ROOT, rust_dir=RUST):
 
     tests_dir = os.path.join(root, "tests")
     interop_settings = os.path.join(tests_dir, "test_rust_settings_interop.py")
-    _replace(interop_settings,
-             'return "%s", %d, "%s"' % (current, stage, stage_name),
-             'return "%s", %d, "%s"' % (target, stage, stage_name))
+    text = read_text(interop_settings)
+    fallback = re.compile(r'return "[^"]+", \d+, "[^"]+"')
+    if len(fallback.findall(text)) != 1:
+        raise RuntimeError("expected one fallback identity in tests/test_rust_settings_interop.py")
+    write_text(interop_settings, fallback.sub(
+        'return "%s", %d, "%s"' % (target, stage, stage_name), text, count=1))
     edited.append("tests/test_rust_settings_interop.py")
 
     interop_device = os.path.join(tests_dir, "test_rust_device_interop.py")

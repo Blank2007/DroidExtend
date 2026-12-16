@@ -23,7 +23,7 @@
 | ADR-004 | Freeze protocol; compatible auth / capability negotiation | Accepted | Stages 0, 3, 6, 8 |
 | ADR-005 | Config schema v1, migration, unknown keys and backup | Accepted in Stage 0 (implemented in Stage 1) | Stages 0, 1, 7, 9 |
 | ADR-006 | VDD ownership and display backend | Accepted | Stages 0, 4 |
-| ADR-007 | Shutdown, exit, recovery state machine and .dx-running | Accepted in Stage 0 | Stages 0, 7 |
+| ADR-007 | Shutdown, exit, recovery state machine and .dx-running | Accepted in Stage 0 (session part implemented in Stage 3) | Stages 0, 3, 7 |
 | ADR-008 | Update signing and install receipt | Accepted in Stage 0 | Stage 9 |
 | ADR-009 | Final Python removal and keep list | Accepted | Stages 8, 9, 10 |
 | ADR-010 | Title bar: verify hybrid at runtime first, full HTML if needed | Accepted in Stage 0 | Stages 0, 7 |
@@ -33,7 +33,7 @@
 
 ## ADR-001 No async runtime: OS threads + crossbeam/parking_lot
 
-**Status**: Accepted (frozen in Stage 0; implementation reviewed in Stages 1 and 2).
+**Status**: Accepted (frozen in Stage 0; implementation reviewed in Stages 1, 2 and 3).
 
 **Context**: The host workload is the Win32 message loop and WebView2 STA, blocking child processes and pipes, adb calls, local TCP listeners, COM and the tray; it serves one phone, at most one video client and one touch connection. The audit shows existing problems cluster in shared socket timeouts, unguarded start/stop, `Event` races and cleanup timeouts (H2, H4, H8), not in a missing async I/O framework.
 
@@ -369,7 +369,7 @@
 
 **Stage 2 implementation record (2026-12-16)**: The pinned `1.100.1` toolchain and `Cargo.lock` continue (now 4164 B after adding `miniz_oxide` 0.8.9 and `adler2` 2.0.1); `.github/workflows/rust.yml` is unchanged and still runs fmt/clippy/test, the `dx-app --version/--help` smoke and `xtask version/check`. Locally: 24 suites, 586 tests; fmt/clippy/xtask all pass (`docs/evidence/stage2/gates-2026-12-16.txt`). Stage 2 implementation commit `324bef9`, tag `stage2-device` and prerelease 3.0.0-beta.3 are pushed; remote CI results are recorded in `docs/evidence/stage2/github-actions-rust-ci-*.json`. After acceptance, per user m53737 only `tools/release.py` changed (beta body forced to start with three warning lines) and `tools/auto_release.py` was added (orchestrates bump/gates/build/`release.py`/API verification); the toolchain, `rust.yml` and `Cargo.lock` are unchanged by this; `xtask` still does not verify dependency hashes or full builds (Stage 9).
 
-**Stage 3 implementation record (2026-12-16)**: The pinned `1.100.1`, `Cargo.lock` (unchanged, 4164 B) and `rust.yml` (unchanged) continue; Stage 3 adds no dependencies. `xtask` now reports stage 3 (`protocol-and-session`) and `check` covers 33 suites and 873 tests; `docs/evidence/stage3/gates-rust.txt` and `gates-python.txt` record the full local runs (Python 259). Per user m54231, Stage 3 is auto-published as 3.0.0-beta.4 by `tools/auto_release.py` after completion; remote CI results are recorded in `docs/evidence/stage3/github-actions-rust-ci-*.json`; `xtask` still does not verify dependency hashes or full builds (Stage 9).
+**Stage 3 implementation record (2026-12-16)**: The pinned `1.100.1` and `rust.yml` (unchanged) continue; Stage 3 adds no dependencies, and `Cargo.lock` was updated to 4180 B (SHA-256 `2bb73574…5420`) because the workspace version was bumped to `3.0.0-beta.4` (dependency tree unchanged). `xtask` now reports stage 3 (`protocol-and-session`) and `check` covers 33 suites and 873 tests; `docs/evidence/stage3/gates-rust.txt` and `gates-python.txt` record the full local runs (Python 259). After implementation commit `7526988` (tag `stage3-protocol-session`), per user m54231 `tools/auto_release.py` auto-published 3.0.0-beta.4; the bump integration fixed hard-coded test identities in `auto_release.bump_versions` (the settings-interop fallback is now updated by regex, and the session interop derives expected version/stage at runtime from `dx-app --version` or source constants); `release.py` and `rust.yml` are unchanged. Remote CI results are recorded in `docs/evidence/stage3/github-actions-rust-ci-*.json`; `xtask` still does not verify dependency hashes or full builds (Stage 9).
 
 ## ADR-013 Prerelease / update semantics, rollback and install receipt
 

@@ -1,0 +1,76 @@
+{
+  "taken_at": "2026-12-16T23:57:45+08:00",
+  "version": "3.0.0-beta.4",
+  "stage": 3,
+  "stage_name": "protocol-and-session",
+  "implementation_commit": "7526988",
+  "stage_tag": "stage3-protocol-session",
+  "release_tag": "v3.0.0-beta.4",
+  "build_window": "2026-12-16 23:35-23:37 +08:00",
+  "dx_app_version_output": "DroidExtend 3.0.0-beta.4 (stage 3: protocol-and-session)",
+  "artifacts": {
+    "setup": {
+      "path": "dist/DroidExtend-Setup-3.0.0-beta.4.exe",
+      "bytes": 41527702,
+      "sha256": "B91B7C8925B39AF6F53C459CB478DCDDD5AB5C0398DA763E0364A8CA00FCD29C"
+    },
+    "apk": {
+      "path": "dist/DroidExtend.apk",
+      "bytes": 153891,
+      "sha256": "0EC71A163DB27FACE30D8834EAE8D16FB30B3776AB46AD8011CAB948F869FD39"
+    },
+    "host_exe": {
+      "path": "DroidExtend.exe",
+      "bytes": 6256705,
+      "sha256": "51A6E0AF0BC4E5C591FEEEA97F98583B37ACEAF6423D32C747EA892F953CBB60"
+    },
+    "dx_app": {
+      "path": "dist/dx-app-3.0.0-beta.4.exe",
+      "bytes": 1716224,
+      "sha256": "8BDA79DC5BF461BF2F89C6D99FBD0B2FC52C145731E569AFF1961DB30ADA8AF7"
+    },
+    "report_zh": {
+      "path": "dist/Stage3-AcceptanceReport-zh.md",
+      "bytes": 50698,
+      "sha256": "7666C954CFABD3A9275E50BD0087126EEE3BB8D4141AE9E591F4DE83FAE0A0D4"
+    },
+    "report_en": {
+      "path": "dist/Stage3-AcceptanceReport-en.md",
+      "bytes": 56722,
+      "sha256": "4325571B9BA9789F7761ECAE450FFCEA641888B3C8CDDAE08691149C628B7AF1"
+    },
+    "evidence_zip": {
+      "path": "dist/Stage3-Evidence-and-Rust-Protocol.zip",
+      "bytes": 3707496,
+      "sha256": "99C342E6C90D9377F2CAE70B7D6466BCA085B566B52B2F89D8BBBDE7C38B0716"
+    },
+    "release_notes": {
+      "path": "dist/notes-3.0.0-beta.4.release.md",
+      "bytes": 15079,
+      "sha256": "76EA8BBD8191ED5B8895038DD45BDE3E133CE3323B3D88E82C1694A3FF4C2ECA"
+    }
+  },
+  "old_install": {
+    "exe": {
+      "bytes": 6256700,
+      "sha256": "69A1AF1C6EF1017ED4A6EB1321E4376D4A66D79FC4E008044CA5D5A809549CF1"
+    },
+    "apk": {
+      "bytes": null,
+      "sha256": "57D56F77046FC938EAB3CABA0640371DA058099B3C4A449117783EF4DF5005A2"
+    },
+    "settings": {
+      "bytes": 1059,
+      "sha256": "6C2A5C7D57F079F6396DE178508BED59A1C47D334D88CE851C5C5544E82F5BA8"
+    }
+  },
+  "phone": {
+    "serial": "d1de99c4",
+    "model": "24091RPADC",
+    "installed": "vc65 / 2.4.9",
+    "reverse": [
+      "27183",
+      "27184"
+    ]
+  }
+}

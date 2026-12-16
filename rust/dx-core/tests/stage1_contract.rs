@@ -199,7 +199,7 @@ fn corrupt_copies(dir: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn crate_metadata_identifies_stage1_version() {
-    assert_eq!(dx_core::VERSION, "3.0.0-beta.3");
+    assert_eq!(dx_core::VERSION, "3.0.0-beta.4");
     assert_eq!(dx_core::version(), dx_core::VERSION);
     assert_eq!(dx_core::STAGE, 3);
     assert_eq!(dx_core::STAGE_NAME, "protocol-and-session");
@@ -212,7 +212,7 @@ fn crate_metadata_identifies_stage1_version() {
     assert!(current.is_prerelease());
     assert_eq!(
         current,
-        Version::parse("3.0.0-beta.3").expect("parse current")
+        Version::parse("3.0.0-beta.4").expect("parse current")
     );
 }
 

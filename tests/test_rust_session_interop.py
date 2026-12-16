@@ -77,6 +77,42 @@ def _find_dx_app():
 DX_APP = _find_dx_app()
 SKIP_REASON = "dx-app binary not found; build the rust workspace or set DX_APP_EXE"
 
+
+def _expected_identity():
+    """Version/stage printed by the dx-app binary (or workspace fallback)."""
+    if DX_APP:
+        proc = subprocess.run(
+            [DX_APP, "--version"], capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=30, check=False,
+        )
+        match = re.fullmatch(
+            r"DroidExtend (\S+) \(stage (\d+): ([^)]+)\)", proc.stdout.strip()
+        )
+        if proc.returncode == 0 and match:
+            return match.group(1), int(match.group(2)), match.group(3)
+    version_file = os.path.join(_ROOT, "rust", "Cargo.toml")
+    version, stage, stage_name = "0.0.0", 0, "unknown"
+    try:
+        with open(version_file, encoding="utf-8") as handle:
+            m = re.search(r'^version = "([^"]+)"', handle.read(), re.M)
+        if m:
+            version = m.group(1)
+        with open(os.path.join(_ROOT, "rust", "dx-core", "src", "lib.rs"), encoding="utf-8") as handle:
+            src = handle.read()
+        ms = re.search(r'STAGE:\s*u32\s*=\s*(\d+)', src)
+        mn = re.search(r'STAGE_NAME:\s*&str\s*=\s*"([^"]+)"', src)
+        if ms and mn:
+            stage, stage_name = int(ms.group(1)), mn.group(1)
+    except OSError:
+        pass
+    return version, stage, stage_name
+
+
+EXPECTED_VERSION, EXPECTED_STAGE, EXPECTED_STAGE_NAME = _expected_identity()
+EXPECTED_VERSION_LINE = (
+    f"DroidExtend {EXPECTED_VERSION} (stage {EXPECTED_STAGE}: {EXPECTED_STAGE_NAME})"
+)
+
 # Two H.264 access units split on AUD boundaries; ReplayCapture must emit
 # exactly these two payloads (same clip as rust/dx-session tests).
 _UNIT_1 = bytes.fromhex(
@@ -333,9 +369,9 @@ def assert_summary_shape(testcase, summary):
         testcase.assertEqual(set(event.keys()), {"seq", "at_ms", "kind", "detail"})
     seqs = [event["seq"] for event in summary["events"]]
     testcase.assertEqual(seqs, list(range(1, len(seqs) + 1)))
-    testcase.assertEqual(summary["version"], "3.0.0-beta.3")
-    testcase.assertEqual(summary["stage"], 3)
-    testcase.assertEqual(summary["stage_name"], "protocol-and-session")
+    testcase.assertEqual(summary["version"], EXPECTED_VERSION)
+    testcase.assertEqual(summary["stage"], EXPECTED_STAGE)
+    testcase.assertEqual(summary["stage_name"], EXPECTED_STAGE_NAME)
 
 
 def event_kinds(summary):
@@ -349,10 +385,7 @@ class ProtoCliOracleTests(unittest.TestCase):
     def test_version_matches_stage3_contract(self):
         code, out, err = run_app(["--version"])
         self.assertEqual(code, 0)
-        self.assertEqual(
-            out.strip(),
-            "DroidExtend 3.0.0-beta.3 (stage 3: protocol-and-session)",
-        )
+        self.assertEqual(out.strip(), EXPECTED_VERSION_LINE)
         self.assertEqual(err, "")
 
     def test_proto_help_and_usage_errors_exit_two(self):

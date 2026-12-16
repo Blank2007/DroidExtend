@@ -23,7 +23,7 @@
 | ADR-004 | 协议冻结与兼容认证 / 能力协商 | 已接受 | 阶段 0、3、6、8 |
 | ADR-005 | 配置 schema v1、迁移、未知键与备份 | 阶段 0 接受（阶段 1 已实施） | 阶段 0、1、7、9 |
 | ADR-006 | VDD 归属识别与显示操作后端 | 已接受 | 阶段 0、4 |
-| ADR-007 | 关闭、退出、恢复状态机与 .dx-running 语义 | 阶段 0 接受 | 阶段 0、7 |
+| ADR-007 | 关闭、退出、恢复状态机与 .dx-running 语义 | 阶段 0 接受（阶段 3 已实现会话部分） | 阶段 0、3、7 |
 | ADR-008 | 更新签名与安装回执 | 阶段 0 接受 | 阶段 9 |
 | ADR-009 | 最终移除 Python 与保留清单 | 已接受 | 阶段 8、9、10 |
 | ADR-010 | 标题栏方案：先验证 hybrid，必要时全 HTML | 阶段 0 接受 | 阶段 0、7 |
@@ -33,7 +33,7 @@
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
-**状态**：已接受（阶段 0 冻结；阶段 1/2 复核实现）。
+**状态**：已接受（阶段 0 冻结；阶段 1/2/3 复核实现）。
 
 **背景**：主机端的工作负载是 Win32 消息循环与 WebView2 STA、阻塞式子进程与管道读写、adb 调用、本机 TCP 监听、COM 与托盘；同时只服务一台手机、至多一个视频客户端与一个触摸连接。审计显示现有问题集中在共享 socket 超时、启停无守卫、`Event` 竞态与清理超时（H2、H4、H8），而非缺少异步 I/O 框架。
 
@@ -370,7 +370,7 @@
 
 **阶段 2 实施记录（2026-12-16）**：继续使用固定 `1.100.1` 与 `Cargo.lock`（新增 `miniz_oxide` 0.8.9、`adler2` 2.0.1 后 4164 B）；`.github/workflows/rust.yml` 未改，仍跑 fmt/clippy/test、`dx-app --version/--help` 冒烟与 `xtask version/check`。本机全量：24 套件 586 tests、fmt/clippy/xtask 全过（`docs/evidence/stage2/gates-2026-12-16.txt`）；阶段 2 实现提交 `324bef9`、tag `stage2-device` 与预发布 3.0.0-beta.3 已推送，远端 CI 结果记录于 `docs/evidence/stage2/github-actions-rust-ci-*.json`；验收后按用户 m53737 仅改 `tools/release.py`（beta 正文强制三行警告）并新增 `tools/auto_release.py`（编排 bump/门禁/构建/`release.py`/API 校验），工具链、`rust.yml` 与 `Cargo.lock` 未因此变化；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
 
-**阶段 3 实施记录（2026-12-16）**：继续固定 `1.100.1`、`Cargo.lock`（未变，4164 B）与 `rust.yml`（未改）；阶段 3 未新增依赖。`xtask` 阶段号更新为 3（`protocol-and-session`），`check` 覆盖 33 套件 873 tests；`docs/evidence/stage3/gates-rust.txt`、`gates-python.txt` 记录本机全量（Python 259）。阶段 3 实现按用户 m54231 在完成后由 `tools/auto_release.py` 自动发布 3.0.0-beta.4；远端 CI 结果记录于 `docs/evidence/stage3/github-actions-rust-ci-*.json`；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
+**阶段 3 实施记录（2026-12-16）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 3 未新增依赖，`Cargo.lock` 因工作区版本 bump 为 `3.0.0-beta.4` 更新为 4180 B（SHA-256 `2bb73574…5420`，依赖树未增删）。`xtask` 阶段号更新为 3（`protocol-and-session`），`check` 覆盖 33 套件 873 tests；`docs/evidence/stage3/gates-rust.txt`、`gates-python.txt` 记录本机全量（Python 259）。阶段 3 实现提交 `7526988`（tag `stage3-protocol-session`）后按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.4；bump 联调修复了 `auto_release.bump_versions` 的硬编码测试身份（settings 互操作 fallback 改为正则同步，session 互操作改为运行时解析 `dx-app --version`/源码常量），`release.py` 与 `rust.yml` 未改；远端 CI 结果记录于 `docs/evidence/stage3/github-actions-rust-ci-*.json`；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
 
 ## ADR-013 预发布 / 更新语义、回滚与安装回执
 
