@@ -4,8 +4,21 @@
   "stage": 3,
   "stage_name": "protocol-and-session",
   "implementation_commit": "7526988",
+  "wrap_up_commit": "e5f9886",
+  "release_commit": "e327452",
   "stage_tag": "stage3-protocol-session",
   "release_tag": "v3.0.0-beta.4",
+  "release_tag_target": "e327452",
+  "release_branch_head": "e327452",
+  "ci": {
+    "workflow": "Rust CI",
+    "run_id": 49840877062,
+    "head_sha": "e327452",
+    "conclusion": "success",
+    "evidence": "docs/evidence/stage3/github-actions-rust-ci-e327452.json"
+  },
+  "auto_release_summary": "docs/evidence/stage3/auto-release-3.0.0-beta.4.json",
+  "app_date_note": "Build artifacts were produced on 2026-12-16 with APP_DATE=2026-12-16; release commit e327452 only updates host/version.py APP_DATE to 2026-12-17 because publication crossed midnight.",
   "build_window": "2026-12-16 23:35-23:37 +08:00",
   "dx_app_version_output": "DroidExtend 3.0.0-beta.4 (stage 3: protocol-and-session)",
   "artifacts": {

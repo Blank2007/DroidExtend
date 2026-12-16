@@ -1,0 +1,60 @@
+{
+  "conclusion": "success",
+  "created_at": "2026-12-16T16:03:38Z",
+  "event": "push",
+  "head_sha": "e3274522a041a962a08710236fac6cd7e75494f9",
+  "html_url": "https://github.com/Blank2007/DroidExtend/actions/runs/49840877062",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "name": "Rust baseline (fmt, clippy, test, xtask)",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4"
+        },
+        {
+          "conclusion": "success",
+          "name": "Install pinned Rust toolchain (MSVC) with rustfmt and clippy"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check formatting"
+        },
+        {
+          "conclusion": "success",
+          "name": "Lint (clippy, warnings are errors)"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build and run tests"
+        },
+        {
+          "conclusion": "success",
+          "name": "Minimal dx-app binary smoke"
+        },
+        {
+          "conclusion": "success",
+          "name": "xtask version and check"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job"
+        }
+      ]
+    }
+  ],
+  "name": "Rust CI",
+  "run_id": 49840877062,
+  "status": "completed",
+  "updated_at": "2026-12-16T16:04:57Z"
+}

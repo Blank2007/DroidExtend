@@ -1,6 +1,6 @@
 # DroidExtend Stage 3 Acceptance Report (Communication Protocol and Session Management)
 
-> Date: 2026-12-16 | Baseline version: `3.0.0-beta.3` (Stage 3 implementation baseline); Stage 3 prerelease: `v3.0.0-beta.4` (auto-published, see §2.10) | Branch: `rust-rewrite` (base `9e448ae`; Stage 3 implementation commit `7526988`; stage tag `stage3-protocol-session`) | Status: **Stage 3 implementation and real-device verification complete; prerelease `v3.0.0-beta.4` auto-published per user m54231; old 2.4.9 remains the stable release; Stage 4 awaits user instruction**.
+> Date: 2026-12-17 | Baseline version: `3.0.0-beta.3` (Stage 3 implementation baseline); Stage 3 prerelease: `v3.0.0-beta.4` (auto-published, see §2.10) | Branch: `rust-rewrite` (base `9e448ae`; Stage 3 implementation commit `7526988`; wrap-up commit `e5f9886`; release commit `e327452`; stage tag `stage3-protocol-session` -> `7526988`; prerelease tag `v3.0.0-beta.4` -> `e327452`; CI run `49840877062` success) | Status: **Stage 3 implementation and real-device verification complete; prerelease `v3.0.0-beta.4` auto-published per user m54231; old 2.4.9 remains the stable release; Stage 4 awaits user instruction**.
 > Chinese original: [阶段3-协议与会话.md](阶段3-协议与会话.md) (Chinese). Related documents: [Rust migration audit](RUST_AUDIT.en.md), [ADR](ADR.en.md), [Protocol freeze](PROTOCOL_FREEZE.en.md), [Feature compatibility freeze matrix](COMPAT_MATRIX.en.md), [Stage 2 acceptance report](STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md), [Stage 3 verifier report](evidence/stage3/verifier-report.md).
 > Evidence: `docs/evidence/stage3/`; real-run scratch directory: `D:/probe_test/stage3_real/` (not committed). Stage 3 adds the `dx-protocol`/`dx-session` implementations and the `dx-app proto`/`session` subcommands; it does not change `host/`, `android/`, or the old 2.4.9 installation; see §2.10/§2.11 for the prerelease and automatic release.
 
@@ -16,7 +16,7 @@
 - **Key defect found and fixed during the real-device phase**: `dx-session` initially used Unix epoch time for `host_now_us` in the handshake header, while frame stamps used the monotonic clock; the old APK aligned against `SystemClock.elapsedRealtimeNanos()` and computed a `behind` of about 1.797×10^12 ms, skipping every frame and repeatedly requesting keyframes (first test `shown_fps=1`). After switching to the same monotonic clock as frame stamps (`host_now_us = now_monotonic_ms() * 1000`, matching the `time.monotonic()` semantics of old `host/clock.py`), 60/60 and 15–18 ms were restored; the fix is recorded in §2.4.6 and §2.7.
 - **Fake-phone matrix**: 9/9 scenarios passed (20 s stable stream, late hello 1.0 s/2.2 s, no hello, normal reconnect, slow client H4 2 s disconnect, capture stall recovery, capture process exit recovery, no client 4 s); results in `fake-matrix-results.json`.
 - **Parallel comparison with old version**: Rust `proto header` output is byte-for-byte identical to old Python `struct.pack('<4sIIIQ', ...)` (`old-rust-header-compare.json` `equal=true`); the old Python `StreamServer` probe (`old-server-probe.json`) recorded the old header/frame count/uplink behavior as the dual-implementation comparison baseline.
-- **Automatic release**: per m54231 "继续下一阶段 完成后自动发布" (continue to the next stage, auto-publish after completion), `tools/auto_release.py` completed the `3.0.0-beta.4` bump, gates, build, commit/push, prerelease upload, and API verification (top three lines `⚠️极度不建议更新该beta版`, 6 assets, `latest` still v2.4.9); stage tag `stage3-protocol-session` and `v3.0.0-beta.4` are pushed; see §3.8 and `docs/evidence/stage3/github-actions-rust-ci-*.json` for the GitHub Actions `Rust CI` result.
+- **Automatic release**: per m54231 "继续下一阶段 完成后自动发布" (continue to the next stage, auto-publish after completion), `tools/auto_release.py` completed the `3.0.0-beta.4` bump, gates, build, commit/push, prerelease upload, and API verification (top three lines `⚠️极度不建议更新该beta版`, 6 assets, `latest` still v2.4.9); stage tag `stage3-protocol-session` -> `7526988` and prerelease tag `v3.0.0-beta.4` -> `e327452` (release commit) are pushed; GitHub Actions `Rust CI` run `49840877062` on `e327452` is **success** (evidence `docs/evidence/stage3/github-actions-rust-ci-e327452.json`).
 - **Old version unaffected**: the installed `D:/DroidExtend/DroidExtend.exe` hash is still `69A1AF1C…49CF1`, and `dist/DroidExtend.apk` (installed copy) is still `57D56F77…05A2` (vc65); Stage 3 did not change `host/`, `android/`, `tools/release.py`, or `.github/workflows/ci.yml`; after phone testing the device remains at 2.4.9 vc65 with reverse 27183/27184, with no leftover `DroidExtend`/`dx-app` processes.
 
 ### 1.2 Audit §9.1 Stage 3 scope and DoD mapping
@@ -132,7 +132,7 @@
 - **Build and smoke test**: `D:/probe_test/build_300b4.py` builds APK/exe/Setup (`release.set_version` + `build_apk`/`build_exe`/`build_installer`); an isolated copy at `D:/probe_test/v300b4` launched elevated for a smoke test (title bar/first log line `DroidExtend v3.0.0-beta.4 启动` (started), APK recognition), evidence `release-3.0.0-beta.4-smoke.png`.
 - **Release assets (6)**: `DroidExtend-Setup-3.0.0-beta.4.exe`, `DroidExtend.apk`, `dx-app-3.0.0-beta.4.exe`, `Stage3-AcceptanceReport-zh.md`, `Stage3-AcceptanceReport-en.md`, `Stage3-Evidence-and-Rust-Protocol.zip`.
 - **Build hashes/URL**: `https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4` (prerelease, `latest` still v2.4.9); Setup 41,527,702 B `B91B7C8925B39AF6F53C459CB478DCDDD5AB5C0398DA763E0364A8CA00FCD29C`; APK 153,891 B `0EC71A163DB27FACE30D8834EAE8D16FB30B3776AB46AD8011CAB948F869FD39` (vc69); dx-app 1,716,224 B `8BDA79DC5BF461BF2F89C6D99FBD0B2FC52C145731E569AFF1961DB30ADA8AF7`; report and evidence package hashes see the release page checksum table and `auto-release-3.0.0-beta.4.json`.
-- **Tags and rollback**: Stage 3 implementation tag `stage3-protocol-session`, prerelease tag `v3.0.0-beta.4`; rollback only needs to ignore/delete this prerelease; old 2.4.9 and the Stage 2 prerelease `v3.0.0-beta.3` remain.
+- **Commits, tags and CI**: Stage 3 implementation commit `7526988` (tag `stage3-protocol-session` -> `7526988`); documentation/evidence wrap-up commit `e5f9886`; because publication crossed midnight, `tools/release.py` updated `APP_DATE` in `host/version.py` to `2026-12-17` and created release commit `e327452` (no other change; build artifacts were produced on 12-16 with `APP_DATE=2026-12-16`, so behaviour and hashes are unaffected), tag `v3.0.0-beta.4` -> `e327452`; `rust-rewrite` is pushed; GitHub Actions `Rust CI` run `49840877062` on `e327452` is success (single job, all 10 steps green), evidence `github-actions-rust-ci-e327452.json`; the `auto_release` summary is `auto-release-3.0.0-beta.4.json` (checked_at 2026-12-17T00:04:34+08:00, 6 assets, warning_lines=3, latest=v2.4.9). Rollback only needs to ignore/delete this prerelease; old 2.4.9 and the Stage 2 prerelease `v3.0.0-beta.3` remain.
 
 ### 2.11 Automatic release flow (tools/auto_release.py)
 
@@ -219,7 +219,7 @@ Real-phone evidence files: `real-phone-combined.json` (config, summary, events, 
 | Documentation format (`doc_check_docs.py` / `tools/tmp/doc_tidy_test.py`) | docs 22 files 0 issue; 119 repository files 0 issue | `docs/evidence/stage3/gates-docs.txt` |
 | Old 2.4.9 runnable (isolated home smoke test) | PASS (recorded in Stage 2; old version unchanged in this stage) | `docs/evidence/stage1/old-2.4.9-smoke.png` |
 | Old Python regression | 259 tests OK (including 207 original) | `gates-python.txt` |
-| Remote CI | See `github-actions-rust-ci-*.json` in §6.1 (`rust.yml` pins 1.100.1) | §6.1 |
+| Remote CI | run `49840877062` on `e327452` is **success** (`rust.yml` pins 1.100.1; all 10 steps green) | `github-actions-rust-ci-e327452.json` |
 
 ### 3.9 Environment and build information
 
@@ -263,7 +263,7 @@ Real-phone evidence files: `real-phone-combined.json` (config, summary, events, 
 
 - 20 s stability, latency/on-screen, large IDR, and scheduling jitter with a real capture source (GPU/DDA/ffmpeg); real-phone/fake-phone runs in this stage all used a replay source.
 - Old APK 1.6.x–2.4.0 cross matrix, phone-side PTS rearrangement/drift long-term stability (R7/R12/R13), touch 27184 concurrency and 30 s auto-release (R4/R5/R10), two-finger scroll real-phone feel (R8).
-- Remote CI runs for the new Stage 3 commits (to be recorded after release); the actual `SO_SNDBUF` value cannot be read/set from stable `std`.
+- The actual `SO_SNDBUF` value cannot be read/set from stable `std`; see OBS-17 for the ~6 s old-APK decoder initialization after a real-device reconnect.
 - `--minimized`/`--stream` lifecycle (audit designates Stage 7).
 
 ### 4.4 Old-version maintenance list handling
@@ -301,7 +301,7 @@ Real-phone evidence files: `real-phone-combined.json` (config, summary, events, 
 | `fake-phone.py`, `run-fake-matrix.py`, `old-server-probe.py`, `old-server-probe-raw.json`, `old-rust-header-compare.json`, `collect-env.py` | Reproducible scripts and old-version comparison |
 | `dx-app-version.txt`, `dx-app-proto-help.txt`, `dx-app-session-help.txt` | CLI version and help output |
 | `release-3.0.0-beta.4-smoke.png`, `release-build.json` | beta.4 smoke screenshot and prerelease artifact hashes |
-| `auto-release-3.0.0-beta.4.json`, `github-actions-rust-ci-*.json` | Prerelease verification and CI results (archived after release) |
+| `auto-release-3.0.0-beta.4.json`, `github-actions-rust-ci-e327452.json` | Prerelease verification (6 assets/three warning lines/latest=v2.4.9) and CI run `49840877062` results (archived) |
 
 ### 6.2 Reproduction commands
 
@@ -343,7 +343,7 @@ Real-phone script (run elevated, outside the workspace): `D:/probe_test/stage3_r
 ## 8. Acceptance conclusion and next steps
 
 1. **Stage 3 verification complete (PASS)**: Rust 873 tests / 33 suites, Python 259 tests, independent verification PASS, real-phone old APK 60/60 and 15–18 ms, fake phone 9/9, old-version byte comparison and hashes intact, all gates pass.
-2. **User instruction executed**: m54231 "继续下一阶段 完成后自动发布" (continue to the next stage, auto-publish after completion) — `tools/auto_release.py` completed the `3.0.0-beta.4` bump, build, gates, commit/push, prerelease upload, and verification (see §2.10); `releases/latest` stays v2.4.9; Stage 3 implementation commit `7526988` and tag `stage3-protocol-session` are pushed.
+2. **User instruction executed**: m54231 "继续下一阶段 完成后自动发布" (continue to the next stage, auto-publish after completion) — `tools/auto_release.py` completed the `3.0.0-beta.4` bump, gates, build, commit/push, prerelease upload, and verification (see §2.10); `releases/latest` stays v2.4.9; Stage 3 implementation commit `7526988` (tag `stage3-protocol-session`), wrap-up commit `e5f9886` and release commit `e327452` (tag `v3.0.0-beta.4`) are pushed; CI run `49840877062` is success.
 3. **Notes**: the §4 OBS/GAP/UNVERIFIED items (replay source, old APK reconnect initialization, `SO_SNDBUF` not set, top-level `keyframe_requests` 0, etc.) are known Stage 3 boundaries; real capture, display/touch/UI will be wired and re-verified in later stages. Auto-publish applies only to beta prereleases; stable releases still go through `tools/release.py` only.
 4. **Next**: Stage 4 `dx-display` (virtual display control) awaits user instruction; old 2.4.9 remains runnable, Python eventually removed.
 
