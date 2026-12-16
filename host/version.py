@@ -28,7 +28,7 @@ def app_title():
 APP_TITLE = app_title()
 
 APP_VERSION = "3.0.0-beta.4"
-APP_DATE = "2026-12-16"
+APP_DATE = "2026-12-17"
 
 REPO = "Blank2007/DroidExtend"
 REPO_URL = "https://github.com/" + REPO
