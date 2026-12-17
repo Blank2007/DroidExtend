@@ -1,0 +1,26 @@
+{
+  "changed": true,
+  "command": "retarget",
+  "device": "\\\\.\\DISPLAY32",
+  "logs": [
+    "切换虚拟屏到 1600x900@120 位置 (0,-900)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1600x900@120 at (0,-900)"
+  ],
+  "notes": [
+    "切换虚拟屏到 1600x900@120 位置 (0,-900)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1600x900@120 at (0,-900)"
+  ],
+  "ok": true,
+  "rect": {
+    "bottom": 0,
+    "height": 900,
+    "hz": 120,
+    "left": 0,
+    "right": 1600,
+    "top": -900,
+    "width": 1600
+  },
+  "unchanged": false
+}

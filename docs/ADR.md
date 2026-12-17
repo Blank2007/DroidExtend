@@ -200,6 +200,8 @@
 
 **验证 / 回滚**：阶段 4 在至少含 2 个第三方虚拟屏的机器上证明只操作 MttVDD；覆盖 UAC 取消、无管理员、缺文件、节点残留、extend/mirror/retarget/stop/detach/自愈/`--fix-display`、模式/刷新率/位置校验；脚本假阳性与禁用失败要有明确失败路径。旧 `vdd.py`、`win_display.py` 与脚本保留，可随时切回；驱动不卸载。
 
+**阶段 4 实施记录（2026-12-18）**：`dx-display` 落地统一归属层与显示控制：HardwareIds 只接受整值 `Root\MttVDD`（大小写不敏感）、monitor id 只接受 `mtt1337`/`mttvdd` 分隔 token；本机 `scan` 在 29 个显示适配器（20 个第三方虚拟屏：10 GameViewer + 10 MuMu）下判定准确，`retarget`/`attach`/`detach` 之前强制归属 gate——物理 `\.\DISPLAY1`、GameViewer `\.\DISPLAY10` 与不存在设备均被拒绝（退出码 1、桌面不变）。真机发现并修复 `SetDisplayConfig` FFI 参数顺序写反导致的 `0xC0000005` 崩溃（`extend`/`validate` 因传 0/null 侥幸可用，真实 detach 才暴露）；`attach` 在 `ChangeDisplaySettingsEx` 返回 `DISP_CHANGE_FAILED (-1)` 时改用扩展拓扑兜底并校验请求模式（旧 Python 同样 rc=-1）；`reload_modes` 校验重启操作成功并等待新实例名（DISPLAY37→DISPLAY38），失败返回 ok=false。`vdd_install.ps1` 与 `vdd_install_cmd.bat` 改用整值 `Root\MttVDD` 与 PnP 节点/注册表双证据，脚本合成夹具覆盖假阳性、UAC 取消、缺文件、节点残留；脚本后端保留。真实安装/卸载与真实 UAC 取消未执行（GAP-01/02）；详见 `docs/阶段4-显示控制.md` §4 与 `docs/evidence/stage4/verifier-report.md`（独立验证 PASS，无未关闭 BLOCKER/MAJOR）。
+
 ## ADR-007 关闭、退出、恢复状态机与 .dx-running 语义
 
 **状态**：阶段 0 接受（阶段 0 冻结语义；阶段 3 已实现会话状态机/监督线程/StreamServer 停止与清理，阶段 7 验收完整关闭/退出）。
@@ -228,6 +230,8 @@
 **验证 / 回滚**：阶段 7 覆盖正常关闭、异常分支、托盘隐藏、单实例、关机 fast 路径、更新跳过 VDD、并发 Start/Stop 与自愈；检查清理顺序、预算、日志与无残留进程/节点。失败时回退旧 pywebview 路径或旧版主机；`.dx-running` 清理逻辑保持旧/新通用（§9.3）。
 
 **阶段 3 实施记录（2026-12-16）**：`dx-session` 已建立显式 `SessionState`（Idle/Starting/Listening/Streaming/RecoveringCapture/Stopping/Stopped/Failed）与 `SessionHandle` 监督线程，命令经有界 channel 串行处理，`start`/`stop`/`shutdown` 幂等；pump 以 400 ms `get_units` 驱动 `StreamServer`，stop 顺序覆盖停止接受新连接 → 停采集 → 关手机连接 → 清统计/停止监督，并记录 `stop_ms`（实测 7 ms）。`.dx-running`、显示/触摸/VDD 清理、托盘/单实例/关机 fast 路径与完整退出预算留阶段 4/6/7；阶段 3 不删除旧 `host/session.py`。结果见 `阶段3-协议与会话.md` §2.4/§3。
+
+**阶段 4 实施记录（2026-12-18）**：`.dx-running` 由 `selfheal.rs` 在显示变更前写入，内容为 `pid {pid} {UTC 时间} app=DroidExtend hwid=Root\MttVDD root="{根目录}"`；正常清理后删除。启动自愈只在标记存在且归属匹配时清理残留虚拟屏，并在收拾后复核节点确实禁用；写标记失败或清理不彻底返回 `ok=false`（CLI 退出码 1、JSON `ok:false`），不再假成功；`power-off` 在标记删除失败时同样 `ok=false`（真机 `.dx-running` 为目录时验证）。`--fix-display` 作为独立轻量入口接入（`--no-box`/`--json`），只接受本程序归属设备。完整关闭/退出顺序、托盘、单实例与 fast 路径预算仍由阶段 7 验收；`docs/evidence/stage4/real2-selfheal-*.json` 与 `real2-poweroff-*.json` 记录了真机成功/失败路径。
 
 ## ADR-008 更新签名与安装回执
 
@@ -371,6 +375,8 @@
 **阶段 2 实施记录（2026-12-16）**：继续使用固定 `1.100.1` 与 `Cargo.lock`（新增 `miniz_oxide` 0.8.9、`adler2` 2.0.1 后 4164 B）；`.github/workflows/rust.yml` 未改，仍跑 fmt/clippy/test、`dx-app --version/--help` 冒烟与 `xtask version/check`。本机全量：24 套件 586 tests、fmt/clippy/xtask 全过（`docs/evidence/stage2/gates-2026-12-16.txt`）；阶段 2 实现提交 `324bef9`、tag `stage2-device` 与预发布 3.0.0-beta.3 已推送，远端 CI 结果记录于 `docs/evidence/stage2/github-actions-rust-ci-*.json`；验收后按用户 m53737 仅改 `tools/release.py`（beta 正文强制三行警告）并新增 `tools/auto_release.py`（编排 bump/门禁/构建/`release.py`/API 校验），工具链、`rust.yml` 与 `Cargo.lock` 未因此变化；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
 
 **阶段 3 实施记录（2026-12-16）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 3 未新增依赖，`Cargo.lock` 因工作区版本 bump 为 `3.0.0-beta.4` 更新为 4180 B（SHA-256 `2bb73574…5420`，依赖树未增删）。`xtask` 阶段号更新为 3（`protocol-and-session`），`check` 覆盖 33 套件 873 tests；`docs/evidence/stage3/gates-rust.txt`、`gates-python.txt` 记录本机全量（Python 259）。阶段 3 实现提交 `7526988`（tag `stage3-protocol-session`）后按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.4；收尾提交 `e5f9886`，发布提交 `e327452`（仅 `APP_DATE` 更新为 2026-12-17，tag `v3.0.0-beta.4` → `e327452`）；GitHub Actions `Rust CI` run `49840877062` 在 `e327452` 上 success（`docs/evidence/stage3/github-actions-rust-ci-e327452.json`）。bump 联调修复了 `auto_release.bump_versions` 的硬编码测试身份（settings 互操作 fallback 改为正则同步，session 互操作改为运行时解析 `dx-app --version`/源码常量），`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
+
+**阶段 4 实施记录（2026-12-18）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 4 未新增依赖，`Cargo.lock` 仅随工作区版本 bump 更新。`xtask` 报告阶段 4（`display-control`）；实现提交 `c23e8a2`（tag `stage4-display-control`）；独立验证与本地门禁为 34 套件 963 测试全过（0 failed / 0 ignored），fmt/clippy `-D warnings` 通过，详见 `docs/evidence/stage4/gates-rust-frozen-verifier.txt` 与 `verifier-report.md`。按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.5（发布提交、资产 SHA-256 与 CI 结果见开发日志 §64 与 `docs/evidence/stage4/auto-release-3.0.0-beta.5.json`）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
 
 ## ADR-013 预发布 / 更新语义、回滚与安装回执
 

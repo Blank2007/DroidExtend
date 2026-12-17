@@ -1,0 +1,27 @@
+{
+  "command": "power-off",
+  "dirty": false,
+  "logs": [
+    "虚拟显示器的设备节点已禁用，下次开机不会被启动。",
+    "关机前已经把虚拟屏摘下来、设备节点也禁用了。",
+    "运行标记没能删除，下次启动会再检查一遍。"
+  ],
+  "marker_removed": false,
+  "marker_written": null,
+  "node_restart_attempted": false,
+  "node_restarted": false,
+  "notes": [
+    "虚拟显示器的设备节点已禁用，下次开机不会被启动。",
+    "关机前已经把虚拟屏摘下来、设备节点也禁用了。",
+    "运行标记没能删除，下次启动会再检查一遍。"
+  ],
+  "ok": false,
+  "release": {
+    "detached": [],
+    "node_disabled": true,
+    "notes": [
+      "虚拟显示器的设备节点已禁用，下次开机不会被启动。"
+    ],
+    "ok": true
+  }
+}

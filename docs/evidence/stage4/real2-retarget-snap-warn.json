@@ -1,0 +1,37 @@
+{
+  "applied": false,
+  "changed": true,
+  "command": "retarget",
+  "device": "\\\\.\\DISPLAY39",
+  "logs": [
+    "切换虚拟屏到 1920x1080@60 位置 (100,50)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1920x1080@60 at (-1920,50)",
+    "注意：Windows 把虚拟屏位置调整为 (-1920,50)（请求的是 (100,50)）；位置与请求不同，沿用 Windows 的实际位置。"
+  ],
+  "notes": [
+    "切换虚拟屏到 1920x1080@60 位置 (100,50)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1920x1080@60 at (-1920,50)",
+    "注意：Windows 把虚拟屏位置调整为 (-1920,50)（请求的是 (100,50)）；位置与请求不同，沿用 Windows 的实际位置。"
+  ],
+  "ok": true,
+  "position_adjusted": true,
+  "rect": {
+    "bottom": 1130,
+    "height": 1080,
+    "hz": 60,
+    "left": -1920,
+    "right": 0,
+    "top": 50,
+    "width": 1920
+  },
+  "requested": {
+    "height": 1080,
+    "hz": 60,
+    "left": 100,
+    "top": 50,
+    "width": 1920
+  },
+  "unchanged": false
+}

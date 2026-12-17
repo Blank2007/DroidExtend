@@ -1,0 +1,112 @@
+{
+  "action": "uninstall",
+  "code": 0,
+  "command": "vdd",
+  "log": "args|D:\\probe_test\\stage4-real\\fake-root\\tools/vdd/nefcon/x64/nefconw.exe\r\n=== VDD uninstall done ===\r\n",
+  "logs": [
+    "虚拟显示器驱动已卸载。"
+  ],
+  "message": "",
+  "ok": true,
+  "status": {
+    "adapter": null,
+    "admin": true,
+    "enabled": false,
+    "files": true,
+    "foreign": [
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY10"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY11"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY12"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY13"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY14"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY15"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY16"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY17"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY18"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY19"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY20"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY21"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY22"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY23"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY24"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY25"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY26"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY27"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY28"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY29"
+      }
+    ],
+    "node": [
+      {
+        "hardware_ids": [
+          "Root\\MttVDD"
+        ],
+        "id": "ROOT\\DISPLAY\\0001",
+        "name": "ROOT\\DISPLAY\\0001",
+        "problem": 22,
+        "started": false,
+        "status": "Error"
+      }
+    ],
+    "state": "node"
+  }
+}

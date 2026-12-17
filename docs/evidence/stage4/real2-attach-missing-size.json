@@ -1,0 +1,21 @@
+{
+  "command": "attach",
+  "device": "\\\\.\\DISPLAY40",
+  "enable": true,
+  "logs": [],
+  "ok": true,
+  "prefer": [
+    2000,
+    1200,
+    60
+  ],
+  "rect": {
+    "bottom": 1080,
+    "height": 1080,
+    "hz": 60,
+    "left": 2560,
+    "right": 4720,
+    "top": 0,
+    "width": 2160
+  }
+}

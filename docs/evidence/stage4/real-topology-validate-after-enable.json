@@ -1,0 +1,7 @@
+{
+  "action": "validate",
+  "command": "topology",
+  "logs": [],
+  "ok": true,
+  "rc": 0
+}

@@ -1,0 +1,5 @@
+{
+  "error": "unknown option --bogus",
+  "ok": false,
+  "user_message": "unknown option --bogus"
+}

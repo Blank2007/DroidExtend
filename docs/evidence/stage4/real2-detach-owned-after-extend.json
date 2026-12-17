@@ -1,0 +1,7 @@
+{
+  "command": "detach",
+  "detached": true,
+  "device": "\\\\.\\DISPLAY39",
+  "logs": [],
+  "ok": true
+}

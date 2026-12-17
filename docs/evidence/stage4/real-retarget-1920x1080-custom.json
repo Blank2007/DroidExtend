@@ -1,0 +1,26 @@
+{
+  "changed": true,
+  "command": "retarget",
+  "device": "\\\\.\\DISPLAY31",
+  "logs": [
+    "切换虚拟屏到 1920x1080@60 位置 (100,50)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1920x1080@60 at (-1920,50)"
+  ],
+  "notes": [
+    "切换虚拟屏到 1920x1080@60 位置 (100,50)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1920x1080@60 at (-1920,50)"
+  ],
+  "ok": true,
+  "rect": {
+    "bottom": 1130,
+    "height": 1080,
+    "hz": 60,
+    "left": -1920,
+    "right": 0,
+    "top": 50,
+    "width": 1920
+  },
+  "unchanged": false
+}

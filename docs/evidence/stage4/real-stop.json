@@ -1,0 +1,16 @@
+{
+  "command": "stop",
+  "detached": [
+    "\\\\.\\DISPLAY32"
+  ],
+  "logs": [
+    "桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY32",
+    "已关闭残留的虚拟屏 \\\\.\\DISPLAY32"
+  ],
+  "node_disabled": false,
+  "notes": [
+    "桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY32",
+    "已关闭残留的虚拟屏 \\\\.\\DISPLAY32"
+  ],
+  "ok": true
+}

@@ -1,0 +1,36 @@
+{
+  "command": "extend",
+  "device": "\\\\.\\DISPLAY39",
+  "logs": [
+    "虚拟显示器: \\\\.\\DISPLAY39 (Virtual Display Driver)",
+    "  激活显示器 attach rc=-1",
+    "  attach 未生效，改用扩展拓扑 rc=0",
+    "  模式与位置都没变，跳过 ChangeDisplaySettingsEx",
+    "拓展屏就绪: \\\\.\\DISPLAY39 -> 1920x1080@60 at (2560,0)",
+    "  手机上是桌面 (2560,0) 往右 1920 像素那块屏；把窗口拖过去就看得见"
+  ],
+  "mode": [
+    1920,
+    1080,
+    60
+  ],
+  "node_restarted": false,
+  "notes": [
+    "虚拟显示器: \\\\.\\DISPLAY39 (Virtual Display Driver)",
+    "  激活显示器 attach rc=-1",
+    "  attach 未生效，改用扩展拓扑 rc=0",
+    "  模式与位置都没变，跳过 ChangeDisplaySettingsEx",
+    "拓展屏就绪: \\\\.\\DISPLAY39 -> 1920x1080@60 at (2560,0)",
+    "  手机上是桌面 (2560,0) 往右 1920 像素那块屏；把窗口拖过去就看得见"
+  ],
+  "ok": true,
+  "rect": {
+    "bottom": 1080,
+    "height": 1080,
+    "hz": 60,
+    "left": 2560,
+    "right": 4480,
+    "top": 0,
+    "width": 1920
+  }
+}

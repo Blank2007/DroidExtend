@@ -1,0 +1,28 @@
+{
+  "changed": true,
+  "command": "retarget",
+  "device": "\\\\.\\DISPLAY32",
+  "logs": [
+    "  1920x1080 没有 75 Hz，改用 90 Hz",
+    "切换虚拟屏到 1920x1080@90 位置 (2560,0)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1920x1080@90 at (2560,0)"
+  ],
+  "notes": [
+    "  1920x1080 没有 75 Hz，改用 90 Hz",
+    "切换虚拟屏到 1920x1080@90 位置 (2560,0)…",
+    "  ChangeDisplaySettingsEx -> DISP_CHANGE_SUCCESSFUL (0)",
+    "  现在实际是 1920x1080@90 at (2560,0)"
+  ],
+  "ok": true,
+  "rect": {
+    "bottom": 1080,
+    "height": 1080,
+    "hz": 90,
+    "left": 2560,
+    "right": 4480,
+    "top": 0,
+    "width": 1920
+  },
+  "unchanged": false
+}

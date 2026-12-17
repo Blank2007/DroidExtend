@@ -1,0 +1,56 @@
+{
+  "taken_at": "2026-12-18 00:56:00 +0800",
+  "branch": "rust-rewrite",
+  "baseline_head": "978e0da",
+  "implementation_commit": "c23e8a2150a85a6ab659d86513bb50eecb94082a",
+  "implementation_tag": "stage4-display-control",
+  "stage": 4,
+  "stage_name": "display-control",
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "rust_toolchain_toml_sha256": "77c6db05f69eeca1d0d8f6b9081dc75ed3279f7956c08a01b99ea816b09ea4ba"
+  },
+  "cargo_lock_beta5": {
+    "size": 4180,
+    "sha256": "fd3ad60718f002c10e34a96f682f855201bebf492eb03cca2a2be1768cbb8f55"
+  },
+  "frozen_implementation_dx_app": {
+    "path": "rust/target/debug/dx-app.exe",
+    "size": 3741696,
+    "sha256": "3dd34c1cadd15e92e97487ff8d64196a41027a83fe36347a41054cd279cbaa7e",
+    "version_output": "DroidExtend 3.0.0-beta.4 (stage 4: display-control)",
+    "note": "Frozen implementation binary verified by the independent verifier; release build below differs only by version bump 3.0.0-beta.5 (GAP-05)."
+  },
+  "release_dx_app": {
+    "path": "dist/dx-app-3.0.0-beta.5.exe",
+    "size": 2278912,
+    "sha256": "5CA1C5D67C21B7EB21602AA794CC93C4107A5E721A8E44CDECAA0F5CE3AEC9EE",
+    "version_output": "DroidExtend 3.0.0-beta.5 (stage 4: display-control)"
+  },
+  "dist_setup": {
+    "path": "dist/DroidExtend-Setup-3.0.0-beta.5.exe",
+    "size": 41528224,
+    "sha256": "F4BC57EA0E9CC701D6DF58DCCB43DE0802FA979B40AEB9015CFB02287743CB72"
+  },
+  "dist_apk": {
+    "path": "dist/DroidExtend.apk",
+    "size": 153891,
+    "sha256": "1407E12428DA8E06537B3E9DE40C0E2F893BA29C29873D180540A91EE740375B",
+    "versionName": "3.0.0-beta.5",
+    "versionCode": 70
+  },
+  "verifier_report": {
+    "path": "docs/evidence/stage4/verifier-report.md",
+    "size": 96860,
+    "sha256": "b6e4a0f2c12f029be41c06c82b93f6b71a8544b2ea283b5fa6a285f6c6466516"
+  },
+  "real_machine": {
+    "device": "Xiaomi Pad 24091RPADC (d1de99c4)",
+    "host": "NVIDIA RTX 5070 Laptop 2560x1600@300 + AMD Radeon 610M",
+    "third_party_virtual_displays": 20,
+    "third_party_detail": "10 GameViewer Root\\GameViewerIddDriver + 10 MuMu Root\\MuMuIddDriver",
+    "vdd_status_at_end": "node disabled (ROOT\\DISPLAY\\0001), settings restored to 60 target modes / 12 resolutions",
+    "real_evidence_count": 94
+  }
+}

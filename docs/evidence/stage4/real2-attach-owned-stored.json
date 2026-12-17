@@ -1,0 +1,8 @@
+{
+  "command": "attach",
+  "device": "\\\\.\\DISPLAY39",
+  "error": "display: 激活显示器 \\\\.\\DISPLAY39 失败（ChangeDisplaySettingsEx rc=DISP_CHANGE_FAILED (-1)）",
+  "logs": [],
+  "ok": false,
+  "user_message": "显示操作失败：display: 激活显示器 \\\\.\\DISPLAY39 失败（ChangeDisplaySettingsEx rc=DISP_CHANGE_FAILED (-1)）"
+}

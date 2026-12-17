@@ -1,0 +1,564 @@
+{
+  "admin": true,
+  "bounds": {
+    "bottom": 1600,
+    "left": 0,
+    "right": 2560,
+    "top": 0
+  },
+  "command": "status",
+  "foreign": [
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY10"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY11"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY12"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY13"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY14"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY15"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY16"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY17"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY18"
+    },
+    {
+      "desc": "GameViewer Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY19"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY20"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY21"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY22"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY23"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY24"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY25"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY26"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY27"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY28"
+    },
+    {
+      "desc": "MuMu Virtual Display Adapter",
+      "name": "\\\\.\\DISPLAY29"
+    }
+  ],
+  "logs": [],
+  "monitors": [
+    {
+      "bottom": 1600,
+      "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "height": 1600,
+      "hz": 300,
+      "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+      "left": 0,
+      "monitor": "Generic PnP Monitor",
+      "name": "\\\\.\\DISPLAY1",
+      "primary": true,
+      "right": 2560,
+      "top": 0,
+      "width": 2560
+    }
+  ],
+  "ok": true,
+  "paths": [
+    {
+      "active": true,
+      "adapter": "00000000:0000DC8D",
+      "available": true,
+      "hz": 300.0,
+      "idx": 0,
+      "size": [
+        2560,
+        1600
+      ],
+      "source": "\\\\.\\DISPLAY1",
+      "target": "NE160QDM-NZL",
+      "tech": "DISPLAYPORT_EMBEDDED"
+    }
+  ],
+  "paths_error": null,
+  "scan": [
+    {
+      "attached": true,
+      "current": {
+        "bpp": 32,
+        "height": 1600,
+        "hz": 300,
+        "width": 2560,
+        "x": 0,
+        "y": 0
+      },
+      "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "foreign": false,
+      "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+      "monitor": "Generic PnP Monitor",
+      "name": "\\\\.\\DISPLAY1",
+      "ours": false,
+      "primary": true
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "foreign": false,
+      "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY2",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "foreign": false,
+      "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY3",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "foreign": false,
+      "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY4",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "AMD Radeon(TM) 610M",
+      "foreign": false,
+      "id": "PCI\\VEN_1002&DEV_164E&SUBSYS_50051D05&REV_D8",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY5",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "AMD Radeon(TM) 610M",
+      "foreign": false,
+      "id": "PCI\\VEN_1002&DEV_164E&SUBSYS_50051D05&REV_D8",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY6",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "AMD Radeon(TM) 610M",
+      "foreign": false,
+      "id": "PCI\\VEN_1002&DEV_164E&SUBSYS_50051D05&REV_D8",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY7",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "AMD Radeon(TM) 610M",
+      "foreign": false,
+      "id": "PCI\\VEN_1002&DEV_164E&SUBSYS_50051D05&REV_D8",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY8",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "AMD Radeon(TM) 610M",
+      "foreign": false,
+      "id": "PCI\\VEN_1002&DEV_164E&SUBSYS_50051D05&REV_D8",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY9",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY10",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY11",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY12",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY13",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY14",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY15",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY16",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY17",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY18",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "GameViewer Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\GameViewerIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY19",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY20",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY21",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY22",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY23",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY24",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY25",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY26",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY27",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY28",
+      "ours": false,
+      "primary": false
+    },
+    {
+      "attached": false,
+      "current": null,
+      "desc": "MuMu Virtual Display Adapter",
+      "foreign": true,
+      "id": "Root\\MuMuIddDriver",
+      "monitor": "",
+      "name": "\\\\.\\DISPLAY29",
+      "ours": false,
+      "primary": false
+    }
+  ],
+  "summary": {
+    "admin": true,
+    "foreign": 20,
+    "monitors": 1,
+    "ours": 0,
+    "scan_count": 29,
+    "state": "node"
+  },
+  "vdd": {
+    "adapter": null,
+    "admin": true,
+    "enabled": false,
+    "files": true,
+    "foreign": [
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY10"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY11"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY12"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY13"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY14"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY15"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY16"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY17"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY18"
+      },
+      {
+        "desc": "GameViewer Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY19"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY20"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY21"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY22"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY23"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY24"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY25"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY26"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY27"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY28"
+      },
+      {
+        "desc": "MuMu Virtual Display Adapter",
+        "name": "\\\\.\\DISPLAY29"
+      }
+    ],
+    "node": [
+      {
+        "hardware_ids": [
+          "Root\\MttVDD"
+        ],
+        "id": "ROOT\\DISPLAY\\0001",
+        "name": "ROOT\\DISPLAY\\0001",
+        "problem": 22,
+        "started": false,
+        "status": "Error"
+      }
+    ],
+    "state": "node"
+  }
+}

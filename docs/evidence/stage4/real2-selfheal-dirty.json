@@ -1,0 +1,35 @@
+{
+  "command": "self-heal",
+  "dirty": true,
+  "logs": [
+    "上次没有正常退出（重启、崩溃，或者被任务管理器结束了），先收拾残留。",
+    "桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY39",
+    "已关闭残留的虚拟屏 \\\\.\\DISPLAY39",
+    "虚拟显示器的设备节点已禁用，下次开机不会被启动。",
+    "残留收拾完了。"
+  ],
+  "marker_removed": null,
+  "marker_written": true,
+  "node_restart_attempted": false,
+  "node_restarted": false,
+  "notes": [
+    "上次没有正常退出（重启、崩溃，或者被任务管理器结束了），先收拾残留。",
+    "桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY39",
+    "已关闭残留的虚拟屏 \\\\.\\DISPLAY39",
+    "虚拟显示器的设备节点已禁用，下次开机不会被启动。",
+    "残留收拾完了。"
+  ],
+  "ok": true,
+  "release": {
+    "detached": [
+      "\\\\.\\DISPLAY39"
+    ],
+    "node_disabled": true,
+    "notes": [
+      "桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY39",
+      "已关闭残留的虚拟屏 \\\\.\\DISPLAY39",
+      "虚拟显示器的设备节点已禁用，下次开机不会被启动。"
+    ],
+    "ok": true
+  }
+}

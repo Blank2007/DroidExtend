@@ -1,0 +1,12 @@
+{
+  "command": "self-heal",
+  "dirty": false,
+  "logs": [],
+  "marker_removed": null,
+  "marker_written": true,
+  "node_restart_attempted": false,
+  "node_restarted": false,
+  "notes": [],
+  "ok": true,
+  "release": null
+}

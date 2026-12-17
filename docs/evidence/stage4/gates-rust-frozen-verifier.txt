@@ -1,0 +1,43 @@
+DroidExtend stage 4 — independent frozen gate record (stage4-verifier / task-35)
+Encoding: UTF-8 (no BOM), LF. This is the verifier's independent rerun, not a transcoding of the implementer's PowerShell log.
+Collected at: 2026-12-17T16:28:51Z (UTC; Asia/Shanghai 2026-12-18 00:22-00:24).
+Repository: D:/dsh projects/droid-extend; branch rust-rewrite; HEAD 978e0da2166699d6524fbb898adb7318d859e0d9; working tree intentionally uncommitted stage 4 changes.
+Frozen debug binary: rust/target/debug/dx-app.exe; bytes 3741696; LastWriteTime 2026-12-18 00:19:10.386 +08:00; SHA256 3dd34c1cadd15e92e97487ff8d64196a41027a83fe36347a41054cd279cbaa7e.
+The exe and key sources were rehashed at 2026-12-18 00:26:33 +08:00 with identical SHA256. Identity snapshot: tools/tmp/stage4-verify/logs/final-frozen-identity.txt (UTF-8).
+Machine was in the lead-restored baseline (VDD node disabled / Error, one physical desktop monitor); verifier did not enable or modify the real display/driver/XML.
+
+1) cargo test --workspace --offline
+Command: set TEMP=TMP to rust/target/tmp; workdir rust; redirect stdout+stderr to UTF-8 log.
+Exit code: 0
+Result lines: 34 test result: ok
+Passed: 963; failed: 0; ignored: 0; measured: 0.
+Per crate (lib + integration targets):
+  dx-app: 76 + 0 + 9 + 10 = 95 (lib, main, stage3_cli, stage4_cli)
+  dx-core: 132 + 48 = 180 (lib, stage1_contract)
+  dx-device: 252 + 74 = 326 (lib, stage2_contract)
+  dx-display: 66 (lib; includes ownership/policy/xml/vdd/display/selfheal/repair unit tests)
+  dx-input: 3; dx-media: 3; dx-shell: 3; dx-update: 3
+  dx-protocol: 3 + 53 + 18 + 20 + 8 + 9 = 111 (lib, stage3_contract, vectors_clock/touch/uplink/video)
+  dx-session: 75 + 17 + 6 + 59 = 157 (lib, server_loopback, session_behavior, stage3_contract)
+  xtask: 16
+  Doc-tests: 0 passed in all crates.
+Sum: 95+180+326+66+3+3+111+157+3+3+16 = 963.
+UTF-8 log: tools/tmp/stage4-verify/logs/cargo-test-frozen.log (67885 bytes; SHA256 a2d6b2ae5cf73d7a47d3b51f6270be5bd5a72e05c97f998af57d6452c8c0abee).
+
+2) cargo fmt --all -- --check
+Exit code: 0; log is empty.
+Log: tools/tmp/stage4-verify/logs/cargo-fmt-frozen.log (0 bytes).
+
+3) cargo clippy --workspace --all-targets --offline -- -D warnings
+Exit code: 0; output only: "Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s". No warnings or errors.
+Log: tools/tmp/stage4-verify/logs/cargo-clippy-frozen.log (SHA256 4f27ac380b22e1d975eee20ce727fa8cbc09061177f6253af0777fd4de7b7506).
+
+4) Final-hash read-only/safe probes (details in verifier report and logs/probes-frozen-final/results.json)
+- Runner: tools/tmp/stage4-verify/run-frozen-final-probes.mjs; started 2026-12-17T16:24:37.160Z, finished 16:24:37.636Z.
+- exeSha256 and external copy (D:/dsh-stage4-verifier/dx-app.exe) extExeSha256 both 3dd34c1cadd15e92e97487ff8d64196a41027a83fe36347a41054cd279cbaa7e.
+- version/help/status/scan/vdd status/xml show/xml room/mirror exit 0; JSON shapes validated.
+- self-heal missing data-dir: exit 1, ok=false, marker_written=false, JSON + stderr; self-heal clean fresh data-dir: exit 0, ok=true, marker_written=true.
+- topology validate: workspace exit 1 rc=5; external copy at D:/dsh-stage4-verifier exit 1 rc=31 while VDD baseline is disabled. Earlier runtime with VDD ready returned rc=0 (lead real-topology-validate-after-enable.json; verifier external copy pre-freeze). CLI faithfully propagates Windows rc.
+- Syntax probe runner run-frozen-final-syntax-probes.mjs: 12/12 parse negative cases exit 2, including --fix-display --bogus --json; no sentinel directory created.
+
+Note: the implementer log docs/evidence/stage4/gates-rust-prebump.txt is a separate PowerShell transcript. This UTF-8 record is based on the verifier's own rerun and independent logs.

@@ -1,0 +1,20 @@
+{
+  "command": "mirror",
+  "logs": [],
+  "monitor": {
+    "bottom": 1600,
+    "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "height": 1600,
+    "hz": 300,
+    "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+    "left": 0,
+    "monitor": "Generic PnP Monitor",
+    "name": "\\\\.\\DISPLAY1",
+    "primary": true,
+    "right": 2560,
+    "top": 0,
+    "width": 2560
+  },
+  "note": null,
+  "ok": true
+}

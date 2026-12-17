@@ -1,0 +1,16 @@
+{
+  "command": "self-heal",
+  "dirty": false,
+  "logs": [
+    "写运行标记失败: 拒绝访问。 (os error 5)"
+  ],
+  "marker_removed": null,
+  "marker_written": false,
+  "node_restart_attempted": false,
+  "node_restarted": false,
+  "notes": [
+    "写运行标记失败: 拒绝访问。 (os error 5)"
+  ],
+  "ok": false,
+  "release": null
+}

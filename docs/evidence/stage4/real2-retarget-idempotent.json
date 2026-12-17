@@ -1,0 +1,31 @@
+{
+  "applied": true,
+  "changed": false,
+  "command": "retarget",
+  "device": "\\\\.\\DISPLAY39",
+  "logs": [
+    "显示模式没变，无需切换"
+  ],
+  "notes": [
+    "显示模式没变，无需切换"
+  ],
+  "ok": true,
+  "position_adjusted": false,
+  "rect": {
+    "bottom": 1080,
+    "height": 1080,
+    "hz": 60,
+    "left": 2560,
+    "right": 4480,
+    "top": 0,
+    "width": 1920
+  },
+  "requested": {
+    "height": 1080,
+    "hz": 60,
+    "left": 2560,
+    "top": 0,
+    "width": 1920
+  },
+  "unchanged": true
+}

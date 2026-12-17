@@ -1,0 +1,5 @@
+{
+  "error": "invalid --hz value 0 (expected a positive integer)",
+  "ok": false,
+  "user_message": "invalid --hz value 0 (expected a positive integer)"
+}
