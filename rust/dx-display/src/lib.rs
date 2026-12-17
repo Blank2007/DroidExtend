@@ -1,8 +1,23 @@
 //! `dx-display` -- Win32 display control, virtual display driver lifecycle, repair and the
+//! lightweight `--fix-display` backend (stage 4).
 //!
-//! Stage 0 scaffold: this crate only records its identity and shares the
-//! workspace version from `dx-core`. CCD/DEVMODE control, VDD lifecycle, repair and self-heal arrive in stage 4.
+//! Modules: `win32` (all FFI), `ownership` (ADR-006 identity rules), `policy`
+//! (mode selection and positioning), `types` (shared report values), `vdd`
+//! (driver lifecycle), `xml` (mode table XML), `display` (legacy `win_display`
+//! behaviour plus extend/retarget), `repair` and `selfheal`.
 //! See the audit report (docs/, section 9.1) for the migration plan.
+
+pub mod display;
+pub mod ownership;
+pub mod policy;
+pub mod repair;
+pub mod selfheal;
+pub mod types;
+pub mod vdd;
+pub(crate) mod win32;
+pub mod xml;
+
+pub use display::DisplayBackend;
 
 /// Cargo package name.
 pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");

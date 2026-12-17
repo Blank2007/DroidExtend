@@ -51,6 +51,10 @@ pub enum DxError {
         /// Diagnostic text from adb or from the transport layer.
         msg: String,
     },
+    /// A Win32 display configuration or topology operation failed.
+    Display(String),
+    /// A virtual display driver lifecycle, mode-table or PnP operation failed.
+    Vdd(String),
     /// An operation exceeded its deadline and the child process was stopped.
     Timeout {
         /// Short name of the operation that timed out.
@@ -101,6 +105,16 @@ impl DxError {
         }
     }
 
+    /// Build a display configuration failure error.
+    pub fn display(message: impl Into<String>) -> Self {
+        Self::Display(message.into())
+    }
+
+    /// Build a virtual display driver failure error.
+    pub fn vdd(message: impl Into<String>) -> Self {
+        Self::Vdd(message.into())
+    }
+
     /// Build a timeout error for an operation with a millisecond budget.
     pub fn timeout(what: &'static str, ms: u64) -> Self {
         Self::Timeout { what, ms }
@@ -140,6 +154,8 @@ impl fmt::Display for DxError {
                 Some(code) => write!(f, "adb failed (code {code}): {msg}"),
                 None => write!(f, "adb failed: {msg}"),
             },
+            Self::Display(message) => write!(f, "display: {message}"),
+            Self::Vdd(message) => write!(f, "vdd: {message}"),
             Self::Timeout { what, ms } => {
                 write!(f, "adb timed out after {ms} ms: {what}")
             }
@@ -159,6 +175,8 @@ impl std::error::Error for DxError {
             | Self::UnsupportedSchema { .. }
             | Self::ReadOnly { .. }
             | Self::Adb { .. }
+            | Self::Display(_)
+            | Self::Vdd(_)
             | Self::Timeout { .. }
             | Self::Cancelled
             | Self::Unsupported(_)

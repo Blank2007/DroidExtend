@@ -108,14 +108,18 @@ fn version_reports_stage_three() {
         dx_core::STAGE_NAME
     );
     assert_eq!(stdout.trim(), expected);
-    assert!(stdout.contains("stage 3: protocol-and-session"));
+    assert!(stdout.contains(&format!(
+        "stage {}: {}",
+        dx_core::STAGE,
+        dx_core::STAGE_NAME
+    )));
     assert!(stderr_text(&output).is_empty());
 
     let json_output = run_app(&["--version", "--json"]);
     assert_eq!(exit_code(&json_output), Some(0));
     let value = parse_stdout(&json_output);
-    assert_eq!(value["stage"], 3);
-    assert_eq!(value["stage_name"], "protocol-and-session");
+    assert_eq!(value["stage"], dx_core::STAGE);
+    assert_eq!(value["stage_name"], dx_core::STAGE_NAME);
     assert_eq!(value["version"], dx_core::VERSION);
 }
 
@@ -548,8 +552,8 @@ fn session_run_replay_json_summary() {
     let value = parse_stdout(&output);
     assert_eq!(value["ok"], true);
     assert_eq!(value["version"], dx_core::VERSION);
-    assert_eq!(value["stage"], 3);
-    assert_eq!(value["stage_name"], "protocol-and-session");
+    assert_eq!(value["stage"], dx_core::STAGE);
+    assert_eq!(value["stage_name"], dx_core::STAGE_NAME);
     assert!(value["port"].as_u64().expect("port") > 0);
     assert_eq!(value["duration_requested_ms"], 500);
     assert!(value["elapsed_ms"].as_u64().expect("elapsed_ms") >= 400);
@@ -623,5 +627,9 @@ fn session_run_replay_human_summary() {
     let stdout = stdout_text(&output);
     assert!(stdout.starts_with("dx-app session summary"));
     assert!(stdout.contains("state: stopped"));
-    assert!(stdout.contains("stage 3: protocol-and-session"));
+    assert!(stdout.contains(&format!(
+        "stage {}: {}",
+        dx_core::STAGE,
+        dx_core::STAGE_NAME
+    )));
 }

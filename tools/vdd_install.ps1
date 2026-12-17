@@ -21,6 +21,52 @@ $ErrorActionPreference = 'Continue'
 $CLASSGUID = '4D36E968-E325-11CE-BFC1-08002BE10318'
 $HWID      = 'Root\MttVDD'
 
+# ---- ownership: HardwareIds Root\MttVDD only (ADR-006) ---------------------
+# MttVDD.inf declares the hardware id Root\MttVDD.  The device node's instance
+# id is ROOT\DISPLAY\ plus a free index (ROOT\DISPLAY\0000, 0001, ...) that other
+# virtual display adapters (GameViewer, MuMu, Parsec, ...) also occupy, and
+# several of them are called "... Virtual Display Adapter" too.  So neither
+# the instance id nor FriendlyName proves ownership: only an exact HardwareIds
+# token Root\MttVDD does.  Test-MttVddHardwareId is the single ownership
+# predicate; Get-MttVddDevice returns only the Display-class devices that pass it.
+function Test-MttVddHardwareId {
+    param([string[]]$HardwareIds)
+    foreach ($id in @($HardwareIds)) {
+        if ($null -eq $id) { continue }
+        # Full-token, case-insensitive: Root\MttVDD matches; Root\MttVDD2,
+        # Root\MttVDD\foo, Root\MuMuIddDriver, Root\GameViewerIddDriver do not.
+        if ([string]::Equals([string]$id, $HWID, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+
+function Get-MttVddDevice {
+    # All Display-class PnP devices whose HardwareIds contain exactly Root\MttVDD.
+    # Never filters on FriendlyName, InstanceId or a "Virtual Display" name.
+    $owned = @()
+    $devices = @(Get-PnpDevice -Class Display -ErrorAction SilentlyContinue)
+    foreach ($d in $devices) {
+        if ($null -eq $d) { continue }
+        $ids = @()
+        try {
+            $prop = Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName 'DEVPKEY_Device_HardwareIds' -ErrorAction SilentlyContinue
+            if ($prop -and $null -ne $prop.Data) { $ids = @($prop.Data) }
+        } catch {
+            # No readable HardwareIds -> ownership cannot be proven -> not ours.
+            $ids = @()
+        }
+        if (Test-MttVddHardwareId -HardwareIds $ids) {
+            $owned += [pscustomobject]@{
+                InstanceId   = [string]$d.InstanceId
+                Status       = [string]$d.Status
+                FriendlyName = [string]$d.FriendlyName
+                HardwareIds  = ($ids -join ';')
+            }
+        }
+    }
+    return $owned
+}
+
 function Log([string]$m) {
     $s = (Get-Date -Format 'HH:mm:ss') + '  ' + $m
     Write-Host $s
@@ -170,24 +216,33 @@ try {
 Start-Sleep -Milliseconds 500
 & $Nef install $inf $HWID *>&1 |
     ForEach-Object { Log ("nefcon/install: " + $_) }
-Log ("nefcon install exit code = " + $LASTEXITCODE)
+$nefInstallRc = $LASTEXITCODE
+Log ("nefcon install exit code = " + $nefInstallRc)
 
 # ---- 4. verify --------------------------------------------------------------
+# Success is decided by ownership AND exit code (ADR-006): the install counts
+# only when nefcon reported success and a Display-class PnP device whose
+# HardwareIds contain exactly Root\MttVDD is present with status OK.  Friendly
+# names and instance ids are never evidence of ownership (see the helpers above).
 Start-Sleep -Seconds 2
-$dev = Get-PnpDevice -Class Display -ErrorAction SilentlyContinue |
-       Where-Object { $_.InstanceId -like 'ROOT\MTTVDD*' -or $_.FriendlyName -like '*MttVDD*' -or $_.FriendlyName -like '*Virtual Display*' }
+$owned = @()
+try {
+    $owned = @(Get-MttVddDevice)
+} catch {
+    Log ('WARNING: could not enumerate Display devices by HardwareIds: ' + $_.Exception.Message)
+}
 $found = $false
-if ($dev) {
-    foreach ($d in $dev) {
-        Log ("device: " + $d.InstanceId + "  status=" + $d.Status + "  name=" + $d.FriendlyName)
+if ($owned.Count -gt 0) {
+    foreach ($d in $owned) {
+        Log ("device: " + $d.InstanceId + "  status=" + $d.Status + "  name=" + $d.FriendlyName + "  hardwareIds=" + $d.HardwareIds)
         if ($d.Status -eq 'OK') { $found = $true }
     }
 } else {
-    Log 'no MttVDD display device found after install'
+    Log ('no display device with hardware id ' + $HWID + ' found after install')
 }
 
 # ---- 5. make sure the extra screen is actually switched on -------------------
-if ($found) {
+if ($found -and $nefInstallRc -eq 0) {
     try {
         Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
         $n = [System.Windows.Forms.Screen]::AllScreens.Count
@@ -195,5 +250,18 @@ if ($found) {
     } catch { Log ("screen count check skipped: " + $_) }
 }
 
+$exitCode = 0
+if (-not $found) {
+    if ($owned.Count -eq 0) {
+        Log ('ERROR: no owned display device (' + $HWID + ') after install')
+        $exitCode = 4
+    } else {
+        Log ('ERROR: owned display device found (' + $HWID + ') but none has status OK')
+        $exitCode = 5
+    }
+} elseif ($nefInstallRc -ne 0) {
+    Log ('ERROR: nefcon install exit code was ' + $nefInstallRc + ' - install not successful')
+    $exitCode = 5
+}
 Log '=== VDD install done ==='
-if ($found) { exit 0 } else { exit 4 }
+exit $exitCode

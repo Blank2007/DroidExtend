@@ -38,14 +38,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`3` = protocol and session).
-pub const STAGE: u32 = 3;
+/// Current stage of the Rust rewrite (`4` = virtual display control).
+pub const STAGE: u32 = 4;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "protocol-and-session";
+pub const STAGE_NAME: &str = "display-control";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 3: protocol and session; dx-protocol ports the frozen DXS3/DXS2 handshake, frame headers, uplink parsing, phone clock, latency and touch/input models against all test vectors, and dx-session implements the single-writer stream server with independent read/write timeouts, the explicit session state machine, keep-link reconnection, capture watchdog and a dx-app session/proto CLI for verification; the release pipeline is untouched.";
+pub const STAGE_SUMMARY: &str = "Stage 4: virtual display control; dx-display ports CCD/DEVMODE/modes/topology/DPI, HardwareIds/monitor-id ownership, the VDD install/uninstall/enable/disable/mode-XML lifecycle, repair and self-heal plus the lightweight --fix-display backend, and dx-app gains a display CLI; the release pipeline is untouched.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -73,9 +73,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_three() {
-        assert_eq!(STAGE, 3);
-        assert_eq!(STAGE_NAME, "protocol-and-session");
+    fn stage_constants_describe_stage_four() {
+        assert_eq!(STAGE, 4);
+        assert_eq!(STAGE_NAME, "display-control");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 

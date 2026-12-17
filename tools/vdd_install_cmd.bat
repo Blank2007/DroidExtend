@@ -13,12 +13,14 @@ rem    * drop the mode table back to the shipped list when it is over the
 rem      driver's ceiling (90 combinations)
 rem    * trust the catalog signer with certutil
 rem    * remove any stale node and install the device with nefcon
-rem    * report what PnP says afterwards
+rem    * prove a Display device node with HardwareIds exactly Root\MttVDD
+rem      appeared, and only report success when nefcon also exited 0
 rem
 rem  Usage (the GUI passes all four):
 rem    vdd_install_cmd.bat [Src] [Nef] [Dest] [Log]
 rem  Exit codes: 0 ok, 2 not elevated, 3 driver package incomplete,
-rem              4 installed but no MttVDD device appeared, 5 settings missing.
+rem              4 no Display device with HardwareIds exactly Root\MttVDD,
+rem              5 settings missing or nefcon install failed.
 rem ============================================================================
 setlocal EnableExtensions EnableDelayedExpansion
 
@@ -142,27 +144,78 @@ timeout /t 1 /nobreak >nul 2>&1
 set "NEFRC=!ERRORLEVEL!"
 call :Log "nefcon install exit = !NEFRC!"
 
-rem --- 7. did the device actually appear? ---------------------------------
+rem --- 7. did OUR device actually appear? ---------------------------------
+rem  ADR-006: ownership is the PnP HardwareIds value Root\MttVDD, full-string
+rem  and case-insensitive.  A Display description such as "Virtual Display",
+rem  a friendly name or an instance id is never proof: GameViewer, MuMu and
+rem  Parsec are Display nodes too.  nefcon exit code 0 alone is not proof
+rem  either.  pnputil text is localized, so do not grep its labels: read the
+rem  canonical DEVPKEY_Device_HardwareIds property printed by /properties.
+rem  ADR-006：只认 HardwareIds 整值等于 Root\MttVDD 的 Display 设备节点，
+rem  不看设备描述、实例 ID，也不把 nefcon 单独返回 0 当作成功。
 timeout /t 2 /nobreak >nul 2>&1
+set "OWNED="
+set "PNPOWNED="
+set "REGOWNED="
 if exist "%PNP%" del /q "%PNP%" >nul 2>&1
-pnputil /enum-devices /class Display > "%PNP%" 2>&1
+pnputil /enum-devices /class Display /deviceids > "%PNP%" 2>&1
 set "PNPRC=!ERRORLEVEL!"
 call :Log "pnputil exit = !PNPRC!"
 if exist "%PNP%" type "%PNP%" >>"%LOG%"
-findstr /i /c:"MttVDD" /c:"Virtual Display" "%PNP%" >nul 2>&1
-if errorlevel 1 (
-    call :Log "no MttVDD display device in the PnP list"
-) else (
-    call :Log "MttVDD is present in the PnP device list"
-    set "RESULT=0"
-)
-rem  pnputil only grew /enum-devices in Windows 10 1903.  On anything older
-rem  there is nothing to grep, so fall back to nefcon's own exit code.
-if !RESULT! NEQ 0 (
-    if "!NEFRC!"=="0" (
-        call :Log "device list unavailable - trusting nefcon exit code 0"
-        set "RESULT=0"
+rem  Keep the compact /deviceids listing in the log.  Its section labels are
+rem  localized and it also lists Compatible IDs, so use /properties for the
+rem  decision: the DEVPKEY name is stable, and only values directly below
+rem  DEVPKEY_Device_HardwareIds are accepted.
+rem  /deviceids 只写日志；/properties 的 DEVPKEY 名不随界面语言变化，
+rem  只有 DEVPKEY_Device_HardwareIds 下面整行等于 Root\MttVDD 才算数。
+if exist "%PNP%" del /q "%PNP%" >nul 2>&1
+pnputil /enum-devices /class Display /properties > "%PNP%" 2>&1
+set "PNPPROPRC=!ERRORLEVEL!"
+call :Log "pnputil properties exit = !PNPPROPRC!"
+call :CheckPnpHardwareIds
+rem  A non-zero pnputil exit makes its output untrustworthy: discard a partial
+rem  match and go to the registry fallback below.
+if not "!PNPPROPRC!"=="0" set "PNPOWNED="
+rem  Fall back ONLY when pnputil is unavailable or gave no readable Display
+rem  hardware-id list: missing /enum-devices, failed call, empty or
+rem  unrecognized output.  A complete list that simply lacks our id is a
+rem  negative answer and must not be overruled by a stale registry key.
+rem  只有 pnputil 不可用、调用失败或输出为空/无法识别时才回退注册表；
+rem  pnputil 已给出可读的设备列表时以它为准，没有我们的 ID 就是失败。
+set "PNPNEGATIVE="
+if "!PNPPROPRC!"=="0" if defined PNPREADABLE set "PNPNEGATIVE=1"
+if not defined PNPOWNED (
+    if defined PNPNEGATIVE (
+        call :Log "pnputil listed Display devices but none has HardwareIds exactly %HWID% - registry fallback not used for a valid list"
+    ) else (
+        call :Log "pnputil did not provide a readable Display hardware id list (exit=!PNPPROPRC!) - checking registry HardwareID values"
+        if exist "%PNP%" del /q "%PNP%" >nul 2>&1
+        reg query "HKLM\SYSTEM\CurrentControlSet\Enum\ROOT" /s /v HardwareID > "%PNP%" 2>&1
+        set "REGQRYRC=!ERRORLEVEL!"
+        call :Log "registry HardwareID query exit = !REGQRYRC!"
+        call :CheckRegistryHardwareId
     )
+)
+if defined PNPOWNED (
+    call :Log "owned display device found: HardwareIds contains the exact value %HWID%"
+    set "OWNED=1"
+)
+if defined REGOWNED (
+    call :Log "owned display device found in registry: HardwareID is exactly %HWID% and ClassGUID is the Display class"
+    set "OWNED=1"
+)
+rem  Success needs both proofs: an owned Display node AND nefcon exit 0.
+if defined OWNED (
+    if "!NEFRC!"=="0" (
+        call :Log "owned display device confirmed and nefcon exit code is 0"
+        set "RESULT=0"
+    ) else (
+        call :Log "ERROR: owned display device is present but nefcon install exit = !NEFRC! - install not successful"
+        set "RESULT=5"
+    )
+) else (
+    call :Log "ERROR: no Display device with HardwareIds exactly %HWID% was found after install; nefcon exit = !NEFRC!"
+    rem  RESULT stays 4: absence of our node is failure 4 even if nefcon said 0.
 )
 
 :Done
@@ -176,6 +229,60 @@ echo Log: %LOG%
 exit /b !RESULT!
 
 rem --- helpers --------------------------------------------------------------
+rem  Parse `pnputil /enum-devices /class Display /properties`.  Only an exact
+rem  value directly below the canonical DEVPKEY_Device_HardwareIds heading
+rem  proves ownership; DEVPKEY_Device_MatchingDeviceId and other properties
+rem  may also mention Root\MttVDD and must not count.  Sets PNPOWNED=1.
+rem  解析 /properties：只认 DEVPKEY_Device_HardwareIds 属性下的整行精确值。
+:CheckPnpHardwareIds
+set "PNPOWNED="
+set "PNPREADABLE="
+set "INHWIDS="
+for /f "usebackq eol=| tokens=*" %%L in ("%PNP%") do (
+    set "LINE=%%L"
+    if /i "!LINE:~0,26!"=="DEVPKEY_Device_HardwareIds" (
+        set "PNPREADABLE=1"
+        set "INHWIDS=1"
+    ) else (
+        if "!INHWIDS!"=="1" (
+            set "VALUE=!LINE: =!"
+            set "VALUE=!VALUE:,=!"
+            if /i "!VALUE!"=="%HWID%" set "PNPOWNED=1"
+            if /i "!LINE:~0,8!"=="DEVPKEY_" set "INHWIDS=0"
+            if "!LINE:~0,1!"=="{" set "INHWIDS=0"
+        )
+    )
+)
+exit /b 0
+
+rem  Fallback for systems without pnputil /enum-devices: `reg query ... /s /v
+rem  HardwareID` prints each devnode key followed by its HardwareID value.
+rem  A node counts only if the whole value is exactly Root\MttVDD AND its
+rem  ClassGUID is the Display class GUID (never a similar id or another class).
+rem  注册表回退同样要求 HardwareID 整值精确匹配且 ClassGUID 属于 Display 类。
+:CheckRegistryHardwareId
+set "REGOWNED="
+set "CURKEY="
+for /f "usebackq eol=| tokens=*" %%L in ("%PNP%") do (
+    set "LINE=%%L"
+    if /i "!LINE:~0,5!"=="HKEY_" (
+        set "CURKEY=!LINE!"
+    ) else (
+        for /f "tokens=1,2* delims= " %%A in ("!LINE!") do (
+            if /i "%%A"=="HardwareID" if /i "%%B"=="REG_MULTI_SZ" if /i "%%C"=="!HWID!" call :CheckRootKeyIsDisplay "!CURKEY!"
+        )
+    )
+)
+exit /b 0
+
+:CheckRootKeyIsDisplay
+set "KEYGUID="
+for /f "tokens=1,2* delims= " %%A in ('reg query "%~1" /v ClassGUID 2^>nul') do (
+    if /i "%%A"=="ClassGUID" if /i "%%B"=="REG_SZ" set "KEYGUID=%%C"
+)
+if /i "!KEYGUID!"=="{%CLASSGUID%}" set "REGOWNED=1"
+exit /b 0
+
 :Log
 set "LINE=%~1"
 >>"%LOG%" echo(!LINE!

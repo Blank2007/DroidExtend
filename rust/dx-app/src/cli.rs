@@ -1,13 +1,16 @@
-//! Command-line entry point for dx-app (stage 3: protocol-and-session).
+//! Command-line entry point for dx-app (stage 4: virtual-display-control).
 //!
 //! Plain invocations run the stage 1 dx-core startup path: resolve paths, run
 //! old data-directory and legacy settings migrations, load schema v1 settings
 //! (quarantining corrupt files), optionally save, and write a startup log.
-//! The `device` (stage 2), `proto` and `session` (stage 3) subcommands (and
-//! `help device` / `help proto` / `help session`) are dispatched before stage 1
-//! parsing to their own CLIs in [`device`], [`proto`] and [`session`]. Those
-//! subcommands never read or write settings, logs or data files. The full GUI,
-//! single-instance guard and --fix-display mode arrive in later stages.
+//! The `device` (stage 2), `proto` and `session` (stage 3) and `display`
+//! (stage 4) subcommands (and `help device` / `help proto` / `help session` /
+//! `help display`) are dispatched before stage 1 parsing to their own CLIs in
+//! [`device`], [`proto`], [`session`] and [`display`]. Those subcommands never
+//! read or write settings, logs or data files. The top-level `--fix-display`
+//! shortcut is scanned before everything else and runs the screen repair
+//! without touching settings, logs or migrations either. The full GUI and
+//! single-instance guard arrive in later stages.
 
 use std::env;
 use std::fs;
@@ -23,18 +26,26 @@ use dx_core::settings::{
 use dx_core::{STAGE, STAGE_NAME, STAGE_SUMMARY, VERSION};
 
 pub mod device;
+pub mod display;
 pub mod proto;
 pub mod session;
 
-/// Usage text printed by --help and on usage errors.
-pub const USAGE: &str = r#"DroidExtend dx-app -- host entry point (stage 3: protocol-and-session)
+/// Usage text printed by --help and on usage errors. The header follows the
+/// current stage constants so it never goes stale.
+pub fn usage_text() -> String {
+    format!("DroidExtend dx-app -- host entry point (stage {STAGE}: {STAGE_NAME}){USAGE_BODY}")
+}
+
+const USAGE_BODY: &str = r#"
 
 USAGE:
     dx-app [OPTIONS]
     dx-app device <SUBCOMMAND> [OPTIONS]
     dx-app proto <SUBCOMMAND> [OPTIONS]
     dx-app session run --replay FILE [OPTIONS]
-    dx-app help device | proto | session
+    dx-app display <SUBCOMMAND> [OPTIONS]
+    dx-app --fix-display [--no-box] [--json] [--root DIR] [--data-dir DIR] [--settings-dir DIR]
+    dx-app help device | proto | session | display
 
 OPTIONS:
     --version, -V              Print the version and stage, then exit
@@ -42,6 +53,9 @@ OPTIONS:
     device <SUBCOMMAND>        Manage devices (stage 2; see 'dx-app device --help')
     proto <SUBCOMMAND>         Inspect the wire protocol (stage 3; see 'dx-app proto --help')
     session <SUBCOMMAND>       Run a replay-backed streaming session (stage 3; see 'dx-app session --help')
+    display <SUBCOMMAND>       Control the virtual display and VDD driver (stage 4; see 'dx-app display --help')
+    --fix-display              Run the screen repair shortcut before any settings/log/migration work
+                               (accepts --no-box, --json, --root, --data-dir, --settings-dir)
     --json                     Print a machine-readable JSON report
     --data-dir <DIR>           Use DIR as the data directory (created if missing)
     --config <PATH>            Settings file to load/save (default: <data-dir>/settings.json)
@@ -66,6 +80,12 @@ Protocol and session (stage 3): `dx-app proto` exposes the DXS3 header, frame,
 uplink, touch and clock helpers as JSON commands; `dx-app session run` streams
 a replay capture through the real loopback session server and prints a summary
 (JSON with --json). Neither reads or writes settings files.
+
+Virtual display control (stage 4) lives under `dx-app display`: status, scan,
+extend, mirror, retarget, attach, detach, stop, topology, release, vdd, xml,
+self-heal, power-off and fix-display. `dx-app --fix-display` is an early
+shortcut that runs the same screen repair before the stage 1 startup path and
+never reads or writes settings or logs.
 
 Exit codes: 0 success, 1 runtime error, 2 usage error.
 "#;
@@ -645,6 +665,15 @@ fn run_startup(options: &CliOptions, env: Option<PathEnvironment>) -> Result<Cli
 
 /// Run the CLI with an explicit environment (used by tests and embedders).
 pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
+    match display::scan_fix_display(args) {
+        display::FixDisplayScan::NotPresent => {}
+        display::FixDisplayScan::Present(options) => {
+            return display::run_fix_display(&options, env.as_ref());
+        }
+        display::FixDisplayScan::Invalid(error) => {
+            return display::fix_display_usage_error(&error);
+        }
+    }
     if let Some(tokens) = device::dispatch_tokens(args) {
         return device::run_device_cli_real(&tokens);
     }
@@ -654,20 +683,23 @@ pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
     if let Some(tokens) = session::dispatch_tokens(args) {
         return session::run_session_cli_real(&tokens);
     }
+    if let Some(tokens) = display::dispatch_tokens(args) {
+        return display::run_display_cli_real(&tokens);
+    }
     let options = match parse_args(args) {
         Ok(options) => options,
         Err(message) => {
             return CliRun {
                 code: 2,
                 stdout: String::new(),
-                stderr: format!("dx-app: {message}\n\n{USAGE}"),
+                stderr: format!("dx-app: {message}\n\n{}", usage_text()),
             };
         }
     };
     if options.help {
         return CliRun {
             code: 0,
-            stdout: USAGE.to_string(),
+            stdout: usage_text(),
             stderr: String::new(),
         };
     }
@@ -708,10 +740,20 @@ pub fn run(args: &[String]) -> CliRun {
 
 /// Run the CLI with OS arguments (the real binary entry point).
 ///
-/// Device, proto and session subcommands keep their original OS strings (so
-/// `--root` paths and tokens are not lossily converted before they are
-/// resolved); everything else goes through the stage 1 parser.
+/// `--fix-display` and the device, proto, session and display subcommands keep
+/// their original OS strings (so `--root` paths and tokens are not lossily
+/// converted before they are resolved); everything else goes through the stage
+/// 1 parser.
 pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
+    match display::scan_fix_display_os(args) {
+        display::FixDisplayScan::NotPresent => {}
+        display::FixDisplayScan::Present(options) => {
+            return display::run_fix_display(&options, None);
+        }
+        display::FixDisplayScan::Invalid(error) => {
+            return display::fix_display_usage_error(&error);
+        }
+    }
     if let Some(tokens) = device::dispatch_tokens_os(args) {
         return device::run_device_cli_real(&tokens);
     }
@@ -720,6 +762,9 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
     }
     if let Some(tokens) = session::dispatch_tokens_os(args) {
         return session::run_session_cli_real(&tokens);
+    }
+    if let Some(tokens) = display::dispatch_tokens_os(args) {
+        return display::run_display_cli_real(&tokens);
     }
     let lossy: Vec<String> = args
         .iter()
@@ -867,9 +912,90 @@ mod tests {
         assert_eq!(run.code, 0);
         assert!(run.stdout.contains("USAGE:"));
         assert!(run.stdout.contains("--legacy-settings"));
-        assert!(run.stdout.contains("stage 3"));
+        assert!(run.stdout.contains(&format!("stage {STAGE}: {STAGE_NAME}")));
         assert!(run.stdout.contains("dx-app proto <SUBCOMMAND>"));
         assert!(run.stdout.contains("dx-app session run --replay FILE"));
+        assert!(run.stdout.contains("dx-app display <SUBCOMMAND>"));
+        assert!(run.stdout.contains("--fix-display"));
+        assert!(run
+            .stdout
+            .contains("dx-app help device | proto | session | display"));
+    }
+
+    #[test]
+    fn display_subcommand_dispatches_before_stage1() {
+        let help = run_with(&args(&["display", "--help"]), None);
+        assert_eq!(help.code, 0);
+        assert!(help.stdout.contains("dx-app display status"));
+        assert!(help.stderr.is_empty());
+        let alias = run_with(&args(&["help", "display"]), None);
+        assert_eq!(alias.code, 0);
+        assert_eq!(alias.stdout, help.stdout);
+        let topic = run_with(&args(&["display", "extend", "--help"]), None);
+        assert_eq!(topic.code, 0);
+        assert!(topic.stdout.contains("--width"));
+        let unknown = run_with(&args(&["display", "bogus"]), None);
+        assert_eq!(unknown.code, 2);
+        assert!(unknown.stderr.contains("unknown subcommand"));
+        let json_usage = run_with(&args(&["display", "bogus", "--json"]), None);
+        assert_eq!(json_usage.code, 2);
+        assert!(json_usage.stderr.is_empty());
+        let value: Value = serde_json::from_str(&json_usage.stdout).unwrap();
+        assert_eq!(value["ok"], false);
+        assert!(display::dispatch_tokens(&args(&["--data-dir", "display"])).is_none());
+        assert!(display::dispatch_tokens(&args(&["--settings-dir", "display"])).is_none());
+        let tokens = display::dispatch_tokens(&args(&[
+            "--data-dir",
+            "display",
+            "display",
+            "status",
+            "--json",
+        ]))
+        .unwrap();
+        let texts: Vec<String> = tokens
+            .iter()
+            .map(|token| token.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(texts, args(&["--data-dir", "display", "status", "--json"]));
+    }
+
+    #[test]
+    fn fix_display_shortcut_is_scanned_before_stage1() {
+        assert_eq!(
+            display::scan_fix_display(&args(&["display", "status"])),
+            display::FixDisplayScan::NotPresent
+        );
+        assert_eq!(
+            display::scan_fix_display(&args(&["--help"])),
+            display::FixDisplayScan::NotPresent
+        );
+        let human = run_with(&args(&["--fix-display", "--root"]), None);
+        assert_eq!(human.code, 2);
+        assert!(human.stdout.is_empty());
+        assert!(human
+            .stderr
+            .contains("dx-app --fix-display: option --root requires a value"));
+        assert!(human.stderr.contains("Run dx-app --help for usage."));
+        let machine = run_with(
+            &args(&["--no-migrate", "--fix-display", "--bogus", "--json"]),
+            None,
+        );
+        assert_eq!(machine.code, 2);
+        assert!(machine.stderr.is_empty());
+        let value: Value = serde_json::from_str(&machine.stdout).unwrap();
+        assert_eq!(value["ok"], false);
+        assert!(value["error"]
+            .as_str()
+            .unwrap()
+            .contains("unknown option --no-migrate"));
+        let parsed = display::scan_fix_display(&args(&["--fix-display", "--no-box"]));
+        match parsed {
+            display::FixDisplayScan::Present(options) => {
+                assert!(options.no_box);
+                assert!(!options.json);
+            }
+            other => panic!("expected present, got {other:?}"),
+        }
     }
 
     #[test]
