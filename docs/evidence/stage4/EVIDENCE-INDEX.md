@@ -51,7 +51,7 @@
 | verifier-report.md | 独立验证报告（stage4-verifier / task-35） | 结论 PASS（限阶段4边界）；6 类 MAJOR 已修并关闭；MINOR-01（BAT 状态残留）、MINOR-02（main.rs 顶部注释过时）；OBS/GAP/UNVERIFIED 见报告；最终冻结哈希 3dd34c1c…cbaa7e 与 963/0/0 复核 | 通过（见报告原文） |
 | EVIDENCE-INDEX.md | 本索引 | 由 `tools/tmp/stage4-evidence/evidence-index.md` 移入并补记本节；不参与真机证据计数 | 索引 |
 | build-info.json | 构建与哈希清单（2,312 B） | baseline `978e0da`、实现 `c23e8a2`；`rustc`/`cargo` 1.100.1、`rust-toolchain.toml` 77c6db05…、`Cargo.lock` fd3ad607…；冻结 beta.4 dx-app 3,741,696 B / 3dd34c1c…；beta.5 发布构建 Setup 41,528,224 B / F4BC57EA…、APK 153,891 B / 1407E124…（vc70）、dx-app 2,278,912 B / 5CA1C5D6…；verifier-report 96,860 B / b6e4a0f2… | 通过（清单） |
-| auto-release-3.0.0-beta.5.json、github-actions-rust-ci-<sha>.json | 发布后归档（后补） | 由 `tools/tmp/stage4-release/post_release.py` 从 GitHub release / actions API 抓取：预发布校验（三行 beta 警告、6 资产大小与 SHA-256、`latest` 仍为 v2.4.9）与 `Rust CI` 结果 | 发布后补记 |
+| auto-release-3.0.0-beta.5.json、github-actions-rust-ci-045e069.json | 发布后归档（2026-12-18 01:25 补记） | 由 `tools/tmp/stage4-release/post_release.py` 从 GitHub release / actions API 抓取：`auto-release-3.0.0-beta.5.json`（1,319 B，SHA-256 `346257f20235f6fb9e6b9f4487a1c1112ffee527ddbcdd1937a5e718c3aa5452`）记录 tag `v3.0.0-beta.5` → `045e069565a5d0619175a2fc934d9dbd7155b3ee`、`checked_at` 2026-12-18T01:24:34+08:00、6 资产大小与 SHA-256、`warning_lines=3`、`prerelease=true`、`latest=v2.4.9`；`github-actions-rust-ci-045e069.json`（1,864 B，SHA-256 `8640ec98c489db8089c32fb054f81a553d385c39543ac2a4abe6b6c87c4996f9`）记录 `Rust CI` run `50112920633`（https://github.com/Blank2007/DroidExtend/actions/runs/50112920633）在 `045e069` 上 `conclusion=success`（2026-12-17T17:22:42Z–17:24:39Z，即 2026-12-18 01:22–01:24 +08；job「Rust baseline (fmt, clippy, test, xtask)」全部步骤 success） | 发布后补记（通过） |
 
 **对第 1–5 节遗留疑点的最终处理**（以最终报告为准）：
 - `real2-poweroff-marker-fail.json` 确系 `real2-poweroff-ok.json` 的误复制同名副本（701 B 完全相同），**不作为证据引用**；power-off 删标记失败的真实证据是 `real2-poweroff-marker-remove-fail.json`（ok=false、marker_removed=false、release.ok=true）。启动自愈写标记失败的真实证据是 `real2-selfheal-missing-dir.json` 与 `real2-selfheal-marker-dir.json`（ok=false、marker_written=false）。
@@ -62,7 +62,9 @@
 - `real2-hz0-usage.out/.err`：--hz 0 为用法错误 exit2，stdout JSON error「invalid --hz value 0 (expected a positive integer)」，stderr 空（契约明确化，见报告 §4.1 OBS）。
 - `real2-retarget-hz75.json` 的 requested.hz=90 是「请求 75 → 就近选 90」后的生效请求；日志「1920x1080 没有 75 Hz，改用 90 Hz」记录原始意图，不矛盾。
 
-> 补充（2026-12-18 01:16 发布前核对）：`verifier-report.md` 最终定稿为 96,860 B、SHA-256 `b6e4a0f2c12f029be41c06c82b93f6b71a8544b2ea283b5fa6a285f6c6466516`（§1.3 记的 16,862 B 是 00:29 写入中的快照，以定稿为准）；发布前目录共 95 个文件 / 522,382 B（`.json` 71、`.err` 12、`.out` 8、`.md` 2、`.txt` 2）；发布后由 `post_release.py` 追加 `auto-release-3.0.0-beta.5.json` 与 `github-actions-rust-ci-<sha>.json`。
+> 补充（2026-12-18 01:16 发布前核对）：`verifier-report.md` 最终定稿为 96,860 B、SHA-256 `b6e4a0f2c12f029be41c06c82b93f6b71a8544b2ea283b5fa6a285f6c6466516`（§1.3 记的 16,862 B 是 00:29 写入中的快照，以定稿为准）；发布前目录共 95 个文件 / 522,382 B（`.json` 71、`.err` 12、`.out` 8、`.md` 2、`.txt` 2）。
+>
+> 发布后补记（2026-12-18 01:25）：`post_release.py` 追加 `auto-release-3.0.0-beta.5.json`（1,319 B）与 `github-actions-rust-ci-045e069.json`（1,864 B），目录最终共 **97 个文件**；发布提交 `045e069565a5d0619175a2fc934d9dbd7155b3ee`、tag `v3.0.0-beta.5`、`Rust CI` run `50112920633` success，详见 §1.4 对应行。`EVIDENCE-INDEX.md` 自身字节数随补记变化，不计入固定快照大小。
 
 > 数值字段说明：原始 75 文件中没有 `SHA256` 字段、没有 `duration_ms` 字段、没有 `live_monitors` 字段。耗时只出现在：`real-baseline-status.json` 的 `ms:105`；日志文本 `real-reload-modes-2000x1200.json`「1.6 秒」、`real2-reload-modes-ok.json`「1.3 秒」；门禁 cargo `Finished ... in 2.88s` 和各 suite 的 finished 时间。活动显示器数量看 `summary.monitors`（1 或 2）或 `monitors` 数组长度。
 
