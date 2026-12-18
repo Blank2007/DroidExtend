@@ -201,8 +201,8 @@ fn corrupt_copies(dir: &Path) -> Vec<PathBuf> {
 fn crate_metadata_identifies_stage1_version() {
     assert_eq!(dx_core::VERSION, "3.0.0-beta.7");
     assert_eq!(dx_core::version(), dx_core::VERSION);
-    assert_eq!(dx_core::STAGE, 6);
-    assert_eq!(dx_core::STAGE_NAME, "input-touch");
+    assert_eq!(dx_core::STAGE, 7);
+    assert_eq!(dx_core::STAGE_NAME, "gui-app-integration");
     assert!(!dx_core::CRATE_NAME.is_empty());
     assert!(!dx_core::RESPONSIBILITY.is_empty());
     assert!(!dx_core::STAGE_SUMMARY.is_empty());

@@ -1,0 +1,100 @@
+v1.6.9  (2026-10-19)
+  • The program now asks for administrator rights on every start (one Windows prompt). Two things come out of it: touch injection is no longer blocked by a foreground window with a higher integrity level, and switching the virtual display on or off no longer raises its own separate approval prompt.
+  • Autostart now uses a scheduled task with highest privileges, so signing in does not raise a prompt.
+  • The fps on the overlay is now the rate frames are *actually shown* at. The decoder drops units when it cannot keep up, and the old figure only counted frames received, so it looked smoother than the picture was; when more arrives than is shown, it says "(got N)" as well.
+  • The overlay also lists the panel's own refresh rate now, so the two numbers are not confused with each other.
+  • Setup asks for administrator rights too, and it always shows the "select destination folder" page now (pre-filled with the previous folder on an upgrade).
+  • Fixed the installer failing on some machines: a script block inside it stopped it from creating its own temporary folder ("cannot create directory %TEMP%\is-XXXX.tmp, error 5"). That block is gone.
+  • Fixed the launch-after-install failure (error 740, "the requested operation requires elevation").
+
+v1.6.8  (2026-10-19)
+  • The fps figure on the phone's overlay now says it is the stream rate, followed by the panel's own refresh rate -- the old number only described how many frames the PC sent and the phone decoded, which has nothing to do with the screen.
+  • The window's close button now asks once: minimise to the tray, or quit -- with a "do not ask again" box. The old "shrink to tray" check box is gone from the main window.
+  • To change that default later: Tools -> "What closing the window does..." instead of digging through the main window.
+  • When touch stops working in some program, the log now says plainly whether the target window has higher privileges (run this program as administrator) or Windows is stuck in a drag state.
+
+v1.6.7  (2026-10-19)
+  • The latency shown on the phone no longer creeps up: it used to climb from 3 ms to 60 ms, which was the two machines' clock crystals running at slightly different rates and that drift being counted as latency. The picture itself never got slower.
+  • The phone now corrects that drift itself by comparing each report window against the recent minimum -- measured, an hour of drift goes from 183 ms back to about 3 ms.
+  • The PC side stamps frames from a monotonic clock now, so the Windows time service can no longer make the number jump.
+  • A genuine rise in latency is still visible within a minute: what is corrected is drift, not the number itself.
+
+v1.6.6  (2026-10-18)
+  • All data now lives in the install folder: settings, the log, downloaded updates, the update script and the temporary elevation scripts -- what used to sit in %TEMP% and the user profile is now next to the program.
+  • The "File -> Change data folder..." menu item is gone: it was the door through which the data scattered. Settings an older version left elsewhere are moved back at startup.
+  • Uninstalling now really empties the folder: besides settings and logs it closes the adb daemon the program started, and removes the tools folder that daemon was holding open.
+  • No more error box at the end of an uninstall: "Unknown constant \"userprofile\"" came from the uninstaller script using a constant Inno does not have -- the uninstall itself had already finished.
+  • Only one copy can run at a time: double-clicking the exe no longer starts a second process and a second tray icon, it brings the running one to the front instead.
+
+v1.6.5  (2026-10-18)
+  • Fixed "the update folder changes by itself": the data-folder pointer could end up under %TEMP%, and the moment that folder was cleaned the program fell back to its own folder and every setting reverted to its default. A pointer under %TEMP% is ignored now, and the pointer is no longer written to the real location in the first place.
+  • The update folder now applies to the whole update: previously only the downloaded installer went to the folder you picked, while the update script and its log were always dropped in %TEMP%. All three follow the setting now.
+  • Uninstalling now closes the running program first (retrying up to eight times), so it can no longer finish with undeletable files left in the folder.
+  • Fixed a false alarm along the way: when the device node is already disabled and the screen is merely still in the display list, it used to report "could not shut it down completely". That counts as success now, and says why.
+
+v1.6.4  (2026-10-17)
+  • New "when not in use" choice, defaulting to switching the virtual display off for real: stopping the stream disables the driver's device node, so the screen is not there at boot and remote-desktop software cannot see it either. It costs one administrator approval when you start and one when you stop.
+  • It can be set to "just take it off the desktop" instead: the driver is left alone and nothing asks for approval, but the screen stays in the system.
+  • New menu item "Shut the virtual display down for real (asks once)", so it can be done right now instead of waiting for the next stream to stop.
+  • Fixed a check that had never worked: it looked for the virtual display's device node by instance-id prefix, but that device's instance id is ROOT\DISPLAY\0001, so it never found anything. It matches on the hardware id now.
+  • And a worse one: the in-app update never actually installed. The download and the checks were fine, and after you said yes nothing happened, because the update script was launched with DETACHED_PROCESS -- under which the child exits 0 without running a single line. It is a PowerShell script launched with CREATE_NO_WINDOW now, and a measured install takes 1.5 s.
+
+v1.6.3  (2026-10-16)
+  • The resolution menu now lists exactly the modes the virtual display driver has -- eleven of the twenty-two hard-coded sizes it used to offer had nothing behind them and did nothing at all.
+  • A size the driver cannot produce is reported as such, instead of nine seconds of retries and a restarted picture for a mode that never existed.
+  • When the driver's mode table still has room, the missing size is written into vdd_settings.xml, and you are told to reinstall the driver (or reboot) before it can be used.
+  • The encoder menu is built by test-encoding each one: entries that are compiled in but cannot run here (the qsv family and av1_amf) are no longer offered as if they worked.
+
+v1.6.2  (2026-10-16)
+  • Updating -- and the installer itself -- now lands in the folder the program is already in, instead of asking where to put it every time.
+  • The terms window on Windows puts "Agree and continue" at the end of the text, where it can be scrolled to even in a window that was never stretched, instead of being cut off.
+  • Two taps on the phone are now a real double click: the second one is lined up with the first, which is the only way Windows will call it one. Without that it read as two unrelated clicks and the file never opened.
+  • The phone's settings panel now spells out all six gestures.
+
+v1.6.1  (2026-10-16)
+  • New on the phone: a touch dead zone, so the tiny wobble of a finger landing is no longer treated as a drag.
+  • Hold on the phone for half a second for a right click, the way every other remote-desktop client does it.
+  • Dragging on the phone is now paced to the frame rate (about 60 positions a second): it tracks the finger and no longer falls further behind the longer you drag.
+  • Only the newest position is sent and injected while dragging; the stale ones in between are dropped on both ends.
+
+v1.6.0  (2026-10-16)
+  • A terms and privacy notice is shown on first launch; nothing runs until you agree.
+  • The app, the installer and this changelog all speak Chinese and English, following the system by default.
+  • New tray icon: closing the window just hides it, and the tray menu can show it again or quit for real.
+  • New "start with Windows" switch; when Windows starts it, the app tucks itself into the tray.
+  • Quitting now detaches the virtual display and clears the adb port forwards, so no ghost monitor survives a reboot.
+  • The phone app now walks you through staying alive: battery whitelist, auto-start manager, lock it in recents.
+  • If the phone screen turns off or the app is killed, the PC is told straight away instead of just freezing.
+  • Fixed touch coordinates drifting after the display is moved or resized.
+  • Fixed touch dying after the focused window closes: a stuck finger is now released automatically.
+  • Fixed vertical scrolling, which never worked (the protocol truncated the scroll delta to zero).
+  • Fixed other streaming tools' virtual displays (NetEase UU Remote and friends) being mistaken for ours.
+  • Fixed the virtual display reappearing after a reboot even when the app was never started.
+  • The virtual display can now be placed at any coordinates, not just left/right/above/below.
+  • Changing resolution or refresh rate while streaming takes effect immediately, no restart needed.
+  • H.264, H.265 and AV1 are supported; encoders are tested by actually encoding a frame, with automatic fallback.
+  • New connection diagnostics (port conflicts, missing USB driver) and a driver install shortcut.
+  • Explained why GPU usage looks high while streaming; animations now follow the system setting and scale down on slow devices.
+  • Fixed every setting being silently discarded when settings.json has a byte-order mark (editing it in Notepad is enough).
+
+v1.5.1
+  • Fixed the virtual display vanishing mid-session: the driver's mode table is the product of resolutions and refresh rates, and too many combinations overflowed its buffer.
+  • Fixed a developer-machine path hard-coded in the installer, which broke driver setup on other people's PCs.
+
+v1.5.0
+  • Updates now happen inside the app: download, verify, silent install, restart. No browser needed.
+  • Before anything is run, the size, the SHA256 and the PE header are all checked.
+
+v1.4.0
+  • A frozen picture now recovers on its own instead of needing a restart.
+  • Settings and logs live in one data folder that the app can open for you.
+  • The phone UI was redrawn: lighter text, and a status overlay that stays out of the way.
+
+v1.3.0
+  • The phone app got a real UI: status overlay, settings sheet, optional file logging.
+  • The virtual display can follow the phone's own resolution.
+  • Picking the display went from about 9 seconds to about 1.
+
+v1.2.0
+  • Settings are remembered: resolution, frame rate, bitrate, encoder, position.
+  • Added update checking and in-app help; the window was reorganised.

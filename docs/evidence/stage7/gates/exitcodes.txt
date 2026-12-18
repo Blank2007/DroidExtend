@@ -1,0 +1,5 @@
+﻿fmt	0	781ms
+clippy	0	416ms
+cargo-test	0	21232ms
+xtask-check	0	21963ms
+webui-stage7	0	379ms

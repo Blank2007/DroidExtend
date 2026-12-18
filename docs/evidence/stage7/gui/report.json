@@ -1,0 +1,197 @@
+{
+  "stage": "7 (GUI 与应用集成 / dx-shell 真实窗口验证)",
+  "generated_at": "2026-12-19T05:07:00+08:00",
+  "author": "stage7-recon",
+  "worktree": "D:\\probe_test\\droid-extend-s7rs",
+  "branch": "stage7-rust",
+  "probe_dir": "D:\\probe_test\\stage7\\dx-app-gui",
+  "exe": {
+    "path": "D:\\probe_test\\stage7\\dx-app-gui\\dx-app.exe",
+    "bytes": 8319488,
+    "sha256": "86F667134504E79D0258CB495F0594A70B176E6A0558F6160C1C4300E4BBB56C",
+    "build_cmd": "cargo build -p dx-app --offline (CARGO_TARGET_DIR=D:\\probe_test\\stage7\\s7rs-target)"
+  },
+  "build": {
+    "dx_shell_tests": "cargo test -p dx-shell --offline: 45 passed, 0 failed, 0 ignored (lib), 0 doc tests"
+  },
+  "frozen_artifacts": {
+    "dx_shell_sources": {
+      "rust/dx-shell/Cargo.toml": "016A8497D695DCD1FFD01B4B967C868140FE138920665B9CE0DCC3B5021127B9",
+      "rust/dx-shell/src/lib.rs": "36951AEFA13F520E10399E88261CF90B000FEDE0F8E409A3091CAAFC39106A80",
+      "rust/dx-shell/src/bridge.rs": "2B41BC637EB019D0265C33DE1834DF40C7589EB1EF703DF3AAF5AB3CEAE5B1F0",
+      "rust/dx-shell/src/close.rs": "2B68DF63A7AA8032563C964573DE728C1CDAD54CC743E17A6C7D492596924891",
+      "rust/dx-shell/src/theme.rs": "545AAA33AC9834ABA54607FB6000AB105E9D569B5246F6E2AFB4C9219C666C76",
+      "rust/dx-shell/src/assets.rs": "944420454504A9D85E6DF44C3A1251E203E9CC31630053AB389DF4FE7AF02B88",
+      "rust/dx-shell/src/shim.js": "BD1D156638BB0C2B13D0890AFD23493EF9F02DEF5C6301DF008B316215C77CC1",
+      "rust/dx-shell/src/gui.rs": "DC125E8CFCB331F43DEAA2F6C185966A5743CAF7B3B45EC145CF31DD10FAA694",
+      "rust/dx-shell/src/single.rs": "24531741C086A7A9808D8FBC0CA60FFC78182292AFE3AC7A3C85E9EF69F9D4D3",
+      "rust/dx-shell/src/tray.rs": "C6C474F70652AA942E230AA6899018F155A9A9E1F9376BF9E235E21C91389A06",
+      "rust/dx-shell/src/winhook.rs": "54A314F0602F43EC7155048C7C41B3F0108E546434387FB52BAC8CE0A1F98103",
+      "rust/dx-shell/examples/shell_smoke.rs": "1CEC146FB04A56204EC6B6CC1351FB8AEFBB38F7747A1BFA0AC559E193234A14"
+    },
+    "web_assets": {
+      "host/webui/web/index.html": "F157C69C0003D2B9001F0FD3D7ACC276EB9D4EACAE9F5B602D0588EDA311ECBB",
+      "host/webui/web/app.js": "AC58E7DCFBDCD8ED2F8AAF22E17464311B88826118A9ACED1EFC15B32092242F",
+      "host/webui/web/style.css": "2AFF52440A5CC480DB4986A3CE399639CF1852EF214D891C3BA3EFB366345601",
+      "host/webui/web/assets/donate-wechat.png": "8C152070D46A2EA1DE385D28F1F0893FAF8E99110010C1E559834509A0049DD7",
+      "host/webui/web/assets/donate-alipay.png": "A33D8250095A16AC52E8566199547FB33C88AFFFD53F4F4A24F190206B48A2ED"
+    }
+  },
+  "real_window_verification": [
+    {
+      "id": "W1",
+      "name": "首次启动/条款/主界面/退出(真实 dx-app gui)",
+      "result": "PASS",
+      "evidence": "data1/全新 data 目录: 条款模态(隐私政策与使用条款) → 点同意并继续(按新布局坐标 (969,676) 命中 t1_terms/t7b) → 日志 已接受使用条款与隐私说明（第 1 版）; 主界面显示 投屏中/就绪、8 导航设置页(t3_page0_0..t3_page7_7)、关于/使用说明/隐私/许可(t5_*); 窗口含原生标题栏、#btnMin/#btnMax/#btnClose 隐藏、body.native-titlebar 生效",
+      "screenshots": [
+        "t1_terms.png",
+        "t1_main.png",
+        "t2_main.png",
+        "t2_settings.png",
+        "t3_page0_0.png..t3_page7_7.png",
+        "t5_manual.png",
+        "t5_privacy.png"
+      ]
+    },
+    {
+      "id": "W2",
+      "name": "关闭/askClose 流程（取消/收进托盘/退出/记住选择/15s 超时）",
+      "result": "PASS",
+      "evidence": "WM_CLOSE → 页面模态「关闭 DroidExtend」；收进托盘→window hidden to tray + IsWindowVisible=0 + 进程存活；退出→shutdown requested: Quit + 收尾完成，退出 + exit 0；第二实例启动→exit 0 in 0.05s + 实例1 窗口恢复 foreground=true（单实例+tray 恢复）；ask 超时 15s 自动收进托盘；诊断发现 askClose 取消按钮 bug 已由 dx-shell 修（see bugs）",
+      "screenshots": [
+        "t1_askclose.png",
+        "t1_restored.png",
+        "t6_ask.png",
+        "t6_cancel.png",
+        "t6_restored.png",
+        "t7k_A_ask.png"
+      ]
+    },
+    {
+      "id": "W3",
+      "name": "设置持久化（reset/update/theme/closeAction/autoStream 等 set 字段）",
+      "result": "PASS",
+      "evidence": "设置页各控件→settings.json 字段变更；resetSettings 经 dx-app 确认后写回默认；checkUpdate/installUpdate 返回 E_UNIMPLEMENTED 前端显示可重试/手动下载提示（t4_check_update.png）；外观 浅色/深色/跟随系统→body.light 切换（t4_light/t4_dark/t3_look、theme_light.png 像素 (800,650)=#F5F7FA）",
+      "screenshots": [
+        "t4_light.png",
+        "t4_dark.png",
+        "t4_about.png",
+        "t4_check_update.png",
+        "t3_look.png"
+      ]
+    },
+    {
+      "id": "W4",
+      "name": "真机流式全链路（mirror 模式，adb+手机 App 3.0.0-beta.7，x264+gdigrab）",
+      "result": "PASS",
+      "evidence": "点开始投屏→连接手机/更新手机 App(65→72)/启动编码/gdigrab 采集已开始/编码器 libx264/手机: first frame rendered to the surface；运行中 set(touch)→触摸通道监听 27184/触控已开启；发一条测试通知→日志；关闭→askClose→收进托盘→采集继续+日志增长；第二实例恢复窗口；停止→触摸通道已停止/会话已停止/已停止；退出→已撤掉 adb 端口转发并关掉 adb 服务/收尾完成",
+      "screenshots": [
+        "t7b_start2.png",
+        "t7d_stream.png",
+        "t7f_main_after.png",
+        "t7g_restored_stream.png",
+        "t7h_stopped.png",
+        "t7j_stream.png"
+      ]
+    },
+    {
+      "id": "W5",
+      "name": "真窗 bug 修复回归：窗口几何漂移 + 关于/使用说明版本行",
+      "result": "PASS",
+      "evidence": "几何：data4 window=1304x941+320+320，两次重启 rect 均 (320,320)-(1642,1308)=1322x988 不再漂移（t7k_A_main/t7k_B_main）；关于本程序 modal 第2行「版本 v3.0.0-beta.6  (2026-12-19)」（t7m_changelog.png，实际点击路径为 关于页→关于本程序）；使用说明 reader 首行「DroidExtend 使用说明   v3.0.0-beta.6」（t7n_manual_modal.png，路径 设置→使用说明→打开使用说明）",
+      "screenshots": [
+        "t7k_A_main.png",
+        "t7k_B_main.png",
+        "t7m_changelog.png",
+        "t7n_manual_page.png",
+        "t7n_manual_modal.png"
+      ]
+    },
+    {
+      "id": "W6",
+      "name": "干净退出与日志",
+      "result": "PASS",
+      "evidence": "t7z_quit.py: 关闭模态→WM_CLOSE→askClose→退出→进程结束(alive=False)，日志 shutdown requested: Quit / 收尾完成，退出。",
+      "screenshots": [
+        "t7z_askclose.png"
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "dx-shell 独立壳 shell_smoke（StubBackend）真实窗口",
+      "result": "PASS",
+      "evidence": "examples/shell_smoke.rs + D:\\probe_test\\stage7\\shell-smoke\\smoke.py: 窗口/真实前端/CSP/条款点击 acceptTerms、主题浅色、单实例、session hook (WM_QUERYENDSESSION=1 + WM_ENDSESSION→shutdown PowerOff)、askClose 超时隐藏到托盘、tray icon ready、autoStream act",
+      "screenshots": [
+        "shell-smoke\\shell_window*.png"
+      ]
+    }
+  ],
+  "bugs_found_and_fixed": [
+    {
+      "id": "B1",
+      "where": "dx-shell/src/gui.rs",
+      "what": "askClose 弹窗点“取消”后关闭流程状态机未复位（死路），已修：Cancel 动作复位为 Idle；单测+真窗回归",
+      "status": "fixed"
+    },
+    {
+      "id": "B2",
+      "where": "dx-shell/src/gui.rs",
+      "what": "窗口几何漂移：save_geometry 保存 outer 尺寸而 WindowBuilder::with_inner_size 按 inner 恢复，每次重启 +18×47。修：save_geometry 存 inner（GetClientRect/边框差；最大化用 GetWindowPlacement rc_normal + AdjustWindowRectEx）+ 新单测 geometry_stores_inner_size_and_normal_position；真窗两次重启尺寸不变",
+      "status": "fixed"
+    },
+    {
+      "id": "B3",
+      "where": "dx-shell/src/gui.rs",
+      "what": "tao 0.38 ControlFlow::WaitUntil 空闲不唤醒（等待线程只在 WM_PAINT 等消息时处理计时器），导致 session hook 事件/tray 菜单/ask 超时不被轮询。修：EventLoopBuilder::with_user_event + 50ms wake ticker 线程 + poll_channels",
+      "status": "fixed"
+    },
+    {
+      "id": "B4",
+      "where": "dx-shell/src/gui.rs",
+      "what": "RefCell 可重入 panic：handle_ipc 持 state.borrow_mut() 期间同步泵 Win32 消息再次进入事件闭包。修：事件闭包 try_borrow_mut + pending_close 标志 + 异步重排",
+      "status": "fixed"
+    },
+    {
+      "id": "B5",
+      "where": "dx-shell/src/gui.rs",
+      "what": "ask 超时同时触发前端 15s 定时器 win(tray) 与 shell watchdog → 双重隐藏/重复 ui_event；修：WinAction::Tray 先 close.on_tray_chosen() 再 hide_to_tray",
+      "status": "fixed"
+    },
+    {
+      "id": "B6",
+      "where": "dx-shell/src/winhook.rs",
+      "what": "hook 线程 WM_DESTROY 未 PostQuitMessage 导致 Drop/测试永久挂起；修 + 测试加 HOOK_TEST_LOCK 避免同名窗口类注册竞态",
+      "status": "fixed"
+    },
+    {
+      "id": "B7",
+      "where": "dx-app/src/cli/gui.rs (app-dev)",
+      "what": "关于本程序/使用说明显示旧版本 v2.4.9；修：doc_value 用 dx_core::VERSION 动态替换版本行 + snapshot.date=2026-12-19；真窗核对 PASS",
+      "status": "fixed & verified"
+    },
+    {
+      "id": "B8",
+      "where": "host/webui/web (s7fe)",
+      "what": "前端缺陷修复：close/ask/reset/update 死路、条款 fail-closed、日志轮询等由 stage7-frontend-dev 完成并同步 s7rs（见 s7fe report）",
+      "status": "integrated (not my authorship)"
+    }
+  ],
+  "limitations_unverified": [
+    "extend 模式 / VDD 安装-修复-卸载：本机 MttVDD 设备状态 Error，点击开始投屏触发 dx-display 提权 UAC（consent.exe 安全桌面），非提权会话无法点击 → extend/VDD 真机链路 UNVERIFIED；mirror 模式已真机验证。",
+    "真实 Windows 关机/重启（WM_QUERYENDSESSION 系统级广播）：仅用会话钩子窗口注入 WM_QUERYENDSESSION/WM_ENDSESSION 验证（shutdown reason=PowerOff 日志+save_geometry+退出），真实关机流程 UNVERIFIED。",
+    "DWM 暗色标题栏视觉：DwmSetWindowAttribute(20/19) 返回 hr=0（S_OK），但本机 ColorPrevalence=1 系统强调色覆盖标题栏，截图恒为强调蓝，暗色视觉 UNVERIFIED；改用原生 DWM 标题栏后不再自绘拖动。",
+    "托盘图标交互：NIM_ADD 成功、图标存在（DroidExtendTrayWindow），但未用真实鼠标右键点击托盘菜单“显示/退出”（菜单回调由代码路径覆盖+单测）；真实托盘菜单点击 UNVERIFIED。",
+    "多显示器/多 DPI 缩放：仅本机 1.25 缩放单屏验证；跨屏拖动、不同 DPI 切换 UNVERIFIED。",
+    "无 WebView2 Runtime 机器的降级提示：本机已装 159.0.4402.55，缺失场景未测。",
+    "release 构建与 dx-app 打包/发布流程（禁止发版，未做）。",
+    "checkUpdate/installUpdate：按 lead 拍板显式 UNIMPLEMENTED（E_UNIMPLEMENTED），在线更新属阶段 9，不验证。",
+    "自动启动（autostart 注册表写）未在真实窗口点选验证（仅 settings 字段/契约测试）。"
+  ],
+  "observations": [
+    "GAP-1: 真机流式时收进托盘日志未见“窗口已隐藏到托盘，触控输入已释放。”（dx-app gui.rs:2712-2713 仅 release_input() Ok(true) 才记）；实测隐藏后流式继续、日志继续增长、第二实例可恢复，未观测到输入释放日志行。",
+    "设置页“使用说明”（关于页链接区）是外链按钮：调用 act open_url → dx-shell 白名单校验 → dx-app ShellExecute 打开 GitHub README；真正的使用说明 reader 在 设置→使用说明→打开使用说明（已验证）。",
+    "真机上每次 adb server 重启会弹 Windows 防火墙对话框（公共/专用网络访问 adb.exe），会遮挡自动化点击；不是 dx-app 缺陷。",
+    "日志中版本行 “DroidExtend v3.0.0-beta.6 启动”：dx-app 常量 VERSION 仍为 beta.6（工作树未改版本号，属发版步骤），doc 版本行已按 VERSION 动态输出。"
+  ],
+  "rollback": "dx-shell 为独立 crate 增量；若需回滚阶段 7 GUI：dx-app gui 子命令为 opt-in，旧 pywebview 主机（host/webui/main.py）仍为 beta 默认；删除/停用 dx-shell 不影响其他 crate。前端改动可用 s7rs host/webui/web 旧版本覆盖；settings 新增字段 theme/auto_extra 向后兼容。"
+}

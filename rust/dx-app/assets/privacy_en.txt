@@ -1,0 +1,29 @@
+1. What this program does
+
+DroidExtend turns an Android phone or tablet into a second Windows monitor over a single USB cable, and lets the phone's touchscreen drive Windows in return. It works only between your own PC and your own phone, and it never connects to any server.
+
+2. It collects nothing
+
+· No personal information, usage data or screen content is collected, uploaded or shared.
+· Video and touch data travel only between the PC and the phone over the USB cable. They do not leave the machine.
+· The phone app stores its preferences locally on the phone only.
+· The only files written on the PC are the settings file and the log, in: D:\probe_test\droid-extend
+
+3. What the phone app needs
+
+· Screen capture (MediaProjection): encodes the screen and sends it to the PC. Android asks you to confirm this.
+· Input injection: sends your taps, drags and scrolls to the PC. This is the core feature, not a side effect.
+· A foreground service: keeps the connection alive while you use it.
+
+4. Risk and disclaimer
+
+· This program is provided "as is", without warranty of any kind, express or implied.
+· The virtual display changes your display configuration. A normal exit restores it; an abnormal one (power loss, force-kill) can leave an extra virtual screen behind -- clear it in Settings -> Devices -> Diagnosis and tools -> "Clean up leftover virtual screens".
+· The program installs or removes a display driver and changes display modes. Make sure that is allowed on your device.
+· The author is not liable for any loss caused by using, or being unable to use, this program.
+· Use it only on devices you own or are explicitly authorised to use. Controlling someone else's device without permission is illegal.
+
+5. Licence
+
+This program is open source under the MIT licence. Third-party notices are in 第三方组件许可.txt next to the program.
+Choosing "Agree and continue" means you have read, understood and accept all of the above.

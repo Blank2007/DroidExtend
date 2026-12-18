@@ -28,6 +28,7 @@ use dx_core::{STAGE, STAGE_NAME, STAGE_SUMMARY, VERSION};
 
 pub mod device;
 pub mod display;
+pub mod gui;
 pub mod input;
 pub mod media;
 pub mod proto;
@@ -50,8 +51,9 @@ USAGE:
     dx-app display <SUBCOMMAND> [OPTIONS]
     dx-app media <SUBCOMMAND> [OPTIONS]
     dx-app input <SUBCOMMAND> [OPTIONS]
+    dx-app gui [--minimized] [--stream] [--data-dir DIR] [--config FILE] [--help]
     dx-app --fix-display [--no-box] [--json] [--root DIR] [--data-dir DIR] [--settings-dir DIR]
-    dx-app help device | proto | session | display | media | input
+    dx-app help device | proto | session | display | media | input | gui
 
 OPTIONS:
     --version, -V              Print the version and stage, then exit
@@ -62,6 +64,7 @@ OPTIONS:
     display <SUBCOMMAND>       Control the virtual display and VDD driver (stage 4; see 'dx-app display --help')
     media <SUBCOMMAND>         List capture outputs or run a media capture (stage 5; see 'dx-app media --help')
     input <SUBCOMMAND>         Touch reverse control: serve, map, desktop, auth-vector (stage 6; see 'dx-app input --help')
+    gui [OPTIONS]              Launch the native DroidExtend window (stage 7; see 'dx-app gui --help')
     --fix-display              Run the screen repair shortcut before any settings/log/migration work
                                (accepts --no-box, --json, --root, --data-dir, --settings-dir)
     --json                     Print a machine-readable JSON report
@@ -713,6 +716,9 @@ pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
     if let Some(tokens) = display::dispatch_tokens(args) {
         return display::run_display_cli_real(&tokens);
     }
+    if let Some(tokens) = gui::dispatch_tokens(args) {
+        return gui::run_gui_cli_real(&tokens);
+    }
     let options = match parse_args(args) {
         Ok(options) => options,
         Err(message) => {
@@ -798,6 +804,9 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
     }
     if let Some(tokens) = display::dispatch_tokens_os(args) {
         return display::run_display_cli_real(&tokens);
+    }
+    if let Some(tokens) = gui::dispatch_tokens_os(args) {
+        return gui::run_gui_cli_real(&tokens);
     }
     let lossy: Vec<String> = args
         .iter()

@@ -1,0 +1,1418 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running unittests src\lib.rs (target\debug\build\dx-app/6dac2fad5a791ea7\out\dx_app-6dac2fad5a791ea7.exe)
+
+running 111 tests
+test cli::device::tests::cli_prompt_answers_immediately ... ok
+test cli::display::tests::fix_display_json_has_the_frozen_fields ... ok
+test cli::display::tests::dispatch_finds_display_and_skips_value_options ... ok
+test cli::display::tests::fix_display_usage_error_shapes ... ok
+test cli::display::tests::option_path_scans_os_tokens ... ok
+test cli::display::tests::help_texts_list_every_subcommand ... ok
+test cli::display::tests::parse_defaults_match_the_frozen_options ... ok
+test cli::display::tests::display_cli_reports_help_and_usage_before_touching_display ... ok
+test cli::display::tests::parse_help_and_help_topic ... ok
+test cli::display::tests::parse_extend_with_all_options ... ok
+test cli::display::tests::parse_inline_values_and_custom_position ... ok
+test cli::display::tests::parse_rejects_bad_values ... ok
+test cli::display::tests::scan_fix_display_parses_shortcut_options ... ok
+test cli::display::tests::scan_fix_display_reports_invalid_lines ... ok
+test cli::display::tests::validate_accepts_minimal_valid_commands ... ok
+test cli::display::tests::validate_requires_command_specific_options ... ok
+test cli::gui::tests::geometry_rejects_tiny_or_malformed ... ok
+test cli::gui::tests::geometry_roundtrip_and_maximized_prefix ... ok
+test cli::gui::tests::timestamp_name_has_expected_shape ... ok
+test cli::gui::tests::parse_res_accepts_x_separator ... ok
+test cli::input::tests::auth_vector_defaults_match_the_frozen_vector ... ok
+test cli::input::tests::help_and_dispatch_work ... ok
+test cli::input::tests::inject_and_auth_values_are_validated ... ok
+test cli::input::tests::record_without_inject_record_is_a_usage_error ... ok
+test cli::input::tests::serve_record_requires_record_file ... ok
+test cli::input::tests::map_uses_rect_and_desktop_mapping ... ok
+test cli::input::tests::unknown_option_and_missing_nx_are_usage_errors ... ok
+test cli::media::tests::acc_tracks_fresh_ratio_and_enc_samples ... ok
+test cli::media::tests::capture_defaults_match_the_contract ... ok
+test cli::media::tests::dispatch_finds_media_and_skips_value_options ... ok
+test cli::input::tests::desktop_reports_both_rectangles ... ok
+test cli::media::tests::enc_stats_quantiles_and_empty_case ... ok
+test cli::media::tests::capture_reports_missing_engines_with_attempts ... ok
+test cli::media::tests::help_and_usage_errors_follow_the_cli_contract ... ok
+test cli::media::tests::rect_accepts_negative_origin_and_trims ... ok
+test cli::media::tests::parses_every_capture_option_both_spellings ... ok
+test cli::media::tests::list_reports_missing_engine_as_runtime_failure ... ok
+test cli::media::tests::last_flag_wins ... ok
+test cli::media::tests::capture_trace_path_failure_is_reported_before_start ... ok
+test cli::proto::tests::dispatch_finds_proto_after_stage1_options ... ok
+test cli::media::tests::rejects_missing_and_bad_values ... ok
+test cli::proto::tests::header_round_trip_through_cli ... ok
+test cli::proto::tests::help_exits_zero ... ok
+test cli::proto::tests::hex_round_trip ... ok
+test cli::proto::tests::runtime_errors_exit_one ... ok
+test cli::device::tests::help_exits_zero_in_both_languages ... ok
+test cli::proto::tests::usage_errors_exit_two ... ok
+test cli::session::tests::capture_failure_reports_never_started_and_unrecovered_loss ... ok
+test cli::session::tests::capture_and_replay_modes_are_enforced ... ok
+test cli::session::tests::dispatch_skips_stage1_option_values ... ok
+test cli::session::tests::last_flag_wins_for_pairs ... ok
+test cli::session::tests::parses_capture_mode_options ... ok
+test cli::session::tests::parses_defaults_with_required_replay ... ok
+test cli::session::tests::parses_touch_options_and_validates ... ok
+test cli::session::tests::parses_flags_and_inline_values ... ok
+test cli::session::tests::rejects_missing_or_bad_values ... ok
+test cli::device::tests::prepare_no_launch_skips_force_stop_and_start ... ok
+test cli::device::tests::devices_transport_error_exits_one_in_json_mode ... ok
+test cli::device::tests::usage_errors_exit_two ... ok
+test cli::session::tests::usage_and_help_exit_zero ... ok
+test cli::session::tests::runtime_error_for_missing_replay_reports_json ... ok
+test cli::session::tests::usage_errors_exit_two ... ok
+test cli::tests::device_word_as_stage1_option_value_does_not_dispatch ... ok
+test cli::tests::display_subcommand_dispatches_before_stage1 ... ok
+test cli::tests::fix_display_shortcut_is_scanned_before_stage1 ... ok
+test cli::device::tests::reverse_remove_own_removes_configured_ports ... ok
+test cli::tests::help_prints_usage ... ok
+test cli::device::tests::adb_version_failure_reports_question_mark ... ok
+test cli::device::tests::devices_lists_labels_and_raw ... ok
+test cli::device::tests::apk_version_missing_and_invalid_apk ... ok
+test cli::tests::parse_flags_and_values ... ok
+test cli::tests::parse_rejects_unknown_and_missing_values ... ok
+test cli::tests::proto_subcommand_dispatches_before_stage1 ... ok
+test cli::device::tests::pinned_serial_is_selected_and_unknown_serial_fails ... ok
+test cli::device::tests::adb_version_uses_injected_transport ... ok
+test cli::tests::session_subcommand_dispatches_before_stage1 ... ok
+test cli::tests::usage_error_exits_two ... ok
+test cli::tests::version_text_and_json ... ok
+test tests::banner_mentions_version_stage_and_crate ... ok
+test tests::crate_name_matches_cargo ... ok
+test cli::device::tests::info_prints_phone_fields_and_huawei_hints ... ok
+test tests::responsibility_is_not_empty ... ok
+test tests::version_matches_package_and_core ... ok
+test cli::device::tests::probe_ready_prints_label_and_exits_zero ... ok
+test cli::device::tests::screen_reports_size_and_portrait_orientation ... ok
+test cli::device::tests::reverse_ensure_emits_attempts_for_both_channels ... ok
+test cli::device::tests::probe_honors_pinned_serial_and_never_falls_back ... ok
+test cli::device::tests::apk_plan_reports_no_apk_file_and_unknown_installed_version ... ok
+test cli::session::tests::trace_path_that_is_a_directory_fails_before_starting ... ok
+test cli::device::tests::diagnose_uses_injected_runner_and_prints_all_lines ... ok
+test cli::device::tests::reverse_list_shows_ports_and_failure ... ok
+test cli::device::tests::probe_reports_no_device_unauthorized_and_adb_failure ... ok
+test cli::device::tests::apk_install_missing_success_and_failure ... ok
+test cli::tests::human_output_mentions_key_facts ... ok
+test cli::tests::explicit_no_log_and_no_migrate_are_honored ... ok
+test cli::tests::corrupt_settings_falls_back_without_overwriting ... ok
+test cli::tests::backup_recovers_and_reports_issue ... ok
+test cli::tests::default_mode_creates_defaults_when_missing ... ok
+test cli::tests::higher_schema_is_read_only_and_save_fails ... ok
+test cli::tests::default_mode_migrates_legacy_and_cleans_temp ... ok
+test cli::tests::legacy_migration_then_load_and_save ... ok
+test cli::tests::old_data_pointer_migration_via_cli ... ok
+test cli::session::tests::replay_run_writes_trace_and_summary_fields ... ok
+test cli::tests::device_subcommand_dispatches_before_stage1 ... ok
+test cli::device::tests::prepare_without_apk_still_launches_app ... ok
+test cli::device::tests::prepare_installs_missing_apk_then_launches ... ok
+test cli::session::tests::replay_run_with_touch_bind_failure_reports_disabled ... ok
+test cli::session::tests::replay_run_with_touch_reports_snapshot_and_toggle_events ... ok
+test cli::session::tests::replay_run_with_touch_off_then_toggled_on_reports_enabled ... ok
+test cli::session::tests::snapshot_timeout_while_capture_is_starting_does_not_fail_the_run ... ok
+test cli::session::tests::capture_mode_without_any_working_backend_exits_nonzero ... ok
+
+test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.06s
+
+     Running unittests src\main.rs (target\debug\build\dx-app/ded2ac37d987f161\out\dx_app-ded2ac37d987f161.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\stage3_cli.rs (target\debug\build\dx-app/0536d37cc276d010\out\stage3_cli-0536d37cc276d010.exe)
+
+running 9 tests
+test version_reports_stage_three ... ok
+test proto_usage_and_error_exit_codes ... ok
+test proto_touch_and_scroll ... ok
+test session_help_and_usage_errors ... ok
+test proto_stats_and_hello_lines ... ok
+test proto_header_and_parse_header_roundtrip ... ok
+test proto_frame_header_and_stream_roundtrip ... ok
+test session_run_replay_human_summary ... ok
+test session_run_replay_json_summary ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests\stage4_cli.rs (target\debug\build\dx-app/c56bb8bcdf84c8b1\out\stage4_cli-c56bb8bcdf84c8b1.exe)
+
+running 10 tests
+test display_dispatch_skips_stage1_option_values ... ok
+test display_topology_validate_reports_return_code ... ok
+test version_and_usage_follow_stage_constants ... ok
+test display_scan_marks_ours_and_foreign_rows ... ok
+test fix_display_shortcut_validates_before_stage1 ... ok
+test display_help_lists_all_subcommands ... ok
+test display_status_reports_read_only_machine_state ... ok
+test display_mirror_and_vdd_status_are_read_only ... ok
+test display_xml_edits_only_the_temp_settings_file ... ok
+test display_usage_errors_exit_two ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests\stage5_gap03_cli.rs (target\debug\build\dx-app/85274ad496ec8f7c\out\stage5_gap03_cli-85274ad496ec8f7c.exe)
+
+running 15 tests
+test retarget_result_json_always_carries_verification_fields ... ok
+test self_heal_missing_data_dir_fails_closed_in_json ... ok
+test self_heal_missing_data_dir_human_report_explains_failure ... ok
+test gate_refusal_reads_the_same_in_human_english_mode ... ok
+test xml_full_table_without_auto_rows_fails_and_keeps_the_file_bytes ... ok
+test gate_refuses_third_party_lookalike_names ... ok
+test vdd_install_with_empty_fake_root_reports_missing_script ... ok
+test vdd_install_with_script_only_reports_incomplete_driver_files ... ok
+test vdd_install_staged_root_without_powershell_fails_before_running_anything ... ok
+test hz_zero_is_a_usage_error_before_any_display_operation ... ok
+test xml_malformed_settings_fail_without_changing_the_file ... ok
+test vdd_uninstall_maps_missing_script_to_3_and_missing_powershell_to_1 ... ok
+test gate_refuses_non_owned_displays_before_any_change ... ok
+test xml_full_table_evicts_only_the_oldest_auto_row ... ok
+test xml_invalid_numeric_options_are_usage_errors_before_touching_the_file ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests\stage7_cli.rs (target\debug\build\dx-app/51ca7632f0ccc255\out\stage7_cli-51ca7632f0ccc255.exe)
+
+running 23 tests
+test act_name_table_matches_frozen_contract ... ok
+test gui_cli_parses_flags_and_reports_errors ... ok
+test gui_help_and_dispatch_through_the_cli ... ok
+test doc_and_privacy_serve_embedded_assets ... ok
+test doc_bodies_report_the_running_version_and_date ... ok
+test answer_and_log_contracts ... ok
+test save_log_returns_report_object ... ok
+test shell_log_is_routed_to_the_log_ring ... ok
+test snapshot_exposes_all_frontend_keys ... ok
+test logs_are_paged_filtered_and_bounded ... ok
+test open_url_and_open_dir_reject_hostile_targets ... ok
+test stop_when_idle_is_a_noop_and_quit_flag ... ok
+test unfinished_acts_report_e_unimplemented_objects ... ok
+test save_settings_act_returns_true ... ok
+test unknown_act_returns_false_and_is_logged ... ok
+test set_rejects_unknown_field_missing_value_and_bad_types ... ok
+test reset_settings_restores_defaults ... ok
+test geometry_roundtrip_persists_and_rejects_out_of_range ... ok
+test accept_terms_is_fail_closed_and_gates_auto_stream ... ok
+test set_persists_and_reloads_settings ... ok
+test theme_and_close_action_mapping ... ok
+test ui_events_and_shutdown_are_safe_and_idempotent ... ok
+test set_validates_ranges_and_enumerations ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running unittests src\lib.rs (target\debug\build\dx-core/3bf918a807e4e9b8\out\dx_core-3bf918a807e4e9b8.exe)
+
+running 132 tests
+test clock::tests::epoch_is_1970 ... ok
+test clock::tests::system_clock_returns_reasonable_values ... ok
+test clock::tests::leap_years_and_century_boundaries ... ok
+test i18n::tests::explicit_language_overrides_the_system ... ok
+test i18n::tests::resolve_language_auto_and_unknown_follow_system ... ok
+test i18n::tests::normalize_setting_matches_parse ... ok
+test error::tests::invalid_and_other_are_displayed ... ok
+test error::tests::io_error_keeps_context_and_source ... ok
+test error::tests::read_only_error_names_path_and_versions ... ok
+test i18n::tests::as_str_and_parse_round_trip ... ok
+test i18n::tests::auto_follows_the_system_language ... ok
+test i18n::tests::derives_debug_copy_eq_hash ... ok
+test clock::tests::known_timestamps_roundtrip ... ok
+test clock::tests::fixed_clock_advances_both_counters ... ok
+test i18n::tests::lang_id_classification_uses_primary_language_bits ... ok
+test i18n::tests::parse_recognizes_en_variants ... ok
+test i18n::tests::parse_recognizes_zh_variants ... ok
+test i18n::tests::resolve_code_returns_zh_or_en ... ok
+test error::tests::conversions_wrap_io_and_json_errors ... ok
+test i18n::tests::resolve_language_never_returns_auto ... ok
+test error::tests::adb_timeout_cancel_and_unsupported_display ... ok
+test error::tests::json_error_keeps_context ... ok
+test i18n::tests::parse_maps_auto_empty_and_unknown_to_auto ... ok
+test clock::tests::fixed_clock_is_shareable_between_threads ... ok
+test i18n::tests::resolve_language_explicit_zh_and_en_override_system ... ok
+test i18n::tests::system_language_labels_are_native_names ... ok
+test notify::tests::derives_debug_equality_and_hash ... ok
+test notify::tests::all_lists_seven_categories_in_order ... ok
+test notify::tests::as_str_values_are_unique ... ok
+test notify::tests::as_str_values_match_legacy_names ... ok
+test notify::tests::from_setting_key_reverses_setting_key ... ok
+test notify::tests::from_setting_key_trims_whitespace_only ... ok
+test notify::tests::parse_ignores_case_and_whitespace ... ok
+test paths::tests::absolute_path_and_normcase_normalization ... ok
+test notify::tests::parse_round_trips_every_kind_name ... ok
+test notify::tests::setting_keys_match_legacy_settings_extra ... ok
+test notify::tests::unknown_names_and_keys_return_none ... ok
+test paths::tests::env_lookup_prefers_first_non_empty_value ... ok
+test log::tests::close_stops_writes_and_flush_is_safe ... ok
+test log::tests::log_filters_by_min_level_and_formats_level_tags ... ok
+test log::tests::line_formats_utc_time_and_preserves_unicode_and_newlines ... ok
+test log::tests::default_options_and_debug_representations ... ok
+test paths::tests::from_process_keeps_given_root ... ok
+test log::tests::write_block_appends_newline_without_timestamp ... ok
+test log::tests::failures_are_best_effort_and_never_panic ... ok
+test paths::tests::program_dir_is_absolute_existing_directory ... ok
+test paths::tests::data_dir_cache_is_stable_and_shared_with_clones ... ok
+test paths::tests::data_dir_cache_is_thread_safe ... ok
+test log::tests::open_creates_parents_writes_header_and_append_preserves_old_content ... ok
+test paths::tests::boot_log_candidates_with_and_without_temp ... ok
+test settings::tests::canonical_json_is_sorted_bomless_and_has_no_trailing_newline ... ok
+test settings::tests::canonical_text_keys_are_sorted_lexicographically ... ok
+test paths::tests::data_dir_adopts_usable_env_dir_and_normalizes_it ... ok
+test settings::tests::constants_match_contract ... ok
+test paths::tests::clean_temp_records_failures ... ok
+test paths::tests::clean_temp_missing_items_and_no_temp_dir ... ok
+test paths::tests::migrate_without_pointer_is_noop ... ok
+test paths::tests::paths_join_data_dir_and_legacy_path ... ok
+test paths::tests::usable_data_dir_accepts_writable_directory_without_residue ... ok
+test settings::tests::defaults_have_all_47_keys_and_expected_values ... ok
+test log::tests::open_rotates_existing_file_over_max_bytes ... ok
+test settings::tests::higher_schema_is_read_only_and_keeps_known_and_unknown_keys ... ok
+test settings::tests::issue_constructor_and_small_types_behave_as_documented ... ok
+test settings::tests::legacy_bool_mappings_are_tolerant_but_strict_about_truthiness ... ok
+test settings::tests::fixture_loads_as_legacy_and_keeps_all_44_values ... ok
+test settings::tests::legacy_enums_and_strings_normalize_like_v1 ... ok
+test settings::tests::legacy_int_mappings_accept_integral_floats_and_numeric_strings ... ok
+test settings::tests::legacy_pointer_default_matrix_matches_freeze_checklist ... ok
+test paths::tests::usable_data_dir_rejects_missing_path_and_does_not_create_it ... ok
+test paths::tests::usable_data_dir_rejects_blocked_probe ... ok
+test paths::tests::migrate_pointer_directory_records_error_and_keeps_pointer ... ok
+test settings::tests::notify_enabled_maps_all_seven_kinds_and_master_switch ... ok
+test paths::tests::data_dir_falls_back_to_root_when_env_dir_is_unusable ... ok
+test paths::tests::pointer_candidates_order_and_dedup ... ok
+test paths::tests::migrate_empty_pointer_removes_pointer_without_failures ... ok
+test paths::tests::migrate_missing_source_directory_removes_pointer ... ok
+test log::tests::concurrent_lines_are_not_lost_and_clones_share_state ... ok
+test paths::tests::usable_data_dir_rejects_file_path ... ok
+test log::tests::rotation_keeps_old_content_in_single_backup ... ok
+test settings::tests::schema_version_zero_is_legacy_and_bad_shapes_are_errors ... ok
+test paths::tests::migrate_invalid_utf8_pointer_records_error_and_keeps_pointer ... ok
+test settings::tests::to_value_merges_extra_and_known_fields_win ... ok
+test settings::tests::v1_bool_accepts_only_json_booleans ... ok
+test settings::tests::v1_missing_keys_use_defaults_without_issues ... ok
+test settings::tests::v1_enums_are_normalized_and_invalid_values_fall_back ... ok
+test settings::tests::v1_range_checks_fall_back_to_defaults ... ok
+test settings::tests::saved_fixture_keeps_44_keys_readable_by_old_python_rules ... ok
+test settings::tests::v1_rejects_loose_types_and_falls_back ... ok
+test tests::crate_name_matches_cargo ... ok
+test settings::tests::v1_unknown_keys_are_preserved_in_extra ... ok
+test tests::responsibility_is_not_empty ... ok
+test tests::stage_constants_describe_stage_seven ... ok
+test tests::version_is_the_workspace_version ... ok
+test version::tests::accepts_optional_v_prefix_and_surrounding_whitespace ... ok
+test version::tests::current_parses_the_workspace_version ... ok
+test version::tests::display_round_trips ... ok
+test version::tests::from_str_implementation_round_trips ... ok
+test version::tests::hashing_and_equality_follow_the_parsed_fields ... ok
+test version::tests::numeric_identifiers_compare_by_value_and_before_text ... ok
+test version::tests::orders_core_versions_before_prereleases ... ok
+test version::tests::orders_identifier_sequences ... ok
+test version::tests::parses_core_versions ... ok
+test version::tests::rejects_invalid_inputs ... ok
+test version::tests::sorting_uses_semver_order ... ok
+test settings::tests::missing_file_returns_defaults_without_creating_files ... ok
+test paths::tests::old_data_pointer_prefers_first_existing_candidate ... ok
+test settings::tests::corrupt_main_restores_valid_backup ... ok
+test paths::tests::clean_temp_removes_old_items_and_keeps_unrelated ... ok
+test paths::tests::migrate_same_directory_ignores_case_on_windows ... ok
+test settings::tests::migrate_legacy_skips_existing_target_and_missing_legacy ... ok
+test paths::tests::migrate_target_creation_failure_keeps_pointer ... ok
+test paths::tests::migrate_same_directory_removes_pointer_without_copying ... ok
+test paths::tests::migrate_pointer_with_bom_and_whitespace_is_accepted ... ok
+test settings::tests::corrupt_quarantine_names_are_unique ... ok
+test paths::tests::migrate_records_missing_sources_and_removes_pointer ... ok
+test paths::tests::migrate_removal_failure_records_pointer_error_and_keeps_pointer ... ok
+test paths::tests::migrate_failure_keeps_pointer_and_reports_non_regular_source ... ok
+test settings::tests::save_rejects_unsupported_and_non_v1_schema_versions ... ok
+test settings::tests::migrate_legacy_rejects_corrupt_or_non_object_legacy_without_creating_target ... ok
+test settings::tests::saved_bytes_match_canonical_json_encoding ... ok
+test paths::tests::migrate_skips_existing_target_files_without_overwriting ... ok
+test settings::tests::migrate_legacy_settings_writes_target_and_preserves_legacy ... ok
+test settings::tests::save_into_directory_target_fails_and_cleans_up_temp_file ... ok
+test settings::tests::corrupt_main_with_bad_backup_reports_backup_rejected ... ok
+test settings::tests::save_creates_parent_writes_backup_and_cleans_temp_files ... ok
+test paths::tests::migrate_uses_first_pointer_candidate_only ... ok
+test settings::tests::save_does_not_touch_existing_backup_when_main_is_corrupt ... ok
+test paths::tests::migrate_creates_missing_target_directory ... ok
+test paths::tests::migrate_copies_old_files_and_removes_pointer ... ok
+test settings::tests::fixture_saves_to_canonical_and_reloads_byte_stable ... ok
+test settings::tests::corrupt_files_are_quarantined_untouched_and_fall_back ... ok
+test settings::tests::concurrent_saves_and_loads_never_observe_partial_files ... ok
+
+test result: ok. 132 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\stage1_contract.rs (target\debug\build\dx-core/503de24ed9bd20bb\out\stage1_contract-503de24ed9bd20bb.exe)
+
+running 48 tests
+test crate_metadata_identifies_stage1_version ... ok
+test fixed_clock_controls_time ... ok
+test error_display_texts_match_contract ... ok
+test frozen_key_tables_match_contract ... ok
+test language_parsing_and_resolution ... ok
+test higher_schema_versions_load_read_only ... ok
+test legacy_mode_accepts_python_style_scalars ... ok
+test legacy_mode_falls_back_on_invalid_scalars ... ok
+test log_options_default_and_level_parsing ... ok
+test legacy_pointer_default_migration_rules ... ok
+test canonical_json_is_sorted_pretty_and_newline_free ... ok
+test notify_kinds_map_to_settings_keys ... ok
+test defaults_cover_all_known_keys_and_frozen_values ... ok
+test path_constants_match_contract ... ok
+test parse_fixture_legacy_file ... ok
+test schema_version_shape_errors ... ok
+test utc_datetime_formatting_matches_contract ... ok
+test version_parse_accepts_release_and_prerelease_forms ... ok
+test version_ordering_follows_semantic_rules ... ok
+test version_parse_rejects_invalid_forms ... ok
+test v1_strict_booleans_and_integers ... ok
+test v1_enums_and_string_fields ... ok
+test missing_settings_file_returns_defaults_without_creating_it ... ok
+test logger_reports_unusable_path_without_panicking ... ok
+test logger_writes_header_filtered_entries_and_blocks ... ok
+test load_settings_reads_fixture_without_rewriting_it ... ok
+test corrupt_settings_without_backup_falls_back_to_defaults ... ok
+test path_resolver_data_dir_is_cached_across_clones ... ok
+test clean_old_temp_removes_only_known_items ... ok
+test is_usable_data_dir_requires_a_writable_directory ... ok
+test path_resolver_prefers_usable_env_data_dir ... ok
+test unknown_keys_are_preserved_verbatim ... ok
+test path_resolver_pointer_and_boot_log_candidates ... ok
+test migrate_old_data_dir_unreadable_pointer_is_reported ... ok
+test save_refuses_read_only_and_malformed_schema_versions ... ok
+test corrupt_settings_restore_valid_backup_with_issues ... ok
+test corrupt_settings_reject_invalid_backup ... ok
+test migrate_old_data_dir_failure_keeps_pointer ... ok
+test logger_rotates_when_existing_file_exceeds_max_bytes ... ok
+test migrate_old_data_dir_handles_missing_empty_same_and_missing_source ... ok
+test save_creates_backup_and_atomic_file ... ok
+test logger_rotates_while_writing_past_the_cap ... ok
+test migrate_old_data_dir_never_overwrites_existing_target_files ... ok
+test save_never_backs_up_a_corrupt_main_file ... ok
+test migrate_old_data_dir_copies_files_and_removes_pointer ... ok
+test migrate_legacy_settings_rules ... ok
+test backup_read_only_and_malformed_schema_become_corrupt ... ok
+test concurrent_saves_serialize_and_leave_valid_files ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running unittests src\lib.rs (target\debug\build\dx-device/6c8b8f9dade96ec6\out\dx_device-6c8b8f9dade96ec6.exe)
+
+running 252 tests
+test adb::tests::config_defaults_and_accessors ... ok
+test adb::tests::parse_adb_version_cases ... ok
+test adb::tests::run_raw_has_no_serial_and_run_prepends_it ... ok
+test adb::tests::fixed_command_table_argv_and_timeouts ... ok
+test apk::tests::apk_policy_default_matches_contract ... ok
+test adb::tests::from_path_resolver_copies_root ... ok
+test adb::tests::wait_for_device_honours_custom_timeout_and_exit_code ... ok
+test apk::inflate::tests::error_display_mentions_the_problem ... ok
+test apk::tests::adb_install_fallback_ignores_uninstall_failure_and_keeps_retry_output ... ok
+test apk::tests::adb_install_honours_a_pre_cancelled_token ... ok
+test apk::tests::adb_install_passes_reinstall_flag ... ok
+test apk::tests::adb_install_propagates_transport_errors ... ok
+test apk::inflate::tests::empty_payload_round_trips ... ok
+test apk::tests::adb_install_requires_zero_exit_and_success_text ... ok
+test apk::tests::adb_install_only_falls_back_for_the_exact_marker ... ok
+test apk::tests::adb_installed_version_returns_default_on_non_zero_exit ... ok
+test apk::tests::adb_install_runs_install_and_reads_success ... ok
+test apk::tests::adb_uninstall_requires_zero_exit_and_success_text ... ok
+test apk::tests::adb_install_retries_after_update_incompatible ... ok
+test apk::tests::adb_is_installed_checks_for_package_prefix_and_ignores_exit_code ... ok
+test apk::tests::adb_installed_version_parses_dumpsys_output ... ok
+test adb::tests::run_rejects_empty_and_blank_serial_before_running ... ok
+test apk::inflate::tests::garbage_and_truncated_streams_are_invalid ... ok
+test apk::tests::axml_accepts_hexadecimal_and_zero_version_codes ... ok
+test adb::tests::version_uses_10s_timeout_and_never_fails ... ok
+test apk::tests::adb_uninstall_reports_success_and_builds_expected_command ... ok
+test apk::inflate::tests::round_trips_raw_deflate_data ... ok
+test apk::inflate::tests::exact_limit_is_accepted_and_one_byte_less_is_too_large ... ok
+test apk::tests::axml_duplicate_and_invalid_attributes_follow_legacy_overrides ... ok
+test apk::tests::apk_version_label_falls_back_to_question_mark ... ok
+test adb::tests::new_fails_without_adb_and_succeeds_when_bundled_exists ... ok
+test apk::tests::axml_rejects_malformed_structures ... ok
+test apk::tests::axml_reads_version_code_and_name_in_both_encodings ... ok
+test apk::tests::axml_skips_unknown_chunks_and_other_start_tags ... ok
+test apk::tests::axml_version_name_falls_back_to_data_index_when_raw_is_negative ... ok
+test apk::tests::axml_round_trips_unicode_names_in_both_encodings ... ok
+test apk::tests::axml_rejects_short_and_truncated_documents ... ok
+test apk::tests::axml_version_name_uses_raw_index_when_present ... ok
+test apk::tests::crc32_matches_known_vectors ... ok
+test apk::tests::decide_apk_action_covers_every_branch ... ok
+test apk::tests::decide_apk_action_treats_missing_or_zero_codes_as_unknown_version ... ok
+test apk::tests::install_apk_emits_install_result_on_success ... ok
+test apk::tests::install_apk_handles_empty_failure_output ... ok
+test apk::tests::install_apk_maps_cancellation_to_device_failure ... ok
+test apk::tests::install_apk_maps_transport_timeout_to_device_failure ... ok
+test apk::tests::install_apk_prefers_the_highest_priority_hint ... ok
+test apk::tests::install_apk_reports_failure_with_install_hint ... ok
+test apk::tests::install_apk_reports_failure_without_hint ... ok
+test adb::tests::resolved_adb_path_uses_locator_order ... ok
+test apk::tests::install_apk_retries_custom_package_after_update_incompatible ... ok
+test apk::tests::install_apk_uses_the_last_non_empty_line ... ok
+test apk::tests::install_hint_is_case_insensitive_and_ordered ... ok
+test apk::tests::install_hint_returns_frozen_messages_for_every_language ... ok
+test apk::tests::parse_installed_version_edge_cases ... ok
+test apk::tests::parse_installed_version_fields_are_independent ... ok
+test apk::tests::parse_installed_version_reads_typical_dumpsys_output ... ok
+test apk::tests::parse_installed_version_takes_the_first_match ... ok
+test apk::tests::reads_repository_apk_versions_when_present ... ok
+test apk::tests::uninstall_app_delegates_to_adb_uninstall ... ok
+test apk::tests::axml_round_trips_long_utf8_and_utf16_strings ... ok
+test apk::tests::prepare_apk_asks_before_installing_older_phone_build ... ok
+test apk::tests::prepare_apk_declines_update_when_prompt_says_no ... ok
+test apk::tests::prepare_apk_installs_missing_package_from_dist_apk ... ok
+test apk::tests::prepare_apk_install_cancellation_uses_cancelled_message ... ok
+test apk::tests::prepare_apk_reports_missing_apk_without_touching_the_phone ... ok
+test apk::tests::prepare_apk_installs_unreadable_local_manifest_with_unknown_label ... ok
+test apk::tests::prepare_apk_falls_back_to_root_apk ... ok
+test apk::tests::prepare_apk_propagates_install_failure_without_hint ... ok
+test apk::tests::prepare_apk_prompt_unavailable_reports_prompt_failed ... ok
+test apk::tests::zip_finds_the_eocd_before_a_comment_containing_signature_bytes ... ok
+test apk::tests::zip_reads_manifest_even_when_it_is_not_the_first_entry ... ok
+test apk::tests::prepare_apk_propagates_install_failure_with_hint_and_events ... ok
+test apk::tests::prepare_apk_reinstall_flag_still_installs_missing_package_without_r ... ok
+test apk::tests::prepare_apk_timeout_declines_without_approve_on_timeout ... ok
+test devices::tests::describe_phone_uses_legacy_format_and_priority ... ok
+test devices::tests::devices_cancellation_does_not_run_commands ... ok
+test devices::tests::devices_nonzero_exit_is_adb_error ... ok
+test devices::tests::devices_command_parses_and_keeps_raw ... ok
+test devices::tests::find_device_adb_error_keeps_source_in_diagnostic ... ok
+test apk::inflate::tests::bomb_hits_the_limit_early ... ok
+test devices::tests::find_device_cancellation ... ok
+test devices::tests::find_device_no_ready_uses_frozen_message ... ok
+test devices::tests::find_device_pinned_handles_adb_error_and_cancel ... ok
+test devices::tests::find_device_pinned_hit_missing_and_wrong_state ... ok
+test devices::tests::find_device_pinned_rejects_empty_serial_before_adb ... ok
+test devices::tests::find_device_returns_first_ready ... ok
+test devices::tests::huawei_hints_delegate_to_frozen_messages ... ok
+test devices::tests::is_huawei_checks_vendor_fields_but_not_model ... ok
+test devices::tests::parse_devices_empty_and_banner_only ... ok
+test devices::tests::parse_devices_fields_and_duplicates ... ok
+test devices::tests::parse_devices_handles_crlf_and_bare_cr ... ok
+test apk::tests::prepare_apk_treats_missing_or_directory_explicit_path_as_no_apk_file ... ok
+test devices::tests::parse_devices_label_falls_back_to_serial_and_keeps_spacing ... ok
+test devices::tests::parse_devices_skips_daemon_and_adb_chatter ... ok
+test apk::tests::prepare_apk_timeout_installs_with_approve_on_timeout ... ok
+test devices::tests::parse_devices_standard_rows_and_states ... ok
+test devices::tests::parse_getprop_filters_noise_empty_and_duplicates ... ok
+test apk::tests::prepare_apk_uses_custom_package_for_queries_and_fallback_uninstall ... ok
+test devices::tests::parse_getprop_reads_all_eight_fields ... ok
+test devices::tests::phone_info_parses_nonzero_exit_and_defaults_on_errors ... ok
+test apk::tests::prepare_apk_maps_query_cancellation_to_prepare_cancelled ... ok
+test devices::tests::parse_getprop_stops_value_at_first_closing_bracket ... ok
+test devices::tests::phone_info_runs_getprop_with_exact_command ... ok
+test devices::tests::probe_adb_failure_reports_detail ... ok
+test devices::tests::probe_cancellation_is_reported_without_commands ... ok
+test devices::tests::probe_no_device_reports_raw_and_message ... ok
+test devices::tests::probe_ready_picks_first_and_keeps_raw ... ok
+test devices::tests::probe_unauthorized_takes_priority_over_wrong_state ... ok
+test devices::tests::probe_wrong_state_joins_states_in_order ... ok
+test devices::tests::probe_with_config_missing_adb_becomes_adb_failed ... ok
+test devices::tests::select_device_pinned_matches_exact_ready_serial ... ok
+test devices::tests::select_device_pinned_never_falls_back ... ok
+test devices::tests::select_device_unpinned_lists_when_nothing_ready ... ok
+test diagnose::tests::android_problem_devices_filters_by_friendly_name ... ok
+test diagnose::tests::diagnose_adb_unavailable_reports_once_and_keeps_checking ... ok
+test diagnose::tests::diagnose_continues_when_a_script_step_fails ... ok
+test diagnose::tests::diagnose_devices_cancelled_returns_partial_report ... ok
+test diagnose::tests::diagnose_devices_failure_reports_unavailable_after_version ... ok
+test diagnose::tests::diagnose_entry_point_signature_is_read_only ... ok
+test diagnose::tests::diagnose_lists_devices_and_only_describes_ready_ones ... ok
+test diagnose::tests::diagnose_pre_cancelled_returns_empty_report_without_calls ... ok
+test diagnose::tests::diagnose_runner_cancel_during_port_query_returns_partial_report ... ok
+test diagnose::tests::diagnose_runner_cancel_on_first_script_returns_partial_report ... ok
+test diagnose::tests::diagnose_full_snapshot_without_devices ... ok
+test diagnose::tests::hdc_conflict_uses_port_holder_when_no_processes ... ok
+test diagnose::tests::parse_hdc_processes_handles_windows_output ... ok
+test diagnose::tests::parse_port_listeners_handles_windows_output ... ok
+test apk::tests::prepare_apk_reinstalls_when_configured ... ok
+test diagnose::tests::parse_problem_devices_handles_windows_output ... ok
+test apk::tests::prepare_apk_prefers_dist_apk_over_root_apk ... ok
+test diagnose::tests::port_status_line_matches_legacy_lines ... ok
+test diagnose::tests::report_render_and_json_shapes ... ok
+test diagnose::tests::scripts_match_legacy_text_exactly ... ok
+test diagnose::tests::split_lines_matches_python_splitlines ... ok
+test diagnose::tests::usb_mode_hint_delegates_to_messages ... ok
+test apk::tests::prepare_apk_maps_query_transport_errors ... ok
+test apk::tests::zip_rejects_oversized_central_directory ... ok
+test messages::tests::device_event_render_apk_variants ... ok
+test messages::tests::device_event_render_app_and_info ... ok
+test messages::tests::device_event_render_auto_matches_chinese ... ok
+test messages::tests::device_event_render_reverse_variants ... ok
+test messages::tests::device_failure_constructors ... ok
+test messages::tests::device_failure_converts_into_dx_error ... ok
+test messages::tests::device_failure_new_and_text ... ok
+test messages::tests::device_failure_separates_user_text_from_diagnostics ... ok
+test messages::tests::frozen_adb_no_answer ... ok
+test diagnose::tests::diagnose_with_missing_adb_uses_injected_runner ... ok
+test messages::tests::frozen_apk_decision_messages ... ok
+test messages::tests::frozen_keep_link_lines ... ok
+test messages::tests::frozen_device_probe_messages ... ok
+test messages::tests::hdc_conflict_uses_processes_then_holder_and_is_bilingual ... ok
+test messages::tests::frozen_reverse_log_lines ... ok
+test messages::tests::huawei_hints_are_frozen_for_both_languages ... ok
+test apk::tests::zip_uses_the_last_manifest_entry ... ok
+test apk::tests::zip_uses_central_directory_metadata_and_ignores_local_name_and_sizes ... ok
+test messages::tests::install_hint_matches_case_insensitively_in_legacy_order ... ok
+test messages::tests::install_hints_are_frozen_bilingual_messages ... ok
+test apk::tests::zip_reads_data_descriptor_entries ... ok
+test messages::tests::localized_message_selects_language_and_plain_matches_both ... ok
+test messages::tests::reverse_transport_failed_is_bilingual ... ok
+test messages::tests::serial_and_cancel_helpers_are_bilingual ... ok
+test apk::tests::zip_enforces_declared_size_limits ... ok
+test messages::tests::usb_mode_hint_covers_devices_problems_and_charge_only ... ok
+test powershell::tests::candidate_order_matches_legacy_ps_py ... ok
+test messages::tests::sinks_discard_collect_take_and_clear ... ok
+test powershell::tests::candidate_root_is_joined_not_hardcoded ... ok
+test apk::tests::zip_rejects_archives_without_a_manifest ... ok
+test powershell::tests::fake_runner_checks_cancel_before_recording ... ok
+test powershell::tests::fake_runner_default_is_empty ... ok
+test powershell::tests::fake_runner_pops_replies_in_order_and_records_calls ... ok
+test powershell::tests::probe_and_timeout_constants_match_legacy ... ok
+test powershell::tests::runner_path_accessor_returns_configured_path ... ok
+test powershell::tests::runner_without_path_returns_empty_output ... ok
+test powershell::tests::runner_without_path_still_reports_cancellation ... ok
+test apk::tests::zip_rejects_more_than_the_maximum_entry_count ... ok
+test apk::tests::prepare_apk_reports_up_to_date_when_codes_are_equal_or_local_is_older ... ok
+test apk::tests::zip_accepts_the_maximum_entry_count ... ok
+test apk::tests::zip_rejects_unsupported_compression_methods ... ok
+test locator::tests::default_temp_dir_is_tools_tmp ... ok
+test reverse::tests::all_ok_requires_every_add_code_to_be_zero ... ok
+test reverse::tests::cancellation_from_transport_is_not_reported_as_transport_error ... ok
+test reverse::tests::cancellation_on_second_mapping_keeps_first_attempt_event_only ... ok
+test reverse::tests::cancelled_token_stops_before_any_call ... ok
+test reverse::tests::custom_mappings_keep_order_and_mark_second_as_touch ... ok
+test reverse::tests::default_mappings_are_frozen_host_then_touch ... ok
+test reverse::tests::default_mappings_remove_only_own_ports_then_add ... ok
+test reverse::tests::empty_mappings_produce_an_ok_empty_report ... ok
+test reverse::tests::empty_serial_is_invalid_input_before_any_call ... ok
+test reverse::tests::host_failure_is_reported_but_does_not_stop_touch_mapping ... ok
+test reverse::tests::mapping_to_touch_input_port_is_touch_wherever_it_appears ... ok
+test apk::tests::zip_rejects_short_files_and_trailing_garbage ... ok
+test locator::tests::empty_path_entries_are_ignored ... ok
+test locator::tests::empty_root_and_path_yield_none ... ok
+test reverse::tests::nonzero_remove_code_is_ignored_and_kept_in_report ... ok
+test reverse::tests::remove_own_reverse_cancellation_propagates_without_event ... ok
+test reverse::tests::remove_own_reverse_only_removes_own_ports ... ok
+test reverse::tests::remove_own_reverse_rejects_empty_serial ... ok
+test reverse::tests::remove_own_reverse_transport_error_emits_event_and_propagates ... ok
+test reverse::tests::timeout_on_add_counts_as_transport_error ... ok
+test reverse::tests::touch_failure_uses_touch_prefix_and_reports_all_ok_false ... ok
+test reverse::tests::transport_error_on_add_is_emitted_and_never_masked ... ok
+test reverse::tests::transport_error_on_remove_is_emitted_and_stops_the_loop ... ok
+test screen::tests::display_info_propagates_transport_errors_and_cancel ... ok
+test screen::tests::display_info_trims_output_and_ignores_exit_code ... ok
+test screen::tests::parse_physical_size_falls_through_only_when_label_does_not_match ... ok
+test screen::tests::parse_physical_size_handles_whitespace_and_crlf ... ok
+test screen::tests::parse_physical_size_matches_labeled_and_bare_forms ... ok
+test screen::tests::parse_physical_size_rejects_zero_without_falling_through ... ok
+test screen::tests::parse_screen_portrait_cur_uses_first_pair ... ok
+test screen::tests::parse_surface_orientation_reads_number ... ok
+test powershell::tests::capture_process_failure_for_missing_executable_is_failed ... ok
+test screen::tests::physical_size_parses_and_handles_nonzero_exit ... ok
+test screen::tests::screen_portrait_degrades_to_none_on_probe_failures ... ok
+test screen::tests::screen_portrait_degrades_to_none_on_transport_errors ... ok
+test screen::tests::screen_portrait_falls_back_to_surface_orientation ... ok
+test screen::tests::screen_portrait_from_truth_table ... ok
+test screen::tests::screen_portrait_propagates_cancellation_and_invalid_serial ... ok
+test screen::tests::screen_portrait_uses_cur_when_present ... ok
+test tests::crate_name_matches_cargo ... ok
+test tests::responsibility_and_ports_are_frozen ... ok
+test tests::version_matches_package_and_core ... ok
+test transport::tests::cancel_token_is_shared_between_clones ... ok
+test transport::tests::exhausted_queue_returns_empty_success ... ok
+test transport::tests::fake_transport_maps_error_replies ... ok
+test transport::tests::fake_transport_records_calls_and_plays_replies_in_order ... ok
+test transport::tests::pre_cancelled_token_does_not_consume_a_reply ... ok
+test locator::tests::sdk_is_the_last_fallback ... ok
+test apk::tests::zip_reads_stored_and_deflated_manifests ... ok
+test apk::tests::zip_rejects_encrypted_entries ... ok
+test process::windows_tests::pre_cancelled_token_returns_cancelled_without_creating_files ... ok
+test apk::tests::prepare_apk_skips_when_codes_are_missing_or_zero ... ok
+test locator::tests::path_beats_sdk_but_loses_to_bundled ... ok
+test locator::tests::bundled_adb_wins_over_path_and_sdk ... ok
+test powershell::tests::capture_file_names_are_unique_and_removed_by_guard ... ok
+test locator::tests::locate_apk_prefers_dist_then_root ... ok
+test process::tests::read_capture_decodes_lossily_without_stripping_ansi ... ok
+test apk::tests::zip_rejects_multi_disk_archives ... ok
+test process::tests::select_work_dir_falls_back_to_env_temp_when_preferred_is_a_file ... ok
+test process::windows_tests::spawn_failure_returns_io_error_and_cleans_up ... ok
+test apk::tests::zip_rejects_zip64_archives ... ok
+test apk::tests::try_read_apk_version_classifies_errors_and_read_apk_version_defaults ... ok
+test apk::tests::zip_rejects_corrupt_entries ... ok
+test process::windows_tests::unwritable_preferred_dir_falls_back_to_env_temp ... ok
+test process::windows_tests::merges_stdout_and_stderr ... ok
+test process::windows_tests::captures_output_and_exit_code_and_cleans_up ... ok
+test process::windows_tests::sets_tmp_and_temp_to_the_work_dir ... ok
+test process::tests::read_capture_caps_output_at_16_mib ... ok
+test apk::tests::zip_rejects_every_truncated_prefix ... ok
+test apk::tests::zip_stops_deflate_bombs ... ok
+test process::windows_tests::cancel_kills_child_and_cleans_up ... ok
+test process::windows_tests::timeout_kills_child_and_cleans_up ... ok
+test process::windows_tests::large_output_is_capped_and_cleaned_up ... ok
+
+test result: ok. 252 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+     Running tests\stage2_contract.rs (target\debug\build\dx-device/1f9a4e198a4879ec\out\stage2_contract-1f9a4e198a4879ec.exe)
+
+running 74 tests
+test apk_decide_table_matches_legacy_priority ... ok
+test apk_parse_installed_version_matches_legacy_regexes ... ok
+test apk_install_hint_kinds_order_and_exact_messages ... ok
+test adb_devices_and_phone_info_use_expected_argv ... ok
+test diag_script_constants_and_port_query ... ok
+test collecting_sink_preserves_order_and_can_take ... ok
+test failure_keeps_user_prose_separate_from_diagnostics ... ok
+test device_event_render_matches_frozen_wording ... ok
+test diag_parse_hdc_processes_table ... ok
+test diag_parse_port_listeners_table ... ok
+test diag_parse_problem_devices_and_android_filter ... ok
+test diag_port_status_line_three_states ... ok
+test diag_report_render_and_json ... ok
+test describe_phone_matches_old_adb_py ... ok
+test frozen_apk_and_reverse_messages_match_old_python ... ok
+test find_device_and_pinned_failures_match_old_session_py ... ok
+test frozen_failure_messages_match_old_python ... ok
+test getprop_parsing_matches_old_regex_subset ... ok
+test hdc_conflict_matches_old_adb_py ... ok
+test huawei_hints_are_identical_in_messages_and_devices ... ok
+test install_hint_priority_and_case_insensitivity ... ok
+test is_huawei_only_checks_vendor_fields ... ok
+test messages_resolve_auto_to_chinese_and_plain_is_neutral ... ok
+test parse_devices_accepts_all_known_states_and_bare_cr ... ok
+test parse_devices_does_not_treat_colonless_tokens_as_fields ... ok
+test parse_devices_filters_banners_and_parses_fields ... ok
+test parse_physical_size_matches_old_regex_priority ... ok
+test parse_screen_portrait_cur_matches_old_regex ... ok
+test parse_surface_orientation_reads_first_decimal ... ok
+test powershell_constants_and_fake_runner_behavior ... ok
+test probe_device_classifies_outcomes_like_old_session_py ... ok
+test probe_device_handles_adb_failure_and_cancel ... ok
+test diag_cancel_before_start_returns_empty_report ... ok
+test diag_cancel_during_scripts_returns_partial_report ... ok
+test reverse_defaults_and_happy_path_order ... ok
+test reverse_ensure_continues_after_failure_and_custom_mappings ... ok
+test diag_runner_cancelled_error_returns_partial_report ... ok
+test reverse_transport_errors_cancel_validation_and_remove_own ... ok
+test screen_adb_commands_use_legacy_grep_strings_and_timeouts ... ok
+test screen_portrait_from_covers_all_combinations ... ok
+test screen_portrait_falls_back_to_orientation_times_physical_size ... ok
+test screen_probes_degrade_to_none_but_cancel_propagates ... ok
+test select_device_follows_legacy_and_pinned_rules ... ok
+test diag_with_missing_adb_matches_legacy_line_order ... ok
+test apk_adb_low_level_install_uninstall_and_queries ... ok
+test usb_mode_hint_matches_old_adb_py ... ok
+test diag_with_port_holder_only_conflict ... ok
+test diag_with_missing_adb_reports_problems_hdc_and_busy_ports ... ok
+test apk_prepare_reinstall_unknown_and_up_to_date_flows ... ok
+test apk_install_apk_fallback_and_failure_reporting ... ok
+test apk_prepare_install_missing_and_no_apk_flows ... ok
+test apk_prepare_older_on_phone_prompt_outcomes ... ok
+test apk_prepare_query_failures_and_default_lookup ... ok
+test process_transport_missing_program_reports_spawn_error_and_cleans_capture ... ok
+test apk_reads_manifest_from_fixtures_and_zip_variants ... ok
+test apk_axml_builder_handles_adversarial_attributes ... ok
+test process_transport_captures_stdout_stderr_and_exit_code ... ok
+test process_transport_falls_back_when_temp_dir_is_unusable ... ok
+test apk_zip_reader_accepts_valid_and_rejects_adversarial_archives ... ok
+test process_transport_pre_cancelled_token_does_not_spawn_or_create_files ... ok
+test process_transport_sets_tmp_and_temp_to_the_work_dir ... ok
+test process_transport_small_output_not_truncated_and_lossy_utf8 ... ok
+test process_transport_truncates_output_beyond_16_mib ... ok
+test diag_fake_adb_devices_error_reports_adb_unavailable ... ok
+test diag_empty_devices_with_fake_adb_reports_raw_pnp_and_busy_port ... ok
+test diag_full_with_fake_adb_process_transport ... ok
+test prepare_full_flow_order_events_and_launch ... ok
+test prepare_launch_delay_cancel_and_disable ... ok
+test powershell_real_runner_probe_and_script ... ok
+test diag_cancel_during_fake_adb_version_returns_partial_report ... ok
+test process_transport_cancel_kills_process_tree_and_cleans_capture ... ok
+test prepare_failures_cancel_validation_and_launch_exit_codes ... ok
+test process_transport_timeout_kills_process_tree_and_cleans_capture ... ok
+test powershell_real_timeout_and_cancel_kill_the_child ... ok
+
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running unittests src\lib.rs (target\debug\build\dx-display/4144cb9a83a15654\out\dx_display-4144cb9a83a15654.exe)
+
+running 66 tests
+test display::tests::apply_request_defaults ... ok
+test ownership::tests::owned_adapters_are_ranked_and_foreign_ones_excluded ... ok
+test repair::tests::fix_body_failure_lists_notes_then_failure_paragraph ... ok
+test display::tests::summary_lines_match_python_host ... ok
+test ownership::tests::orphan_cleanup_never_removes_the_last_screen ... ok
+test display::tests::retarget_checks_mode_refresh_and_position ... ok
+test ownership::tests::ours_by_hardware_id_or_monitor_id_only ... ok
+test ownership::tests::owned_device_gate_accepts_only_mttvdd_devices ... ok
+test ownership::tests::ownership_tokens_are_whole_values_not_substrings ... ok
+test ownership::tests::pnp_nodes_match_by_hardware_ids_not_instance_number ... ok
+test policy::tests::closest_mode_matches_area_first_best_mode_matches_aspect_first ... ok
+test policy::tests::mirror_target_falls_back_to_primary ... ok
+test policy::tests::positions_sit_adjacent_to_primary ... ok
+test policy::tests::exact_size_and_rate_is_preferred ... ok
+test policy::tests::refresh_rate_picks_nearest_advertised_rate ... ok
+test repair::tests::constants_match_the_python_shortcut ... ok
+test repair::tests::fix_body_separates_notes_with_a_blank_line ... ok
+test repair::tests::fix_body_uses_only_the_closing_paragraph_without_notes ... ok
+test repair::tests::wait_budgets_follow_the_full_and_fast_modes ... ok
+test display::tests::disp_change_names_cover_known_codes ... ok
+test tests::crate_name_matches_cargo ... ok
+test selfheal::tests::marker_path_and_contents ... ok
+test tests::responsibility_is_not_empty ... ok
+test tests::version_matches_package_and_core ... ok
+test display::tests::attach_mode_maps_preference_onto_advertised_modes ... ok
+test policy::tests::empty_or_zero_modes_never_panic ... ok
+test display::tests::retarget_json_keeps_old_fields_and_adds_verification ... ok
+test vdd::tests::id_array_is_comma_separated ... ok
+test display::tests::mirror_target_note_explains_fallback ... ok
+test vdd::tests::quote_win_arg_wraps_and_escapes ... ok
+test win32::tests::dpi_awareness_returns_a_known_mode ... ok
+test vdd::tests::ps_single_escapes_quotes ... ok
+test vdd::tests::settings_path_follows_install_dir ... ok
+test selfheal::tests::clear_marker_missing_is_success ... ok
+test win32::tests::layouts_match_win32_contracts ... ok
+test selfheal::tests::check_last_run_reports_marker_write_failure ... ok
+test win32::tests::multi_sz_parses_string_lists ... ok
+test win32::tests::tech_names_cover_indirect_outputs ... ok
+test xml::tests::add_resolution_text_checks_duplicates_before_the_closing_tag ... ok
+test xml::tests::add_resolution_text_inserts_with_python_indentation ... ok
+test xml::tests::constants_match_the_python_reference ... ok
+test xml::tests::add_resolution_text_evicts_oldest_auto_row_at_the_ceiling ... ok
+test selfheal::tests::write_read_and_clear_marker_roundtrip ... ok
+test xml::tests::add_resolution_text_reports_no_room_without_evictable_rows ... ok
+test xml::tests::declared_count_text_matches_python_search_semantics ... ok
+test xml::tests::declared_modes_text_dedups_and_sorts ... ok
+test xml::tests::declared_modes_text_reads_whitespace_and_sorts_rates ... ok
+test xml::tests::add_resolution_text_evicts_auto_rows_one_at_a_time ... ok
+test xml::tests::declared_modes_text_requires_complete_rows ... ok
+test xml::tests::duplicate_detection_matches_python ... ok
+test selfheal::tests::check_last_run_on_clean_start_only_writes_the_marker ... ok
+test xml::tests::pure_text_does_not_translate_crlf_so_auto_rows_are_not_evicted ... ok
+test xml::tests::rates_fallback_to_one_mode_per_row ... ok
+test vdd::tests::read_text_lossy_strips_bom ... ok
+test xml::tests::real_world_table_is_reported_like_python ... ok
+test xml::tests::set_count_text_matches_python_for_the_same_documents ... ok
+test xml::tests::set_count_text_matches_python_special_cases ... ok
+test xml::tests::target_mode_count_and_mode_room_match_python_edge_cases ... ok
+test xml::tests::unicode_whitespace_is_accepted_like_python ... ok
+test xml::tests::missing_bad_xml_and_directory_paths_are_classified ... ok
+test xml::tests::no_room_outcomes_leave_the_file_untouched ... ok
+test xml::tests::crlf_file_normalisation_allows_auto_eviction ... ok
+test xml::tests::io_errors_are_reported_and_leave_the_original_untouched ... ok
+test xml::tests::reading_normalises_lone_cr_and_replaces_invalid_utf8 ... ok
+test xml::tests::set_count_file_roundtrip_and_outcomes ... ok
+test xml::tests::fresh_file_roundtrip_through_add_resolution ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\lib.rs (target\debug\build\dx-input/c4cfb5ec55904ba7\out\dx_input-c4cfb5ec55904ba7.exe)
+
+running 35 tests
+test auth::tests::challenge_and_response_parse_roundtrip ... ok
+test auth::tests::contract_constants_match ... ok
+test auth::tests::deterministic_auth_vector_from_contract ... ok
+test auth::tests::constant_time_compare_behaves_like_eq ... ok
+test injector::tests::down_move_up_emit_expected_flags ... ok
+test auth::tests::proof_changes_with_secret_nonce_and_is_truncated_hmac ... ok
+test injector::tests::custom_stuck_after_is_formatted_with_zero_decimals ... ok
+test auth::tests::hmac_sha256_rfc4231_vectors ... ok
+test server::tests::touch_server_is_send_and_sync ... ok
+test tests::version_matches_package_and_core ... ok
+test auth::tests::sha256_standard_vectors ... ok
+test injector::tests::move_flags_match_contract ... ok
+test tests::reexports_are_reachable ... ok
+test types::tests::stats_defaults_and_json_keys ... ok
+test injector::tests::release_semantics_and_log_reasons ... ok
+test injector::tests::scroll_accumulates_vertical_before_horizontal_and_handles_negatives ... ok
+test injector::tests::scroll_while_dragging_is_ignored_and_stuck_press_is_released ... ok
+test injector::tests::sync_ttl_and_device_following ... ok
+test server::tests::log_strings_match_contract ... ok
+test tests::crate_name_matches_cargo ... ok
+test tests::responsibility_is_not_empty ... ok
+test injector::tests::mapping_matches_dx_protocol_formula ... ok
+test types::tests::auth_mode_parse_and_names ... ok
+test types::tests::config_defaults_match_contract ... ok
+test types::tests::notice_kinds_classify_and_name ... ok
+test injector::tests::record_file_creation_error_is_reported ... ok
+test injector::tests::record_file_is_truncated_and_matches_jsonl ... ok
+test win32::tests::double_click_time_is_clamped ... ok
+test win32::tests::dpi_awareness_call_is_cached_and_named ... ok
+test injector::tests::inject_record_json_keys_and_values ... ok
+test win32::tests::process_layout_sizes_match_windows ... ok
+test win32::tests::unknown_device_has_no_rect ... ok
+test win32::tests::random_bytes_have_requested_length_and_vary ... ok
+test injector::tests::null_injector_logs_release_and_recording_injector_records ... ok
+test win32::tests::desktop_rectangles_are_positive ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\loopback.rs (target\debug\build\dx-input/8abb3ea2cbbc0c55\out\loopback-8abb3ea2cbbc0c55.exe)
+
+running 16 tests
+test auth_wire_vectors_roundtrip_and_rejection ... ok
+test scroll_accumulates_and_orders_vertical_before_horizontal ... ok
+test right_click_emits_right_down_then_right_up ... ok
+test external_release_reports_held_and_logs_only_when_held ... ok
+test drag_move_up_emit_expected_records ... ok
+test notices_notify_callback_and_log_once ... ok
+test double_click_snaps_up_to_first_tap ... ok
+test compat_legacy_client_passes_without_auth ... ok
+test mapping_device_sync_ttl_and_record_file_format ... ok
+test single_active_takeover_and_old_eof_does_not_release_new_press ... ok
+test stream_framing_handles_split_multi_and_partial_records ... ok
+test watchdog_releases_long_held_press ... ok
+test off_mode_sends_no_challenge_and_ignores_auth_records ... ok
+test strict_auth_handshake_and_rate_limit ... ok
+test scroll_after_stuck_press_releases_then_scrolls ... ok
+test stop_is_fast_idempotent_and_closes_listener_and_connections ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.05s
+
+     Running unittests src\lib.rs (target\debug\build\dx-media/ef24d244fd8383f9\out\dx_media-ef24d244fd8383f9.exe)
+
+running 115 tests
+test annexb::tests::hevc_first_au_groups_vps_sps_pps_with_irap ... ok
+test annexb::tests::h264_aud_before_sps_is_part_of_the_au ... ok
+test annexb::tests::h264_three_byte_start_codes_are_supported ... ok
+test annexb::tests::incomplete_last_start_code_is_not_treated_as_a_boundary ... ok
+test annexb::tests::h264_first_au_groups_sps_pps_and_idr ... ok
+test annexb::tests::hevc_multi_slice_picture_stays_in_one_au ... ok
+test annexb::tests::short_buffer_is_all_remainder ... ok
+test annexb::tests::splitter_empty_push_is_a_noop ... ok
+test capture::tests::last_nonempty_line_trims_and_falls_back ... ok
+test annexb::tests::h264_multi_slice_picture_stays_in_one_au ... ok
+test annexb::tests::hevc_irap_types_16_to_21_are_keyframes ... ok
+test annexb::tests::start_codes_scans_three_and_four_byte_prefixes ... ok
+test annexb::tests::splitter_is_chunk_size_independent_for_multi_slice_pictures ... ok
+test annexb::tests::splitter_is_equivalent_to_one_shot_split ... ok
+test annexb::tests::wrong_codec_interpretation_does_not_panic ... ok
+test capture::tests::access_lost_also_matches_plain_english_and_stays_false_otherwise ... ok
+test capture::tests::capture_seq_is_shared_and_monotonic_across_backends ... ok
+test capture::tests::auto_fallback_attempts_every_candidate_in_order ... ok
+test capture::tests::error_tail_keeps_only_the_last_8kib ... ok
+test capture::tests::explicit_native_logs_the_unavailable_notice_and_falls_back ... ok
+test capture::tests::set_fps_validates_and_reports_the_next_start_rate ... ok
+test annexb::tests::splitter_accepts_whole_streams_in_one_push ... ok
+test capture::tests::list_native_outputs_reports_a_missing_sidecar ... ok
+test capture::tests::native_au_pairs_with_verbose_frame_line_and_aligns_clocks ... ok
+test capture::tests::plan_backends_follows_the_contract_order ... ok
+test capture::tests::request_idr_needs_a_running_native_process_with_stdin ... ok
+test annexb::tests::h264_leading_sei_joins_the_following_idr ... ok
+test capture::tests::ffmpeg_backend_keeps_native_fields_empty_even_with_pending_lines ... ok
+test capture::tests::start_without_any_executable_records_attempts_and_errors ... ok
+test ffmpeg::tests::explicit_gop_zero_falls_back_to_one_second_and_none_too ... ok
+test capture::tests::start_validates_the_configuration_before_any_attempt ... ok
+test capture::tests::stderr_loop_parses_frame_and_perf_lines_and_records_access_loss ... ok
+test capture::tests::stats_persist_after_stop_and_reset_on_the_next_start ... ok
+test ffmpeg::tests::amf_vbr_and_cbr_branches ... ok
+test ffmpeg::tests::nvenc_cbr_uses_rc_cbr_and_the_ceiling ... ok
+test ffmpeg::tests::ddagrab_hevc_h264_specific_options_gated_by_codec ... ok
+test ffmpeg::tests::ddagrab_unknown_native_size_keeps_the_plain_select_filter ... ok
+test ffmpeg::tests::encoder_families_and_hardware_flag ... ok
+test ffmpeg::tests::ffmpeg_command_starts_with_exe ... ok
+test ffmpeg::tests::gdigrab_uses_rect_offsets_and_draw_mouse ... ok
+test ffmpeg::tests::ddagrab_different_size_downloads_and_scales_then_selects ... ok
+test ffmpeg::tests::nvenc_invalid_preset_falls_back_to_p4_and_hevc_has_no_h264_extras ... ok
+test ffmpeg::tests::ddagrab_same_size_uses_plain_select_filter ... ok
+test ffmpeg::tests::parses_showinfo_size_line ... ok
+test ffmpeg::tests::parses_using_device_line ... ok
+test ffmpeg::tests::gdigrab_nvenc_vbr_full_command_matches_the_old_host ... ok
+test ffmpeg::tests::pick_ddagrab_output_only_accepts_a_unique_size_match ... ok
+test ffmpeg::tests::probe_args_match_the_old_probe_command ... ok
+test ffmpeg::tests::svtav1_uses_preset_10_and_params ... ok
+test ffmpeg::tests::qsv_rejects_unknown_preset ... ok
+test ffmpeg::tests::qsv_vbr_and_cbr_branches ... ok
+test ffmpeg::tests::reason_prefers_ddagrab_error_then_error_then_last_line ... ok
+test ffmpeg::tests::unknown_encoder_falls_back_to_x264_options ... ok
+test ffmpeg::tests::describe_groups_outputs_by_adapter ... ok
+test ffmpeg::tests::x264_vbr_matches_the_old_host ... ok
+test ffmpeg::tests::x265_vbr_and_hevc_profile ... ok
+test native::tests::describe_matches_the_old_format ... ok
+test native::tests::hevc_native_flag_is_used ... ok
+test native::tests::native_args_defaults_gop_infinite_and_verbose_optional ... ok
+test native::tests::native_args_follow_the_old_order_and_values ... ok
+test native::tests::native_command_starts_with_the_exe_path ... ok
+test native::tests::parses_a_perf_line ... ok
+test native::tests::parse_list_keeps_only_attached_outputs ... ok
+test native::tests::parses_a_verbose_frame_line ... ok
+test native::tests::parses_fresh_zero_and_negative_enc ... ok
+test native::tests::parses_negative_positions_and_secondary_outputs ... ok
+test native::tests::parses_the_real_native_output_line ... ok
+test native::tests::pick_ignores_detached_outputs ... ok
+test native::tests::pick_is_ambiguous_with_two_same_size_outputs_and_no_position_match ... ok
+test native::tests::pick_prefers_exact_size_and_position ... ok
+test native::tests::rejects_malformed_perf_lines ... ok
+test native::tests::preset_mapping_matches_the_old_rules ... ok
+test native::tests::pick_uses_unique_size_then_unique_position ... ok
+test native::tests::rejects_list_noise_and_truncated_lines ... ok
+test perf::tests::done_estimate_is_capped_by_the_host_stamp ... ok
+test native::tests::rejects_non_frame_lines ... ok
+test perf::tests::enc_us_handles_edge_values ... ok
+test perf::tests::estimates_are_non_decreasing_for_a_normal_frame_sequence ... ok
+test perf::tests::first_sample_establishes_the_offset ... ok
+test perf::tests::extreme_inputs_do_not_panic ... ok
+test perf::tests::reset_forgets_the_offset ... ok
+test perf::tests::update_returns_the_updated_offset ... ok
+test perf::tests::offset_is_the_running_minimum_of_the_difference ... ok
+test perf::tests::start_estimate_deducts_encode_time_and_saturates ... ok
+test perf::tests::offset_may_be_negative ... ok
+test tests::crate_name_matches_cargo ... ok
+test tests::responsibility_is_not_empty ... ok
+test tests::version_matches_package_and_core ... ok
+test trace::tests::backend_start_and_stop_json ... ok
+test trace::tests::capture_json_for_ffmpeg_uses_nulls ... ok
+test trace::tests::capture_json_has_every_contract_field ... ok
+test trace::tests::lines_are_single_json_objects_with_trailing_newline ... ok
+test trace::tests::native_perf_json_nests_the_perf_object ... ok
+test trace::tests::non_finite_floats_become_null_instead_of_invalid_json ... ok
+test trace::tests::reason_with_quotes_and_backslashes_round_trips ... ok
+test types::tests::backend_preference_round_trips ... ok
+test types::tests::codec_spellings_and_flags ... ok
+test types::tests::default_config_matches_contract ... ok
+test types::tests::exe_paths_prefer_explicit_override ... ok
+test types::tests::rate_control_spellings ... ok
+test types::tests::rect_falls_back_to_full_frame_when_unset ... ok
+test types::tests::rect_helpers ... ok
+test types::tests::validate_accepts_known_good_config ... ok
+test types::tests::validate_accepts_range_boundaries ... ok
+test types::tests::validate_rejects_bad_ranges ... ok
+test capture::tests::real_child_process_accepts_idr_bytes_and_stops_cleanly ... ok
+test ffmpeg::tests::missing_exe_probe_returns_an_error_not_a_panic ... ok
+test capture::tests::monitor_thread_records_exit_code_and_marks_the_backend_dead ... ok
+test capture::tests::dead_stalled_and_stop_semantics ... ok
+test capture::tests::join_with_timeout_observes_finished_and_slow_threads ... ok
+test capture::tests::get_frames_waits_then_returns_empty_without_data ... ok
+test annexb::tests::oversized_remainder_is_trimmed_to_the_tail_window ... ok
+test annexb::tests::just_below_the_cap_is_not_trimmed ... ok
+test capture::tests::bounded_queue_blocks_the_reader_instead_of_dropping_frames ... ok
+test capture::tests::deferred_reader_holds_frames_back_until_begin_reader ... ok
+
+test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running unittests examples\capture_smoke.rs (target\debug\build\dx-media/6b8f1848dbf764bc\out\capture_smoke-6b8f1848dbf764bc.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\dx-protocol/b5ab2d60732656d0\out\dx_protocol-b5ab2d60732656d0.exe)
+
+running 3 tests
+test uplink::tests::python_float_accepts_underscores_and_specials ... ok
+test uplink::tests::reader_quirk_keeps_leftover_until_data_arrives ... ok
+test uplink::tests::scan_hello_requests_remaining_bytes_and_stops_on_newline ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\stage3_contract.rs (target\debug\build\dx-protocol/f1632349e4000267\out\stage3_contract-f1632349e4000267.exe)
+
+running 53 tests
+test clock_java_round_edges ... ok
+test decode_stream_frame_boundary_truncations ... ok
+test decode_stream_empty_and_handshake_only_are_eof ... ok
+test decode_stream_handles_unaligned_and_long_payloads ... ok
+test frame_header_decode_truncation_and_boundaries ... ok
+test header_bad_magic_detail_is_latin1 ... ok
+test header_magic_roundtrip ... ok
+test protocol_error_display_and_kinds ... ok
+test portrait_line_parsing_variants ... ok
+test protocol_constants_match_frozen_contract ... ok
+test reader_crlf_invalid_utf8_and_multiple_lines ... ok
+test clock_early_fix_and_report_fix_vectors ... ok
+test clock_drift_vectors ... ok
+test reader_feed_is_inert_on_empty_chunk ... ok
+test reader_timeout_schedule_and_state_constructors ... ok
+test reader_buffer_limit_and_split_lines ... ok
+test stream_clock_model_early_fix_resets_everything ... ok
+test stream_clock_model_observe_and_counters ... ok
+test stream_clock_model_report_clock_fix_resets_all ... ok
+test clock_percentile_vectors ... ok
+test codec_rule_vectors ... ok
+test clock_pts_vectors ... ok
+test stream_clock_model_report_drift_sequence ... ok
+test frame_header_vectors_accepted_decode ... ok
+test bad_stream_vectors_error_kind_and_message ... ok
+test stream_clock_model_with_skew_and_default ... ok
+test clock_sample_window_vectors ... ok
+test frame_header_vectors_encode_exactly ... ok
+test clock_stale_vectors ... ok
+test clock_shown_latency_vectors ... ok
+test touch_record_decode_rejects_wrong_lengths ... ok
+test frame_header_vectors_rejected_bad_length ... ok
+test clock_dxu1_vectors ... ok
+test uplink_log_truncation_counts_characters ... ok
+test dxs2_vectors_encode_and_decode ... ok
+test encode_frame_validates_length ... ok
+test header_vectors_decode_and_phone_view ... ok
+test uplink_state_keyframe_and_stats_preservation ... ok
+test header_decode_truncation_ladder ... ok
+test effect_vectors_handle_line ... ok
+test fuzz_structured_mutations_never_panic_and_keep_invariants ... ok
+test hello_vectors_parse_and_scan ... ok
+test header_vectors_encode_exactly ... ok
+test phone_messages_vectors_flow ... ok
+test read_uplink_vectors_state_machine ... ok
+test stream_vectors_decode_exact ... ok
+test hello_overflow_vectors_report_overflow_and_are_ignored ... ok
+test read_hello_vectors_scan_ladder ... ok
+test scroll_vectors_decode_and_encode ... ok
+test touch_record_vectors_roundtrip ... ok
+test stats_vectors_parse ... ok
+test notice_vectors_texts_and_records ... ok
+test fuzz_random_inputs_never_panic ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\vectors_clock.rs (target\debug\build\dx-protocol/5f8df90350f61026\out\vectors_clock-5f8df90350f61026.exe)
+
+running 18 tests
+test java_round_matches_java_math_round ... ok
+test percentile_window_is_capped_to_256 ... ok
+test report_throttles_before_period ... ok
+test stream_clock_early_fix_out_of_window_and_threshold ... ok
+test stream_clock_early_fix_scenario ... ok
+test stream_clock_report_fix_then_drift ... ok
+test drift_vectors ... ok
+test sample_window_vectors ... ok
+test report_fix_vectors ... ok
+test early_fix_vectors ... ok
+test report_reset_vectors ... ok
+test pts_vectors ... ok
+test percentile_vectors ... ok
+test shown_latency_vectors ... ok
+test constants_match_fixture ... ok
+test stale_skip_vectors ... ok
+test fixture_has_all_ten_vector_classes ... ok
+test dxu1_vectors ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vectors_touch.rs (target\debug\build\dx-protocol/3004831a472625c9\out\vectors_touch-3004831a472625c9.exe)
+
+running 20 tests
+test injector_scroll_ignores_drag_and_releases_stuck_hold ... ok
+test notice_callback_panic_is_swallowed ... ok
+test record_decode_rejects_wrong_length ... ok
+test scroll_sign_roundtrip_exhaustive_edges ... ok
+test scroll_research_example_hex ... ok
+test record_wire_types_reject_out_of_range_values ... ok
+test release_forgets_click_pairing ... ok
+test stream_double_click_window_and_slop ... ok
+test stream_ignores_many_bad_records_without_injection ... ok
+test desktop_mapping_vectors ... ok
+test record_vectors_golden_encode_decode ... ok
+test input_queue_pack_vectors ... ok
+test notice_vectors_text_callback_and_log ... ok
+test phone_emission_order_example ... ok
+test coordinate_vectors_java_rounding_and_clamp ... ok
+test injector_scroll_vectors ... ok
+test touch_constants_match_fixture ... ok
+test scroll_vectors_clamp_encode_decode_roundtrip ... ok
+test stream_vectors_read_loop ... ok
+test input_queue_vectors ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\vectors_uplink.rs (target\debug\build\dx-protocol/fc39cfdcf942012e\out\vectors_uplink-fc39cfdcf942012e.exe)
+
+running 8 tests
+test reader_api_and_log_helpers ... ok
+test read_hello_vectors ... ok
+test hello_overflow_vectors ... ok
+test effect_vectors ... ok
+test hello_vectors ... ok
+test read_uplink_vectors ... ok
+test stats_vectors ... ok
+test phone_messages_vectors ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vectors_video.rs (target\debug\build\dx-protocol/efd4c86fc7e67e58\out\vectors_video-efd4c86fc7e67e58.exe)
+
+running 9 tests
+test protocol_error_magic_and_codec_edge_cases ... ok
+test dxs2_vectors_encode_decode_and_phone_view ... ok
+test codec_vectors_match_note_rule ... ok
+test stream_vectors_decode_and_rebuild_wire ... ok
+test fixture_constants_match_protocol_constants ... ok
+test frame_header_vectors_match_host_and_phone ... ok
+test bad_stream_vectors_match_reference_errors ... ok
+test header_vectors_encode_decode_and_phone_view ... ok
+test encode_frame_and_validate_frame_length ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\dx-session/d8f56cead7104e18\out\dx_session-d8f56cead7104e18.exe)
+
+running 80 tests
+test keep_link::tests::connected_clears_gone_state ... ok
+test keep_link::tests::error_after_no_device_does_not_log_when_link_back_stays_false ... ok
+test keep_link::tests::link_back_retries_every_six_seconds_and_no_log_when_already_back ... ok
+test media_source::tests::wrapper_reports_config_and_starts_from_media ... ok
+test note::tests::keeps_unknown_and_empty_encoder_names ... ok
+test keep_link::tests::error_logs_only_while_not_link_back ... ok
+test keep_link::tests::first_grace_then_repair_before_first_client ... ok
+test keep_link::tests::default_keep_link_uses_legacy_timings ... ok
+test keep_link::tests::on_client_connected_logs_after_gone_and_clears_state ... ok
+test keep_link::tests::on_client_connected_logs_after_link_back ... ok
+test keep_link::tests::serial_is_updated_only_when_non_empty ... ok
+test keep_link::tests::success_after_no_device_logs_link_back_when_ever_client ... ok
+test keep_link::tests::disabled_does_nothing_and_clears_gone ... ok
+test keep_link::tests::constants_match_legacy ... ok
+test note::tests::maps_known_encoders ... ok
+test note::tests::upper_cases_rate_control ... ok
+test note::tests::wanted_fps_caps_by_panel_and_handles_zero ... ok
+test replay::tests::bytes_without_start_code_are_one_non_keyframe_unit ... ok
+test replay::tests::empty_capture_fails_start ... ok
+test replay::tests::empty_input_has_no_units ... ok
+test replay::tests::hevc_idr_n_lp_is_a_keyframe ... ok
+test replay::tests::splits_h264_on_aud ... ok
+test replay::tests::splits_h264_on_parameter_sets_without_aud ... ok
+test replay::tests::splits_hevc_on_aud_and_detects_idr ... ok
+test note::tests::appends_non_empty_backend_only ... ok
+test replay::tests::capture_source_object_safe ... ok
+test replay::tests::supports_three_byte_start_codes ... ok
+test replay::tests::from_file_reads_stream_and_reports_missing_file ... ok
+test replay::tests::whole_file_is_one_unit_without_boundaries ... ok
+test state::tests::active_states_only ... ok
+test state::tests::as_str_matches_contract ... ok
+test state::tests::capture_events_illegal_before_start_and_after_stop ... ok
+test state::tests::capture_transitions_keep_client_state ... ok
+test state::tests::fatal_moves_any_state_to_failed ... ok
+test state::tests::idle_can_start_and_illegal_events_are_rejected ... ok
+test state::tests::listening_and_streaming_toggle_with_client ... ok
+test state::tests::start_failure_moves_to_failed ... ok
+test state::tests::start_while_active_is_rejected_with_already_or_running ... ok
+test state::tests::stop_from_idle_stopped_failed_is_illegal ... ok
+test state::tests::stop_sequence_from_active_states ... ok
+test state::tests::stopped_and_failed_can_start_again ... ok
+test state::tests::stopped_only_from_stopping ... ok
+test stats::tests::default_constants_match_legacy ... ok
+test stats::tests::equal_shown_fps_to_threshold_is_not_suppressed ... ok
+test stats::tests::formats_capture_rates_without_report ... ok
+test stats::tests::formats_phone_report_line ... ok
+test stats::tests::key_not_moved_emits_nothing ... ok
+test stats::tests::latency_needs_more_than_50ms_delta ... ok
+test stats::tests::low_shown_fps_is_suppressed_before_late_deadline ... ok
+test stats::tests::missing_capture_keeps_rates ... ok
+test stats::tests::negative_delta_clamps_to_zero ... ok
+test stats::tests::no_line_before_quiet_window ... ok
+test stats::tests::quiet_window_blocks_line_but_still_updates_rates ... ok
+test stats::tests::record_updates_rates_without_line ... ok
+test stats::tests::report_is_fresh_up_to_six_seconds ... ok
+test stats::tests::reset_clears_state_and_allows_first_line_again ... ok
+test stats::tests::respects_emit_interval ... ok
+test stats::tests::sampling_is_throttled_to_750ms ... ok
+test stats::tests::stale_or_missing_report_falls_back_to_no_report ... ok
+test stats::tests::state_change_emits_immediately ... ok
+test stats::tests::stream_fps_zero_uses_one_as_reference ... ok
+test trace::tests::json_string_escapes_control_and_quotes ... ok
+test trace::tests::send_line_contains_contract_fields ... ok
+test trace::tests::session_start_and_summary_lines_are_valid_json_shapes ... ok
+test watchdog::tests::access_lost_sets_hint ... ok
+test watchdog::tests::begin_attempt_respects_throttle_and_counts ... ok
+test watchdog::tests::dead_reason_and_first_attempt_is_loud ... ok
+test watchdog::tests::healthy_resets_tries ... ok
+test watchdog::tests::no_capture_is_waiting_and_keeps_tries ... ok
+test watchdog::tests::on_recovered_resets_tries_but_keeps_last_attempt_time ... ok
+test watchdog::tests::quiet_pattern_matches_legacy_formula ... ok
+test watchdog::tests::stalled_reason_uses_whole_seconds_of_limit ... ok
+test watchdog::tests::throttles_attempts_by_recover_wait ... ok
+test watchdog::tests::zero_wait_allows_back_to_back_attempts ... ok
+test trace::tests::trace_writer_appends_lines_and_reports_errors ... ok
+test replay::tests::start_resets_and_emits_frames_at_fps ... ok
+test replay::tests::stop_wakes_blocked_get_units ... ok
+test replay::tests::non_looping_replay_stalls_at_end ... ok
+test replay::tests::die_after_sets_dead ... ok
+test replay::tests::stall_after_stops_output_and_reports_stalled ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\server_loopback.rs (target\debug\build\dx-session/69585df0b23ea985\out\server_loopback-69585df0b23ea985.exe)
+
+running 17 tests
+test default_config_and_addresses_match_contract ... ok
+test concurrent_puts_are_frame_atomic ... ok
+test dxs3_handshake_sends_header_frames_and_logs ... ok
+test empty_put_drop_client_and_eof_cleanup ... ok
+test keyframe_callback_panic_is_swallowed ... ok
+test new_connection_replaces_old_and_resets_client_state ... ok
+test non_finite_hello_is_ignored_and_late_hello_still_works ... ok
+test hello_leftover_is_processed_lazily_on_next_chunk ... ok
+test header_panic_and_long_note_do_not_break_the_server ... ok
+test big_frame_boundaries_are_enforced ... ok
+test dxs2_header_and_no_hello_legacy_client ... ok
+test uplink_events_update_state_and_logs ... ok
+test slow_frame_is_counted ... ok
+test put_before_handshake_write_is_a_noop ... ok
+test slow_client_stalls_and_uplink_keeps_working ... ok
+test late_hello_updates_hz_and_logs_once ... ok
+test stop_is_idempotent_and_quick ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running tests\session_behavior.rs (target\debug\build\dx-session/e10ee81fb2164432\out\session_behavior-e10ee81fb2164432.exe)
+
+running 6 tests
+test basic_start_stop_and_concurrent_start_guard ... ok
+test late_hello_aligns_fps_and_restarts_capture ... ok
+test client_connects_streams_and_reconnects_while_capture_keeps_running ... ok
+test watchdog_recovers_from_stall_and_dead_capture ... ok
+test keep_link_repairs_while_waiting_and_logs_lost_and_reconnect ... ok
+test stats_keyframe_and_orientation_hints_with_client ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
+     Running tests\stage3_contract.rs (target\debug\build\dx-session/985185003070dc34\out\stage3_contract-985185003070dc34.exe)
+
+running 59 tests
+test keep_link_connected_tick_clears_gone_state ... ok
+test keep_link_lost_notice_error_quiet_and_reconnect ... ok
+test keep_link_first_grace_repairs_and_back_interval ... ok
+test keep_link_disabled_never_repairs ... ok
+test note_wanted_stream_fps_caps_and_zero_handling ... ok
+test note_quality_note_matches_legacy_formats ... ok
+test replay_from_file_reads_stream_and_reports_io_errors ... ok
+test replay_empty_input_fails_start_and_raw_bytes_is_one_unit ... ok
+test session_constants_match_contract ... ok
+test server_put_without_client_is_silent_noop ... ok
+test server_bind_conflict_returns_error ... ok
+test session_drop_stops_quickly_and_releases_port ... ok
+test session_concurrent_start_has_single_winner ... ok
+test server_concurrent_put_single_writer_frames_never_interleave ... ok
+test server_hello_read_is_capped_at_32_bytes ... ok
+test server_stop_is_fast_idempotent_and_disconnects ... ok
+test server_handshake_and_frames ... ok
+test server_drop_client_logs_once_and_closes ... ok
+test session_drop_disconnects_phone ... ok
+test state_machine_capture_recovery_paths ... ok
+test state_machine_happy_path_and_strings ... ok
+test session_handshake_host_time_comes_from_injected_clock ... ok
+test state_machine_illegal_transitions_are_errors_and_keep_state ... ok
+test stats_tracker_negative_deltas_clamp_and_none_capture_keeps_rates ... ok
+test stats_tracker_rates_throttle_and_report_lines ... ok
+test stats_tracker_suppresses_low_shown_fps_until_late ... ok
+test watchdog_begin_attempt_respects_throttle ... ok
+test watchdog_dead_reason_and_access_lost_hint ... ok
+test watchdog_healthy_waiting_and_stalled_decisions ... ok
+test session_lifecycle_spawn_start_stop_and_events ... ok
+test server_put_during_handshake_is_noop_and_never_blocks ... ok
+test session_stop_before_start_is_already_stopped ... ok
+test server_uplink_events_update_state_and_logs ... ok
+test server_uplink_eof_drops_quietly_and_accepts_reconnect ... ok
+test server_new_connection_replaces_old_and_resets_phone_state ... ok
+test session_live_replacement_closes_old_phone_and_logs ... ok
+test session_loopback_handshake_streams_frames_and_uplink ... ok
+test session_clean_disconnect_and_reconnect_counts_and_fps ... ok
+test replay_loops_and_emits_paced_units ... ok
+test session_capture_size_change_drops_phone_for_new_handshake ... ok
+test replay_splits_units_and_reports_capture_started ... ok
+test session_restart_after_stop_resets_run_state ... ok
+test session_watchdog_recovers_dead_capture ... ok
+test server_large_frame_max_unit_roundtrip ... ok
+test replay_single_pass_exhausts_when_not_looping ... ok
+test replay_stall_after_and_die_after_report_flags ... ok
+test session_capture_waits_for_boot_wait_or_first_phone ... ok
+test server_invalid_uplink_lines_are_ignored_without_killing_the_reader ... ok
+test session_orientation_hint_disabled_by_match_phone_false ... ok
+test server_invalid_frame_lengths_are_dropped_not_written ... ok
+test session_late_hello_updates_panel_rate_and_fps ... ok
+test server_slow_client_stalls_then_is_dropped_quietly ... ok
+test session_orientation_hint_logged_once_when_match_phone_enabled ... ok
+test server_no_hello_times_out_to_zero_hz_and_accepts_late_hello ... ok
+test server_late_hello_after_hello_late_window_is_still_accepted ... ok
+test session_keyframe_requests_are_all_forwarded_and_log_is_throttled ... ok
+test session_capture_start_failure_and_recovery_retry ... ok
+test session_stats_line_reaches_log_snapshot_and_events ... ok
+test session_keep_link_repairs_and_logs_through_session ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running unittests src\lib.rs (target\debug\build\dx-shell/574f4ab6e27365f9\out\dx_shell-574f4ab6e27365f9.exe)
+
+running 45 tests
+test assets::tests::known_paths_resolve_with_mime ... ok
+test bridge::tests::act_table_has_28_unique_names ... ok
+test bridge::tests::url_allow_list ... ok
+test bridge::tests::logs_dispatch_validates_seq ... ok
+test bridge::tests::doc_and_answer_validate_arguments ... ok
+test close::tests::parses_close_actions ... ok
+test close::tests::quit_act_works_from_idle ... ok
+test close::tests::tray_action_hides_without_changing_state ... ok
+test bridge::tests::every_known_act_dispatches_without_panic ... ok
+test gui::tests::startup_plan_only_hides_when_tray_exists ... ok
+test bridge::tests::set_theme_marks_theme_changed_when_backend_agrees ... ok
+test bridge::tests::unimplemented_reply_is_explicit_object ... ok
+test bridge::tests::unknown_act_returns_false_without_calling_backend ... ok
+test bridge::tests::request_parsing_rejects_bad_envelopes ... ok
+test close::tests::ask_then_quit_runs_shutdown ... ok
+test bridge::tests::envelopes_and_script_template ... ok
+test close::tests::ask_then_tray_returns_to_idle ... ok
+test close::tests::cancel_does_not_undo_quit_or_tray ... ok
+test assets::tests::unknown_paths_are_not_served ... ok
+test close::tests::close_request_after_deadline_falls_back_to_tray ... ok
+test close::tests::cancelled_ask_returns_to_idle_and_can_ask_again ... ok
+test bridge::tests::open_url_forbidden_does_not_call_backend ... ok
+test bridge::tests::quit_marks_quit_without_calling_backend ... ok
+test close::tests::quit_action_shuts_down_once ... ok
+test gui::tests::ask_close_script_only_targets_page_hook ... ok
+test gui::tests::geometry_stores_inner_size_and_normal_position ... ok
+test bridge::tests::set_rejects_unknown_field_and_missing_value ... ok
+test gui::tests::theme_script_is_ascii_and_matches_contract ... ok
+test bridge::tests::dir_allow_list_uses_canonical_roots ... ok
+test single::tests::second_acquire_reports_existing_and_drop_releases ... ok
+test gui::tests::geometry_sanity ... ok
+test gui::tests::parses_win_actions ... ok
+test close::tests::ask_is_singleton_and_times_out_to_tray ... ok
+test single::tests::activating_missing_window_returns_false ... ok
+test tests::error_display_is_human_readable ... ok
+test theme::tests::value_helper_defaults_to_auto ... ok
+test theme::tests::parses_known_values ... ok
+test theme::tests::resolves_dark_flag ... ok
+test tray::tests::callback_and_menu_mapping ... ok
+test tests::stage_constants ... ok
+test tray::tests::notify_icon_data_layout ... ok
+test winhook::tests::maps_session_messages ... ok
+test winhook::tests::hook_thread_starts_and_stops ... ok
+test winhook::tests::hook_window_forwards_end_session ... ok
+test tray::tests::tray_spawns_and_removes_cleanly ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests examples\shell_smoke.rs (target\debug\build\dx-shell/27ea7272cc1bc660\out\shell_smoke-27ea7272cc1bc660.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\dx-update/0e4c763d8d3a407d\out\dx_update-0e4c763d8d3a407d.exe)
+
+running 3 tests
+test tests::crate_name_matches_cargo ... ok
+test tests::responsibility_is_not_empty ... ok
+test tests::version_matches_package_and_core ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (target\debug\build\xtask/301615e521fbb67a\out\xtask-301615e521fbb67a.exe)
+
+running 16 tests
+test tests::artifact_target_name_strips_hash_and_exe ... ok
+test tests::parse_result_line_ok ... ok
+test tests::exit_code_mapping_follows_cargo ... ok
+test tests::parse_members_inline_array ... ok
+test tests::members_match_root_manifest ... ok
+test tests::parse_members_multi_line_with_comments ... ok
+test tests::parse_result_line_failed ... ok
+test tests::check_tmp_dir_is_under_target ... ok
+test tests::parse_result_line_rejects_other_output ... ok
+test tests::manifest_version_matches_dx_core ... ok
+test tests::parse_suite_names_handles_units_and_doctests ... ok
+test tests::render_summary_reports_cargo_failure_without_results ... ok
+test tests::strip_ansi_removes_color_codes ... ok
+test tests::render_version_lists_identity_and_members ... ok
+test tests::summarize_pairs_suites_with_results ... ok
+test tests::summarize_flags_missing_result ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

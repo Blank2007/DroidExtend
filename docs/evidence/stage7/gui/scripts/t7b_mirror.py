@@ -1,0 +1,15 @@
+import sys, time, os, json, shutil, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import *
+d = os.path.join(BASE, 'data4')
+subprocess.run(['taskkill','/F','/IM','dx-app.exe'], capture_output=True); time.sleep(0.5)
+sp = os.path.join(d, 'settings.json')
+s = json.load(open(sp, encoding='utf-8')); s['mode'] = 'mirror'; json.dump(s, open(sp, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+p = launch(d)
+h = find(12); print('hwnd', h, 'rect', rect(h))
+time.sleep(5.0); top(h); time.sleep(0.4); shot(h, 't7b_main.png')
+click(h, 1089, 281); time.sleep(1.5); shot(h, 't7b_start1.png')
+time.sleep(4.5); shot(h, 't7b_start2.png')
+print('--- log:'); print(readlog(d)[-2500:])
+open(os.path.join(BASE, 't7_pid.txt'), 'w').write(str(p.pid))
+print('pid', p.pid, 'alive', p.poll() is None)

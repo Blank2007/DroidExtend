@@ -329,3 +329,22 @@ body.maxed #edges { display: none; }
 /* A button whose action is running in the background.  Not :disabled, which
    fades the label to 38% -- the point is that the label can still be read. */
 .btn.busy { opacity: .72; pointer-events: none; }
+
+/* Native-title-bar host (Rust GUI): either the old init script sets
+   window.__dxNativeHost (page mirrors it as html.dx-native) or the dx-shell
+   shim puts body.native-titlebar on <body> on DOMContentLoaded (the page also
+   mirrors html.dx-native); key on both so either marker hides the page's fake
+   caption buttons.  Windows draws the real ones, the page keeps only the menu
+   button (#btnMenu) and the header becomes a plain in-page bar. */
+html.dx-native #btnMin, html.dx-native #btnMax, html.dx-native #btnClose,
+body.native-titlebar #btnMin, body.native-titlebar #btnMax, body.native-titlebar #btnClose {
+  display: none;
+}
+html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
+
+/* Modal additions: a focused box must not draw a ring, pre-lined messages, and
+   the inline error lines the terms / update / reset flows show. */
+.modal .box:focus { outline: none; }
+.modal .msg.pre { white-space: pre-line; }
+.modal .err { font-size: 12px; line-height: 1.55; margin-top: 10px; color: var(--err); }
+.modal .updnote.err { color: var(--err); }

@@ -8,6 +8,8 @@
 //! startup composition arrive in later stages; see the audit report (docs/,
 //! section 9.1).
 
+#![recursion_limit = "512"]
+
 pub mod cli;
 
 /// Cargo package name.

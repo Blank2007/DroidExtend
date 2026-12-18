@@ -1,0 +1,3015 @@
+//! dx-app gui — Stage 7 GUI host backend and command line entry.
+//!
+//! Implements dx_shell::HostBackend for the native shell: snapshot/log
+//! polling, all 28 acts, session orchestration (device, display, capture,
+//! touch), the exit/power-off clean-up and window geometry persistence. Pure
+//! helpers stay free of any window so the backend can be driven headlessly
+//! from tests/stage7_cli.rs.
+
+#![allow(clippy::too_many_lines)]
+
+use std::collections::VecDeque;
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use dx_core::clock::{format_log_time, now_unix_ms, SystemClock};
+use dx_core::i18n::{resolve_code, Language, SystemLanguage};
+use dx_core::log::{Level, LogOptions, Logger};
+use dx_core::paths::{PathEnvironment, PathResolver};
+use dx_core::serde_json::{json, Value};
+use dx_core::settings::{load_settings, save_settings, Settings};
+use dx_core::VERSION;
+use dx_device::adb::{Adb, AdbConfig};
+use dx_device::apk::{PromptOutcome, UpdateOffer, UpdatePrompt};
+use dx_device::devices::{find_device, probe_device};
+use dx_device::diagnose::diagnose;
+use dx_device::messages::{DeviceEvent, DeviceFailure, EventSink};
+use dx_device::prepare::{prepare_device, PrepareOptions};
+use dx_device::transport::CancelToken;
+use dx_device::{DEFAULT_COMPONENT, DEFAULT_PACKAGE, HOST_PORT, INPUT_PORT};
+use dx_display::ownership::orphan_detach_targets;
+use dx_display::types::{ApplyRequest, Position, VddStatus};
+use dx_display::DisplayBackend;
+use dx_input::auth::AuthMode;
+use dx_input::InjectMode;
+use dx_media::{BackendPreference, Codec, MediaCapture, MediaConfig, RateControl};
+use dx_session::capture::CaptureSource;
+use dx_session::keep_link::{AdbLinkManager, LinkManager};
+use dx_session::media_source::MediaCaptureSource;
+use dx_session::note::quality_note;
+use dx_session::server::ServerConfig;
+use dx_session::session::{SessionConfig, SessionDeps, SessionHandle};
+use dx_session::LogSink;
+use dx_shell::{
+    ActName, ActReply, Appearance, CloseAction, GuiOptions, HostBackend, OpenDirKind,
+    ShutdownReason, ThemePreference, UiEvent, WindowGeometry,
+};
+
+use super::CliRun;
+
+/// Application release date shown next to the version in the page footer,
+/// in the About dialog and in the manual header.
+///
+/// The asset files under assets/ were captured from the old Python host and
+/// still carry its hard-coded version header; the About/Manual bodies are
+/// patched at runtime with the real workspace version ([VERSION]) and this
+/// date. Update this constant together with the workspace version when
+/// cutting a release.
+pub const APP_DATE: &str = "2026-12-19";
+/// Version of the privacy policy / terms document (persisted in settings).
+pub const PRIVACY_VERSION: &str = "1";
+/// Maximum number of log lines kept in memory.
+pub const LOG_RING_MAX: usize = 4000;
+/// Maximum number of log lines returned by one logs call.
+pub const LOG_PAGE_MAX: usize = 800;
+/// How long the page has to answer an install question before the default applies.
+pub const ASK_TIMEOUT: Duration = Duration::from_secs(300);
+/// Session start timeout.
+pub const START_TIMEOUT: Duration = Duration::from_secs(5);
+/// Session stop timeout.
+pub const STOP_TIMEOUT: Duration = Duration::from_secs(10);
+/// Session supervisor shutdown timeout.
+pub const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+/// Interval between adb devices refreshes in the GUI.
+pub const DEVICE_PROBE_INTERVAL: Duration = Duration::from_secs(4);
+/// Repository URL shown in documentation dialogs.
+pub const REPO_URL: &str = "https://github.com/Blank2007/DroidExtend";
+/// Issue tracker URL shown in documentation dialogs.
+pub const ISSUES_URL: &str = "https://github.com/Blank2007/DroidExtend/issues";
+
+const RESOLUTIONS: [(u32, u32); 22] = [
+    (1280, 720),
+    (1600, 720),
+    (1600, 900),
+    (1920, 864),
+    (1920, 1080),
+    (1920, 1200),
+    (2000, 1200),
+    (2160, 1080),
+    (2280, 1080),
+    (2340, 1080),
+    (2400, 1080),
+    (2412, 1080),
+    (2560, 1440),
+    (2560, 1600),
+    (2700, 1224),
+    (2712, 1220),
+    (2800, 1260),
+    (3040, 1440),
+    (3120, 1440),
+    (3200, 1440),
+    (3200, 2136),
+    (3840, 2160),
+];
+const HZ_CHOICES: [u32; 8] = [30, 60, 75, 90, 120, 144, 165, 240];
+const FPS_CHOICES: [u32; 10] = [24, 30, 40, 48, 50, 60, 75, 90, 120, 144];
+const BITRATE_CHOICES: [u32; 13] = [4, 6, 8, 10, 12, 16, 20, 25, 30, 40, 50, 80, 120];
+const QUALITY_CHOICES: [u32; 12] = [14, 16, 17, 18, 20, 22, 23, 24, 26, 28, 32, 36];
+const POSITIONS: [(&str, &str, &str); 3] = [
+    ("right", "右侧", "Right"),
+    ("left", "左侧", "Left"),
+    ("custom", "自定义", "Custom"),
+];
+const BACKENDS: [(&str, &str, &str); 3] = [
+    ("auto", "自动", "Auto"),
+    ("native", "原生采集", "Native"),
+    ("ffmpeg", "ffmpeg", "ffmpeg"),
+];
+const RATE_CONTROL: [(&str, &str, &str); 2] = [
+    ("vbr", "VBR 平均码率", "VBR"),
+    ("cbr", "CBR 固定码率", "CBR"),
+];
+const OFF_MODES: [(&str, &str, &str); 2] = [
+    (
+        "deep",
+        "开机时连设备一起关掉（需要 UAC）",
+        "Turn the device itself off (needs UAC)",
+    ),
+    (
+        "desk",
+        "设备留着，但不放到桌面上（不需要 UAC）",
+        "Keep the device, just keep it off the desktop",
+    ),
+];
+const NOTIFY_KINDS: [&str; 7] = [
+    "stream", "manual", "fail", "driver", "update", "apk", "misc",
+];
+const ENCODERS: [(&str, &str); 12] = [
+    ("h264_nvenc", "NVIDIA NVENC · H.264"),
+    ("hevc_nvenc", "NVIDIA NVENC · HEVC"),
+    ("av1_nvenc", "NVIDIA NVENC · AV1"),
+    ("h264_amf", "AMD AMF · H.264"),
+    ("hevc_amf", "AMD AMF · HEVC"),
+    ("av1_amf", "AMD AMF · AV1"),
+    ("h264_qsv", "Intel QSV · H.264"),
+    ("hevc_qsv", "Intel QSV · HEVC"),
+    ("av1_qsv", "Intel QSV · AV1"),
+    ("libx264", "CPU x264（兼容性最好）"),
+    ("libx265", "CPU x265"),
+    ("libsvtav1", "CPU SVT-AV1"),
+];
+const NVENC_PRESETS: [&str; 7] = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"];
+const X264_PRESETS: [&str; 6] = [
+    "ultrafast",
+    "superfast",
+    "veryfast",
+    "faster",
+    "fast",
+    "medium",
+];
+
+// ----------------------------------------------------------------------------
+// small language / value helpers
+// ----------------------------------------------------------------------------
+
+fn pick(lang: &str, zh: &'static str, en: &'static str) -> &'static str {
+    if lang == "en" {
+        en
+    } else {
+        zh
+    }
+}
+
+fn custom_label(lang: &str) -> &'static str {
+    pick(lang, "自定义", "Custom")
+}
+
+fn lang_obj(lang: &str) -> Language {
+    if lang == "en" {
+        Language::En
+    } else {
+        Language::Zh
+    }
+}
+
+fn caption_list(items: &[(&str, &str, &str)]) -> Value {
+    Value::Array(
+        items
+            .iter()
+            .map(|(v, zh, en)| json!({"v": v, "zh": zh, "en": en}))
+            .collect(),
+    )
+}
+
+fn parse_res(text: &str) -> Option<(u32, u32)> {
+    let lower = text.trim().to_ascii_lowercase();
+    let (w, h) = lower.split_once('x')?;
+    Some((w.trim().parse().ok()?, h.trim().parse().ok()?))
+}
+
+fn value_u32(v: &Value) -> Option<u32> {
+    match v {
+        Value::Number(n) => n.as_u64().and_then(|x| u32::try_from(x).ok()).or_else(|| {
+            n.as_f64()
+                .filter(|f| *f >= 0.0 && f.fract() == 0.0 && *f <= f64::from(u32::MAX))
+                .map(|f| f as u32)
+        }),
+        Value::String(s) => s.trim().parse::<u32>().ok(),
+        _ => None,
+    }
+}
+
+fn value_i32(v: &Value) -> Option<i32> {
+    match v {
+        Value::Number(n) => n
+            .as_i64()
+            .and_then(|x| i32::try_from(x).ok())
+            .or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i32)),
+        Value::String(s) => s.trim().parse::<i32>().ok(),
+        _ => None,
+    }
+}
+
+fn value_bool(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::Number(n) => n.as_f64().map(|f| f != 0.0),
+        Value::String(s) => match s.trim().to_ascii_lowercase().as_str() {
+            "1" | "true" | "on" | "yes" => Some(true),
+            "0" | "false" | "off" | "no" | "" => Some(false),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn value_string(v: &Value) -> Option<String> {
+    match v {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    }
+}
+
+fn first_line(text: &str) -> String {
+    text.lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("")
+        .to_string()
+}
+
+fn failure_text(f: &DeviceFailure, lang: &str) -> String {
+    let l = lang_obj(lang);
+    let text = f.text(l);
+    if text.trim().is_empty() {
+        f.diagnostic()
+    } else {
+        text.to_string()
+    }
+}
+
+/// Detects the Windows display language via the registry locale name.
+fn detect_system_language() -> SystemLanguage {
+    if let Ok(out) = Command::new("reg")
+        .args([
+            "query",
+            r"HKCU\Control Panel\International",
+            "/v",
+            "LocaleName",
+        ])
+        .stderr(Stdio::null())
+        .output()
+    {
+        let text = String::from_utf8_lossy(&out.stdout).to_ascii_lowercase();
+        if text.contains("zh-") || text.contains("zh_") || text.contains(" zh") {
+            return SystemLanguage::Chinese;
+        }
+        if text.contains("reg_sz") {
+            return SystemLanguage::English;
+        }
+    }
+    SystemLanguage::Chinese
+}
+
+/// Reads AppsUseLightTheme from the registry; defaults to dark when unknown.
+fn detect_system_dark() -> bool {
+    if let Ok(out) = Command::new("reg")
+        .args([
+            "query",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            "/v",
+            "AppsUseLightTheme",
+        ])
+        .stderr(Stdio::null())
+        .output()
+    {
+        let text = String::from_utf8_lossy(&out.stdout);
+        if let Some(pos) = text.find("0x") {
+            return text[pos + 2..].trim_start().starts_with('0');
+        }
+    }
+    true
+}
+
+// ----------------------------------------------------------------------------
+// shared state between the UI thread and worker threads
+// ----------------------------------------------------------------------------
+
+#[derive(Clone)]
+struct LogLine {
+    n: u64,
+    t: String,
+    m: String,
+    tag: &'static str,
+}
+
+#[derive(Clone)]
+struct Metrics {
+    cap: String,
+    send: String,
+    phone: String,
+    lat: String,
+}
+
+impl Default for Metrics {
+    fn default() -> Self {
+        Self {
+            cap: "-".into(),
+            send: "-".into(),
+            phone: "-".into(),
+            lat: "-".into(),
+        }
+    }
+}
+
+#[derive(Clone)]
+struct AskRec {
+    id: u64,
+    kind: String,
+    payload: Value,
+    answer: Option<bool>,
+}
+
+struct Inner {
+    logs: VecDeque<LogLine>,
+    seq: u64,
+    ask: Option<AskRec>,
+    ask_seq: u64,
+    stat: &'static str,
+    busy: bool,
+    streaming: bool,
+    did_stream: bool,
+    closing: bool,
+    shutdown_done: bool,
+    auto_cancel: bool,
+    dot: &'static str,
+    note: String,
+    device: String,
+    display: String,
+    display_target: Option<String>,
+    gpu: String,
+    metrics: Metrics,
+    driver: Value,
+    session: Option<Arc<SessionHandle>>,
+    serial: Option<String>,
+    fatal: Option<String>,
+    update: Value,
+    upd: Value,
+    upd_msg: Value,
+}
+
+struct Shared {
+    inner: Mutex<Inner>,
+    cond: Condvar,
+    logger: Option<Logger>,
+}
+
+fn lock_inner(shared: &Shared) -> MutexGuard<'_, Inner> {
+    shared.inner.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl Shared {
+    fn new() -> Self {
+        Self {
+            inner: Mutex::new(Inner {
+                logs: VecDeque::new(),
+                seq: 0,
+                ask: None,
+                ask_seq: 0,
+                stat: "ready",
+                busy: false,
+                streaming: false,
+                did_stream: false,
+                closing: false,
+                shutdown_done: false,
+                auto_cancel: false,
+                dot: "idle",
+                note: String::new(),
+                device: String::new(),
+                display: String::new(),
+                display_target: None,
+                gpu: String::new(),
+                metrics: Metrics::default(),
+                driver: json!({"state": "unknown", "instance": "", "enabled": false}),
+                session: None,
+                serial: None,
+                fatal: None,
+                update: Value::Null,
+                upd: json!({"state": "idle"}),
+                upd_msg: Value::Null,
+            }),
+            cond: Condvar::new(),
+            logger: None,
+        }
+    }
+
+    /// Appends one log line to the ring (and the file log when enabled).
+    fn log(&self, level: &str, msg: &str) {
+        let tag: &'static str = match level {
+            "ok" => "ok",
+            "err" => "err",
+            _ => "",
+        };
+        if let Some(logger) = &self.logger {
+            match level {
+                "err" => logger.error(msg),
+                "warn" => logger.warn(msg),
+                _ => logger.info(msg),
+            }
+        }
+        let mut g = lock_inner(self);
+        g.seq += 1;
+        let n = g.seq;
+        g.logs.push_back(LogLine {
+            n,
+            t: format_log_time(now_unix_ms()),
+            m: msg.to_string(),
+            tag,
+        });
+        while g.logs.len() > LOG_RING_MAX {
+            g.logs.pop_front();
+        }
+    }
+
+    fn ask(&self, kind: &str, payload: Value, timeout: Duration) -> Option<bool> {
+        let id = {
+            let mut g = lock_inner(self);
+            g.ask_seq += 1;
+            let id = g.ask_seq;
+            g.ask = Some(AskRec {
+                id,
+                kind: kind.to_string(),
+                payload,
+                answer: None,
+            });
+            id
+        };
+        let deadline = Instant::now() + timeout;
+        let mut g = lock_inner(self);
+        loop {
+            match g.ask.as_ref() {
+                Some(rec) if rec.id == id => {
+                    if let Some(answer) = rec.answer {
+                        g.ask = None;
+                        return Some(answer);
+                    }
+                }
+                _ => return None,
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                break;
+            }
+            let wait = deadline - now;
+            g = match self.cond.wait_timeout(g, wait) {
+                Ok((guard, _)) => guard,
+                Err(poison) => poison.into_inner().0,
+            };
+        }
+        if g.ask.as_ref().map(|r| r.id == id).unwrap_or(false) {
+            g.ask = None;
+        }
+        None
+    }
+
+    fn answer_ask(&self, id: u64, ok: bool) -> bool {
+        let mut g = lock_inner(self);
+        match g.ask.as_mut() {
+            Some(rec) if rec.id == id && rec.answer.is_none() => {
+                rec.answer = Some(ok);
+                self.cond.notify_all();
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// worker context
+// ----------------------------------------------------------------------------
+
+#[derive(Clone)]
+struct Ctx {
+    root: PathBuf,
+    data_dir: PathBuf,
+    resolver: PathResolver,
+    lang: &'static str,
+    shared: Arc<Shared>,
+}
+
+impl Ctx {
+    fn log(&self, level: &str, msg: &str) {
+        self.shared.log(level, msg);
+    }
+
+    fn adb(&self) -> Result<Adb, String> {
+        Adb::new(AdbConfig::from_root(&self.root))
+            .map_err(|e| format!("{}: {e}", pick(self.lang, "adb 不可用", "adb unavailable")))
+    }
+
+    fn display(&self) -> DisplayBackend {
+        DisplayBackend::from_resolver(&self.resolver)
+    }
+}
+
+struct GuiPrompt {
+    ctx: Ctx,
+}
+
+impl UpdatePrompt for GuiPrompt {
+    fn confirm(&mut self, offer: &UpdateOffer) -> PromptOutcome {
+        let new_name = offer
+            .local_name
+            .clone()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| offer.local_code.to_string());
+        self.ctx.log(
+            "info",
+            &format!(
+                "手机端 App 是旧的（{}），程序里带的是 {}",
+                offer.installed_code, new_name
+            ),
+        );
+        let payload = json!({
+            "old": offer.installed_code,
+            "new": offer.local_code,
+            "name": new_name,
+        });
+        match self.ctx.shared.ask("installApp", payload, ASK_TIMEOUT) {
+            Some(true) => PromptOutcome::Yes,
+            Some(false) => PromptOutcome::No,
+            None => PromptOutcome::TimedOut,
+        }
+    }
+}
+
+struct GuiSink {
+    ctx: Ctx,
+}
+
+impl EventSink for GuiSink {
+    fn event(&self, event: &DeviceEvent) {
+        let lang = lang_obj(self.ctx.lang);
+        let rendered = event.render(lang);
+        let text = rendered.text(lang);
+        if !text.trim().is_empty() {
+            self.ctx.log("info", text);
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// backend
+// ----------------------------------------------------------------------------
+
+/// Application-layer backend handed to the native shell.
+pub struct GuiBackend {
+    resolver: PathResolver,
+    settings: Settings,
+    settings_path: PathBuf,
+    data_dir: PathBuf,
+    root: PathBuf,
+    lang: &'static str,
+    system_lang: SystemLanguage,
+    system_dark: bool,
+    shared: Arc<Shared>,
+    stream_on_start: bool,
+    auto_started: bool,
+    headless: bool,
+    background_started: bool,
+    stop_probe: Arc<AtomicBool>,
+}
+
+impl GuiBackend {
+    /// Builds a backend from a resolver and shell options.
+    ///
+    /// Headless mode suppresses file logging and every background thread so
+    /// unit tests never touch the system (registry, schtasks, adb, display).
+    pub fn new(resolver: PathResolver, options: &GuiOptions, headless: bool) -> Self {
+        let settings_path = resolver.settings_path();
+        let data_dir = resolver.data_dir();
+        let root = resolver.root().to_path_buf();
+        let mut shared = Shared::new();
+        if !headless {
+            let logger = Logger::open(
+                resolver.log_path(),
+                "gui",
+                LogOptions {
+                    min_level: Level::Info,
+                    ..LogOptions::default()
+                },
+            );
+            shared.logger = Some(logger);
+        }
+        let shared = Arc::new(shared);
+        let mut settings = match load_settings(&settings_path) {
+            Ok(outcome) => outcome.settings,
+            Err(err) => {
+                shared.log("err", &format!("读取设置失败: {err}"));
+                Settings::defaults()
+            }
+        };
+        settings.install_apk = true;
+        let system_lang = detect_system_language();
+        let lang = resolve_code(&settings.language, system_lang);
+        let system_dark = detect_system_dark();
+        let backend = Self {
+            resolver,
+            settings,
+            settings_path,
+            data_dir,
+            root,
+            lang,
+            system_lang,
+            system_dark,
+            shared,
+            stream_on_start: options.stream,
+            auto_started: false,
+            headless,
+            background_started: false,
+            stop_probe: Arc::new(AtomicBool::new(false)),
+        };
+        backend.log("info", &format!("DroidExtend v{VERSION} 启动"));
+        backend
+    }
+
+    /// Creates a backend for the real process environment.
+    pub fn open(options: &GuiOptions) -> Self {
+        Self::new(PathResolver::from_process(), options, false)
+    }
+
+    fn log(&self, level: &str, msg: &str) {
+        self.shared.log(level, msg);
+    }
+
+    fn ctx(&self) -> Ctx {
+        Ctx {
+            root: self.root.clone(),
+            data_dir: self.data_dir.clone(),
+            resolver: self.resolver.clone(),
+            lang: self.lang,
+            shared: Arc::clone(&self.shared),
+        }
+    }
+
+    /// Starts the background device/driver probe and the last-run self-heal.
+    pub fn start_background(&mut self) {
+        if self.headless || self.background_started {
+            return;
+        }
+        self.background_started = true;
+        let ctx = self.ctx();
+        let stop = Arc::clone(&self.stop_probe);
+        thread::Builder::new()
+            .name("dx-probe".into())
+            .spawn(move || {
+                while !stop.load(Ordering::Relaxed) {
+                    let device = probe_device_text(&ctx);
+                    let status = ctx.display().status();
+                    let set_display = status.adapter.as_ref().map(|a| a.name.clone());
+                    {
+                        let mut g = lock_inner(&ctx.shared);
+                        g.device = device;
+                        refresh_driver_locked(&mut g, &status);
+                        if g.display.is_empty() {
+                            if let Some(name) = set_display {
+                                g.display = name;
+                            }
+                        }
+                    }
+                    for _ in 0..40 {
+                        if stop.load(Ordering::Relaxed) {
+                            return;
+                        }
+                        thread::sleep(Duration::from_millis(100));
+                    }
+                }
+            })
+            .ok();
+        let ctx = self.ctx();
+        thread::Builder::new()
+            .name("dx-lastrun".into())
+            .spawn(move || {
+                let display = ctx.display();
+                let mut lines: Vec<String> = Vec::new();
+                {
+                    let mut push = |s: &str| lines.push(s.to_string());
+                    let _ = dx_display::selfheal::check_last_run(
+                        display.vdd(),
+                        &ctx.data_dir,
+                        &mut push,
+                    );
+                }
+                for line in lines {
+                    ctx.log("info", &line);
+                }
+                let status = display.status();
+                let mut g = lock_inner(&ctx.shared);
+                refresh_driver_locked(&mut g, &status);
+            })
+            .ok();
+    }
+
+    /// Stops the background probe thread.
+    pub fn stop_background(&mut self) {
+        self.stop_probe.store(true, Ordering::Relaxed);
+    }
+}
+
+impl Drop for GuiBackend {
+    fn drop(&mut self) {
+        if let Some(logger) = &self.shared.logger {
+            logger.flush();
+        }
+    }
+}
+
+impl GuiBackend {
+    fn terms_pending(&self) -> bool {
+        self.settings.privacy_accepted != PRIVACY_VERSION
+    }
+
+    fn save_now(&mut self) -> bool {
+        match save_settings(&self.settings_path, &self.settings) {
+            Ok(_) => true,
+            Err(err) => {
+                self.log("err", &format!("保存设置失败: {err}"));
+                false
+            }
+        }
+    }
+
+    fn spawn_worker(&mut self, f: impl FnOnce(Ctx) + Send + 'static) -> bool {
+        {
+            let mut g = lock_inner(&self.shared);
+            if g.busy {
+                drop(g);
+                self.log(
+                    "err",
+                    pick(
+                        self.lang,
+                        "有操作正在进行，请稍候。",
+                        "Another operation is running, please wait.",
+                    ),
+                );
+                return false;
+            }
+            g.busy = true;
+        }
+        let ctx = self.ctx();
+        let shared = Arc::clone(&self.shared);
+        thread::spawn(move || {
+            f(ctx);
+            let mut g = lock_inner(&shared);
+            g.busy = false;
+        });
+        true
+    }
+
+    fn sync_autostart(&mut self) {
+        if self.headless {
+            return;
+        }
+        let want = self.settings.autostart;
+        let auto_stream = self.settings.auto_stream;
+        let close_tray = self.settings.close_action == "tray";
+        let mut extra: Vec<&str> = Vec::new();
+        if want && (close_tray || auto_stream) {
+            extra.push("--minimized");
+        }
+        if want && auto_stream {
+            extra.push("--stream");
+        }
+        let key = extra.join(" ");
+        let exe = std::env::current_exe()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|_| "DroidExtend.exe".to_string());
+        let cmd = if key.is_empty() {
+            format!("\"{exe}\"")
+        } else {
+            format!("\"{exe}\" {key}")
+        };
+        if want {
+            if self.settings.auto_extra != key {
+                let created = Command::new("schtasks")
+                    .args([
+                        "/Create",
+                        "/F",
+                        "/SC",
+                        "ONLOGON",
+                        "/TN",
+                        "DroidExtend",
+                        "/RL",
+                        "HIGHEST",
+                        "/TR",
+                        &cmd,
+                    ])
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false);
+                if !created {
+                    let _ = Command::new("reg")
+                        .args([
+                            "add",
+                            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+                            "/v",
+                            "DroidExtend",
+                            "/d",
+                            &cmd,
+                            "/f",
+                        ])
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status();
+                }
+                self.settings.auto_extra = key;
+                let _ = self.save_now();
+                self.log("info", &format!("已设置开机自动启动：{cmd}"));
+            }
+        } else {
+            let _ = Command::new("schtasks")
+                .args(["/Delete", "/F", "/TN", "DroidExtend"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            let _ = Command::new("reg")
+                .args([
+                    "delete",
+                    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+                    "/v",
+                    "DroidExtend",
+                    "/f",
+                ])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            if !self.settings.auto_extra.is_empty() {
+                self.settings.auto_extra.clear();
+                let _ = self.save_now();
+                self.log("info", "已取消开机自动启动。");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- snapshot
+
+    fn summary(&self) -> String {
+        let s = &self.settings;
+        let mut rc = s.rate_control.to_ascii_uppercase();
+        if rc.starts_with("VBR") {
+            rc = "VBR".to_string();
+        }
+        format!("{} · {} · {}x{}@{}", s.encoder, rc, s.width, s.height, s.hz)
+    }
+
+    fn form_value(&self) -> Value {
+        let s = &self.settings;
+        let lang = self.lang;
+        let res = format!("{}x{}", s.width, s.height);
+        let mut res_list: Vec<String> = RESOLUTIONS
+            .iter()
+            .map(|(w, h)| format!("{w}x{h}"))
+            .collect();
+        if !res_list.iter().any(|r| r == &res) {
+            res_list.insert(0, res.clone());
+        }
+        let custom = !s.custom_res.is_empty();
+        let mut res_items: Vec<Value> = res_list.into_iter().map(Value::String).collect();
+        res_items.push(Value::String(custom_label(lang).to_string()));
+        let enc = if ENCODERS.iter().any(|(k, _)| *k == s.encoder) {
+            s.encoder.clone()
+        } else {
+            "h264_nvenc".to_string()
+        };
+        let rc = if RATE_CONTROL.iter().any(|(v, _, _)| *v == s.rate_control) {
+            s.rate_control.clone()
+        } else {
+            "vbr".to_string()
+        };
+        let be = match s.backend.as_str() {
+            "native" | "ffmpeg" | "auto" => s.backend.clone(),
+            _ => "auto".to_string(),
+        };
+        let pos = if POSITIONS.iter().any(|(v, _, _)| *v == s.position) {
+            s.position.clone()
+        } else {
+            "right".to_string()
+        };
+        let off = if OFF_MODES.iter().any(|(v, _, _)| *v == s.vdd_off_mode) {
+            s.vdd_off_mode.clone()
+        } else {
+            "desk".to_string()
+        };
+        let is_cpu = matches!(enc.as_str(), "libx264" | "libx265" | "libsvtav1");
+        let presets: Vec<&str> = if is_cpu {
+            X264_PRESETS.to_vec()
+        } else {
+            NVENC_PRESETS.to_vec()
+        };
+        let preset = if presets.contains(&s.preset.as_str()) {
+            s.preset.clone()
+        } else if is_cpu {
+            "veryfast".to_string()
+        } else {
+            "p4".to_string()
+        };
+        let enc_list: Vec<Value> = ENCODERS
+            .iter()
+            .map(|(k, label)| json!({"v": k, "label": label}))
+            .collect();
+        let close_action = match s.close_action.as_str() {
+            "quit" | "tray" | "ask" => s.close_action.clone(),
+            _ => "ask".to_string(),
+        };
+        let theme = match s.theme.as_str() {
+            "auto" | "light" | "dark" => s.theme.clone(),
+            _ => "auto".to_string(),
+        };
+        let language = match s.language.as_str() {
+            "auto" | "zh" | "en" => s.language.clone(),
+            _ => "auto".to_string(),
+        };
+        json!({
+            "mode": if s.mode == "mirror" { "mirror" } else { "extend" },
+            "res": res,
+            "resList": res_items,
+            "custom": custom,
+            "w": s.width,
+            "h": s.height,
+            "resCustom": custom_label(lang),
+            "hz": s.hz,
+            "hzList": HZ_CHOICES.iter().map(|v| v.to_string()).collect::<Vec<_>>(),
+            "fps": s.fps,
+            "fpsList": FPS_CHOICES.iter().map(|v| v.to_string()).collect::<Vec<_>>(),
+            "bitrate": s.bitrate_mbps,
+            "bitrateList": BITRATE_CHOICES.iter().map(|v| v.to_string()).collect::<Vec<_>>(),
+            "rc": rc,
+            "rcList": caption_list(&RATE_CONTROL),
+            "quality": s.quality,
+            "qualityList": QUALITY_CHOICES.iter().map(|v| v.to_string()).collect::<Vec<_>>(),
+            "encoder": enc,
+            "encList": enc_list,
+            "preset": preset,
+            "presetList": presets,
+            "backend": be,
+            "backendList": caption_list(&BACKENDS),
+            "position": pos,
+            "positionList": caption_list(&POSITIONS),
+            "posX": s.pos_x,
+            "posY": s.pos_y,
+            "drawMouse": s.draw_mouse,
+            "touch": s.touch,
+            "matchPhone": s.match_phone,
+            "reinstallApk": s.reinstall_apk,
+            "autoStream": s.auto_stream,
+            "autoStreamWait": s.auto_stream_wait,
+            "autostart": s.autostart,
+            "closeAction": close_action,
+            "vddOffMode": off,
+            "vddOffModeList": caption_list(&OFF_MODES),
+            "theme": theme,
+            "language": language,
+            "notify": {
+                "master": s.notify,
+                "stream": s.notify_stream,
+                "manual": s.notify_manual,
+                "fail": s.notify_fail,
+                "driver": s.notify_driver,
+                "update": s.notify_update,
+                "apk": s.notify_apk,
+                "misc": s.notify_misc,
+            },
+            "checkUpdates": s.check_updates,
+            "checkPrerelease": s.check_prerelease,
+        })
+    }
+
+    // --------------------------------------------------------------- acts
+
+    fn apply_set(&mut self, payload: &Value) -> bool {
+        let Some(obj) = payload.as_object() else {
+            return false;
+        };
+        let (Some(field), Some(value)) =
+            (obj.get("field").and_then(Value::as_str), obj.get("value"))
+        else {
+            return false;
+        };
+        let lang = self.lang;
+        let custom = custom_label(lang);
+        let previous_touch = self.settings.touch;
+        {
+            let s = &mut self.settings;
+            let ok = match field {
+                "res" => match value_string(value) {
+                    Some(text) if text == custom => {
+                        s.custom_res = "1".to_string();
+                        true
+                    }
+                    Some(text) => match parse_res(&text) {
+                        Some((w, h))
+                            if (160..=16384).contains(&w) && (160..=16384).contains(&h) =>
+                        {
+                            s.custom_res.clear();
+                            s.width = w;
+                            s.height = h;
+                            true
+                        }
+                        _ => false,
+                    },
+                    None => false,
+                },
+                "w" | "h" => match value_u32(value) {
+                    Some(n) if (160..=16384).contains(&n) => {
+                        if field == "w" {
+                            s.width = n;
+                        } else {
+                            s.height = n;
+                        }
+                        s.custom_res = "1".to_string();
+                        true
+                    }
+                    _ => false,
+                },
+                "hz" => match value_u32(value) {
+                    Some(n) if (1..=1000).contains(&n) => {
+                        s.hz = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "fps" => match value_u32(value) {
+                    Some(n) if (1..=240).contains(&n) => {
+                        s.fps = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "bitrate" => match value_u32(value) {
+                    Some(n) if (1..=1000).contains(&n) => {
+                        s.bitrate_mbps = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "quality" => match value_u32(value) {
+                    Some(n) if (1..=51).contains(&n) => {
+                        s.quality = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "posX" => match value_i32(value) {
+                    Some(n) if (-32000..=32000).contains(&n) => {
+                        s.pos_x = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "posY" => match value_i32(value) {
+                    Some(n) if (-32000..=32000).contains(&n) => {
+                        s.pos_y = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "autoStreamWait" => match value_u32(value) {
+                    Some(n) if n <= 3600 => {
+                        s.auto_stream_wait = n;
+                        true
+                    }
+                    _ => false,
+                },
+                "encoder" => match value_string(value) {
+                    Some(text) if ENCODERS.iter().any(|(k, _)| *k == text) => {
+                        s.encoder = text;
+                        let is_cpu =
+                            matches!(s.encoder.as_str(), "libx264" | "libx265" | "libsvtav1");
+                        let valid = if is_cpu {
+                            X264_PRESETS.contains(&s.preset.as_str())
+                        } else {
+                            NVENC_PRESETS.contains(&s.preset.as_str())
+                        };
+                        if !valid {
+                            s.preset = if is_cpu {
+                                "veryfast".to_string()
+                            } else {
+                                "p4".to_string()
+                            };
+                        }
+                        true
+                    }
+                    _ => false,
+                },
+                "rc" => match value_string(value) {
+                    Some(text) if RATE_CONTROL.iter().any(|(v, _, _)| *v == text) => {
+                        s.rate_control = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "preset" => match value_string(value) {
+                    Some(text)
+                        if NVENC_PRESETS.contains(&text.as_str())
+                            || X264_PRESETS.contains(&text.as_str()) =>
+                    {
+                        s.preset = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "backend" => match value_string(value) {
+                    Some(text) if BACKENDS.iter().any(|(v, _, _)| *v == text) => {
+                        s.backend = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "position" => match value_string(value) {
+                    Some(text)
+                        if POSITIONS.iter().any(|(v, _, _)| *v == text)
+                            || text == "above"
+                            || text == "below" =>
+                    {
+                        s.position = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "mode" => match value_string(value) {
+                    Some(text) if text == "extend" || text == "mirror" => {
+                        s.mode = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "theme" => match value_string(value) {
+                    Some(text) if matches!(text.as_str(), "auto" | "light" | "dark") => {
+                        s.theme = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "language" => match value_string(value) {
+                    Some(text) if matches!(text.as_str(), "auto" | "zh" | "en") => {
+                        s.language = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "closeAction" => match value_string(value) {
+                    Some(text) if matches!(text.as_str(), "quit" | "tray" | "ask") => {
+                        s.close_action = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "vddOffMode" => match value_string(value) {
+                    Some(text) if OFF_MODES.iter().any(|(v, _, _)| *v == text) => {
+                        s.vdd_off_mode = text;
+                        true
+                    }
+                    _ => false,
+                },
+                "notify" => match value {
+                    Value::Object(map) => {
+                        let mut any = false;
+                        let mut bad = false;
+                        for (k, v) in map {
+                            let Some(flag) = value_bool(v) else {
+                                bad = true;
+                                break;
+                            };
+                            if k == "master" {
+                                s.notify = flag;
+                                any = true;
+                                continue;
+                            }
+                            if let Some(kind) =
+                                NOTIFY_KINDS.iter().find(|kind| **kind == k.as_str())
+                            {
+                                set_notify_kind(s, kind, flag);
+                                any = true;
+                            }
+                        }
+                        !bad && any
+                    }
+                    other => match value_bool(other) {
+                        Some(flag) => {
+                            s.notify = flag;
+                            true
+                        }
+                        None => false,
+                    },
+                },
+                "drawMouse" => set_bool(value, &mut s.draw_mouse),
+                "touch" => set_bool(value, &mut s.touch),
+                "matchPhone" => set_bool(value, &mut s.match_phone),
+                "reinstallApk" => set_bool(value, &mut s.reinstall_apk),
+                "autoStream" => set_bool(value, &mut s.auto_stream),
+                "autostart" => set_bool(value, &mut s.autostart),
+                "checkUpdates" => set_bool(value, &mut s.check_updates),
+                "checkPrerelease" => set_bool(value, &mut s.check_prerelease),
+                _ => false,
+            };
+            if !ok {
+                return false;
+            }
+        }
+        if field == "autostart" && !self.settings.autostart && self.settings.auto_stream {
+            self.settings.auto_stream = false;
+            self.log(
+                "info",
+                "取消了开机自动启动，「开机后自动开始投屏」也一并取消。",
+            );
+        }
+        if field == "language" {
+            self.lang = resolve_code(&self.settings.language, self.system_lang);
+        }
+        if !self.save_now() {
+            return false;
+        }
+        if field == "touch" && self.settings.touch != previous_touch {
+            let handle = { lock_inner(&self.shared).session.clone() };
+            if let Some(handle) = handle {
+                match handle.set_touch(self.settings.touch) {
+                    Ok(_) => {
+                        let msg = if self.settings.touch {
+                            "触控已开启。"
+                        } else {
+                            "触控已关闭。"
+                        };
+                        self.log("info", msg);
+                    }
+                    Err(err) => self.log("err", &format!("切换触控失败: {err}")),
+                }
+            }
+        }
+        if matches!(field, "autostart" | "autoStream" | "closeAction") {
+            self.sync_autostart();
+        }
+        true
+    }
+
+    fn act_start(&mut self) -> ActReply {
+        if !self.save_now() {
+            return ActReply::Bool(false);
+        }
+        let started = begin_start(&self.shared, self.ctx(), self.settings.clone());
+        if !started {
+            self.log(
+                "err",
+                pick(
+                    self.lang,
+                    "已经在投屏或正在连接中。",
+                    "Already streaming or connecting.",
+                ),
+            );
+        }
+        ActReply::Bool(started)
+    }
+
+    fn act_stop(&mut self) -> ActReply {
+        let (busy, has_session, streaming) = {
+            let mut g = lock_inner(&self.shared);
+            g.auto_cancel = true;
+            (g.busy, g.session.is_some(), g.streaming)
+        };
+        if busy && !has_session && !streaming {
+            self.log(
+                "info",
+                pick(
+                    self.lang,
+                    "正在连接手机，请稍候…",
+                    "Still connecting, please wait...",
+                ),
+            );
+            return ActReply::Bool(false);
+        }
+        if !streaming && !has_session {
+            self.log(
+                "info",
+                pick(self.lang, "当前没有在投屏。", "Not streaming."),
+            );
+            return ActReply::Bool(true);
+        }
+        {
+            let mut g = lock_inner(&self.shared);
+            if g.busy {
+                drop(g);
+                self.log(
+                    "info",
+                    pick(
+                        self.lang,
+                        "正在处理其它操作，请稍候…",
+                        "Another operation is running, please wait...",
+                    ),
+                );
+                return ActReply::Bool(false);
+            }
+            g.busy = true;
+            g.stat = "stopping";
+        }
+        let ctx = self.ctx();
+        thread::spawn(move || {
+            stop_blocking(&ctx);
+            let mut g = lock_inner(&ctx.shared);
+            g.streaming = false;
+            g.stat = "stopped";
+            g.busy = false;
+        });
+        ActReply::Bool(true)
+    }
+
+    fn act_log(&mut self, payload: &Value) -> ActReply {
+        let text = payload
+            .as_object()
+            .and_then(|o| o.get("text"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !text.is_empty() {
+            self.log("info", text);
+        }
+        ActReply::Bool(true)
+    }
+
+    fn test_notify(&mut self) -> ActReply {
+        self.log(
+            "info",
+            pick(
+                self.lang,
+                "发一条测试通知…",
+                "Sending a test notification...",
+            ),
+        );
+        let title = "DroidExtend";
+        let body = pick(
+            self.lang,
+            "这是一条测试通知。看到它就说明通知能正常工作。",
+            "This is a test notification. Seeing it means notifications work.",
+        );
+        match toast(title, body) {
+            Ok(()) => ActReply::Bool(true),
+            Err(err) => {
+                self.log("err", &format!("通知发送失败: {err}"));
+                ActReply::Bool(false)
+            }
+        }
+    }
+
+    fn save_log(&mut self) -> ActReply {
+        let home = std::env::var_os("USERPROFILE")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(PathBuf::from));
+        let Some(home) = home else {
+            let msg = pick(self.lang, "找不到用户目录", "user home not found");
+            self.log("err", &format!("保存日志失败: {msg}"));
+            return ActReply::Value(json!({"ok": false, "error": msg}));
+        };
+        let desktop = home.join("Desktop");
+        let base = if self.headless {
+            self.data_dir.clone()
+        } else if desktop.is_dir() {
+            desktop
+        } else {
+            home
+        };
+        let (path, lines) = {
+            let g = lock_inner(&self.shared);
+            let name = format!("DroidExtend-{}.log", timestamp_name(now_unix_ms()));
+            (
+                base.join(name),
+                g.logs
+                    .iter()
+                    .map(|l| format!("[{}] {}\n", l.t, l.m))
+                    .collect::<String>(),
+            )
+        };
+        if self.headless {
+            let display = path.display().to_string();
+            self.log("ok", &format!("日志已保存: {display}"));
+            return ActReply::Value(json!({"ok": true, "path": display}));
+        }
+        match fs::write(&path, lines) {
+            Ok(()) => {
+                let display = path.display().to_string();
+                self.log("ok", &format!("日志已保存: {display}"));
+                ActReply::Value(json!({"ok": true, "path": display}))
+            }
+            Err(err) => {
+                self.log("err", &format!("保存日志失败: {err}"));
+                ActReply::Value(json!({"ok": false, "error": err.to_string()}))
+            }
+        }
+    }
+
+    fn accept_terms(&mut self) -> bool {
+        self.settings.privacy_accepted = PRIVACY_VERSION.to_string();
+        if !self.save_now() {
+            self.log(
+                "err",
+                pick(
+                    self.lang,
+                    "记录条款同意失败",
+                    "failed to record terms acceptance",
+                ),
+            );
+            return false;
+        }
+        self.log(
+            "ok",
+            &format!("已接受使用条款与隐私说明（第 {PRIVACY_VERSION} 版）。"),
+        );
+        true
+    }
+
+    fn auto_stream(&mut self) -> ActReply {
+        if self.auto_started {
+            return ActReply::Bool(true);
+        }
+        self.auto_started = true;
+        if !self.settings.auto_stream {
+            if self.stream_on_start {
+                self.log(
+                    "info",
+                    "命令行带了 --stream，但设置里「开机后自动开始投屏」是关的，这次不自动开始。",
+                );
+            }
+            return ActReply::Bool(true);
+        }
+        if self.terms_pending() {
+            self.log("err", "开机自动投屏没有开始：还没看过并同意使用条款。");
+            self.autostart_notify(
+                "自动投屏没有开始",
+                "先打开 DroidExtend 看一遍并同意使用条款。",
+            );
+            return ActReply::Bool(true);
+        }
+        let wait = self.settings.auto_stream_wait;
+        let ctx = self.ctx();
+        let settings = self.settings.clone();
+        let shared = Arc::clone(&self.shared);
+        {
+            let mut g = lock_inner(&self.shared);
+            g.auto_cancel = false;
+        }
+        thread::spawn(move || auto_stream_worker(ctx, shared, settings, wait));
+        ActReply::Bool(true)
+    }
+
+    fn autostart_notify(&self, title: &str, body: &str) {
+        if self.headless || !self.settings.notify || !self.settings.notify_fail {
+            return;
+        }
+        let _ = toast(title, body);
+    }
+
+    fn reset_settings(&mut self) -> bool {
+        if self.settings_path.exists() {
+            let _ = fs::remove_file(&self.settings_path);
+        }
+        self.settings = Settings::defaults();
+        self.lang = resolve_code(&self.settings.language, self.system_lang);
+        if !self.save_now() {
+            return false;
+        }
+        self.log("ok", "设置已重置为默认值。");
+        true
+    }
+}
+
+fn set_bool(value: &Value, slot: &mut bool) -> bool {
+    match value_bool(value) {
+        Some(flag) => {
+            *slot = flag;
+            true
+        }
+        None => false,
+    }
+}
+
+fn set_notify_kind(s: &mut Settings, kind: &str, flag: bool) {
+    match kind {
+        "stream" => s.notify_stream = flag,
+        "manual" => s.notify_manual = flag,
+        "fail" => s.notify_fail = flag,
+        "driver" => s.notify_driver = flag,
+        "update" => s.notify_update = flag,
+        "apk" => s.notify_apk = flag,
+        "misc" => s.notify_misc = flag,
+        _ => {}
+    }
+}
+
+fn refresh_driver_locked(g: &mut Inner, status: &VddStatus) {
+    g.driver = json!({
+        "state": status.state.as_str(),
+        "instance": status.adapter.as_ref().map(|a| a.name.clone()).unwrap_or_default(),
+        "enabled": status.enabled.unwrap_or(false),
+    });
+}
+
+fn probe_device_text(ctx: &Ctx) -> String {
+    let adb = match ctx.adb() {
+        Ok(adb) => adb,
+        Err(err) => return format!("adb 不可用：{err}"),
+    };
+    let cancel = CancelToken::new();
+    match adb.devices(&cancel) {
+        Ok(listing) => {
+            if let Some(device) = listing.ready().next() {
+                let model = device
+                    .fields
+                    .get("model")
+                    .map(String::as_str)
+                    .unwrap_or("")
+                    .trim();
+                if !model.is_empty() && model != device.serial {
+                    format!("{model}  ·  {}", device.serial)
+                } else {
+                    device.serial.clone()
+                }
+            } else if !listing.devices.is_empty() {
+                let parts: Vec<String> = listing
+                    .devices
+                    .iter()
+                    .map(|d| format!("{}={}", d.serial, d.state))
+                    .collect();
+                format!("已连接但未授权: {}", parts.join(", "))
+            } else {
+                "没有检测到设备（用数据线连上，并打开 USB 调试）".to_string()
+            }
+        }
+        Err(err) => format!("adb 不可用：{err}"),
+    }
+}
+
+fn timestamp_name(unix_ms: u64) -> String {
+    let total_secs = unix_ms / 1000;
+    let days = (total_secs / 86_400) as i64;
+    let rem = total_secs % 86_400;
+    let (h, m, s) = (rem / 3600, (rem % 3600) / 60, rem % 60);
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let mo = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if mo <= 2 { y + 1 } else { y };
+    format!("{year:04}{mo:02}{d:02}-{h:02}{m:02}{s:02}")
+}
+
+/// Shows a Windows toast notification via PowerShell (best effort).
+fn toast(title: &str, body: &str) -> Result<(), String> {
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let xml = format!(
+        "<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{}</text><text id=\"2\">{}</text></binding></visual></toast>",
+        esc(title),
+        esc(body)
+    );
+    let script = format!(
+        "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null; $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; $xml.LoadXml('{}'); $toast = New-Object Windows.UI.Notifications.ToastNotification $xml; [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('DroidExtend').Show($toast)",
+        xml.replace('\'', "''")
+    );
+    let out = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            &script,
+        ])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        Err(if err.is_empty() {
+            format!("exit {}", out.status)
+        } else {
+            err
+        })
+    }
+}
+
+// ----------------------------------------------------------------------------
+// session orchestration (worker side)
+// ----------------------------------------------------------------------------
+
+struct DisplayArea {
+    rect: dx_media::CaptureRect,
+    target: String,
+}
+
+fn apply_display(
+    display: &DisplayBackend,
+    settings: &Settings,
+    ctx: &Ctx,
+) -> Result<DisplayArea, String> {
+    if settings.mode == "mirror" {
+        let target = display.mirror_target(None);
+        let Some(mon) = target.monitor else {
+            return Err(
+                pick(ctx.lang, "没有找到可以镜像的显示器", "no monitor to mirror").to_string(),
+            );
+        };
+        ctx.log(
+            "info",
+            &format!(
+                "镜像模式：采集 {} ({}) {}x{}",
+                mon.name, mon.desc, mon.rect.width, mon.rect.height
+            ),
+        );
+        let rect = dx_media::CaptureRect {
+            left: mon.rect.left,
+            top: mon.rect.top,
+            width: mon.rect.width,
+            height: mon.rect.height,
+        };
+        return Ok(DisplayArea {
+            rect,
+            target: mon.name,
+        });
+    }
+    let position = if settings.position == "custom" {
+        Position::parse(&format!("{},{}", settings.pos_x, settings.pos_y))
+            .unwrap_or(Position::Right)
+    } else {
+        Position::parse(&settings.position).unwrap_or(Position::Right)
+    };
+    let req = ApplyRequest {
+        width: settings.width,
+        height: settings.height,
+        hz: settings.hz,
+        position,
+        gap: 0,
+    };
+    let mut say = |line: &str| ctx.log("info", line);
+    let ext = display.extend(&req, &mut say).map_err(|e| {
+        format!(
+            "{}: {e}",
+            pick(ctx.lang, "准备拓展屏失败", "display setup failed")
+        )
+    })?;
+    let Some(rect0) = ext.rect else {
+        return Err(pick(
+            ctx.lang,
+            "拓展屏没有找到可用的显示位置",
+            "no desktop rect for the extended display",
+        )
+        .to_string());
+    };
+    let rect = dx_media::CaptureRect {
+        left: rect0.left,
+        top: rect0.top,
+        width: rect0.width,
+        height: rect0.height,
+    };
+    Ok(DisplayArea {
+        rect,
+        target: ext.device,
+    })
+}
+
+fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings) -> bool {
+    {
+        let mut g = lock_inner(shared);
+        if g.closing || g.busy || g.streaming || g.session.is_some() {
+            return false;
+        }
+        g.busy = true;
+        g.auto_cancel = true;
+        g.stat = "connecting";
+        g.note.clear();
+        g.fatal = None;
+    }
+    thread::spawn(move || start_worker(ctx, settings));
+    true
+}
+
+fn start_worker(ctx: Ctx, settings: Settings) {
+    match build_session(&ctx, &settings) {
+        Ok((handle, target, serial)) => {
+            let closing = {
+                let mut g = lock_inner(&ctx.shared);
+                if g.closing {
+                    g.busy = false;
+                    true
+                } else {
+                    g.session = Some(handle);
+                    g.serial = Some(serial);
+                    g.busy = false;
+                    g.streaming = true;
+                    g.did_stream = true;
+                    g.stat = "streaming";
+                    g.display = target.clone();
+                    g.display_target = Some(target.clone());
+                    false
+                }
+            };
+            if closing {
+                ctx.log("info", "窗口正在关闭，取消本次投屏。");
+                return;
+            }
+            let _ = dx_display::selfheal::write_marker(&ctx.data_dir, &ctx.root);
+            ctx.log(
+                "ok",
+                &format!(
+                    "=== 投屏已开始：{} {}x{}@{} {} ===",
+                    settings.mode, settings.width, settings.height, settings.hz, target
+                ),
+            );
+        }
+        Err(msg) => {
+            {
+                let mut g = lock_inner(&ctx.shared);
+                g.busy = false;
+                g.streaming = false;
+                g.stat = "ready";
+            }
+            ctx.log("err", &format!("开始失败: {msg}"));
+        }
+    }
+}
+
+fn build_session(
+    ctx: &Ctx,
+    settings: &Settings,
+) -> Result<(Arc<SessionHandle>, String, String), String> {
+    ctx.log(
+        "info",
+        pick(ctx.lang, "连接手机…", "Connecting to the phone..."),
+    );
+    let adb = ctx.adb()?;
+    let cancel = CancelToken::new();
+    let device = find_device(&adb, &cancel).map_err(|f| failure_text(&f, ctx.lang))?;
+    let serial = device.serial.clone();
+    ctx.log(
+        "info",
+        pick(ctx.lang, "准备拓展屏…", "Preparing the extended display..."),
+    );
+    let display = ctx.display();
+    let area = apply_display(&display, settings, ctx)?;
+    ctx.log(
+        "info",
+        pick(ctx.lang, "准备手机端 App…", "Preparing the phone app..."),
+    );
+    let mut prompt = GuiPrompt { ctx: ctx.clone() };
+    let sink = GuiSink { ctx: ctx.clone() };
+    let options = PrepareOptions {
+        host_port: HOST_PORT,
+        touch_port: INPUT_PORT,
+        reinstall: settings.reinstall_apk,
+        auto_launch: true,
+        package: DEFAULT_PACKAGE.to_string(),
+        component: DEFAULT_COMPONENT.to_string(),
+        apk: None,
+        approve_on_timeout: true,
+    };
+    prepare_device(&adb, &serial, &options, &mut prompt, &sink, &cancel)
+        .map_err(|f| failure_text(&f, ctx.lang))?;
+    ctx.log(
+        "info",
+        pick(ctx.lang, "启动编码…", "Starting the encoder..."),
+    );
+    let encoder = settings.encoder.clone();
+    let is_hevc = encoder.contains("265") || encoder.contains("hevc");
+    let codec = if is_hevc {
+        Codec::parse("hevc")
+    } else {
+        Codec::parse("h264")
+    }
+    .ok_or_else(|| "invalid codec".to_string())?;
+    let backend_pref = BackendPreference::parse(&settings.backend)
+        .or_else(|| BackendPreference::parse("auto"))
+        .ok_or_else(|| "invalid capture backend".to_string())?;
+    let rc_str = settings.rate_control.clone();
+    let rate_control = RateControl::parse(&rc_str)
+        .or_else(|| RateControl::parse("vbr"))
+        .ok_or_else(|| "invalid rate control".to_string())?;
+    let bitrate = if settings.mode == "extend" {
+        settings.bitrate_mbps.max(4)
+    } else {
+        settings.bitrate_mbps
+    };
+    let quality = settings.quality.min(51) as u8;
+    let note = quality_note(&encoder, &rc_str, settings.quality, bitrate, None);
+    let media_config = MediaConfig {
+        root: ctx.root.clone(),
+        backend: backend_pref,
+        encoder: encoder.clone(),
+        codec,
+        fps: settings.fps,
+        width: settings.width,
+        height: settings.height,
+        rect: area.rect,
+        rect_desc: Some(area.target.clone()),
+        quality,
+        rate_control,
+        bitrate_mbps: bitrate,
+        preset: Some(settings.preset.clone()),
+        draw_mouse: settings.draw_mouse,
+        ..MediaConfig::default()
+    };
+    let media_log: dx_media::MediaLog = {
+        let ctx = ctx.clone();
+        Arc::new(move |line: &str| ctx.log("info", line))
+    };
+    let media = Arc::new(MediaCapture::new(media_config, media_log, None));
+    let capture: Arc<dyn CaptureSource> = Arc::new(MediaCaptureSource::new(media));
+    let log_sink: LogSink = {
+        let ctx = ctx.clone();
+        Arc::new(move |line: &str| ctx.log("info", line))
+    };
+    let link_adb = ctx.adb()?;
+    let link: Option<Arc<dyn LinkManager>> = Some(Arc::new(AdbLinkManager::new(
+        link_adb,
+        Some(serial.clone()),
+        Arc::clone(&log_sink),
+    )));
+    let deps = SessionDeps {
+        capture,
+        link,
+        clock: Arc::new(SystemClock),
+        log: Arc::clone(&log_sink),
+    };
+    let config = SessionConfig {
+        server: ServerConfig {
+            port: HOST_PORT,
+            ..ServerConfig::default()
+        },
+        width: settings.width,
+        height: settings.height,
+        fps: settings.fps,
+        encoder,
+        note,
+        match_phone: settings.match_phone,
+        touch: settings.touch,
+        touch_port: INPUT_PORT,
+        touch_rect: None,
+        touch_device: None,
+        touch_auth: AuthMode::Compat,
+        touch_secret: None,
+        touch_inject: InjectMode::Win32,
+        ..SessionConfig::default()
+    };
+    let handle = SessionHandle::spawn_with_trace(config, deps, None)
+        .map_err(|e| format!("无法启动会话: {e}"))?;
+    if let Err(err) = handle.start(START_TIMEOUT) {
+        let _ = handle.stop(START_TIMEOUT);
+        return Err(format!("会话启动失败: {err}"));
+    }
+    Ok((Arc::new(handle), area.target, serial))
+}
+
+fn stop_blocking(ctx: &Ctx) {
+    let handle = { lock_inner(&ctx.shared).session.take() };
+    if let Some(handle) = handle {
+        match handle.stop(STOP_TIMEOUT) {
+            Ok(_) => ctx.log(
+                "ok",
+                pick(
+                    ctx.lang,
+                    "已停止：虚拟屏从桌面摘下，驱动保持就绪",
+                    "Stopped: display detached, driver kept ready",
+                ),
+            ),
+            Err(err) => ctx.log("err", &format!("停止时出错: {err}")),
+        }
+        drop(handle);
+    }
+    let display = ctx.display();
+    let mut lines: Vec<String> = Vec::new();
+    {
+        let mut push = |line: &str| lines.push(line.to_string());
+        let _ = dx_display::repair::release_display(display.vdd(), false, false, &mut push);
+    }
+    for line in lines {
+        ctx.log("info", &line);
+    }
+    let _ = dx_display::selfheal::clear_marker(&ctx.data_dir);
+    let status = display.status();
+    let mut g = lock_inner(&ctx.shared);
+    refresh_driver_locked(&mut g, &status);
+    g.display_target = None;
+}
+
+fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u32) {
+    let adb = match ctx.adb() {
+        Ok(adb) => adb,
+        Err(err) => {
+            ctx.log("err", &format!("开机自动投屏没有开始：{err}"));
+            return;
+        }
+    };
+    let cancel = CancelToken::new();
+    let wait_text = if wait == 0 {
+        "会一直等到手机接上为止".to_string()
+    } else {
+        format!("最多等 {wait} 秒")
+    };
+    ctx.log(
+        "info",
+        &format!("开机自动投屏：开始等手机（{wait_text}）。"),
+    );
+    let started_at = Instant::now();
+    let mut last_note = Instant::now() - Duration::from_secs(10);
+    loop {
+        {
+            let g = lock_inner(&shared);
+            if g.auto_cancel || g.streaming || g.busy || g.closing {
+                return;
+            }
+        }
+        if wait > 0 && started_at.elapsed() >= Duration::from_secs(u64::from(wait)) {
+            ctx.log(
+                "err",
+                &format!("开机自动投屏：等了 {wait} 秒还没等到手机，这次算了。"),
+            );
+            if settings.notify && settings.notify_fail {
+                let _ = toast(
+                    "自动投屏没有开始",
+                    &format!("等手机等了 {wait} 秒。连上数据线后点「开始投屏」。"),
+                );
+            }
+            return;
+        }
+        let probe = probe_device(&adb, &cancel);
+        if let Some(device) = probe.device() {
+            ctx.log(
+                "ok",
+                &format!("开机自动投屏：手机到了（{}），开始投屏。", device.label()),
+            );
+            let _ = begin_start(&shared, ctx.clone(), settings.clone());
+            return;
+        }
+        if last_note.elapsed() >= Duration::from_secs(3) {
+            last_note = Instant::now();
+            let lang = lang_obj(ctx.lang);
+            let hint = probe
+                .user_message(lang)
+                .map(|m| m.text(lang).to_string())
+                .unwrap_or_else(|| probe_hint(&ctx));
+            ctx.log("info", &format!("开机自动投屏：还在等 —— {hint}"));
+        }
+        for _ in 0..10 {
+            thread::sleep(Duration::from_millis(50));
+            if lock_inner(&shared).auto_cancel {
+                return;
+            }
+        }
+    }
+}
+
+fn probe_hint(ctx: &Ctx) -> String {
+    let adb = match ctx.adb() {
+        Ok(adb) => adb,
+        Err(err) => return err,
+    };
+    let cancel = CancelToken::new();
+    match adb.devices(&cancel) {
+        Ok(listing) if listing.devices.is_empty() => {
+            "没有检测到设备（用数据线连上，并打开 USB 调试）".to_string()
+        }
+        Ok(listing) => listing
+            .devices
+            .iter()
+            .map(|d| format!("{}={}", d.serial, d.state))
+            .collect::<Vec<_>>()
+            .join(", "),
+        Err(err) => format!("adb 不可用：{err}"),
+    }
+}
+
+// ----------------------------------------------------------------------------
+// worker tasks for the remaining acts
+// ----------------------------------------------------------------------------
+
+fn task_install_driver(ctx: Ctx) {
+    let display = ctx.display();
+    let status = display.status();
+    let state = status.state.as_str().to_string();
+    let op = if state == "node" && status.enabled == Some(false) {
+        ctx.log("info", "驱动已经装好，只是处于关闭状态，现在打开它…");
+        display.set_enabled(true, &mut |line| ctx.log("info", line))
+    } else {
+        ctx.log(
+            "info",
+            "正在安装 / 修复虚拟显示器驱动（会弹一次 UAC，请点“是”）…",
+        );
+        display.install(&mut |line| ctx.log("info", line))
+    };
+    if op.ok {
+        ctx.log("ok", "虚拟显示器驱动已就绪。");
+    } else {
+        let msg = if op.message.trim().is_empty() {
+            op.log.clone()
+        } else {
+            op.message.clone()
+        };
+        ctx.log("err", &format!("驱动操作没有成功：{}", first_line(&msg)));
+    }
+    let latest = op.status.unwrap_or_else(|| display.status());
+    let mut g = lock_inner(&ctx.shared);
+    refresh_driver_locked(&mut g, &latest);
+}
+
+fn task_uninstall_driver(ctx: Ctx) {
+    let display = ctx.display();
+    ctx.log("info", "正在卸载虚拟显示器驱动（会弹一次 UAC，请点“是”）…");
+    let op = display.uninstall(&mut |line| ctx.log("info", line));
+    if op.ok {
+        ctx.log("ok", "虚拟显示器驱动已卸载。");
+    } else {
+        let msg = if op.message.trim().is_empty() {
+            op.log.clone()
+        } else {
+            op.message.clone()
+        };
+        ctx.log("err", &format!("卸载没有成功：{}", first_line(&msg)));
+    }
+    let latest = op.status.unwrap_or_else(|| display.status());
+    let mut g = lock_inner(&ctx.shared);
+    refresh_driver_locked(&mut g, &latest);
+}
+
+fn task_diagnose(ctx: Ctx) {
+    ctx.log("info", "—— 连接诊断 ——");
+    let config = AdbConfig::from_root(&ctx.root);
+    let cancel = CancelToken::new();
+    let report = diagnose(&config, &cancel);
+    let text = report.render();
+    for line in text.lines() {
+        ctx.log("info", line);
+    }
+    ctx.log("info", "—— 诊断结束 ——");
+}
+
+fn task_cleanup_orphans(ctx: Ctx) {
+    let running = {
+        let g = lock_inner(&ctx.shared);
+        g.streaming || g.session.is_some()
+    };
+    if running {
+        ctx.log("info", "正在投屏，先停止再清理");
+        stop_blocking(&ctx);
+        let mut g = lock_inner(&ctx.shared);
+        g.streaming = false;
+        g.stat = "stopped";
+    }
+    cleanup_orphans_inner(&ctx);
+    let status = ctx.display().status();
+    let mut g = lock_inner(&ctx.shared);
+    refresh_driver_locked(&mut g, &status);
+}
+
+fn cleanup_orphans_inner(ctx: &Ctx) {
+    let display = ctx.display();
+    let adapters: Vec<_> = display.scan().into_iter().map(|row| row.adapter).collect();
+    let monitors = display.monitors();
+    let targets = orphan_detach_targets(&adapters, &monitors);
+    if targets.is_empty() {
+        ctx.log("info", "没有需要清理的虚拟屏");
+        return;
+    }
+    let mut gone: Vec<String> = Vec::new();
+    for monitor in &targets {
+        match display.detach(&monitor.name) {
+            Ok(_) => gone.push(monitor.name.clone()),
+            Err(err) => ctx.log(
+                "err",
+                &format!("关闭残留虚拟屏 {} 失败: {err}", monitor.name),
+            ),
+        }
+    }
+    if gone.is_empty() {
+        ctx.log("info", "没有需要清理的虚拟屏");
+    } else {
+        ctx.log(
+            "ok",
+            &format!("已关闭 {} 块残留的虚拟屏：{}", gone.len(), gone.join(", ")),
+        );
+    }
+}
+
+fn task_vdd_off(ctx: Ctx) {
+    let running = {
+        let g = lock_inner(&ctx.shared);
+        g.streaming || g.session.is_some()
+    };
+    if running {
+        ctx.log("info", "正在投屏，先停止再关闭");
+        stop_blocking(&ctx);
+        let mut g = lock_inner(&ctx.shared);
+        g.streaming = false;
+        g.stat = "stopped";
+    }
+    let display = ctx.display();
+    let status = display.status();
+    let state = status.state.as_str().to_string();
+    if state != "ready" && state != "node" {
+        ctx.log("info", "虚拟屏还没装好，没有可关闭的东西");
+    } else {
+        let op = display.set_enabled(false, &mut |line| ctx.log("info", line));
+        if op.ok {
+            ctx.log(
+                "ok",
+                "虚拟屏已彻底关闭：开机不会有这块屏，远程软件也看不到它",
+            );
+        } else {
+            let msg = if op.message.trim().is_empty() {
+                op.log.clone()
+            } else {
+                op.message.clone()
+            };
+            ctx.log(
+                "err",
+                &format!("彻底关闭没成功（{}），至少先把它移出桌面", first_line(&msg)),
+            );
+            cleanup_orphans_inner(&ctx);
+        }
+    }
+    let latest = display.status();
+    let mut g = lock_inner(&ctx.shared);
+    refresh_driver_locked(&mut g, &latest);
+}
+
+fn task_install_apk(ctx: Ctx) {
+    ctx.log("info", "正在把手机端 App 装到手机上（会先卸载旧版本）…");
+    let result = (|| -> Result<(), String> {
+        let adb = ctx.adb()?;
+        let cancel = CancelToken::new();
+        let device = find_device(&adb, &cancel).map_err(|f| failure_text(&f, ctx.lang))?;
+        let mut prompt = GuiPrompt { ctx: ctx.clone() };
+        let sink = GuiSink { ctx: ctx.clone() };
+        let options = PrepareOptions {
+            reinstall: true,
+            auto_launch: true,
+            approve_on_timeout: true,
+            ..PrepareOptions::default()
+        };
+        prepare_device(&adb, &device.serial, &options, &mut prompt, &sink, &cancel)
+            .map_err(|f| failure_text(&f, ctx.lang))?;
+        Ok(())
+    })();
+    match result {
+        Ok(()) => ctx.log("ok", "手机端 App 已就绪"),
+        Err(msg) => ctx.log("err", &format!("安装手机端 App 失败: {msg}")),
+    }
+}
+
+// ----------------------------------------------------------------------------
+// documentation assets
+// ----------------------------------------------------------------------------
+
+const MANUAL_ZH: &str = include_str!("../../assets/manual_zh.txt");
+const MANUAL_EN: &str = include_str!("../../assets/manual_en.txt");
+const CHANGELOG_ZH: &str = include_str!("../../assets/changelog_zh.txt");
+const CHANGELOG_EN: &str = include_str!("../../assets/changelog_en.txt");
+const PRIVACY_ZH: &str = include_str!("../../assets/privacy_zh.txt");
+const PRIVACY_EN: &str = include_str!("../../assets/privacy_en.txt");
+const ABOUT_ZH: &str = include_str!("../../assets/about_zh.txt");
+const ABOUT_EN: &str = include_str!("../../assets/about_en.txt");
+const LICENSE_TEXT: &str = include_str!("../../../../第三方组件许可.txt");
+
+/// Replaces the first line matching matcher while keeping its line ending.
+///
+/// If no line matches (unexpected asset shape), the replacement is prepended
+/// so the dialog still shows the current version and date.
+fn replace_first_line(raw: &str, matcher: impl Fn(&str) -> bool, replacement: &str) -> String {
+    let mut out = String::with_capacity(raw.len() + replacement.len() + 8);
+    let mut done = false;
+    for line in raw.split_inclusive('\n') {
+        let (content, ending) = if let Some(content) = line.strip_suffix("\r\n") {
+            (content, "\r\n")
+        } else if let Some(content) = line.strip_suffix('\n') {
+            (content, "\n")
+        } else {
+            (line, "")
+        };
+        if !done && matcher(content) {
+            out.push_str(replacement);
+            out.push_str(ending);
+            done = true;
+        } else {
+            out.push_str(line);
+        }
+    }
+    if !done {
+        return format!("{replacement}\r\n{raw}");
+    }
+    out
+}
+
+/// Manual body with the first title line patched to the current version.
+fn manual_body(en: bool) -> String {
+    if en {
+        replace_first_line(
+            MANUAL_EN,
+            |line| line.starts_with("DroidExtend manual"),
+            &format!("DroidExtend manual   v{VERSION}"),
+        )
+    } else {
+        replace_first_line(
+            MANUAL_ZH,
+            |line| line.starts_with("DroidExtend 使用说明"),
+            &format!("DroidExtend 使用说明   v{VERSION}"),
+        )
+    }
+}
+
+/// About body with the version/date line patched to the running version.
+fn about_body(en: bool) -> String {
+    if en {
+        replace_first_line(
+            ABOUT_EN,
+            |line| line.starts_with("Version v"),
+            &format!("Version v{VERSION}  ({APP_DATE})"),
+        )
+    } else {
+        replace_first_line(
+            ABOUT_ZH,
+            |line| line.starts_with("版本 v"),
+            &format!("版本 v{VERSION}  ({APP_DATE})"),
+        )
+    }
+}
+
+fn doc_links() -> Value {
+    json!([["项目主页", REPO_URL], ["反馈问题", ISSUES_URL]])
+}
+
+fn doc_value(lang: &str, which: &str) -> Value {
+    let en = lang == "en";
+    match which {
+        "manual" => json!({
+            "title": pick(lang, "使用说明", "Manual"),
+            "body": manual_body(en),
+            "links": doc_links(),
+        }),
+        "changelog" => json!({
+            "title": pick(lang, "更新日志", "Changelog"),
+            "body": if en { CHANGELOG_EN } else { CHANGELOG_ZH },
+            "links": [],
+        }),
+        "about" => json!({
+            "title": pick(lang, "关于 DroidExtend", "About DroidExtend"),
+            "body": about_body(en),
+            "links": [],
+        }),
+        "license" => json!({
+            "title": pick(lang, "第三方组件许可", "Third-party licenses"),
+            "body": LICENSE_TEXT,
+            "links": [],
+        }),
+        _ => json!({"title": "", "body": "", "links": []}),
+    }
+}
+
+fn privacy_value(lang: &str) -> Value {
+    let en = lang == "en";
+    json!({
+        "title": pick(lang, "隐私政策与使用条款", "Privacy Policy and Terms of Use"),
+        "body": if en { PRIVACY_EN } else { PRIVACY_ZH },
+        "links": doc_links(),
+    })
+}
+
+// ----------------------------------------------------------------------------
+// geometry helpers
+// ----------------------------------------------------------------------------
+
+/// Parses the persisted window spec, accepting an optional max: prefix.
+pub fn parse_geometry(spec: &str) -> Option<WindowGeometry> {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let (maximized, rest) = match trimmed.strip_prefix("max:") {
+        Some(rest) => (true, rest),
+        None => (false, trimmed),
+    };
+    let (size, pos) = rest.split_once('+')?;
+    let (w, h) = size.split_once('x')?;
+    let (x, y) = pos.split_once('+')?;
+    let width: u32 = w.trim().parse().ok()?;
+    let height: u32 = h.trim().parse().ok()?;
+    let x: i32 = x.trim().parse().ok()?;
+    let y: i32 = y.trim().parse().ok()?;
+    if !(400..=8000).contains(&width) || !(300..=6000).contains(&height) {
+        return None;
+    }
+    Some(WindowGeometry {
+        x,
+        y,
+        width,
+        height,
+        maximized,
+    })
+}
+
+/// Formats a geometry in the legacy WxH+X+Y form.
+pub fn format_geometry(geometry: WindowGeometry) -> String {
+    let base = format!(
+        "{}x{}+{}+{}",
+        geometry.width, geometry.height, geometry.x, geometry.y
+    );
+    if geometry.maximized {
+        format!("max:{base}")
+    } else {
+        base
+    }
+}
+
+// ----------------------------------------------------------------------------
+// HostBackend implementation
+// ----------------------------------------------------------------------------
+
+impl HostBackend for GuiBackend {
+    fn snapshot(&mut self) -> Value {
+        let lang = self.lang;
+        let stat = {
+            let g = lock_inner(&self.shared);
+            g.stat
+        };
+        let stat_text = match stat {
+            "ready" => pick(lang, "就绪", "Ready"),
+            "connecting" => pick(lang, "连接手机…", "Connecting..."),
+            "streaming" => pick(lang, "投屏中", "Streaming"),
+            "stopping" => pick(lang, "正在停止…", "Stopping..."),
+            "stopped" => pick(lang, "已停止", "Stopped"),
+            _ => "",
+        };
+        let summary = self.summary();
+        let form = self.form_value();
+        let terms = self.terms_pending();
+        let g = lock_inner(&self.shared);
+        json!({
+            "stat": stat,
+            "statText": stat_text,
+            "dot": g.dot,
+            "note": g.note,
+            "device": g.device,
+            "metrics": {
+                "cap": g.metrics.cap,
+                "send": g.metrics.send,
+                "phone": g.metrics.phone,
+                "lat": g.metrics.lat,
+            },
+            "gpu": g.gpu,
+            "display": g.display,
+            "driver": g.driver,
+            "streaming": g.streaming,
+            "busy": g.busy,
+            "summary": summary,
+            "form": form,
+            "lang": lang,
+            "version": VERSION,
+            "date": APP_DATE,
+            "seq": g.seq,
+            "update": g.update,
+            "upd": g.upd,
+            "updMsg": g.upd_msg,
+            "terms": terms,
+            "error": Value::Null,
+            "ask": g.ask.as_ref().map(|a| json!({
+                "id": a.id,
+                "kind": a.kind,
+                "payload": a.payload,
+                "answer": a.answer,
+            })),
+        })
+    }
+
+    fn logs(&mut self, since: u64) -> Value {
+        let g = lock_inner(&self.shared);
+        let mut lines: Vec<&LogLine> = g.logs.iter().filter(|l| l.n > since).collect();
+        if lines.len() > LOG_PAGE_MAX {
+            let skip = lines.len() - LOG_PAGE_MAX;
+            lines.drain(..skip);
+        }
+        Value::Array(
+            lines
+                .iter()
+                .map(|l| json!({"n": l.n, "t": l.t, "m": l.m, "tag": l.tag}))
+                .collect(),
+        )
+    }
+
+    fn act(&mut self, name: ActName, payload: &Value) -> ActReply {
+        match name {
+            ActName::Set => ActReply::Bool(self.apply_set(payload)),
+            ActName::Start => self.act_start(),
+            ActName::Stop => self.act_stop(),
+            ActName::SaveSettings => ActReply::Bool(self.save_now()),
+            ActName::Log => self.act_log(payload),
+            ActName::TestNotify => self.test_notify(),
+            ActName::SaveLog => self.save_log(),
+            ActName::Doc => {
+                let which = payload
+                    .as_object()
+                    .and_then(|o| o.get("which"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                ActReply::Value(doc_value(self.lang, which))
+            }
+            ActName::Privacy => ActReply::Value(privacy_value(self.lang)),
+            ActName::AcceptTerms => ActReply::Bool(self.accept_terms()),
+            ActName::Answer => {
+                let Some(obj) = payload.as_object() else {
+                    return ActReply::Bool(false);
+                };
+                let Some(id) = obj.get("id").and_then(Value::as_u64) else {
+                    return ActReply::Bool(false);
+                };
+                let Some(ok) = obj.get("ok").and_then(Value::as_bool) else {
+                    return ActReply::Bool(false);
+                };
+                ActReply::Bool(self.shared.answer_ask(id, ok))
+            }
+            ActName::AutoStream => self.auto_stream(),
+            ActName::ResetSettings => ActReply::Bool(self.reset_settings()),
+            ActName::InstallDriver => ActReply::Bool(self.spawn_worker(task_install_driver)),
+            ActName::UninstallDriver => ActReply::Bool(self.spawn_worker(task_uninstall_driver)),
+            ActName::Diagnose => ActReply::Bool(self.spawn_worker(task_diagnose)),
+            ActName::CleanupOrphans => ActReply::Bool(self.spawn_worker(task_cleanup_orphans)),
+            ActName::VddOff => ActReply::Bool(self.spawn_worker(task_vdd_off)),
+            ActName::InstallApk => ActReply::Bool(self.spawn_worker(task_install_apk)),
+            ActName::Linkspeed => ActReply::Unimplemented("linkspeed"),
+            ActName::CursorCheck => ActReply::Unimplemented("cursorCheck"),
+            ActName::InstallUsbDriver => ActReply::Unimplemented("installUsbDriver"),
+            ActName::CheckUpdate => ActReply::Unimplemented("checkUpdate"),
+            ActName::InstallUpdate => ActReply::Unimplemented("installUpdate"),
+            ActName::OpenUrl => {
+                let url = payload
+                    .as_object()
+                    .and_then(|o| o.get("url"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                ActReply::Bool(self.open_url(url))
+            }
+            ActName::OpenDir => {
+                let path = payload
+                    .as_object()
+                    .and_then(|o| o.get("path"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                ActReply::Bool(self.open_dir_path(Path::new(path.trim())))
+            }
+            ActName::OpenDirWhich => {
+                let which = payload
+                    .as_object()
+                    .and_then(|o| o.get("which"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("config");
+                let kind = OpenDirKind::parse(which).unwrap_or(OpenDirKind::Config);
+                ActReply::Bool(self.open_dir_kind(kind))
+            }
+            ActName::Quit => ActReply::Bool(true),
+        }
+    }
+
+    fn shutdown(&mut self, reason: ShutdownReason) {
+        self.stop_probe.store(true, Ordering::Relaxed);
+        self.auto_started = true;
+        let (handle, serial, did_stream, live) = {
+            let mut g = lock_inner(&self.shared);
+            if g.shutdown_done {
+                return;
+            }
+            g.shutdown_done = true;
+            g.closing = true;
+            g.auto_cancel = true;
+            let handle = g.session.take();
+            let live = g.streaming || g.busy || handle.is_some();
+            let serial = g.serial.clone();
+            let did_stream = g.did_stream;
+            g.streaming = false;
+            g.busy = false;
+            g.stat = "stopped";
+            (handle, serial, did_stream, live)
+        };
+        match reason {
+            ShutdownReason::PowerOff => {
+                self.log("info", "收到系统关机，正在快速收尾…");
+                if let Some(handle) = handle {
+                    let _ = handle.stop(Duration::from_secs(2));
+                    drop(handle);
+                }
+                if !self.headless {
+                    let display = DisplayBackend::from_resolver(&self.resolver);
+                    let mut lines: Vec<String> = Vec::new();
+                    {
+                        let mut push = |line: &str| lines.push(line.to_string());
+                        let _ = dx_display::repair::release_display(
+                            display.vdd(),
+                            false,
+                            true,
+                            &mut push,
+                        );
+                        let _ = dx_display::selfheal::prepare_power_off(
+                            display.vdd(),
+                            &self.data_dir,
+                            &mut push,
+                        );
+                    }
+                    for line in lines {
+                        self.log("info", &line);
+                    }
+                }
+                let _ = dx_display::selfheal::clear_marker(&self.data_dir);
+                self.log("ok", "关机收尾完成。");
+                if let Some(logger) = &self.shared.logger {
+                    logger.flush();
+                }
+                return;
+            }
+            ShutdownReason::Quit => {}
+        }
+        if let Some(handle) = handle {
+            let _ = handle.stop(STOP_TIMEOUT);
+            drop(handle);
+            if live {
+                self.log("info", "已停流，把虚拟屏从桌面摘下来了");
+            }
+        }
+        if !self.headless {
+            let display = DisplayBackend::from_resolver(&self.resolver);
+            let deep = self.settings.vdd_off_mode != "desk";
+            let mut lines: Vec<String> = Vec::new();
+            {
+                let mut push = |line: &str| lines.push(line.to_string());
+                let _ = dx_display::repair::release_display(display.vdd(), false, false, &mut push);
+            }
+            for line in lines {
+                self.log("info", &line);
+            }
+            if deep && (live || did_stream) {
+                let status = display.status();
+                if status.enabled == Some(true) {
+                    self.log("info", "退出前把虚拟显示器设备节点禁用了。");
+                    let op = display.set_enabled(false, &mut |line| self.log("info", line));
+                    if !op.ok {
+                        let msg = if op.message.trim().is_empty() {
+                            op.log.clone()
+                        } else {
+                            op.message.clone()
+                        };
+                        self.log(
+                            "err",
+                            &format!("禁用虚拟显示器设备节点失败: {}", first_line(&msg)),
+                        );
+                    }
+                }
+            }
+            if let Some(serial) = serial.as_deref() {
+                if let Ok(adb) = Adb::new(AdbConfig::from_root(&self.root)) {
+                    let cancel = CancelToken::new();
+                    let mut removed = false;
+                    for mapping in dx_device::reverse::DEFAULT_REVERSE_MAPPINGS {
+                        if adb.reverse_remove(serial, mapping.remote, &cancel).is_ok() {
+                            removed = true;
+                        }
+                    }
+                    let killed = adb.kill_server(&cancel).is_ok();
+                    if removed || killed {
+                        self.log("info", "已撤掉 adb 端口转发并关掉 adb 服务。");
+                    }
+                }
+            }
+        }
+        let _ = dx_display::selfheal::clear_marker(&self.data_dir);
+        let _ = self.save_now();
+        self.log("ok", "收尾完成，退出。");
+        if let Some(logger) = &self.shared.logger {
+            logger.flush();
+            logger.close();
+        }
+    }
+
+    fn open_url(&mut self, url: &str) -> bool {
+        if self.headless {
+            return true;
+        }
+        let ok = Command::new("cmd")
+            .args(["/C", "start", "", url])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .is_ok();
+        if !ok {
+            self.log("err", &format!("打不开链接：{url}"));
+        }
+        ok
+    }
+
+    fn open_dir_path(&mut self, path: &Path) -> bool {
+        if self.headless {
+            return path.is_dir();
+        }
+        let ok = Command::new("explorer")
+            .arg(path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .is_ok();
+        if !ok {
+            self.log("err", &format!("打不开目录：{}", path.display()));
+        }
+        ok
+    }
+
+    fn open_dir_kind(&mut self, which: OpenDirKind) -> bool {
+        let dir = match which {
+            OpenDirKind::Root => self.root.clone(),
+            OpenDirKind::Config => self.data_dir.clone(),
+        };
+        if !self.headless {
+            if let Err(err) = fs::create_dir_all(&dir) {
+                self.log("err", &format!("打不开 {}：{err}", dir.display()));
+                return false;
+            }
+        }
+        self.open_dir_path(&dir)
+    }
+
+    fn allowed_dir_roots(&self) -> Vec<PathBuf> {
+        let mut roots = Vec::new();
+        for dir in [&self.root, &self.data_dir] {
+            let canonical = fs::canonicalize(dir).unwrap_or_else(|_| dir.clone());
+            if !roots.contains(&canonical) {
+                roots.push(canonical);
+            }
+        }
+        roots
+    }
+
+    fn appearance(&self) -> Appearance {
+        let pref = ThemePreference::parse(&self.settings.theme);
+        Appearance {
+            dark: pref.is_dark(self.system_dark),
+        }
+    }
+
+    fn close_action(&self) -> CloseAction {
+        CloseAction::parse(&self.settings.close_action)
+    }
+
+    fn saved_geometry(&self) -> Option<WindowGeometry> {
+        parse_geometry(&self.settings.window)
+    }
+
+    fn save_geometry(&mut self, geometry: WindowGeometry) {
+        if !(400..=8000).contains(&geometry.width) || !(300..=6000).contains(&geometry.height) {
+            return;
+        }
+        let spec = format_geometry(geometry);
+        if self.settings.window == spec {
+            return;
+        }
+        self.settings.window = spec;
+        let _ = self.save_now();
+    }
+
+    fn ui_event(&mut self, event: UiEvent) {
+        match event {
+            UiEvent::HiddenToTray => {
+                let handle = { lock_inner(&self.shared).session.clone() };
+                if let Some(handle) = handle {
+                    match handle.release_input() {
+                        Ok(true) => self.log("info", "窗口已隐藏到托盘，触控输入已释放。"),
+                        Ok(false) => {}
+                        Err(err) => self.log("err", &format!("释放触控输入失败: {err}")),
+                    }
+                }
+            }
+            UiEvent::Shown | UiEvent::ThemeChanged(_) | UiEvent::MaxChanged(_) => {}
+        }
+    }
+
+    fn shell_log(&mut self, level: &str, message: &str) {
+        let mapped = match level {
+            "err" | "error" => "err",
+            "warn" | "warning" => "warn",
+            _ => "info",
+        };
+        self.shared.log(mapped, message);
+    }
+}
+
+// ----------------------------------------------------------------------------
+// command line
+// ----------------------------------------------------------------------------
+
+const GUI_VALUE_OPTIONS: [&str; 4] = ["--data-dir", "--config", "--legacy-settings", "--log"];
+
+/// Parsed options of the gui subcommand.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GuiCliOptions {
+    /// Start hidden in the tray.
+    pub minimized: bool,
+    /// Start streaming automatically once ready.
+    pub stream: bool,
+    /// Show the subcommand help.
+    pub help: bool,
+    /// Optional data-directory override.
+    pub data_dir: Option<PathBuf>,
+    /// Optional settings path override.
+    pub config: Option<PathBuf>,
+}
+
+/// Parses the tokens that follow the gui subcommand.
+pub fn parse_gui_args(tokens: &[OsString]) -> Result<GuiCliOptions, String> {
+    let mut options = GuiCliOptions::default();
+    let mut index = 0usize;
+    while index < tokens.len() {
+        let raw = tokens[index].to_string_lossy().into_owned();
+        let token = raw.as_str();
+        match token {
+            "--minimized" => options.minimized = true,
+            "--stream" => options.stream = true,
+            "-h" | "--help" => options.help = true,
+            "--data-dir" | "--config" => {
+                let Some(value) = tokens.get(index + 1) else {
+                    return Err(format!("option {token} requires a value"));
+                };
+                if value.is_empty() {
+                    return Err(format!("option {token} requires a non-empty value"));
+                }
+                if token == "--data-dir" {
+                    options.data_dir = Some(PathBuf::from(value));
+                } else {
+                    options.config = Some(PathBuf::from(value));
+                }
+                index += 1;
+            }
+            other => {
+                if let Some(rest) = other.strip_prefix("--data-dir=") {
+                    options.data_dir = Some(PathBuf::from(rest));
+                } else if let Some(rest) = other.strip_prefix("--config=") {
+                    options.config = Some(PathBuf::from(rest));
+                } else if other.starts_with('-') {
+                    return Err(format!("unknown option '{other}'"));
+                } else {
+                    return Err(format!("unexpected argument '{other}'"));
+                }
+            }
+        }
+        index += 1;
+    }
+    Ok(options)
+}
+
+/// Help text of dx-app gui.
+pub fn gui_usage_text() -> String {
+    format!(
+        "DroidExtend dx-app gui -- native window host (stage {}: {})\n\nUsage:\n  dx-app gui [--minimized] [--stream] [--data-dir <DIR>] [--config <FILE>] [--help]\n\nOptions:\n  --minimized        Start hidden in the tray (autostart mode)\n  --stream           Start streaming automatically once a phone is ready\n  --data-dir <DIR>   Override the data directory (settings and logs)\n  --config <FILE>    Settings file path (defaults to <data-dir>/settings.json)\n  -h, --help         Show this help\n",
+        dx_core::STAGE,
+        dx_core::STAGE_NAME
+    )
+}
+
+/// Runs gui tokens produced by dispatch_tokens_os (leading "gui" already removed).
+pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
+    let options = match parse_gui_args(tokens) {
+        Ok(options) => options,
+        Err(message) => {
+            return CliRun {
+                code: 2,
+                stdout: String::new(),
+                stderr: format!("dx-app gui: {message}\n\n{}", gui_usage_text()),
+            };
+        }
+    };
+    if options.help {
+        return CliRun {
+            code: 0,
+            stdout: gui_usage_text(),
+            stderr: String::new(),
+        };
+    }
+    let resolver = if let Some(dir) = &options.data_dir {
+        let mut env = PathEnvironment::from_process(root_dir());
+        env.env_data_dir = Some(dir.clone());
+        PathResolver::new(env)
+    } else {
+        PathResolver::from_process()
+    };
+    let settings_path = options
+        .config
+        .clone()
+        .unwrap_or_else(|| resolver.settings_path());
+    let webview_dir = resolver.data_dir().join("webview2");
+    let mut backend = GuiBackend::new(
+        resolver,
+        &GuiOptions {
+            minimized: options.minimized,
+            stream: options.stream,
+            data_dir: Some(webview_dir.clone()),
+            config_path: options.config.clone(),
+        },
+        false,
+    );
+    backend.settings_path = settings_path;
+    backend.start_background();
+    let gui_options = GuiOptions {
+        minimized: options.minimized,
+        stream: options.stream,
+        data_dir: Some(webview_dir),
+        config_path: options.config,
+    };
+    #[cfg(windows)]
+    {
+        match dx_shell::run_gui(gui_options, Box::new(backend)) {
+            Ok(code) => CliRun {
+                code: code as u8,
+                stdout: String::new(),
+                stderr: String::new(),
+            },
+            Err(err) => CliRun {
+                code: 1,
+                stdout: String::new(),
+                stderr: format!("dx-app gui: {err}\n"),
+            },
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (gui_options, backend);
+        CliRun {
+            code: 1,
+            stdout: String::new(),
+            stderr: "dx-app gui: the native window host requires Windows\n".to_string(),
+        }
+    }
+}
+
+fn root_dir() -> PathBuf {
+    PathResolver::from_process().root().to_path_buf()
+}
+
+/// Finds the gui subcommand in full program arguments and returns its tokens.
+pub(crate) fn dispatch_tokens_os(args: &[OsString]) -> Option<Vec<OsString>> {
+    let mut index = 0usize;
+    let mut after_double_dash = false;
+    let mut positional: Option<usize> = None;
+    while index < args.len() {
+        let raw = args[index].to_string_lossy();
+        let token = raw.as_ref();
+        if after_double_dash {
+            positional = Some(index);
+            break;
+        }
+        if token == "--" {
+            after_double_dash = true;
+            index += 1;
+            continue;
+        }
+        if token.starts_with('-') && token.len() > 1 {
+            let name = token.split('=').next().unwrap_or(token);
+            if GUI_VALUE_OPTIONS.contains(&name) && !token.contains('=') {
+                index += 2;
+            } else {
+                index += 1;
+            }
+            continue;
+        }
+        positional = Some(index);
+        break;
+    }
+    let first = positional?;
+    let first_text = args[first].to_string_lossy();
+    if first_text == "gui" {
+        let mut tokens: Vec<OsString> = Vec::with_capacity(args.len().saturating_sub(1));
+        for (offset, arg) in args.iter().enumerate() {
+            if offset != first {
+                tokens.push(arg.clone());
+            }
+        }
+        return Some(tokens);
+    }
+    if first_text == "help"
+        && args
+            .get(first + 1)
+            .map(|arg| arg.to_string_lossy() == "gui")
+            .unwrap_or(false)
+    {
+        let mut tokens: Vec<OsString> = Vec::with_capacity(args.len().saturating_sub(first));
+        tokens.push(OsString::from("--help"));
+        for arg in args.iter().skip(first + 2) {
+            tokens.push(arg.clone());
+        }
+        return Some(tokens);
+    }
+    None
+}
+
+/// String flavour of dispatch_tokens_os.
+pub(crate) fn dispatch_tokens(args: &[String]) -> Option<Vec<OsString>> {
+    let os: Vec<OsString> = args.iter().map(OsString::from).collect();
+    dispatch_tokens_os(&os)
+}
+
+/// Runs the gui subcommand from string tokens that still contain the subcommand.
+pub fn run_gui_cli(tokens: &[String]) -> CliRun {
+    let mut os: Vec<OsString> = tokens.iter().map(OsString::from).collect();
+    if os
+        .first()
+        .map(|t| t.to_string_lossy() == "gui")
+        .unwrap_or(false)
+    {
+        os.remove(0);
+    }
+    if os
+        .first()
+        .map(|t| t.to_string_lossy() == "help")
+        .unwrap_or(false)
+    {
+        os.remove(0);
+        os.insert(0, OsString::from("--help"));
+    }
+    run_gui_cli_real(&os)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn geometry_roundtrip_and_maximized_prefix() {
+        let geometry = WindowGeometry {
+            x: 100,
+            y: 50,
+            width: 1200,
+            height: 800,
+            maximized: false,
+        };
+        let spec = format_geometry(geometry);
+        assert_eq!(spec, "1200x800+100+50");
+        assert_eq!(parse_geometry(&spec), Some(geometry));
+        let maximized = WindowGeometry {
+            maximized: true,
+            ..geometry
+        };
+        let spec = format_geometry(maximized);
+        assert!(spec.starts_with("max:"));
+        assert_eq!(parse_geometry(&spec), Some(maximized));
+        assert_eq!(parse_geometry(&spec["max:".len()..]), Some(geometry));
+    }
+
+    #[test]
+    fn geometry_rejects_tiny_or_malformed() {
+        assert!(parse_geometry("").is_none());
+        assert!(parse_geometry("390x250+0+0").is_none());
+        assert!(parse_geometry("1200x800").is_none());
+        assert!(parse_geometry("axb+c+d").is_none());
+    }
+
+    #[test]
+    fn timestamp_name_has_expected_shape() {
+        assert_eq!(timestamp_name(0), "19700101-000000");
+        let name = timestamp_name(1_700_000_000_000);
+        assert_eq!(name.len(), 15);
+        assert_eq!(&name[8..9], "-");
+    }
+
+    #[test]
+    fn parse_res_accepts_x_separator() {
+        assert_eq!(parse_res("1920x1080"), Some((1920, 1080)));
+        assert_eq!(parse_res("1600X900"), Some((1600, 900)));
+        assert_eq!(parse_res("bogus"), None);
+    }
+}

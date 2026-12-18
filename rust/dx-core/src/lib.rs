@@ -38,14 +38,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`6` = touch input and coordinate mapping).
-pub const STAGE: u32 = 6;
+/// Current stage of the Rust rewrite (`7` = GUI and application integration).
+pub const STAGE: u32 = 7;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "input-touch";
+pub const STAGE_NAME: &str = "gui-app-integration";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 6: touch input and coordinate mapping; dx-input provides the 27184 touch listener, Win32/Null/Record injection, the 9-byte gesture/double-click/watchdog state machine, single active connection ownership and compatible/strict authentication; dx-session and dx-app integrate runtime switching, release-on-close and loopback/real-device validation without changing the existing 9-byte protocol or the release pipeline.";
+pub const STAGE_SUMMARY: &str = "Stage 7: GUI and application integration; dx-shell hosts the native tao/wry window with a webview bridge, tray, single-instance guard, native theme and close state machine, while dx-app implements the headless-testable HostBackend (snapshot, logs, form settings, session/device/display orchestration, terms, reset and shutdown clean-up) for the embedded web UI.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -73,9 +73,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_six() {
-        assert_eq!(STAGE, 6);
-        assert_eq!(STAGE_NAME, "input-touch");
+    fn stage_constants_describe_stage_seven() {
+        assert_eq!(STAGE, 7);
+        assert_eq!(STAGE_NAME, "gui-app-integration");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 
