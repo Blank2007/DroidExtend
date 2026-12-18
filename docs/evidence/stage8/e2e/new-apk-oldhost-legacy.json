@@ -1,0 +1,305 @@
+{
+  "launch_wall": 1797629818.7465746,
+  "tap_wall": 1797629822.8472745,
+  "events": [
+    {
+      "t": 5.11,
+      "kind": "down",
+      "args": [
+        23577,
+        49090
+      ]
+    },
+    {
+      "t": 5.114,
+      "kind": "up",
+      "args": [
+        23577,
+        49090
+      ]
+    },
+    {
+      "t": 7.843,
+      "kind": "down",
+      "args": [
+        20988,
+        49090
+      ]
+    },
+    {
+      "t": 7.881,
+      "kind": "move",
+      "args": [
+        21293,
+        49271
+      ]
+    },
+    {
+      "t": 7.891,
+      "kind": "move",
+      "args": [
+        21502,
+        49395
+      ]
+    },
+    {
+      "t": 7.906,
+      "kind": "move",
+      "args": [
+        21675,
+        49497
+      ]
+    },
+    {
+      "t": 7.923,
+      "kind": "move",
+      "args": [
+        21847,
+        49599
+      ]
+    },
+    {
+      "t": 7.938,
+      "kind": "move",
+      "args": [
+        21934,
+        49650
+      ]
+    },
+    {
+      "t": 7.955,
+      "kind": "move",
+      "args": [
+        22106,
+        49753
+      ]
+    },
+    {
+      "t": 7.971,
+      "kind": "move",
+      "args": [
+        22279,
+        49855
+      ]
+    },
+    {
+      "t": 7.987,
+      "kind": "move",
+      "args": [
+        22451,
+        49957
+      ]
+    },
+    {
+      "t": 8.002,
+      "kind": "move",
+      "args": [
+        22624,
+        50059
+      ]
+    },
+    {
+      "t": 8.019,
+      "kind": "move",
+      "args": [
+        22797,
+        50162
+      ]
+    },
+    {
+      "t": 8.035,
+      "kind": "move",
+      "args": [
+        22969,
+        50264
+      ]
+    },
+    {
+      "t": 8.05,
+      "kind": "move",
+      "args": [
+        23142,
+        50366
+      ]
+    },
+    {
+      "t": 8.067,
+      "kind": "move",
+      "args": [
+        23314,
+        50469
+      ]
+    },
+    {
+      "t": 8.082,
+      "kind": "move",
+      "args": [
+        23487,
+        50571
+      ]
+    },
+    {
+      "t": 8.099,
+      "kind": "move",
+      "args": [
+        23660,
+        50673
+      ]
+    },
+    {
+      "t": 8.114,
+      "kind": "move",
+      "args": [
+        23746,
+        50724
+      ]
+    },
+    {
+      "t": 8.131,
+      "kind": "move",
+      "args": [
+        23919,
+        50827
+      ]
+    },
+    {
+      "t": 8.147,
+      "kind": "move",
+      "args": [
+        24091,
+        50929
+      ]
+    },
+    {
+      "t": 8.162,
+      "kind": "move",
+      "args": [
+        24264,
+        51031
+      ]
+    },
+    {
+      "t": 8.178,
+      "kind": "move",
+      "args": [
+        24436,
+        51133
+      ]
+    },
+    {
+      "t": 8.195,
+      "kind": "move",
+      "args": [
+        24609,
+        51236
+      ]
+    },
+    {
+      "t": 8.211,
+      "kind": "move",
+      "args": [
+        24782,
+        51338
+      ]
+    },
+    {
+      "t": 8.226,
+      "kind": "move",
+      "args": [
+        24954,
+        51440
+      ]
+    },
+    {
+      "t": 8.243,
+      "kind": "move",
+      "args": [
+        25127,
+        51542
+      ]
+    },
+    {
+      "t": 8.259,
+      "kind": "move",
+      "args": [
+        25299,
+        51645
+      ]
+    },
+    {
+      "t": 8.275,
+      "kind": "move",
+      "args": [
+        25472,
+        51747
+      ]
+    },
+    {
+      "t": 8.291,
+      "kind": "move",
+      "args": [
+        25645,
+        51849
+      ]
+    },
+    {
+      "t": 8.306,
+      "kind": "move",
+      "args": [
+        25817,
+        51952
+      ]
+    },
+    {
+      "t": 8.323,
+      "kind": "move",
+      "args": [
+        25990,
+        52054
+      ]
+    },
+    {
+      "t": 8.338,
+      "kind": "move",
+      "args": [
+        26076,
+        52105
+      ]
+    },
+    {
+      "t": 8.344,
+      "kind": "move",
+      "args": [
+        26162,
+        52156
+      ]
+    },
+    {
+      "t": 8.344,
+      "kind": "up",
+      "args": [
+        26166,
+        52158
+      ]
+    }
+  ],
+  "stats": {
+    "events": 35,
+    "clients": 1,
+    "notices": 0,
+    "received": 35,
+    "merged": 0,
+    "double": 0
+  },
+  "server_log": [
+    "触摸通道监听 127.0.0.1:27184",
+    "触摸通道已连接: 127.0.0.1:55298"
+  ],
+  "logcat": "--------- beginning of main\n12-19 05:36:59.920 30949 30949 I DroidExtend: main  启动 v3.0.0-beta.7  fill=true hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false auth=key:630dcd29\n12-19 05:36:59.974 30949 30949 I DroidExtend: surface created frame=3797x2136 valid=true\n12-19 05:36:59.974 30949 30949 I DroidExtend: surface created frame=3797x2136 valid=true\n12-19 05:36:59.975 30949 30949 I DroidExtend: client started\n12-19 05:36:59.975 30949 30949 I DroidExtend: surface changed to 3797x2136 frame=3797x2136 valid=true\n12-19 05:36:59.975 30949 30949 I DroidExtend: surface changed to 3797x2136 frame=3797x2136 valid=true\n12-19 05:37:01.982 30949 30995 I DroidExtend: input host sent no challenge, continuing as legacy client\n12-19 05:37:01.982 30949 30995 I DroidExtend: input channel connected to 127.0.0.1:27184\n12-19 05:37:02.018 30949 30996 W DroidExtend: stream ended: java.io.EOFException\n12-19 05:37:04.849 30949 30949 I DroidExtend: touch action=0 ptrs=1 at 1366.0,1600.0 view=3797x2136\n12-19 05:37:04.851 30949 30949 I DroidExtend: touch action=1 ptrs=1 at 1366.0,1600.0 view=3797x2136\n12-19 05:37:07.577 30949 30949 I DroidExtend: touch action=0 ptrs=1 at 1216.0,1600.0 view=3797x2136\n12-19 05:37:08.081 30949 30949 I DroidExtend: touch action=1 ptrs=1 at 1516.0,1700.0 view=3797x2136\n",
+  "segments": [
+    "12-19 05:36:59.920 30949 30949 I DroidExtend: main  启动 v3.0.0-beta.7  fill=true hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false auth=key:630dcd29",
+    "12-19 05:37:01.982 30949 30995 I DroidExtend: input host sent no challenge, continuing as legacy client",
+    "12-19 05:37:01.982 30949 30995 I DroidExtend: input channel connected to 127.0.0.1:27184"
+  ],
+  "ok": true
+}

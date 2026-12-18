@@ -1,0 +1,715 @@
+{
+  "run": "new-apk-strict-lifecycle",
+  "started_at": 1797629841.2056,
+  "rect": {
+    "left": 300,
+    "top": 200,
+    "width": 900,
+    "height": 500
+  },
+  "inject": "record",
+  "dx_app": "C:\\Users\\15530\\AppData\\Local\\Temp\\stage8-touch\\dx-app.exe",
+  "adb": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+  "serial": "d1de99c4",
+  "gestures": [
+    {
+      "name": "tap",
+      "kind": "tap",
+      "nx": 0.5,
+      "ny": 0.5,
+      "device_xy": [
+        1600,
+        1068
+      ],
+      "adb_rc": 0,
+      "adb_ms": 114.1,
+      "t_start": 1797629857.056801,
+      "t_end": 1797629857.171319,
+      "expected_screen": [
+        749.5068589303426,
+        449.50380712596325
+      ],
+      "expected_tick": [
+        19195,
+        18423
+      ],
+      "expected_u16": [
+        32768,
+        32768
+      ]
+    },
+    {
+      "name": "lifecycle-after-home",
+      "kind": "tap",
+      "nx": 0.5,
+      "ny": 0.5,
+      "device_xy": [
+        1600,
+        1068
+      ],
+      "adb_rc": 0,
+      "adb_ms": 112.0,
+      "t_start": 1797629862.249689,
+      "t_end": 1797629862.362123,
+      "phase": "after_home",
+      "expected_screen": [
+        749.5068589303426,
+        449.50380712596325
+      ],
+      "expected_tick": [
+        19195,
+        18423
+      ],
+      "expected_u16": [
+        32768,
+        32768
+      ]
+    },
+    {
+      "name": "lifecycle-after-sleep",
+      "kind": "tap",
+      "nx": 0.5,
+      "ny": 0.5,
+      "device_xy": [
+        1600,
+        1068
+      ],
+      "adb_rc": 0,
+      "adb_ms": 86.7,
+      "t_start": 1797629868.329408,
+      "t_end": 1797629868.416393,
+      "phase": "after_sleep",
+      "expected_screen": [
+        749.5068589303426,
+        449.50380712596325
+      ],
+      "expected_tick": [
+        19195,
+        18423
+      ],
+      "expected_u16": [
+        32768,
+        32768
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "record_has_move",
+      "ok": true,
+      "detail": "moves=4 of 8"
+    },
+    {
+      "name": "record_has_left",
+      "ok": true,
+      "detail": "leftdown=2 leftup=2"
+    },
+    {
+      "name": "record_mode_no_tk_events",
+      "ok": true,
+      "detail": "events=0 press_release_wheel=0 matched_motion=0 kinds="
+    },
+    {
+      "name": "record_matches_gesture_sequence",
+      "ok": false,
+      "detail": "matched=2/3 records=8 errors=lifecycle-after-sleep: expected MOVE near [19195, 18423] at #8, got None"
+    },
+    {
+      "name": "summary_ok",
+      "ok": true,
+      "detail": "ok=True"
+    },
+    {
+      "name": "summary_has_touch_snapshot",
+      "ok": true,
+      "detail": "touch={'active': False, 'active_client': None, 'auth': 'strict', 'authenticated_clients': 1, 'clients': 1, 'double_clicks': 0, 'enabled': True, 'events': 6, 'legacy_clients': 0, 'merged': 0, 'notices': 2, 'port': 27184, 'received': 6, 'rejected_auth': 0}"
+    },
+    {
+      "name": "touch_events_nonzero",
+      "ok": true,
+      "detail": "events=6"
+    },
+    {
+      "name": "touch_connected_log",
+      "ok": true,
+      "detail": "connect_lines=1"
+    },
+    {
+      "name": "no_auth_failure_log",
+      "ok": true,
+      "detail": "failure_lines=0"
+    },
+    {
+      "name": "multi_finger_real_device_unverified",
+      "ok": true,
+      "detail": "adb shell input cannot send multi-touch; see loopback_report.json"
+    },
+    {
+      "name": "auth_connected_log",
+      "ok": true,
+      "detail": "connect_lines=1"
+    },
+    {
+      "name": "auth_authenticated",
+      "ok": true,
+      "detail": "authenticated_clients=1 rejected_auth=0"
+    },
+    {
+      "name": "auth_no_legacy_clients",
+      "ok": true,
+      "detail": "legacy_clients=0"
+    },
+    {
+      "name": "auth_no_failure_log",
+      "ok": true,
+      "detail": "failure_lines=0"
+    },
+    {
+      "name": "auth_events_nonzero",
+      "ok": true,
+      "detail": "events=6"
+    },
+    {
+      "name": "lifecycle_all_taps_injected",
+      "ok": false,
+      "detail": "leftdown=2 taps=3"
+    },
+    {
+      "name": "lifecycle_screen_notice_seen",
+      "ok": true,
+      "detail": "notices=2 (SCREEN_OFF/ON from screen receiver)"
+    },
+    {
+      "name": "session_rc0",
+      "ok": true,
+      "detail": "rc=0"
+    }
+  ],
+  "limitations": [
+    "multi-finger scroll/tap cannot be produced via adb shell input; UNVERIFIED on device (loopback tested)"
+  ],
+  "paths": {
+    "events": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\events.jsonl",
+    "session_stdout": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\session_stdout.txt",
+    "session_stderr": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\session_stderr.txt",
+    "trace": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\trace.jsonl",
+    "summary": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\session_summary.json",
+    "record": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\record.jsonl"
+  },
+  "script_path": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\e2e_stage8.py",
+  "script_sha256": "1ee0b425dcfc845a2037d26624c4bef5692d5e9898fc1994ef087eee33156203",
+  "script_bytes": 82958,
+  "script_frozen_at": "2026-12-19T05:33:26",
+  "script_mtime": 1797629606.6815786,
+  "dx_app_info": {
+    "path": "C:\\Users\\15530\\AppData\\Local\\Temp\\stage8-touch\\dx-app.exe",
+    "size": 3251712,
+    "mtime": "2026-12-19 03:15:18",
+    "sha256": "e2ad969f2467649c3f11e8df44a94f4cd102b2b81eb69f42263404cd3097d6e3",
+    "temp_copy": false,
+    "exec_path": "C:\\Users\\15530\\AppData\\Local\\Temp\\stage8-touch\\dx-app.exe",
+    "exec_sha256": "e2ad969f2467649c3f11e8df44a94f4cd102b2b81eb69f42263404cd3097d6e3"
+  },
+  "dx_app_exec": "C:\\Users\\15530\\AppData\\Local\\Temp\\stage8-touch\\dx-app.exe",
+  "desktop": {
+    "left": 0,
+    "top": 0,
+    "width": 2560,
+    "height": 1600
+  },
+  "motionevent_supported": true,
+  "adb_reverse": [
+    [
+      27183,
+      true
+    ],
+    [
+      27184,
+      true
+    ]
+  ],
+  "window": {
+    "requested": {
+      "left": 300,
+      "top": 200,
+      "width": 900,
+      "height": 500
+    },
+    "actual": {
+      "left": 300,
+      "top": 200,
+      "width": 900,
+      "height": 500
+    },
+    "screen": {
+      "width": 2560,
+      "height": 1600
+    },
+    "hwnd": 26479378,
+    "pid": 3460
+  },
+  "session_duration_s": 43.1,
+  "session_argv": [
+    "C:\\Users\\15530\\AppData\\Local\\Temp\\stage8-touch\\dx-app.exe",
+    "session",
+    "run",
+    "--capture",
+    "native",
+    "--width",
+    "2560",
+    "--height",
+    "1600",
+    "--fps",
+    "120",
+    "--bitrate",
+    "40",
+    "--quality",
+    "20",
+    "--gop",
+    "0",
+    "--port",
+    "27183",
+    "--touch",
+    "on",
+    "--touch-port",
+    "27184",
+    "--touch-rect",
+    "300,200,900,500",
+    "--trace",
+    "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\trace.jsonl",
+    "--duration",
+    "43.10",
+    "--json",
+    "--quiet",
+    "--no-log",
+    "--ensure-reverse",
+    "--touch-inject",
+    "record",
+    "--touch-record",
+    "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\record.jsonl",
+    "--touch-auth",
+    "strict",
+    "--touch-secret",
+    "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "--serial",
+    "d1de99c4",
+    "--adb",
+    "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+    "--root",
+    "D:\\probe_test\\droid-extend-s8"
+  ],
+  "device_size": [
+    3200,
+    2136
+  ],
+  "device_size_source": "dumpsys_window_displays_cur",
+  "view_geometry": {
+    "display_width": 3200,
+    "display_height": 2136,
+    "view_width": 3418,
+    "view_height": 2136,
+    "left": -109,
+    "top": 0,
+    "stream_aspect": 1.6
+  },
+  "lifecycle": {
+    "gestures": [
+      {
+        "name": "lifecycle-after-home",
+        "kind": "tap",
+        "nx": 0.5,
+        "ny": 0.5,
+        "device_xy": [
+          1600,
+          1068
+        ],
+        "adb_rc": 0,
+        "adb_ms": 112.0,
+        "t_start": 1797629862.249689,
+        "t_end": 1797629862.362123,
+        "phase": "after_home",
+        "expected_screen": [
+          749.5068589303426,
+          449.50380712596325
+        ],
+        "expected_tick": [
+          19195,
+          18423
+        ],
+        "expected_u16": [
+          32768,
+          32768
+        ]
+      },
+      {
+        "name": "lifecycle-after-sleep",
+        "kind": "tap",
+        "nx": 0.5,
+        "ny": 0.5,
+        "device_xy": [
+          1600,
+          1068
+        ],
+        "adb_rc": 0,
+        "adb_ms": 86.7,
+        "t_start": 1797629868.329408,
+        "t_end": 1797629868.416393,
+        "phase": "after_sleep",
+        "expected_screen": [
+          749.5068589303426,
+          449.50380712596325
+        ],
+        "expected_tick": [
+          19195,
+          18423
+        ],
+        "expected_u16": [
+          32768,
+          32768
+        ]
+      }
+    ]
+  },
+  "cursor": {
+    "before": [
+      1163,
+      897
+    ],
+    "after": [
+      1163,
+      897
+    ]
+  },
+  "session_rc": 0,
+  "summary": {
+    "backend_used": "native",
+    "bytes_sent": 10355301,
+    "capture": {
+      "active": false,
+      "backend": "native",
+      "bytes": 13841558,
+      "capture_fps": 119.04761904761905,
+      "capture_mbps": 1.0033968253968255,
+      "fps": 120,
+      "frames": 4730,
+      "height": 1600,
+      "width": 2560
+    },
+    "capture_attempts": [
+      {
+        "backend": "native",
+        "ok": true,
+        "reason": null
+      }
+    ],
+    "client": {
+      "connected": false,
+      "hz": 120,
+      "keyframe_requests": 30,
+      "last_stats": {
+        "kbps": 1053,
+        "latency_ms": 4186,
+        "recv_fps": 10,
+        "shown_fps": 0
+      },
+      "portrait": false,
+      "stats_age_ms": 22522
+    },
+    "clients_total": 2,
+    "dropped": 1,
+    "duration_requested_ms": 43100,
+    "elapsed_ms": 43173,
+    "events": [
+      {
+        "at_ms": 0,
+        "detail": "idle->starting",
+        "kind": "state_changed",
+        "seq": 1
+      },
+      {
+        "at_ms": 1,
+        "detail": "starting->listening",
+        "kind": "state_changed",
+        "seq": 2
+      },
+      {
+        "at_ms": 540,
+        "detail": "127.0.0.1:54209 hz=120",
+        "kind": "client_connected",
+        "seq": 3
+      },
+      {
+        "at_ms": 540,
+        "detail": "listening->streaming",
+        "kind": "state_changed",
+        "seq": 4
+      },
+      {
+        "at_ms": 1785,
+        "detail": "native 2560x1600@120",
+        "kind": "capture_started",
+        "seq": 5
+      },
+      {
+        "at_ms": 2019,
+        "detail": "",
+        "kind": "keyframe_requested",
+        "seq": 6
+      },
+      {
+        "at_ms": 5513,
+        "detail": "streaming->listening",
+        "kind": "state_changed",
+        "seq": 7
+      },
+      {
+        "at_ms": 5513,
+        "detail": "",
+        "kind": "client_disconnected",
+        "seq": 8
+      },
+      {
+        "at_ms": 6214,
+        "detail": "127.0.0.1:54220 hz=120",
+        "kind": "client_connected",
+        "seq": 9
+      },
+      {
+        "at_ms": 6214,
+        "detail": "listening->streaming",
+        "kind": "state_changed",
+        "seq": 10
+      },
+      {
+        "at_ms": 6251,
+        "detail": "",
+        "kind": "keyframe_requested",
+        "seq": 11
+      },
+      {
+        "at_ms": 10697,
+        "detail": "",
+        "kind": "keyframe_requested",
+        "seq": 12
+      },
+      {
+        "at_ms": 14632,
+        "detail": "采集 121 fps · 发送 1.0 Mbps · 手机 收 122 fps / 显示 119 fps · 35 ms",
+        "kind": "stats",
+        "seq": 13
+      },
+      {
+        "at_ms": 14997,
+        "detail": "",
+        "kind": "keyframe_requested",
+        "seq": 14
+      },
+      {
+        "at_ms": 15655,
+        "detail": "code=1 kind=screen_off 手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复",
+        "kind": "phone_notice",
+        "seq": 15
+      },
+      {
+        "at_ms": 16642,
+        "detail": "code=2 kind=screen_on 手机亮屏了",
+        "kind": "phone_notice",
+        "seq": 16
+      },
+      {
+        "at_ms": 17137,
+        "detail": "",
+        "kind": "keyframe_requested",
+        "seq": 17
+      },
+      {
+        "at_ms": 19138,
+        "detail": "",
+        "kind": "keyframe_requested",
+        "seq": 18
+      },
+      {
+        "at_ms": 20931,
+        "detail": "streaming->listening",
+        "kind": "state_changed",
+        "seq": 19
+      },
+      {
+        "at_ms": 20931,
+        "detail": "",
+        "kind": "client_disconnected",
+        "seq": 20
+      },
+      {
+        "at_ms": 43102,
+        "detail": "listening->stopping",
+        "kind": "state_changed",
+        "seq": 21
+      },
+      {
+        "at_ms": 43102,
+        "detail": "",
+        "kind": "stopping",
+        "seq": 22
+      },
+      {
+        "at_ms": 43172,
+        "detail": "stopping->stopped",
+        "kind": "state_changed",
+        "seq": 23
+      },
+      {
+        "at_ms": 43172,
+        "detail": "",
+        "kind": "stopped",
+        "seq": 24
+      }
+    ],
+    "ever_client": true,
+    "frames_sent": 1971,
+    "keyframe_requests": 30,
+    "last_stats_line": "采集 121 fps · 发送 1.0 Mbps · 手机 收 122 fps / 显示 119 fps · 35 ms",
+    "link": {
+      "attempts": 0,
+      "enabled": false,
+      "link_back": false,
+      "repairs": 0,
+      "serial": null
+    },
+    "logs": [
+      "21:37:28 [INFO] ensure-reverse: ok (serial d1de99c4)",
+      "21:37:28 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "21:37:28 [INFO] 触摸通道监听 127.0.0.1:27184",
+      "21:37:28 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+      "21:37:29 [INFO] 手机面板刷新率 120Hz",
+      "21:37:29 [INFO] 手机已连接: 127.0.0.1:54209",
+      "21:37:29 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+      "21:37:29 [INFO] 手机方向: 横屏",
+      "21:37:29 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+      "21:37:29 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+      "21:37:29 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+      "21:37:29 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+      "21:37:29 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+      "21:37:29 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+      "21:37:29 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+      "21:37:29 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+      "21:37:29 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+      "21:37:29 [INFO]   [native] win32 cursor: flags=0x1 pos=1163,897",
+      "21:37:30 [INFO]   native 采集已开始 2560x1600@120",
+      "21:37:30 [INFO] 编码器 h264_nvenc / 采集 native",
+      "21:37:30 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+      "21:37:30 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+      "21:37:30 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=35",
+      "21:37:30 [INFO] 手机: behind (behind by 184 ms), asking the host for a keyframe",
+      "21:37:30 [INFO] 手机请求关键帧，已让编码器补一帧",
+      "21:37:30 [INFO]   [native] idr on request (frame 30)",
+      "21:37:30 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+      "21:37:30 [INFO] 手机: first frame rendered to the surface",
+      "21:37:34 [INFO] 触摸通道已连接: 127.0.0.1:54221",
+      "21:37:34 [INFO] 手机面板刷新率 120Hz",
+      "21:37:34 [INFO] 手机已连接: 127.0.0.1:54220",
+      "21:37:34 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+      "21:37:34 [INFO] 手机方向: 横屏",
+      "21:37:34 [INFO] 手机: first access unit has no SPS/PPS yet, asking for a keyframe",
+      "21:37:34 [INFO] 手机请求关键帧，已让编码器补一帧",
+      "21:37:34 [INFO]   [native] idr on request (frame 539)",
+      "21:37:35 [INFO] 手机: behind (decoder busy), asking the host for a keyframe",
+      "21:37:35 [INFO]   [native] idr on request (frame 569)",
+      "21:37:35 [INFO]   [native] idr on request (frame 598)",
+      "21:37:35 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+      "21:37:35 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+      "21:37:35 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=34",
+      "21:37:35 [INFO] 手机: behind (behind by 598 ms), asking the host for a keyframe",
+      "21:37:35 [INFO] 手机: behind (behind by 360 ms), asking the host for a keyframe",
+      "21:37:35 [INFO] 手机: behind (behind by 128 ms), asking the host for a keyframe",
+      "21:37:39 [INFO] 手机请求关键帧，已让编码器补一帧",
+      "21:37:39 [INFO]   [native] idr on request (frame 1073)",
+      "21:37:39 [INFO]   [native] idr on request (frame 1101)",
+      "21:37:39 [INFO]   [native] idr on request (frame 1132)",
+      "21:37:40 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+      "21:37:40 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+      "21:37:40 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=34",
+      "21:37:40 [INFO] 手机: behind (behind by 753 ms), asking the host for a keyframe",
+      "21:37:40 [INFO]   [native] idr on request (frame 1169)",
+      "21:37:40 [INFO] 手机: behind (behind by 537 ms), asking the host for a keyframe",
+      "21:37:40 [INFO] 手机: behind (behind by 292 ms), asking the host for a keyframe",
+      "21:37:40 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+      "21:37:40 [INFO] 手机: first frame rendered to the surface",
+      "21:37:43 [INFO] 采集 121 fps · 发送 1.0 Mbps · 手机 收 122 fps / 显示 119 fps · 35 ms",
+      "21:37:43 [INFO] 手机请求关键帧，已让编码器补一帧",
+      "21:37:43 [INFO]   [native] idr on request (frame 1588)",
+      "21:37:43 [INFO] 手机: behind (decoder busy), asking the host for a keyframe",
+      "21:37:43 [INFO]   [native] idr on request (frame 1617)",
+      "21:37:44 [INFO]   [native] idr on request (frame 1647)",
+      "21:37:44 [INFO] 手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复",
+      "21:37:44 [INFO]   [native] idr on request (frame 1677)",
+      "21:37:44 [INFO] 手机: no surface yet, dropping frames",
+      "21:37:45 [INFO] 手机亮屏了",
+      "21:37:45 [INFO]   [native] idr on request (frame 1809)",
+      "21:37:45 [INFO]   [native] idr on request (frame 1814)",
+      "21:37:45 [INFO] 手机请求关键帧，已让编码器补一帧",
+      "21:37:45 [INFO]   [native] idr on request (frame 1845)",
+      "21:37:46 [INFO]   [native] idr on request (frame 1874)",
+      "21:37:46 [INFO]   [native] idr on request (frame 1905)",
+      "21:37:46 [INFO]   [native] idr on request (frame 1934)",
+      "21:37:46 [INFO]   [native] idr on request (frame 1963)",
+      "21:37:47 [INFO]   [native] idr on request (frame 1995)",
+      "21:37:47 [INFO]   [native] idr on request (frame 2024)",
+      "21:37:47 [INFO]   [native] idr on request (frame 2055)",
+      "21:37:47 [INFO] 手机请求关键帧，已让编码器补一帧",
+      "21:37:49 [INFO] 手机停止接收数据（2.0 秒写不进去），断开等它重连",
+      "21:37:49 [INFO]   [native] idr on request (frame 2069)",
+      "21:38:11 [INFO] 触摸通道已断开",
+      "21:38:11 [INFO] 触摸通道已停止",
+      "21:38:11 [INFO]   native 采集已停止: 帧 4730，字节 13841558，dropped 0",
+      "21:38:11 [INFO] 会话已停止"
+    ],
+    "ok": true,
+    "port": 27183,
+    "reconnects": 1,
+    "recoveries": 0,
+    "server": {
+      "bytes": 10355301,
+      "clients": 2,
+      "dropped": 1,
+      "send_ms": 88.07679999999989,
+      "sent": 1971,
+      "slow": 0
+    },
+    "slow": 0,
+    "stage": 6,
+    "stage_name": "input-touch",
+    "state": "stopped",
+    "stop": {
+      "already_stopped": false,
+      "capture_stop_ms": 49,
+      "elapsed_ms": 70,
+      "server_stop_ms": 4,
+      "state": "stopped"
+    },
+    "touch": {
+      "active": false,
+      "active_client": null,
+      "auth": "strict",
+      "authenticated_clients": 1,
+      "clients": 1,
+      "double_clicks": 0,
+      "enabled": true,
+      "events": 6,
+      "legacy_clients": 0,
+      "merged": 0,
+      "notices": 2,
+      "port": 27184,
+      "received": 6,
+      "rejected_auth": 0
+    },
+    "trace_path": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\new-apk-strict-lifecycle\\trace.jsonl",
+    "version": "3.0.0-beta.7",
+    "warnings": [],
+    "wire_bytes": 10378953
+  },
+  "record_count": 8,
+  "event_count": 0,
+  "finished_at": 1797629891.86065,
+  "ok": false
+}

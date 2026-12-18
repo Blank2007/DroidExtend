@@ -93,6 +93,29 @@ def run(cmd, **kw):
     return p.stdout
 
 
+def run_jvm_tests(javac, java, jdk):
+    """Compile and run the plain-JVM tests under android/test/."""
+    out = os.path.join(BUILD, "jvmtest")
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out, exist_ok=True)
+    src_dir = os.path.join(HERE, "src", "com", "droidextend")
+    test_dir = os.path.join(HERE, "test")
+    suites = [
+        ("InputQueueTest", ["InputQueue.java", "InputQueueTest.java"]),
+        ("TouchAuthTest", ["TouchAuth.java", "TouchAuthTest.java"]),
+        ("TouchMathTest", ["TouchMath.java", "TouchMathTest.java"]),
+    ]
+    for name, files in suites:
+        srcs = []
+        for f in files:
+            base = test_dir if f.endswith("Test.java") else src_dir
+            srcs.append(os.path.join(base, f))
+        run([javac, "-encoding", "UTF-8", "-nowarn", "-d", out] + srcs, java_home=jdk)
+        # main() prints its own summary; -ea enables the assertions it uses too.
+        log("    " + name + ": " + run([java, "-ea", "-cp", out, "com.droidextend." + name],
+                                    java_home=jdk).strip())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--clean", action="store_true")
@@ -121,6 +144,12 @@ def main():
     os.makedirs(DIST, exist_ok=True)
     env = dict(os.environ, JAVA_HOME=jdk)
     t_all = time.time()
+
+    # 0. pure-JVM tests: InputQueue / TouchAuth / TouchMath have no Android
+    # dependencies, so the exact same main() tests CI runs also guard a local
+    # build (and therefore a release build) against protocol regressions.
+    log("\n[0/7] jvm tests")
+    run_jvm_tests(javac, java, jdk)
 
     srcs = []
     for base, _, files in os.walk(os.path.join(HERE, "src")):
