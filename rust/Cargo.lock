@@ -446,7 +446,7 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "dx-app"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
  "dx-device",
@@ -461,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "dx-core"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "dx-device"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
  "miniz_oxide",
@@ -477,14 +477,14 @@ dependencies = [
 
 [[package]]
 name = "dx-display"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
 ]
 
 [[package]]
 name = "dx-input"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
  "dx-protocol",
@@ -492,21 +492,21 @@ dependencies = [
 
 [[package]]
 name = "dx-media"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
 ]
 
 [[package]]
 name = "dx-protocol"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
 ]
 
 [[package]]
 name = "dx-session"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
  "dx-device",
@@ -518,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "dx-shell"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
  "dx-session",
@@ -530,7 +530,7 @@ dependencies = [
 
 [[package]]
 name = "dx-update"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
 ]
@@ -2641,7 +2641,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "3.0.0-beta.7"
+version = "3.0.0-beta.8"
 dependencies = [
  "dx-core",
 ]
