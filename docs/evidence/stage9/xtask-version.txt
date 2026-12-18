@@ -1,0 +1,7 @@
+﻿exit=0
+DroidExtend workspace
+  version : 3.0.0-beta.7
+  stage   : 6 (input-touch)
+  summary : Stage 6: touch input and coordinate mapping; dx-input provides the 27184 touch listener, Win32/Null/Record injection, the 9-byte gesture/double-click/watchdog state machine, single active connection ownership and compatible/strict authentication; dx-session and dx-app integrate runtime switching, release-on-close and loopback/real-device validation without changing the existing 9-byte protocol or the release pipeline.
+  members : 11 (dx-core, dx-protocol, dx-media, dx-display, dx-device, dx-input, dx-session, dx-update, dx-shell, dx-app, xtask)
+

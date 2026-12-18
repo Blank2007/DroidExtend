@@ -1,0 +1,55 @@
+﻿apk exit=1
+exe exit=0
+installer exit=1
+[dry-run] step apk: C:\Python314\python.exe android/build.py
+  [MISSING] android/droidextend.keystore
+  [MISSING] tools/sdk/build-tools/34.0.0/aapt2.exe
+  [MISSING] tools/sdk/build-tools/34.0.0/zipalign.exe
+  [MISSING] tools/sdk/build-tools/34.0.0/apksigner.bat
+  [MISSING] tools/sdk/build-tools/34.0.0/d8.bat
+  [MISSING] tools/sdk/build-tools/r8-9.5.23.jar
+  [MISSING] tools/sdk/platforms/android-34/android.jar
+  inputs: 9 checked, 7 missing
+  note: existing Android builder: aapt2, javac, d8/r8, zipalign, apksigner -> dist/DroidExtend.apk
+[dry-run] no files were written and no build command was executed
+cargo.exe : xtask: 7 required input(s) missing: apk:android/droidextend.keystore, apk:tools/sdk/build-tools/34.0.0/aapt
+2.exe, apk:tools/sdk/build-tools/34.0.0/zipalign.exe, apk:tools/sdk/build-tools/34.0.0/apksigner.bat, apk:tools/sdk/bui
+ld-tools/34.0.0/d8.bat, apk:tools/sdk/build-tools/r8-9.5.23.jar, apk:tools/sdk/platforms/android-34/android.jar
+At D:\probe_test\droid-extend-s9\tools\tmp\stage9-impl\capture_evidence.ps1:11 char:8
++ $out = & cargo run -q --offline --manifest-path rust\Cargo.toml -p xt ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (xtask: 7 requir...-34/android.jar:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+---exe---
+[dry-run] step exe: C:\Python314\python.exe -c import sys; sys.path.insert(0, 'tools'); import release; release.build_exe()
+  inputs: 4 checked, 0 missing
+  note: PyInstaller onedir build via tools/release.py -> DroidExtend.exe and _internal/
+[dry-run] no files were written and no build command was executed
+
+---installer---
+[dry-run] step installer: C:\Users\15530\AppData\Local\Programs\Inno Setup 6\ISCC.exe tools/installer/DroidExtend.iss
+  [MISSING] DroidExtend.exe
+  [MISSING] _internal
+  [MISSING] tools/ffmpeg/bin/ffmpeg.exe
+  [MISSING] tools/platform-tools/adb.exe
+  [MISSING] tools/platform-tools/AdbWinApi.dll
+  [MISSING] tools/platform-tools/AdbWinUsbApi.dll
+  [MISSING] tools/vdd/nefcon/x64/nefconw.exe
+  [MISSING] tools/vdd/vdd25/VirtualDisplayDriver
+  [MISSING] dist/DroidExtend.apk
+  inputs: 23 checked, 9 missing
+  note: Inno Setup compile -> dist/DroidExtend-Setup-<version>.exe
+[dry-run] no files were written and no build command was executed
+cargo.exe : xtask: 9 required input(s) missing: installer:DroidExtend.exe, installer:_internal, installer:tools/ffmpeg/
+bin/ffmpeg.exe, installer:tools/platform-tools/adb.exe, installer:tools/platform-tools/AdbWinApi.dll, installer:tools/p
+latform-tools/AdbWinUsbApi.dll, installer:tools/vdd/nefcon/x64/nefconw.exe, installer:tools/vdd/vdd25/VirtualDisplayDri
+ver, installer:dist/DroidExtend.apk
+At D:\probe_test\droid-extend-s9\tools\tmp\stage9-impl\capture_evidence.ps1:13 char:9
++ $out3 = & cargo run -q --offline --manifest-path rust\Cargo.toml -p x ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (xtask: 9 requir...DroidExtend.apk:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
