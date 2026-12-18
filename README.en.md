@@ -21,7 +21,7 @@ You can drag windows off your laptop screen onto the phone and drive them with t
 
 * Resolution, refresh rate, frame rate, bitrate and quality are **all configurable**
 * Runs over the USB cable (adb) — **no Wi-Fi, no shared subnet, no third-party app to install**
-* Host side: Python + the bundled native capturer (desktop duplication -> NVENC hardware encoding, no ffmpeg involved), falling back to ffmpeg ddagrab on a machine without an NVIDIA card
+* Host side: a native Rust program (the `dx-app` / `dx-shell` crates under `rust/`; the default host since 3.0.0 — no Python needed) plus the bundled native capturer (desktop duplication -> NVENC hardware encoding, no ffmpeg involved), falling back to ffmpeg ddagrab on a machine without an NVIDIA card
 * Phone side: the bundled `dist/DroidExtend.apk`
 
 ---
@@ -51,12 +51,13 @@ You can drag windows off your laptop screen onto the phone and drive them with t
 | 👆 **Reverse control** | Taps / drags / a half-second hold = right click / two-finger scrolling on the phone are injected straight into Windows |
 | 🧹 **Stop and it is gone** | Hit `停止` (Stop), or quit the program, and the virtual display is removed from the system immediately — no ghost monitor left behind. Pulling the cable without stopping leaves the screen in place for now; stop once after reconnecting and it goes |
 | 🎛️ **Fully hardware-accelerated pipeline** | Native capture (zero-copy desktop duplication) → `h264_nvenc` (GPU encoding) → `MediaCodec` (phone hardware decoding); capture and encoding barely touch the CPU. Without an NVIDIA card it falls back to ffmpeg `ddagrab` automatically |
-| 📦 **Works out of the box** | A 41 MB installer with ffmpeg / adb / the driver / the APK all inside — nothing else to prepare after installing |
-| 🔄 **In-app updates** | "Check for updates" downloads the new version right there in the app and verifies size / SHA256 / file format — **if verification fails, it doesn't install**; no browser required |
+| 📦 **Works out of the box** | An installer of about 28 MB (since 3.0.0 without the Python runtime and `_internal\`) with ffmpeg / adb / the driver / the APK all inside — nothing else to prepare after installing |
+| 🔄 **Verified update packages** | Update verification (size / SHA256 / file format — **if verification fails, it doesn't install**) is implemented in Rust `dx-update`; the 3.0.0 GUI does not wire up "Check for updates / Download and install" yet (they return `E_UNIMPLEMENTED`, see Known limitations) — download the installer from Releases manually for now. 2.4.9 still has in-app updates |
 
 > **Just want the ready-made binaries?**
-> * Installer ⬇️ **[the latest release](https://github.com/Blank2007/DroidExtend/releases/latest)** (named like `DroidExtend-Setup-2.4.6.exe`, 41 MB)
-> * Phone app ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)** (150 KB)
+> * Installer ⬇️ **[the latest release](https://github.com/Blank2007/DroidExtend/releases/latest)** (named like `DroidExtend-Setup-3.0.0.exe`, about 28 MB)
+> * Phone app ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)** (about 160 KB)
+> * Prefer the old version or need to roll back: the 2.4.9 installer (Python + pywebview host, the fallback stable release, `DroidExtend-Setup-2.4.9.exe`, about 41 MB) stays available at [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9)
 >
 > You can also grab them from the [Releases](https://github.com/Blank2007/DroidExtend/releases) page.
 > Note that the installer's **filename carries the version number**, so the link above points at the releases page
@@ -70,7 +71,19 @@ That lives in **[CHANGELOG.en.md](CHANGELOG.en.md)** (English) and its Chinese o
 time and the pitfalls hit along the way.
 This document only covers how to use it.
 
-The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze) acceptance report is [STAGE0_ACCEPTANCE.en.md](docs/STAGE0_ACCEPTANCE.en.md); its cloud backup is published as [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1) (prerelease, behavior identical to 2.4.9, no Rust replacement yet). Stage 1 (Rust workspace and application skeleton) was accepted on 2026-12-15; its report is [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md), and its cloud backup is published as [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) (prerelease, behavior identical to 2.4.9, no Stage 2 implementation). Stage 2 (ADB and Android device management) was accepted on 2026-12-16; its report is [STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md), and its cloud backup is published as [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3) (prerelease, behavior identical to 2.4.9, no later-stage implementation). Beta prereleases after each accepted stage are automated by `tools/auto_release.py` (release body starts with three beta warning lines); the stable release is still 2.4.9. Stage 3 (protocol and session management) has been implemented and verified on the real device, and per the user's instruction was auto-published on 2026-12-17 as prerelease [v3.0.0-beta.4](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance; `Rust CI` run `49840877062` success); its report is [STAGE3_PROTOCOL_AND_SESSION.en.md](docs/STAGE3_PROTOCOL_AND_SESSION.en.md). Stage 4 (display control: `dx-display` and the `display` CLI) has been implemented and verified by an independent verifier and on the real machine (2026-12-18), and per the user's instruction was auto-published as prerelease [v3.0.0-beta.5](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.5) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance); its report is [STAGE4_DISPLAY_CONTROL.en.md](docs/STAGE4_DISPLAY_CONTROL.en.md) (Chinese: [阶段4-显示控制.md](docs/阶段4-显示控制.md)). Stage 5 (capture and media orchestration: `dx-media`, the `dx-session` measurement chain and the `media` / `session --capture` CLI) has been implemented and verified by an independent verifier and on the real machine (2026-12-18), and per the user's instruction was auto-published as prerelease [v3.0.0-beta.6](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance; `Rust CI` run `50326151361` success); its report is [STAGE5_MEDIA_CAPTURE.en.md](docs/STAGE5_MEDIA_CAPTURE.en.md) (Chinese: [阶段5-采集与媒体编排.md](docs/阶段5-采集与媒体编排.md)). Stage 6 (input and touch port: `dx-input`, the `dx-session` touch integration and the `input` / `session --touch` CLI) has been implemented and verified by an independent verifier and on the real machine (2026-12-19), and per the user's instruction is auto-published by `tools/auto_release.py` as prerelease [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance; publication facts are in section 5.3 of the acceptance report and section 67 of [CHANGELOG.en.md](CHANGELOG.en.md)); its report is [STAGE6_INPUT_AND_TOUCH.en.md](docs/STAGE6_INPUT_AND_TOUCH.en.md) (Chinese: [阶段6-输入与触摸.md](docs/阶段6-输入与触摸.md)). Stage 7 (GUI and application integration: the Rust native window `dx-shell` and the opt-in `dx-app gui` host) has been implemented and verified in real windows and on the real device (2026-12-19), and per the user's instruction is auto-published by `tools/auto_release.py` as prerelease [v3.0.0-beta.8](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8) (the default host is still the old pywebview `DroidExtend.exe`, behaviour identical to 2.4.9, no later-stage implementation, awaiting acceptance; publication facts are in the acceptance report and section 69 of [CHANGELOG.en.md](CHANGELOG.en.md)); its report is [STAGE7_GUI_APP_INTEGRATION.en.md](docs/STAGE7_GUI_APP_INTEGRATION.en.md) (Chinese: [阶段7-GUI与应用集成.md](docs/阶段7-GUI与应用集成.md)). Stage 8 (Android client adaptation: touch auth handshake and scroll normalisation) has been implemented and verified on the real-device matrix (2026-12-19); its report is [STAGE8_ANDROID_CLIENT_AUTH.en.md](docs/STAGE8_ANDROID_CLIENT_AUTH.en.md) (Chinese: [阶段8-Android客户端适配.md](docs/阶段8-Android客户端适配.md)). The Android client changes are live in the APK built for prerelease [v3.0.0-beta.9](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9) (auto-published 2026-12-19; publication facts are in acceptance report §7.3 and section 71 of [CHANGELOG.en.md](CHANGELOG.en.md)). Stage 9 (build and upgrade chain) has been implemented, verified locally and independently re-verified (2026-12-19; verifier PASS within the local verifiable boundary): `xtask` adds `verify-version`/`hash`/`build-info`/`build`/`release --dry-run` subcommands (build/release dry-runs have no side effects), the installer keeps user data on uninstall by default and cleans autostart (`/DELETEUSERDATA` deletes data and never deletes the token), `android/build.py` adds a keystore guard, `tools/toolchain.lock.json` pins the toolchain versions, and `rust.yml` adds version/hash checks and the Python packaging test step; the acceptance reports are [STAGE9_BUILD_AND_UPGRADE.en.md](docs/STAGE9_BUILD_AND_UPGRADE.en.md) (Chinese: [阶段9-构建与升级链.md](docs/阶段9-构建与升级链.md)) and the evidence is `docs/evidence/stage9/`; publication facts for the `3.0.0-beta.10` prerelease are in section 73 of [CHANGELOG.en.md](CHANGELOG.en.md) (real builds, UAC install/upgrade/uninstall, CI runner and `dx-update` end-to-end remain unverified); old 2.4.9 remains the default host and latest stable release.
+The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze) acceptance report is [STAGE0_ACCEPTANCE.en.md](docs/STAGE0_ACCEPTANCE.en.md); its cloud backup is published as [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1) (prerelease, behavior identical to 2.4.9, no Rust replacement yet). Stage 1 (Rust workspace and application skeleton) was accepted on 2026-12-15; its report is [STAGE1_WORKSPACE_SKELETON.en.md](docs/STAGE1_WORKSPACE_SKELETON.en.md), and its cloud backup is published as [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2) (prerelease, behavior identical to 2.4.9, no Stage 2 implementation). Stage 2 (ADB and Android device management) was accepted on 2026-12-16; its report is [STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md](docs/STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md), and its cloud backup is published as [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3) (prerelease, behavior identical to 2.4.9, no later-stage implementation). Beta prereleases after each accepted stage are automated by `tools/auto_release.py` (release body starts with three beta warning lines); the stable release is still 2.4.9. Stage 3 (protocol and session management) has been implemented and verified on the real device, and per the user's instruction was auto-published on 2026-12-17 as prerelease [v3.0.0-beta.4](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance; `Rust CI` run `49840877062` success); its report is [STAGE3_PROTOCOL_AND_SESSION.en.md](docs/STAGE3_PROTOCOL_AND_SESSION.en.md). Stage 4 (display control: `dx-display` and the `display` CLI) has been implemented and verified by an independent verifier and on the real machine (2026-12-18), and per the user's instruction was auto-published as prerelease [v3.0.0-beta.5](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.5) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance); its report is [STAGE4_DISPLAY_CONTROL.en.md](docs/STAGE4_DISPLAY_CONTROL.en.md) (Chinese: [阶段4-显示控制.md](docs/阶段4-显示控制.md)). Stage 5 (capture and media orchestration: `dx-media`, the `dx-session` measurement chain and the `media` / `session --capture` CLI) has been implemented and verified by an independent verifier and on the real machine (2026-12-18), and per the user's instruction was auto-published as prerelease [v3.0.0-beta.6](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance; `Rust CI` run `50326151361` success); its report is [STAGE5_MEDIA_CAPTURE.en.md](docs/STAGE5_MEDIA_CAPTURE.en.md) (Chinese: [阶段5-采集与媒体编排.md](docs/阶段5-采集与媒体编排.md)). Stage 6 (input and touch port: `dx-input`, the `dx-session` touch integration and the `input` / `session --touch` CLI) has been implemented and verified by an independent verifier and on the real machine (2026-12-19), and per the user's instruction is auto-published by `tools/auto_release.py` as prerelease [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7) (behavior identical to 2.4.9, no later-stage implementation, awaiting acceptance; publication facts are in section 5.3 of the acceptance report and section 67 of [CHANGELOG.en.md](CHANGELOG.en.md)); its report is [STAGE6_INPUT_AND_TOUCH.en.md](docs/STAGE6_INPUT_AND_TOUCH.en.md) (Chinese: [阶段6-输入与触摸.md](docs/阶段6-输入与触摸.md)). Stage 7 (GUI and application integration: the Rust native window `dx-shell` and the opt-in `dx-app gui` host) has been implemented and verified in real windows and on the real device (2026-12-19), and per the user's instruction is auto-published by `tools/auto_release.py` as prerelease [v3.0.0-beta.8](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8) (the default host is still the old pywebview `DroidExtend.exe`, behaviour identical to 2.4.9, no later-stage implementation, awaiting acceptance; publication facts are in the acceptance report and section 69 of [CHANGELOG.en.md](CHANGELOG.en.md)); its report is [STAGE7_GUI_APP_INTEGRATION.en.md](docs/STAGE7_GUI_APP_INTEGRATION.en.md) (Chinese: [阶段7-GUI与应用集成.md](docs/阶段7-GUI与应用集成.md)). Stage 8 (Android client adaptation: touch auth handshake and scroll normalisation) has been implemented and verified on the real-device matrix (2026-12-19); its report is [STAGE8_ANDROID_CLIENT_AUTH.en.md](docs/STAGE8_ANDROID_CLIENT_AUTH.en.md) (Chinese: [阶段8-Android客户端适配.md](docs/阶段8-Android客户端适配.md)). The Android client changes are live in the APK built for prerelease [v3.0.0-beta.9](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9) (auto-published 2026-12-19; publication facts are in acceptance report §7.3 and section 71 of [CHANGELOG.en.md](CHANGELOG.en.md)). Stage 9 (build and upgrade chain) has been implemented, verified locally and independently re-verified (2026-12-19; verifier PASS within the local verifiable boundary): `xtask` adds `verify-version`/`hash`/`build-info`/`build`/`release --dry-run` subcommands (build/release dry-runs have no side effects), the installer keeps user data on uninstall by default and cleans autostart (`/DELETEUSERDATA` deletes data and never deletes the token), `android/build.py` adds a keystore guard, `tools/toolchain.lock.json` pins the toolchain versions, and `rust.yml` adds version/hash checks and the Python packaging test step; the acceptance reports are [STAGE9_BUILD_AND_UPGRADE.en.md](docs/STAGE9_BUILD_AND_UPGRADE.en.md) (Chinese: [阶段9-构建与升级链.md](docs/阶段9-构建与升级链.md)) and the evidence is `docs/evidence/stage9/`; the [v3.0.0-beta.10](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.10) prerelease was auto-published on 2026-12-19 (release commit `7d2bd03`, prerelease, `latest` is still v2.4.9; publication facts are in section 73.3 of [CHANGELOG.en.md](CHANGELOG.en.md) and acceptance report §8.3; real builds, UAC install/upgrade/uninstall, CI runner and `dx-update` end-to-end remain unverified); old 2.4.9 was the default host and latest stable release before 3.0.0 (upgrade and rollback paths below). Stage 10 (default host switch and Python runtime removal) has been implemented and released with the stable 3.0.0 on 2026-12-19: the installed `DroidExtend.exe` is now the Rust GUI host (renamed from `dx-app-3.0.0.exe`, started with the `gui` subcommand explicitly or implicitly), the Python runtime, the old pywebview host and the PyInstaller pipeline are removed, and the front-end assets moved to `rust/dx-shell/web`; acceptance reports are [STAGE10_3_0_0_RELEASE.en.md](docs/STAGE10_3_0_0_RELEASE.en.md) (Chinese: [阶段10-3.0.0正式版与Python移除.md](docs/阶段10-3.0.0正式版与Python移除.md)), and verification / release facts are in section 75 of [CHANGELOG.en.md](CHANGELOG.en.md) and on the [v3.0.0 release page](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0) (a stable release and the `latest` after publication; the release commit and the sizes/SHA-256 of the 6 assets are governed by the release page and section 75.3 of the changelog); 2.4.9 (Python host) keeps its installer, branch and tag and can be reinstalled at any time.
+
+---
+
+## Known limitations (3.0.0)
+
+3.0.0 switches the default host to the Rust GUI (`rust/`). These are the places where it differs from 2.4.9 or has not been verified yet:
+
+* **Five UI entry points are not implemented yet**: "Check for updates" and "Download and install" on the settings page, and "Test the USB cable speed", "Cursor check" and "Install USB driver" under Diagnosis and tools on the Device page. In 3.0.0 they return `E_UNIMPLEMENTED` (it does not pretend to succeed); for updates download the installer from [Releases](https://github.com/Blank2007/DroidExtend/releases) manually, and for the cable speed test / USB driver install use 2.4.9 for now.
+* **The installer's real UAC install / upgrade / uninstall flow has not been run in the verification environment**: the script has been reviewed and is covered by unit tests (the uninstall-log overwrite and legacy runtime cleanup are additionally exercised by a reduced Inno fixture, see `docs/evidence/stage10/upgrade-fixture/`), but the real UAC prompts and an in-place upgrade need a manual check on a normal desktop.
+* **The build and release scripts are still Python**: `host/version.py`, `tools/release.py`, `tools/auto_release.py`, `android/build.py`, `android/make_icon.py` and a few `.ps1` / `.bat` / `.cs` helpers remain; running the program needs no Python, but repackaging / releasing does.
+* **Multi-finger touch and lock-screen scenarios were not verified on a real phone**: the multi-finger rejection and lock-screen limits from Stage 6 are covered only by loopback and unit tests; the Win32 `SendInput` rejected / swallowed branches were reviewed only at source level. Touch authentication defaults to `compat` (the old 2.4.9 APK can still connect); `strict` rejects the old APK's touch.
+* **This release did not re-run real-device mirror streaming or a 40-minute real-device stability run**: the verification tablet was locked at the time, so the release was verified with a GUI-only real-window smoke test and a 40-minute GUI stability run; mirror streaming relies on the Stage 7/8 real-device evidence (streaming code did not change between beta.10 and 3.0.0) and is marked as not re-run in this release.
 
 ---
 
@@ -78,9 +91,10 @@ The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze)
 
 | | |
 |---|---|
-| **PC** | Windows 10 / 11, 64-bit. The interface is drawn by the Edge WebView2 runtime; Windows 11 has it already, and on a Windows 10 machine without it the program says so at start-up and opens the download page — one install and it is done |
+| **PC** | Windows 10 / 11, 64-bit. The host is a native Rust program and since 3.0.0 the installer carries no Python runtime (and no `_internal\`); the interface is still drawn by the Edge WebView2 runtime; Windows 11 has it already, and on a Windows 10 machine without it the program says so at start-up and opens the download page — one install and it is done |
 | **Phone** | Android 5.0 (API 21) or newer, a USB cable that carries data (many charging cables only charge), USB debugging turned on |
 | **GPU** | NVENC on NVIDIA cards, AMF on AMD cards; with neither, ffmpeg's libx264 encodes on the CPU — it works, at a lower frame rate |
+| **Python** | Not needed to run the program (since 3.0.0 the installer no longer includes Python); only rebuilding the exe, building the APK and the release scripts still use Python sources (see Rebuilding) |
 | **Not needed** | No app to install by hand (the program pushes `dist/DroidExtend.apk`), no Wi-Fi, no shared subnet, no root |
 
 ---
@@ -94,8 +108,11 @@ to put it somewhere else.
 * Installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default (changeable) and **asks for administrator
   rights once** (a single UAC prompt) — after that it works immediately
 * Creates Start menu and desktop shortcuts automatically; to remove it, click **卸载 DroidExtend** in the Start menu
-* The installer is 41 MB and already packs ffmpeg, adb, the virtual display driver files and the phone app APK,
+* The installer is about 28 MB (since 3.0.0 without the Python runtime and `_internal\`) and already packs ffmpeg, adb, the virtual display driver files and the phone app APK,
   so **there is nothing else to prepare after installing**
+* Since 3.0.0 the installed `DroidExtend.exe` is the Rust GUI host (renamed from `dx-app-<version>.exe`); the Start menu, desktop shortcuts and autostart all launch it with the `gui` subcommand. An upgrade does not run the old uninstaller: the installer first ends a running `DroidExtend.exe`, sets `UninstallLogMode=overwrite` so the old 2.4.9 uninstall log (with its catch-all deletes such as `{app}\*`) is discarded and uninstalling after an upgrade no longer removes settings, and uses `[InstallDelete]` to remove the legacy `_internal` / `_runtime` directories; the `settings.json` backup is defensive (restored afterwards if missing); it also removes the old autostart entries (the scheduled task `DroidExtend` and the registry `Run` value), and the program itself rewrites any old autostart command that lacks `gui`
+* Uninstalling keeps `settings.json`, logs and user data by default — including after an upgrade install; only running the uninstaller with `/DELETEUSERDATA` removes them. The virtual display driver is always kept and has to be uninstalled separately from Device Manager
+* The 2.4.9 installer (about 41 MB) stays available at [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9) if you need to install it back over 3.0.0
 
 > The installer only writes files into your user directory — **it leaves the system alone**. It still asks for
 > administrator rights once because the program has to write adb's temporary files inside its own folder,
@@ -139,6 +156,9 @@ no reinstall needed. To take the driver out of the system completely: **≡ → 
 **If you used the installer**, just open DroidExtend from the Start menu / desktop — don't worry about where the
 exe lives.
 
+In 3.0.0 `DroidExtend.exe` is the Rust GUI host: it starts with an explicit `gui` subcommand, and a direct
+double-click or launch flags such as `--minimized` enter the GUI implicitly.
+
 Pick your resolution and frame rate in the window, then click **▶ 开始投屏** (Start casting).
 The first run installs the APK onto the phone and launches it automatically; a few seconds later the phone is a
 second screen.
@@ -151,11 +171,12 @@ second screen.
 > GPU: which adapter grabs the picture and which one encodes it. A backdrop baked into a cursor -- the black
 > square around the I-beam in Windows search -- is recognised and removed by the capturer itself; if a cursor
 > still looks wrong, **≡ → Settings → Devices → Diagnosis and tools → 「光标绘制检测」** (cursor check) writes
-> a report you can send back.
+> a report you can send back. (In 3.0.0 the Rust GUI's "cursor check" button is not implemented yet — it returns `E_UNIMPLEMENTED`; see Known limitations.)
 
-> `DroidExtend.exe` is the portable main program (the `_internal\` folder next to it holds its runtime libraries —
-> the two must stay together). `启动 DroidExtend.bat` launches the same program from source and is kept as a
-> fallback: if the exe ever gets blocked by antivirus, double-clicking that does exactly the same thing.
+> `DroidExtend.exe` is the portable main program; since 3.0.0 it is a single Rust executable and no longer needs
+> the `_internal\` runtime folder next to it. `启动 DroidExtend.bat` merely launches the same program as
+> `DroidExtend.exe gui` — it needs no Python either, and if the exe ever gets blocked by antivirus, double-clicking
+> the bat does exactly the same thing.
 
 > ⚠️ **If you're not using the installer, don't run the exe from inside an AI coding session's workspace
 > directory.**
@@ -167,7 +188,7 @@ second screen.
 > the status turns to `出错` (error).
 > The installer and manually copied builds both live outside the workspace and **do not have this problem**; the
 > restriction also disappears once the AI session is closed, after which the exe runs from anywhere.
-> (Launching from source is likewise unaffected, because the interpreter itself sits outside the workspace.)
+> (Since 3.0.0 the host is `DroidExtend.exe` itself and there is no Python interpreter outside the workspace any more; if you put that exe inside an AI session's workspace directory, the same restriction can apply — keep it outside the workspace.)
 
 ---
 
@@ -256,6 +277,11 @@ It runs over a **second adb reverse tunnel** (`tcp:27184`), so it never interfer
 normalizes touch points against the image's aspect ratio and sends 9-byte records; the host injects them with
 `SendInput` in **absolute coordinates across the whole virtual desktop** — so when a touch lands on the virtual
 display, Windows treats it as a real mouse on that display.
+
+Since 3.0.0 this tunnel and the injection service are handled by the Rust `dx-input`: authentication defaults to
+`compat` (the old 2.4.9 phone APK can still connect), `strict` accepts only new clients with the
+challenge-response handshake (touch from the old 2.4.9 APK is rejected and logged), and `off` disables
+authentication; gesture rules are unchanged from 2.4.9.
 
 > Coordinates are normalized against the **entire virtual desktop**, and the program sets per-monitor DPI awareness
 > at startup accordingly; so even if you set Windows scaling above 125%, touch points still line up.
@@ -365,7 +391,9 @@ phone:  Qin 304  Render 303  Drop 0  Avg 16ms/frame     ← every frame was rend
 ```
 
 **The bottleneck is the cable, not the software.** Use `测一下数据线速度` (Test the USB cable speed) to measure it
-(ideally stop the stream first — the probe and the video compete for the same cable):
+(ideally stop the stream first — the probe and the video compete for the same cable). In the 3.0.0 Rust GUI
+this button is not implemented yet (see Known limitations) — swap cables to compare, or read the Mbps on the
+phone's status overlay for now:
 
 * On the same phone, swapping cables/ports makes a huge difference; three stages measured on this machine:
   * A charge-only cable → negotiated **USB 1.1 full speed, measured 13.7 Mbps**, and 1080p60 gets very blurry;
@@ -425,6 +453,8 @@ words, the picture sat idly in the buffer for roughly 100 ms before entering the
 side it showed up as "accumulate a batch, then render it all at once" (the `Render time interval reaches 154~258ms`
 in logcat is exactly that).
 It now uses `os.read(p.stdout.fileno(), 65536)`, which takes data the moment it's available.
+(The 2.x host was written in Python; since 3.0.0 the host is Rust and the capture chain in `dx-media` follows the
+same behaviour — the old `host/capture.py` was removed in Stage 10.)
 
 ### Diagnosing stutter, and why GPU usage looks high
 
@@ -497,12 +527,13 @@ creates one monitor anyway.
 
 **Where does everything live?** Mostly in the **install folder**: `settings.json`, `DroidExtend.log`,
 downloaded updates (`updates\`), the update script and the short-lived elevation scripts (`tmp\`).
-Since 2.4.2 the window is rendered by WebView2, and **three things sit outside the folder on purpose**,
-all of them recreated automatically: the start-up log `%TEMP%\DroidExtend-boot.log` (it exists to record
-what happened **before** anything in the folder was usable), the CLR bridge pywebview needs
-(`%LOCALAPPDATA%\DroidExtend\clr\`, copied there because .NET will not load it from a path containing
-spaces), and the WebView2 profile/cache. Uninstalling still means deleting one folder; delete those three
-if you want the machine spotless.
+Since 2.4.2 the window is rendered by WebView2, and **two things sit outside the folder on purpose**,
+all of them recreated automatically: the start-up log `logs\boot.log` (in the data directory) and
+`%TEMP%\DroidExtend-boot.log` (it exists to record what happened **before** anything in the folder was usable;
+chosen by `dx-core`'s `paths.rs`: `logs/boot.log` in the data directory first, then `DroidExtend-boot.log` in
+the temp directory), and the WebView2 profile/cache. The 2.4.9 and earlier Python host also wrote
+`%LOCALAPPDATA%\DroidExtend\clr\` (the .NET / pywebview CLR loading directory; the Rust host no longer creates
+it since 3.0.0). Uninstalling still means deleting one folder; delete those two if you want the machine spotless.
 
 **What if the program is still in the tray when I uninstall?** Since 1.6.6 both install and uninstall
 force-close `DroidExtend.exe` **and the adb daemon it started** (retrying up to eight times) before
@@ -530,52 +561,45 @@ the panel's own refresh rate. 60 fps of video on a 120 Hz screen is normal.
 
 ```
 droid-extend/
-├─ DroidExtend.exe                ← normally you just double-click this
-├─ _internal/                     ← the exe's runtime libraries; must stay next to the exe
-├─ 启动 DroidExtend.bat           ← launch the same program from source (fallback)
+├─ DroidExtend.exe                ← the installed Rust GUI host (renamed from dist\dx-app-<version>.exe); normally you just double-click this
+├─ 启动 DroidExtend.bat           ← launches the same program as DroidExtend.exe gui (no Python needed)
 ├─ 安装虚拟显示器驱动.bat         ← run once on first use (requires administrator)
-├─ 构建手机端 APK.bat             ← only needed if you changed the phone-side Java code
+├─ 构建手机端 APK.bat             ← only needed if you changed the phone-side Java code (calls Python android\build.py)
 ├─ dist/
-│   ├─ DroidExtend.apk           ← phone-side package
-│   └─ DroidExtend-Setup-<version>.exe ← Windows installer (41 MB)
-├─ tools/installer/
-│   └─ DroidExtend.iss           ← Inno Setup script for the installer
-├─ host/                          ← Windows side (Python)
-│   ├─ webui/                    the current interface (since 2.4.2): a WebView2 page plus the Python bridge
-│   │   ├─ main.py               entry point: window, tray, core
-│   │   ├─ core.py               everything behind the page: settings, session, devices, driver, updates
-│   │   ├─ bridge.py             the JS ⇄ Python method table (the page calls only this)
-│   │   ├─ window.py             native window behaviour: DWM corners, caption, single instance, system menu
-│   │   ├─ caption.py            GDI drawing for the few dozen pixels on the left of the title bar
-│   │   └─ web/                  the page itself: index.html · style.css · app.js
-│   ├─ app.py                    the pre-2.4.2 interface (Tkinter); kept for reference, no longer the entry point
-│   ├─ session.py                one casting session: display → capture → encode → USB → phone
-│   ├─ capture.py                ffmpeg command line, native capture helper, ddagrab output probing, H.264 splitting
-│   ├─ server.py                 TCP streaming server (handshake + frame queue + drop policy)
-│   ├─ touch.py                  touch injection service (SendInput absolute coordinates)
-│   ├─ win_display.py            CCD / ChangeDisplaySettingsEx wrappers (display control at the cpp level)
-│   ├─ vdd.py                    virtual display driver install and status checks
-│   ├─ adb.py                    adb wrappers (reverse tunnels, install, launch)
-│   ├─ linkspeed.py              USB link speed test
-│   ├─ paths.py                  locate the bundled adb / ffmpeg / native capture helper / JDK / SDK, plus data
-│   ├─ settings.py               settings I/O (atomic write + allowlist + migration from the old location)
-│   ├─ applog.py                 writes DroidExtend.log (2 MB rollover, and a failure never takes the program down)
-│   ├─ apkver.py                 reads versionCode / versionName out of the APK (used to compare the phone side since 1.8.5)
-│   ├─ update.py                 checks GitHub for the latest Release
-│   ├─ manual.py                 the body text of the in-app user manual
-│   └─ version.py                version number and repository URL (change once, applies everywhere)
+│   ├─ DroidExtend.apk           ← phone-side package (about 160 KB)
+│   ├─ dx-app-<version>.exe      ← the Rust host (single portable executable; the installer stages it as DroidExtend.exe)
+│   ├─ DroidExtend-Setup-<version>.exe ← Windows installer (about 28 MB)
+│   └─ DroidExtend-Setup-2.4.9.exe ← the old Python-host installer (kept for rollback)
+├─ rust/                          ← Windows side (Rust workspace, the default host since 3.0.0)
+│   ├─ dx-app/                   CLI and GUI entry point (`gui`, `input`, `device`, `display`, `media`, `session` subcommands)
+│   ├─ dx-shell/                 tao + wry window, tray, single instance, Bridge; web/ holds the embedded UI assets (app.js · index.html · style.css)
+│   ├─ dx-session/               one casting session: display → capture → encode → USB → phone, plus touch service orchestration
+│   ├─ dx-media/                 capture and encode orchestration (DroidCapture.exe / ffmpeg child processes, queue, frame dropping and recovery)
+│   ├─ dx-input/                 touch injection service (authentication, gestures, SendInput, desktop coordinate mapping)
+│   ├─ dx-display/               display control, virtual display driver lifecycle and repair
+│   ├─ dx-device/                ADB management, APK install / version checks, USB link diagnostics
+│   ├─ dx-protocol/              protocol frames, touch records and clock helpers
+│   ├─ dx-update/                GitHub Release queries and update package verification (not wired into the GUI yet, see Known limitations)
+│   ├─ dx-core/                  shared configuration, paths, logging and version constants
+│   └─ xtask/                    workspace automation (verify-version, release --dry-run, etc.)
+├─ host/                          ← only version.py remains (version placeholder; the old Python host was removed in Stage 10)
 ├─ android/                       ← phone side (pure Java, no Gradle)
 │   ├─ src/com/droidextend/MainActivity.java
 │   ├─ src/com/droidextend/StreamClient.java
 │   ├─ src/com/droidextend/VideoDecoder.java
 │   ├─ src/com/droidextend/InputClient.java
+│   ├─ src/com/droidextend/InputQueue.java   touch event queue (since 2.4.6: drags keep only the newest position)
 │   ├─ src/com/droidextend/HudView.java      status overlay + draggable settings button (all hand-drawn)
 │   ├─ src/com/droidextend/Stats.java        per-frame statistics
 │   ├─ src/com/droidextend/AppLog.java       logging switch and file output
 │   ├─ src/com/droidextend/Prefs.java        toggles, button size and position, screen direction
 │   ├─ AndroidManifest.xml
-│   └─ build.py                  one-shot build: aapt2 → javac → d8 → package → apksigner
-├─ tools/                         ← bundled toolchain and install scripts
+│   ├─ build.py                  one-shot build: aapt2 → javac → d8 → package → apksigner (Python script)
+│   └─ make_icon.py              the old pre-2.4.3 icon script (kept for reference; the newer tools/make_icon.py was removed in Stage 10)
+├─ tools/                         ← bundled toolchain and build / release scripts
+│   ├─ installer/DroidExtend.iss ← Inno Setup script for the installer
+│   ├─ release.py                ← release script (build_exe calls cargo; still Python)
+│   ├─ auto_release.py           ← automated release script (still Python)
 │   ├─ platform-tools/adb.exe
 │   ├─ ffmpeg/bin/ffmpeg.exe
 │   ├─ native/DroidCapture.exe    ← the default capture helper since 2.0.0 (source in the same folder)
@@ -588,7 +612,9 @@ droid-extend/
 ├─ 开发日志.md                    ← the development log (Chinese)
 ├─ CHANGELOG.en.md                ← the English version of the above
 ├─ AGENTS.md                      ← notes for the next person or AI touching this repo
-└─ 第三方组件许可.txt             ← the licence notice shipped with the installer
+├─ 第三方组件许可.txt             ← the licence notice shipped with the installer
+├─ DroidExtend-光标诊断.zip       ← small helper users run when the cursor looks wrong (standalone)
+└─ tests/                        ← the remaining Python tests (python -m unittest discover -s tests -t .; Rust tests live under rust/ and run with cargo test)
 ```
 
 ---
@@ -607,16 +633,18 @@ droid-extend/
                                       reverse
 ```
 
-1. **`win_display.py`** uses the Windows CCD API to activate the virtual display and place it next to the primary
+(2.x implemented this in `host/*.py`; since 3.0.0 the same responsibilities are split across the Rust crates under `rust/`, and the steps below describe the current implementation.)
+
+1. **`dx-display`** uses the Windows CCD API to activate the virtual display and place it next to the primary
    screen, then sets it to the resolution/refresh rate you picked with `ChangeDisplaySettingsEx`; on stop it uses
    `SetDisplayConfig(SDC_USE_SUPPLIED_DISPLAY_CONFIG)` to remove only that one virtual display path.
-2. **`capture.py`** grabs that rectangle with the bundled `tools\native\DroidCapture.exe` by default: the desktop
+2. **`dx-media`** grabs that rectangle with the bundled `tools\native\DroidCapture.exe` by default: the desktop
    duplication texture is converted to NV12 by a video processor and goes straight into NVENC, zero copies end to end,
    and ffmpeg is not involved at all (that is the default path since 2.0.0). Without an NVIDIA card or H.264 it falls
    back to ffmpeg's ddagrab — also zero-copy into NVENC, also probing the `output_idx` to display mapping at startup
    and dropping the leading black frame.
    It reads ffmpeg's output with `os.read()` instead of `read()`, so the 64 KB buffer doesn't push latency up to
-   ~100 ms.
+   ~100 ms (a 2.x lesson; the Rust capture chain lives in `dx-media`).
    ddagrab only knows DXGI **output indices** (not device names, and it has no desktop-coordinate option), while
    resolution **is not an identity**: `1920x1080` is both the most common laptop panel in the world and the virtual
    display's default. So when several outputs share the same size, the program uses gdigrab to capture the desktop
@@ -625,16 +653,18 @@ droid-extend/
    desktop offset (slower, but always correct) — it never guesses output 0**, because guessing wrong means pushing
    your laptop's own screen to the phone.
 3. The encoded raw H.264 is split into access units and sent to the phone through the tunnel established by
-   **`adb reverse tcp:27183`** (the phone connects to its own `127.0.0.1:27183`, so it **runs entirely over USB with
-   no Wi-Fi needed**).
+   **`adb reverse tcp:27183`** (**`dx-session`** sets up the tunnel and **`dx-protocol`** splits the frames; the phone
+   connects to its own `127.0.0.1:27183`, so it **runs entirely over USB with no Wi-Fi needed**).
    Every frame carries a host timestamp, from which the phone computes and displays the end-to-end latency.
 4. On the phone, **`VideoDecoder.java`** pulls the SPS/PPS out of the stream itself to configure MediaCodec, and
    renders the hardware-decoded output straight to a `SurfaceView`.  Since 1.9.3 it no longer "jumps to the next
    keyframe when the backlog grows": dropping a P frame smears everything after it.  A phone that reads slowly now
    pushes back through the TCP window to the host, where the capture side drops frames before they are encoded.
 5. Touch events travel back over **`tcp:27184`**: the phone normalizes coordinates against the image's aspect
-   ratio → the host's **`touch.py`** injects them with `SendInput` in absolute coordinates across the whole virtual
-   desktop, as a real mouse.
+   ratio → the host's **`dx-input`** injects them with `SendInput` in absolute coordinates across the whole virtual
+   desktop, as a real mouse. The server authenticates touch first (`AUTH=7` challenge / response, mode `compat` /
+   `strict` / `off`, `compat` by default), then runs the 9-byte touch records and the gesture state machine
+   (tap / double click / drag / half-second hold = right click / two-finger scroll).
 
 ---
 
@@ -664,8 +694,8 @@ display on the desktop** — which makes any call to set a resolution or attach 
 hard cap to `add_resolution`, and the install script now resets the table automatically when it finds one that's
 too large. On a machine that's already affected, clicking
 **"Install / repair"** once fixes it (effective after the device restarts).
-To check for yourself: press "Check for updates" under ≡ → Settings → About, then the driver-ready line
-in the log shows the mode count.
+To check for yourself: restart the program and the driver-ready line in the log shows the mode count
+(on 2.4.9 you can also press "Check for updates" under ≡ → Settings → About to trigger a refresh).
 
 **Q: Are there other reasons for "虚拟显示器无法激活（未上桌面）" (the virtual display can't be activated, not on the desktop)?  (Since 1.9.2 the program tries again by itself.)**
 A: Yes, and they have nothing to do with whether the driver is installed or how big the mode table is.  For a screen that is **not on the desktop**, Windows can only read "the mode you had last time" out of the registry, while the driver's mode table does move (`add_resolution` drops its own lines when the table is full, a re-install overwrites the whole thing).  When the two disagree, `ChangeDisplaySettingsEx` keeps failing with -1 and then -2 and the screen never arrives.  On top of that, `\\.\DISPLAYnn` is not an identity -- one Extend or one driver restart changes it (167 → 172 was measured here), so pinning that name means attaching a screen that no longer exists.
@@ -692,15 +722,18 @@ this problem.
 
 
 **Q: How do I upgrade to a new version?**
-A: Under `≡ → Settings → About` press "Check for updates" (with 「启动时自动检查新版本」 ticked the program also checks by itself). The program reads the latest version number from GitHub, lists the
-release notes when there's something newer, and "Download and install" **downloads, verifies, installs and restarts
-all inside the app** — you never have to go hunting for the installer in a browser.
-Before downloading it checks, in order: the URL must be an official GitHub domain (https), the official source must
-publish a SHA256, the byte count must match the official one, the SHA256 must match, and the file must start with
-`MZ` — **if any check fails it does not install**, and it tells you right there which one failed.
-
-To see pre-releases, tick 「测试版也算上」 (include pre-releases) on the same page — from then on the check
-looks at betas too.  A beta exists to try new things out and can be rough; leave it unticked if you
+A: In the 3.0.0 Rust GUI the "Check for updates" and "Download and install" entry points are not implemented yet
+(they return `E_UNIMPLEMENTED`; see Known limitations). Download the new installer from
+[Releases](https://github.com/Blank2007/DroidExtend/releases), quit DroidExtend and install over it:
+the installer first ends a running `DroidExtend.exe`, overwrites the old uninstall log and removes the legacy `_internal` / `_runtime` directories (so uninstalling after an upgrade does not delete settings), backs up `settings.json` (defensive; restored afterwards if missing), and removes the old autostart entries, which are re-created with the `gui` subcommand.
+The update-verification logic (the URL must be an official GitHub domain over https, the official source must
+publish a SHA256, the byte count must match, the SHA256 must match, and the file must start with `MZ` —
+**if any check fails it does not install**) is implemented in `dx-update`; wiring it into the GUI comes in a
+later stage.
+2.4.9 (the old Python host, kept for rollback) keeps its in-app "Check for updates"; what it offers depends on the
+latest GitHub release it reads.
+To see pre-releases: on 2.4.9 tick 「测试版也算上」 (include pre-releases) on the same page; for 3.0.0 pick a
+prerelease directly on the Releases page. A beta exists to try new things out and can be rough; stay off it if you
 do not want that.
 
 **Q: The updater says "this program has no code signing certificate" — is that unsafe?**
@@ -712,7 +745,8 @@ table in the release body, and both must agree before anything is installed. Tha
 man-in-the-middle package swaps, and proxies returning truncated files — but it does not stop a premise-level attack
 in which "the GitHub repository itself is controlled by someone else".
 If that bothers you, download manually from the [Releases](https://github.com/Blank2007/DroidExtend/releases) page
-and check the SHA256 yourself.
+and check the SHA256 yourself. 3.0.0 is currently manual-download only, so check the checksum table on the release
+page after downloading.
 
 **Q: The phone only shows a wallpaper and a taskbar, looking exactly like the main screen?**
 A: That is precisely what a **successful extension** looks like — a newly attached display defaults to the same
@@ -746,6 +780,9 @@ display may stay in the system — just run `DroidExtend.exe` again and click `�
 A: First check whether the phone app's status bar shows a latency number (that means the tunnel is up). Touch runs
 over `tcp:27184`, and `adb reverse` stops working after you replug the cable; press `停止` (Stop) and then
 `开始投屏` (Start casting) to rebuild both tunnels (the status line picks the device up again by itself).
+Since 3.0.0 touch is served by `dx-input`, whose authentication defaults to `compat` (the old 2.4.9 phone APK still
+works); `strict` accepts only clients with the challenge-response handshake — the old 2.4.9 APK would show no touch
+response — and `off` disables authentication. Gestures are the same as 2.4.9.
 
 **Q: Do I need to rebuild anything if I switch phones?**
 A: No. The protocol and the resolution are both negotiated at runtime, and any Android 5.0+ arm64/arm phone can
@@ -786,52 +823,39 @@ Two easy traps:
   command line, or you'll have a second source of truth, and sooner or later the two will disagree.
 * The signing key is at `android/droidextend.keystore` (not inside `android/build/`, because `--clean` deletes that
   directory). Changing the key makes every subsequent install fail with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, so you
-  have to uninstall first — though `install()` in `host/adb.py` already calls `uninstall()` and reinstalls
-  automatically when it hits that error.
+  have to uninstall first — though `install()` in `dx-device` (since 3.0.0; `host/adb.py` up to 2.4.9) already
+  calls `uninstall()` and reinstalls automatically when it hits that error.
 
-The icons (`android/res/mipmap-*` and `DroidExtend.ico`) are drawn, not sourced, by `tools/make_icon.py`
-(needs Pillow):
+The icons (`android/res/mipmap-*` and `DroidExtend.ico`) are drawn, not sourced, and the outputs are committed
+to the repository: the root `DroidExtend.ico` (all seven sizes) and the five `mipmap-*` densities on the phone
+side, drawn the same way so the desktop and the phone show the same badge. The newer generator
+`tools/make_icon.py` (which needed Pillow) was removed in Stage 10's Python clean-up; only the older pre-2.4.3
+`android/make_icon.py` (Android half only) is kept for reference. Changing the icons now means restoring that
+script or bringing your own tool.
 
-```powershell
-& "<path to a python.exe that has Pillow>" tools\make_icon.py
-```
-
-`android/make_icon.py` is the older version used before 2.4.3; the one under `tools\` is the current one --
-it writes the root `DroidExtend.ico` (all seven sizes) and the five `mipmap-*` densities on the phone side,
-so the desktop and the phone end up showing the same badge.
-
-Same story for the Windows exe: you only need to rebuild it if you changed the Python code under `host/**`
-(requires `pyinstaller`). The shortest route is to let the release script do it, because it already carries
+Same story for the Windows exe: you only need to rebuild it if you changed the Rust code under `rust/**`
+(requires a Rust toolchain; the version is pinned in `rust/rust-toolchain.toml`, all crates come from `Cargo.lock`
+and the build works offline). The shortest route is to let the release script do it, because it already carries
 every flag the app needs:
 
-```powershell
-cd <repository directory>
-python -c "import sys; sys.path.insert(0, 'tools'); import release; release.build_exe()"
+```python
+import sys; sys.path.insert(0, 'tools')
+import release
+release.build_exe()     # runs cargo build -p dx-app --release --offline in rust/ and copies the result to dist/dx-app-<version>.exe
 ```
 
-or by hand, with the same flags:
+Under the hood that is just this command (built in the `rust/` workspace; the output is a single executable):
 
 ```powershell
-python -m PyInstaller --noconfirm --clean --onedir --windowed --uac-admin `
-  --name DroidExtend --icon ".\DroidExtend.ico" `
-  --paths ".\host" --paths ".\host\webui" `
-  --add-data ".\host\webui\web;web" `
-  --collect-all webview --hidden-import clr `
-  --distpath ".\tools\pybuild\out" `
-  --workpath ".\tools\pybuild\work" `
-  --specpath ".\tools\pybuild" `
-  ".\host\webui\main.py"
-# then copy out\DroidExtend\DroidExtend.exe and out\DroidExtend\_internal\ to the project root
+cargo build -p dx-app --release --offline --manifest-path rust\Cargo.toml
+# output rust\target\release\dx-app.exe -> copy to dist\dx-app-<version>.exe
 ```
 
-Three flags are easy to forget: `--uac-admin` (the exe has to run elevated -- it writes the adb temp files
-next to itself and installs the driver, which is why a plain double-click shows one UAC prompt),
-`--paths .\host\webui` (the `core`/`bridge`/`window`/`caption` modules live there, not under `host/`), and
-`--add-data` with the `web` folder (the interface is plain HTML/CSS; leave it out and the window comes up
-blank). The entry point is `host\webui\main.py` -- `host\app.py` is the interface used up to 2.4.2.
-
-You must use `--onedir` rather than `--onefile`: a single-file build self-extracts into `%TEMP%` on every launch,
-and in a restricted environment it fails outright with `Could not create temporary directory!`.
+The installer stages that exe as `DroidExtend.exe`; for the portable build run `dx-app-<version>.exe gui`
+(renamed to `DroidExtend.exe` a plain double-click works too — the GUI is entered implicitly).
+The HTML/CSS/JS interface lives in `rust\dx-shell\web\` and is embedded into the executable at compile time by
+`dx-shell/src/assets.rs` via `include_str!` / `include_bytes!`, so there is no `--add-data`-style packaging step,
+and neither PyInstaller nor `--onedir` is used any more.
 
 ---
 
@@ -848,10 +872,13 @@ The output overwrites `dist\DroidExtend-Setup-<version>.exe` directly (about hal
 
 The script is at `tools/installer/DroidExtend.iss`; the key points:
 
-* It packs only the files needed **at runtime**: `DroidExtend.exe`, `_internal\`, `tools\ffmpeg`, `tools\native`,
+* It packs only the files needed **at runtime**: `dist\dx-app-<version>.exe` (staged as `DroidExtend.exe`), `tools\ffmpeg`, `tools\native`,
   `tools\platform-tools`, `tools\vdd`, `tools\vdd_install.ps1`, `dist\DroidExtend.apk`.
+  Since 3.0.0 there is no `_internal\` runtime folder any more.
   **`tools\sdk` (251 MB) and `tools\vdd\*.zip` are not packed** — they're only needed to rebuild the APK, and they
   are exactly what would blow the project up from 114 MB to 365 MB.
+* The Start menu, desktop shortcuts and autostart all launch `DroidExtend.exe` with the `gui` subcommand; there is also a "repair: back to single screen" shortcut (`--fix-display`). An upgrade does not run the old uninstaller: the installer first ends a running `DroidExtend.exe`, sets `UninstallLogMode=overwrite` to discard the old 2.4.9 uninstall log and adds `[InstallDelete]` to remove the legacy `_internal` / `_runtime` directories (so uninstalling after an upgrade does not delete user data), backs up `settings.json` to the temp folder (defensive; restored afterwards if missing), and removes the old autostart entries (the scheduled task `DroidExtend` and the registry `HKCU\...\Run` value).
+* Uninstalling keeps `settings.json`, logs and cache by default — including after an upgrade install; only running the uninstaller with `/DELETEUSERDATA` removes user data too. The virtual display driver is kept and has to be uninstalled separately from Device Manager.
 * It installs to `%LOCALAPPDATA%\Programs\DroidExtend` with `PrivilegesRequired=admin` — one UAC prompt at
   install time. The program writes adb's temporary files under its own `tools\tmp` (plain rights cannot do that
   inside `Program Files`), touch injection has to get past UIPI, and switching the driver's device node on and
@@ -882,16 +909,19 @@ all:
 | **NVIDIA Video Codec SDK** | `nvEncodeAPI.h` headers and the zero-copy NVENC interface (`RegisterResource` / `MapInputResource`); the native capturer calls it directly since 2.0.0 | NVIDIA SDK License | [developer.nvidia.com/video-codec-sdk](https://developer.nvidia.com/video-codec-sdk) |
 | **Android SDK Platform-Tools (adb)** | Installing the phone-side APK and establishing the two `adb reverse` tunnels | Apache-2.0 | [developer.android.com](https://developer.android.com/tools/releases/platform-tools) |
 | **R8 / D8** | Compiles Java to dex only **when building** the APK (not distributed at runtime) | BSD-3-Clause | [r8.googlesource.com/r8](https://r8.googlesource.com/r8) |
-| **Python** | The program itself | PSF-2.0 | [python.org](https://www.python.org/) |
-| **Microsoft Edge WebView2** | Renders the interface (since 2.4.2 the UI is HTML/CSS shown in the WebView2 that ships with Windows) | Free redistributable component (Microsoft) | [learn.microsoft.com](https://learn.microsoft.com/microsoft-edge/webview2/) |
-| **pywebview / pythonnet** | Bridges WebView2 into Python and lets JS and Python call each other | BSD-3-Clause / MIT | [pywebview](https://pywebview.flowrl.com/) · [pythonnet](https://pythonnet.github.io/) |
-| **PyInstaller** | Packaging into `DroidExtend.exe` | GPL-2.0 + bootloader exception | [pyinstaller.org](https://pyinstaller.org/) |
+| **Rust** | The program itself (the `dx-app`, `dx-shell`, `dx-session` and other crates under `rust/`) | MIT / Apache-2.0 (Rust standard library and toolchain) | [rust-lang.org](https://www.rust-lang.org/) |
+| **tao / wry** | Native window and WebView2 bindings (`dx-shell`) | Apache-2.0 / MIT | [tao](https://github.com/tauri-apps/tao) · [wry](https://github.com/tauri-apps/wry) |
+| **serde / serde_json / miniz_oxide** | Configuration and protocol serialization, ZIP extraction inside APKs | MIT / Apache-2.0 / Zlib | [crates.io](https://crates.io/) |
+| **Microsoft Edge WebView2** | Renders the interface (since 2.4.2 the UI is HTML/CSS shown in the WebView2 that ships with Windows; since 3.0.0 through `wry` / `webview2-com`, with `WebView2LoaderStatic` linked statically into `DroidExtend.exe` and the Evergreen Runtime not redistributed) | Free redistributable component (Microsoft) | [learn.microsoft.com](https://learn.microsoft.com/microsoft-edge/webview2/) |
 | **Inno Setup** | Generating the installer | Inno Setup License | [jrsoftware.org](https://jrsoftware.org/isinfo.php) |
 
 The full license texts, copyright notices and exactly what is distributed for each component are written up in
 **[`第三方组件许可.txt`](第三方组件许可.txt)** (Chinese; it ships inside the installer too, and you can open it from
 `≡ → Settings → About → 第三方组件许可` in the app). Licenses like MIT / Apache-2.0 / BSD all require that "the notice be included
-when distributing binaries", so that file travels with the installer — it isn't optional.
+when distributing binaries", so that file travels with the installer — it isn't optional. The historical paragraphs for
+old components (Python / Tcl-Tk / pywebview / pythonnet / PyInstaller) were cleaned up completely during the 3.0.0
+wrap-up: the file is now 8 sections, 249 lines, 14,074 B (VDD, nefcon, FFmpeg, adb, R8/D8, WebView2, Inno Setup,
+unused) and those old component names no longer appear.
 
 ### Implementations we learned from
 
@@ -910,13 +940,13 @@ pipeline -- came from following paths other people had already walked.
 
 Not one line of code from those projects was copied into this repository; what we borrowed is the **approach**
 and the **traps**.
-This project's own code (the Python in `host/`, the Java in `android/src/`, the scripts in `tools/`, the icons and
+This project's own code (the Rust in `rust/`, the Java in `android/src/`, the scripts in `tools/`, the icons and
 the documentation) is released under the **MIT** license; see [LICENSE](LICENSE).
-The icons are generated pixel by pixel in code by `tools/make_icon.py` (Pillow): the root `DroidExtend.ico` with
+The icons were originally generated pixel by pixel in code by `tools/make_icon.py` (Pillow): the root `DroidExtend.ico` with
 all seven sizes, plus the five `mipmap-*` densities on the phone side. No off-the-shelf assets were used; the
 letter D is drawn in Microsoft YaHei Bold on a grey gradient tile, and the Android adaptive icon splits it into
 a gradient background layer plus a 46 % foreground layer so the phone shows the same badge as the desktop.
-`android/make_icon.py` is the older version from before 2.4.3.
+That script was removed in Stage 10; the generated outputs stay. `android/make_icon.py` is the older version from before 2.4.3.
 
 > ⚠️ **If you find your work used here without attribution, or an attribution/license written incorrectly, please
 > contact me and I'll add it in the next release. If there's any infringement, contact me directly as well and I'll
@@ -934,7 +964,7 @@ a gradient background layer plus a 46 % foreground layer so the phone shows the 
 
 ### One last word
 
-This software — from the first line of Python to the APK, from the icon to the installer, including this README —
+This software — from the very first line of Python to the Rust it is today, to the APK, from the icon to the installer, including this README —
 was **written entirely by an AI coding agent (DeepSeek Harness / deepseek-flash) in a single session on 2026-10-10**.
 The human ([@Blank2007](https://github.com/Blank2007)) supplied the requirements, set the direction, plugged in a real
 device to test, and signed off. The whole process, every pitfall along the way and all the measurements are in

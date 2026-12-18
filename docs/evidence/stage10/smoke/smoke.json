@@ -1,0 +1,1255 @@
+{
+  "started_at": "2026-12-19T06:52:00+0800",
+  "checks": [
+    {
+      "name": "version_rc0",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "version_3.0.0",
+      "ok": true,
+      "detail": "DroidExtend 3.0.0 (stage 7: gui-app-integration)"
+    },
+    {
+      "name": "stage_exe_sha_matches_release",
+      "ok": true,
+      "detail": "4880896"
+    },
+    {
+      "name": "A_window_appeared",
+      "ok": true,
+      "detail": "hwnd=13437920 in 0.15s"
+    },
+    {
+      "name": "A_log_DroidExtend_v3.0.0",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] DroidExtend v3.0.0 启动']"
+    },
+    {
+      "name": "A_log_webview_built",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] webview built']"
+    },
+    {
+      "name": "A_log_tray_icon_ready",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] tray icon ready']"
+    },
+    {
+      "name": "A_log_window_created",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] window created hwnd=0xcd0be0 dark=true dwm20=0 dwm19=0']"
+    },
+    {
+      "name": "A_log_no_2.4.9",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A_window_responding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A_touch_toggle_true_to_false",
+      "ok": true,
+      "detail": "{'before': True, 'after_first_click': False, 'after_second_click': True}"
+    },
+    {
+      "name": "A_touch_toggle_false_to_true",
+      "ok": true,
+      "detail": "{'before': True, 'after_first_click': False, 'after_second_click': True}"
+    },
+    {
+      "name": "A_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "A_quit_log_shutdown",
+      "ok": true,
+      "detail": "22:52:31 [INFO] shutdown requested: Quit\n22:52:31 [INFO] 收尾完成，退出。\n"
+    },
+    {
+      "name": "A_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B_window_appeared",
+      "ok": true,
+      "detail": "6359720"
+    },
+    {
+      "name": "B_expected_update_modal_logged",
+      "ok": true,
+      "detail": [
+        "22:52:37 [INFO] 手机端 App 是旧的（72），程序里带的是 3.0.0"
+      ],
+      "note": "replaces mis-specified B_error_shown_in_log (raw: N/A); expected Chinese update-confirm modal logged when installed APK vc72 < bundled vc76 on locked device"
+    },
+    {
+      "name": "B_expected_update_modal_chinese",
+      "ok": true,
+      "detail": [
+        "22:52:37 [INFO] 手机端 App 是旧的（72），程序里带的是 3.0.0"
+      ],
+      "note": "replaces mis-specified B_chinese_error (raw: N/A); modal text is Chinese and screenshot 11_start_clicked.png shows 手机端 App 需要更新 / 这次不更新 / 更新"
+    },
+    {
+      "name": "B_process_alive_no_crash",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "B_window_still_responding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "B_quit_log_shutdown",
+      "ok": true,
+      "detail": "22:53:34 [INFO] shutdown requested: Quit\n22:53:34 [INFO] 收尾完成，退出。\n"
+    },
+    {
+      "name": "B_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C_window_exists_or_tray",
+      "ok": true,
+      "detail": "hwnd=1771374 tray=True"
+    },
+    {
+      "name": "C_minimized_state",
+      "ok": true,
+      "detail": "{'data_dir': 'D:\\\\probe_test\\\\stage10-e2e\\\\staging\\\\data\\\\smoke_c', 'pid': 37928, 'hwnd': 1771374, 'launch_to_window_s': 2.15, 'visible': False, 'iconic': False, 'rect': [320, 320, 1642, 1308], 'responding': True, 'procs': [{'pid': 37928, 'path': 'D:\\\\probe_test\\\\stage10\\\\stage\\\\DroidExtend.exe', 'cmd': 'D:\\\\probe_test\\\\stage10\\\\stage\\\\DroidExtend.exe --data-dir D:\\\\probe_test\\\\stage10-e2e\\\\staging\\\\data\\\\smoke_c --minimized'}], 'startup_log_tail': '\\n=== 2026-12-18 22:53:36 gui ===\\n22:53:36 [INFO] DroidExtend v3.0.0 启动\\n22:53:36 [INFO] dx-shell stage 7 starting\\n22:53:36 [INFO] window created hwnd=0x1b076e dark=true dwm20=0 dwm19=0\\n22:53:36 [INFO] webview built\\n22:53:36 [INFO] tray icon ready\\n22:53:36 [INFO] started minimized to tray\\n'}"
+    },
+    {
+      "name": "C_alive",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "C_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "C_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D_explicit_gui_window",
+      "ok": true,
+      "detail": "hwnd=17369888"
+    },
+    {
+      "name": "D_log_version_3.0.0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "D_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E_window_appeared",
+      "ok": true,
+      "detail": "hwnd=5835690 in 0.19s"
+    },
+    {
+      "name": "E_no_args_stayed_in_program_dir",
+      "ok": true,
+      "detail": "[{'path': '.dx-running', 'size': 111}, {'path': 'DroidExtend.log', 'size': 250}, {'path': 'sandbox_tmp\\\\f99888a7-98cc-4d8f-a83d-fdde96d2c185.tmp', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Crashpad\\\\metadata', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Crashpad\\\\settings.dat', 'size': 288}, {'path': 'webview2\\\\EBWebView\\\\Crashpad\\\\throttle_store.dat', 'size': 20}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillAiModelCache\\\\LOCK', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillAiModelCache\\\\LOG', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillStrikeDatabase\\\\LOCK', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillStrikeDatabase\\\\LOG', 'size': 0}]"
+    },
+    {
+      "name": "E_no_real_user_pointer_created",
+      "ok": true,
+      "detail": "(False, False)"
+    },
+    {
+      "name": "E_log_version_3.0.0",
+      "ok": true,
+      "detail": "['22:53:46 [INFO] DroidExtend v3.0.0 启动']"
+    },
+    {
+      "name": "E_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': True, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.0}"
+    },
+    {
+      "name": "E_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "phases": {
+    "A_default_entry": {
+      "data_dir": "D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_a",
+      "pid": 36496,
+      "hwnd": 13437920,
+      "launch_to_window_s": 0.15,
+      "cmdline": "DroidExtend.exe --data-dir D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_a",
+      "window_rect": [
+        320,
+        320,
+        1642,
+        1308
+      ],
+      "startup_log_tail": "\n=== 2026-12-18 22:52:01 gui ===\n22:52:01 [INFO] DroidExtend v3.0.0 启动\n22:52:01 [INFO] dx-shell stage 7 starting\n22:52:01 [INFO] window created hwnd=0xcd0be0 dark=true dwm20=0 dwm19=0\n22:52:01 [INFO] webview built\n22:52:01 [INFO] tray icon ready\n",
+      "touch_toggle": {
+        "before": true,
+        "after_first_click": false,
+        "after_second_click": true
+      },
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      },
+      "quit_log_tail": "22:52:31 [INFO] shutdown requested: Quit\n22:52:31 [INFO] 收尾完成，退出。\n",
+      "leftover_processes": []
+    },
+    "B_start_failure": {
+      "data_dir": "D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_b",
+      "pid": 36276,
+      "hwnd": 6359720,
+      "launch_to_window_s": 0.15,
+      "start_clicked_at": "2026-12-19T06:52:37+0800",
+      "detected_pattern": null,
+      "wait_s": null,
+      "alive_after_failure": true,
+      "responding_after_failure": true,
+      "error_lines": [],
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      },
+      "leftover_processes": [],
+      "expected_update_modal": true,
+      "update_modal_log_lines": [
+        "22:52:37 [INFO] 手机端 App 是旧的（72），程序里带的是 3.0.0"
+      ],
+      "raw_error_lines": [],
+      "disposition": "Per lead 06:57: device online but CE-locked (RUNNING_LOCKED) with old APK vc72 vs bundled vc76 -> clicking Start shows the expected Chinese update-confirmation modal (手机端 App 需要更新: 72 -> 3.0.0; buttons 这次不更新/更新) with log 手机端 App 是旧的（72），程序里带的是 3.0.0; app alive/responsive; quit 0. Original two error-log checks were mis-specified and are reclassified N/A (see raw_checks). Declined-update path recheck scheduled right after 40-min stability (single-instance prevents parallel GUI)."
+    },
+    "C_minimized": {
+      "data_dir": "D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_c",
+      "pid": 37928,
+      "hwnd": 1771374,
+      "launch_to_window_s": 2.15,
+      "visible": false,
+      "iconic": false,
+      "rect": [
+        320,
+        320,
+        1642,
+        1308
+      ],
+      "responding": true,
+      "procs": [
+        {
+          "pid": 37928,
+          "path": "D:\\probe_test\\stage10\\stage\\DroidExtend.exe",
+          "cmd": "D:\\probe_test\\stage10\\stage\\DroidExtend.exe --data-dir D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_c --minimized"
+        }
+      ],
+      "startup_log_tail": "\n=== 2026-12-18 22:53:36 gui ===\n22:53:36 [INFO] DroidExtend v3.0.0 启动\n22:53:36 [INFO] dx-shell stage 7 starting\n22:53:36 [INFO] window created hwnd=0x1b076e dark=true dwm20=0 dwm19=0\n22:53:36 [INFO] webview built\n22:53:36 [INFO] tray icon ready\n22:53:36 [INFO] started minimized to tray\n",
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      },
+      "leftover_processes": []
+    },
+    "D_explicit_gui": {
+      "data_dir": "D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_d",
+      "pid": 29920,
+      "hwnd": 17369888,
+      "launch_to_window_s": 3.51,
+      "cmdline": "DroidExtend.exe gui --data-dir D:\\probe_test\\stage10-e2e\\staging\\data\\smoke_d",
+      "startup_log_tail": "\n=== 2026-12-18 22:53:41 gui ===\n22:53:41 [INFO] DroidExtend v3.0.0 启动\n22:53:41 [INFO] dx-shell stage 7 starting\n22:53:41 [INFO] window created hwnd=0x1090b20 dark=true dwm20=0 dwm19=0\n22:53:41 [INFO] webview built\n22:53:41 [INFO] tray icon ready\n",
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      },
+      "leftover_processes": []
+    },
+    "E_noargs": {
+      "iso_dir": "D:\\probe_test\\stage10-e2e\\staging\\noargs",
+      "pid": 39032,
+      "hwnd": 5835690,
+      "launch_to_window_s": 0.19,
+      "cmdline": "DroidExtend.exe (no args, isolated program dir + sandbox user env)",
+      "sandbox_env": {
+        "USERPROFILE": "D:\\probe_test\\stage10-e2e\\staging\\noargs\\sandbox_userprofile",
+        "HOME": "D:\\probe_test\\stage10-e2e\\staging\\noargs\\sandbox_home",
+        "LOCALAPPDATA": "D:\\probe_test\\stage10-e2e\\staging\\noargs\\sandbox_localappdata",
+        "TEMP": "D:\\probe_test\\stage10-e2e\\staging\\noargs\\sandbox_temp",
+        "TMP": "D:\\probe_test\\stage10-e2e\\staging\\noargs\\sandbox_tmp"
+      },
+      "files_created_under_iso": [
+        {
+          "path": ".dx-running",
+          "size": 111
+        },
+        {
+          "path": "DroidExtend.log",
+          "size": 250
+        },
+        {
+          "path": "sandbox_tmp\\f99888a7-98cc-4d8f-a83d-fdde96d2c185.tmp",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Crashpad\\metadata",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Crashpad\\settings.dat",
+          "size": 288
+        },
+        {
+          "path": "webview2\\EBWebView\\Crashpad\\throttle_store.dat",
+          "size": 20
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\AutofillAiModelCache\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\AutofillAiModelCache\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\AutofillStrikeDatabase\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\AutofillStrikeDatabase\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\BookmarkMergedSurfaceOrdering",
+          "size": 6
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\BudgetDatabase\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\BudgetDatabase\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\ClientCertificates\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\ClientCertificates\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Code Cache\\js\\fc701d7b5ca4f702_0",
+          "size": 336
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Code Cache\\js\\index",
+          "size": 24
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Code Cache\\js\\index-dir\\the-real-index",
+          "size": 48
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Code Cache\\wasm\\index",
+          "size": 24
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Code Cache\\wasm\\index-dir\\the-real-index",
+          "size": 48
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DIPS",
+          "size": 4096
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DIPS-wal",
+          "size": 45352
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnGraphiteCache\\data_0",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnGraphiteCache\\data_1",
+          "size": 270336
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnGraphiteCache\\data_2",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnGraphiteCache\\data_3",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnGraphiteCache\\index",
+          "size": 262512
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnWebGPUCache\\data_0",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnWebGPUCache\\data_1",
+          "size": 270336
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnWebGPUCache\\data_2",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnWebGPUCache\\data_3",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\DawnWebGPUCache\\index",
+          "size": 262512
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\EdgeSessions\\SessionRestoreLog",
+          "size": 288
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Rules\\000003.log",
+          "size": 38
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Rules\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Rules\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Rules\\LOG",
+          "size": 293
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Rules\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Scripts\\000003.log",
+          "size": 38
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Scripts\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Scripts\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Scripts\\LOG",
+          "size": 297
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension Scripts\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension State\\000003.log",
+          "size": 76
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension State\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension State\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension State\\LOG",
+          "size": 293
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Extension State\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\ExtensionActivityEdge",
+          "size": 32768
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\ExtensionActivityEdge-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Favicons",
+          "size": 20480
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Favicons-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Feature Engagement Tracker\\AvailabilityDB\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Feature Engagement Tracker\\AvailabilityDB\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Feature Engagement Tracker\\EventDB\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Feature Engagement Tracker\\EventDB\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\GPUCache\\data_0",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\GPUCache\\data_1",
+          "size": 270336
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\GPUCache\\data_2",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\GPUCache\\data_3",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\GPUCache\\index",
+          "size": 262512
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\History",
+          "size": 258048
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\History-journal",
+          "size": 66176
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Local Storage\\leveldb\\000003.log",
+          "size": 30
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Local Storage\\leveldb\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Local Storage\\leveldb\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Local Storage\\leveldb\\LOG",
+          "size": 305
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Local Storage\\leveldb\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Login Data",
+          "size": 43008
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Login Data For Account",
+          "size": 43008
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Login Data For Account-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Login Data-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network Action Predictor",
+          "size": 53248
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network Action Predictor-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Cookies",
+          "size": 20480
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Cookies-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Device Bound Sessions",
+          "size": 20480
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Device Bound Sessions-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\NetworkDataMigrated",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Reporting and NEL",
+          "size": 36864
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Reporting and NEL-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\SCT Auditing Pending Reports",
+          "size": 2
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Trust Tokens",
+          "size": 36864
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Network\\Trust Tokens-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\PersistentOriginTrials\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\PersistentOriginTrials\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\README",
+          "size": 182
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\ServerCertificate",
+          "size": 20480
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\ServerCertificate-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Session Storage\\000003.log",
+          "size": 30
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Session Storage\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Session Storage\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Session Storage\\LOG",
+          "size": 293
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Session Storage\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Shared Dictionary\\cache\\index",
+          "size": 24
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Shared Dictionary\\cache\\index-dir\\the-real-index",
+          "size": 48
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Shared Dictionary\\db",
+          "size": 45056
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Shared Dictionary\\db-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Site Characteristics Database\\000003.log",
+          "size": 40
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Site Characteristics Database\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Site Characteristics Database\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Site Characteristics Database\\LOG",
+          "size": 321
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Site Characteristics Database\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Sync Data\\LevelDB\\000003.log",
+          "size": 103
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Sync Data\\LevelDB\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Sync Data\\LevelDB\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Sync Data\\LevelDB\\LOG",
+          "size": 297
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Sync Data\\LevelDB\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Top Sites",
+          "size": 20480
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Top Sites-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Vpn Tokens",
+          "size": 28672
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Vpn Tokens-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Web Data",
+          "size": 227328
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\Web Data-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\commerce_subscription_db\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\commerce_subscription_db\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\declarative_performance_observer.db",
+          "size": 32768
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\declarative_performance_observer.db-journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\discount_infos_db\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\discount_infos_db\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\discounts_db\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\discounts_db\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\favorites_diagnostic.log",
+          "size": 759
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\optimization_guide_hint_cache_store\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\optimization_guide_hint_cache_store\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\parcel_tracking_db\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\parcel_tracking_db\\LOG",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\settings_diagnostic.log",
+          "size": 15961
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\000003.log",
+          "size": 5908
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\LOG",
+          "size": 293
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\metadata\\000003.log",
+          "size": 818
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\metadata\\CURRENT",
+          "size": 16
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\metadata\\LOCK",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\metadata\\LOG",
+          "size": 311
+        },
+        {
+          "path": "webview2\\EBWebView\\Default\\shared_proto_db\\metadata\\MANIFEST-000001",
+          "size": 41
+        },
+        {
+          "path": "webview2\\EBWebView\\GPUPersistentCache\\DawnGraphiteCache\\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD\\cache.db",
+          "size": 4096
+        },
+        {
+          "path": "webview2\\EBWebView\\GPUPersistentCache\\DawnGraphiteCache\\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD\\cache.db-wal",
+          "size": 1619192
+        },
+        {
+          "path": "webview2\\EBWebView\\GPUPersistentCache\\DawnGraphiteCache\\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD\\cache.journal",
+          "size": 0
+        },
+        {
+          "path": "webview2\\EBWebView\\Last Version",
+          "size": 13
+        },
+        {
+          "path": "webview2\\EBWebView\\Local State",
+          "size": 2787
+        },
+        {
+          "path": "webview2\\EBWebView\\ShaderCache\\data_0",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\ShaderCache\\data_1",
+          "size": 270336
+        },
+        {
+          "path": "webview2\\EBWebView\\ShaderCache\\data_2",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\ShaderCache\\data_3",
+          "size": 8192
+        },
+        {
+          "path": "webview2\\EBWebView\\ShaderCache\\index",
+          "size": 262512
+        },
+        {
+          "path": "webview2\\EBWebView\\Variations",
+          "size": 86
+        },
+        {
+          "path": "webview2\\EBWebView\\VariationsRuntimeSeedV2",
+          "size": 19
+        },
+        {
+          "path": "webview2\\EBWebView\\VariationsSafeSeedV2",
+          "size": 11
+        },
+        {
+          "path": "webview2\\EBWebView\\VariationsSeedV2",
+          "size": 1582
+        },
+        {
+          "path": "webview2\\EBWebView\\lockfile",
+          "size": 0
+        }
+      ],
+      "root_settings_exists": false,
+      "root_log_exists": true,
+      "startup_log_tail": "\n=== 2026-12-18 22:53:46 gui ===\n22:53:46 [INFO] DroidExtend v3.0.0 启动\n22:53:46 [INFO] dx-shell stage 7 starting\n22:53:46 [INFO] window created hwnd=0x590baa dark=true dwm20=0 dwm19=0\n22:53:47 [INFO] webview built\n22:53:47 [INFO] tray icon ready\n",
+      "sandbox_user_files": [
+        {
+          "env": "TMP",
+          "rel": "f99888a7-98cc-4d8f-a83d-fdde96d2c185.tmp"
+        }
+      ],
+      "real_user_pointer_exists_after": false,
+      "real_user_legacy_settings_exists_after": false,
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": true,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.0
+      },
+      "leftover_processes": []
+    },
+    "B_update_modal_and_decline": {
+      "evidence_dir": "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2",
+      "note": "PASS (observed): GUI did not crash or show an error; it stopped old phone app (rc=0), am start returned rc=1 under RUNNING_LOCKED, then continued to start encoding/listeners/touch and waits for phone to connect; app remained responsive; WM_CLOSE exit 0; no leftover process.",
+      "about_modal_screenshot": "not archived (overwritten); see recheck_notes"
+    }
+  },
+  "screenshots": [
+    "01_main_window.png",
+    "02_settings_view.png",
+    "03_manual_settings.png",
+    "04_manual_doc.png",
+    "05_about_settings.png",
+    "06_about_doc.png",
+    "07_device_settings_before.png",
+    "08_device_touch_off.png",
+    "09_device_touch_on.png",
+    "10_main_after_settings.png",
+    "11_start_clicked.png",
+    "12_start_failure.png",
+    "13_settings_after_failure.png",
+    "14_minimized_window.png",
+    "15_explicit_gui_main.png",
+    "16_noargs_main.png"
+  ],
+  "out": "D:\\probe_test\\stage10-e2e\\evidence\\smoke",
+  "pass": true,
+  "note": "no-phone alternative acceptance; real-device mirror smoke and 40min real-device streaming BLOCKED (device RUNNING_LOCKED)",
+  "exe": {
+    "src": "D:\\dsh projects\\droid-extend\\dist\\dx-app-3.0.0.exe",
+    "stage": "D:\\probe_test\\stage10\\stage\\DroidExtend.exe",
+    "stage_info": {
+      "exe_src": "D:\\dsh projects\\droid-extend\\dist\\dx-app-3.0.0.exe",
+      "stage_dir": "D:\\probe_test\\stage10\\stage",
+      "copied_at": "2026-12-19T06:52:00+0800",
+      "exe_copied": false,
+      "exe_src_size": 4880896,
+      "exe_src_sha256": "c384a02360055bb53185f2006e58be9f91fe3c71fc7a5a59c652c92ca322db77",
+      "exe_stage_size": 4880896,
+      "exe_stage_sha256": "c384a02360055bb53185f2006e58be9f91fe3c71fc7a5a59c652c92ca322db77",
+      "exe_stage_mtime": "2026-12-19 06:40:50",
+      "adb_src": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+      "apk_src": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+      "apk_src_mtime": "2026-12-19 06:40:41",
+      "apk_size": 162083,
+      "apk_sha256": "40ae4e42fb5c86485bf5b3efd3705542fb9a148d32227145e096800f8938fc1d",
+      "ffmpeg_present": true,
+      "native_present": true,
+      "adb_present": true,
+      "files": {
+        "DroidExtend.exe": {
+          "size": 4880896,
+          "sha256": "c384a02360055bb53185f2006e58be9f91fe3c71fc7a5a59c652c92ca322db77"
+        },
+        "tools\\ffmpeg\\bin\\ffmpeg.exe": {
+          "size": 81114624,
+          "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+        },
+        "tools\\native\\DroidCapture.exe": {
+          "size": 221696,
+          "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+        },
+        "tools\\platform-tools\\adb.exe": {
+          "size": 8273560,
+          "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+        },
+        "dist\\DroidExtend.apk": {
+          "size": 162083,
+          "sha256": "40ae4e42fb5c86485bf5b3efd3705542fb9a148d32227145e096800f8938fc1d"
+        }
+      }
+    }
+  },
+  "version_output": {
+    "rc": 0,
+    "stdout": "DroidExtend 3.0.0 (stage 7: gui-app-integration)",
+    "stderr": ""
+  },
+  "finished_at": "2026-12-19T06:53:58+0800",
+  "checks_total": 38,
+  "checks_passed": 38,
+  "raw_checks": [
+    {
+      "name": "version_rc0",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "version_3.0.0",
+      "ok": true,
+      "detail": "DroidExtend 3.0.0 (stage 7: gui-app-integration)"
+    },
+    {
+      "name": "stage_exe_sha_matches_release",
+      "ok": true,
+      "detail": "4880896"
+    },
+    {
+      "name": "A_window_appeared",
+      "ok": true,
+      "detail": "hwnd=13437920 in 0.15s"
+    },
+    {
+      "name": "A_log_DroidExtend_v3.0.0",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] DroidExtend v3.0.0 启动']"
+    },
+    {
+      "name": "A_log_webview_built",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] webview built']"
+    },
+    {
+      "name": "A_log_tray_icon_ready",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] tray icon ready']"
+    },
+    {
+      "name": "A_log_window_created",
+      "ok": true,
+      "detail": "['22:52:01 [INFO] window created hwnd=0xcd0be0 dark=true dwm20=0 dwm19=0']"
+    },
+    {
+      "name": "A_log_no_2.4.9",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A_window_responding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A_touch_toggle_true_to_false",
+      "ok": true,
+      "detail": "{'before': True, 'after_first_click': False, 'after_second_click': True}"
+    },
+    {
+      "name": "A_touch_toggle_false_to_true",
+      "ok": true,
+      "detail": "{'before': True, 'after_first_click': False, 'after_second_click': True}"
+    },
+    {
+      "name": "A_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "A_quit_log_shutdown",
+      "ok": true,
+      "detail": "22:52:31 [INFO] shutdown requested: Quit\n22:52:31 [INFO] 收尾完成，退出。\n"
+    },
+    {
+      "name": "A_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B_window_appeared",
+      "ok": true,
+      "detail": "6359720"
+    },
+    {
+      "name": "B_error_shown_in_log",
+      "ok": false,
+      "detail": "(None, [])"
+    },
+    {
+      "name": "B_chinese_error",
+      "ok": false,
+      "detail": "[]"
+    },
+    {
+      "name": "B_process_alive_no_crash",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "B_window_still_responding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "B_quit_log_shutdown",
+      "ok": true,
+      "detail": "22:53:34 [INFO] shutdown requested: Quit\n22:53:34 [INFO] 收尾完成，退出。\n"
+    },
+    {
+      "name": "B_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C_window_exists_or_tray",
+      "ok": true,
+      "detail": "hwnd=1771374 tray=True"
+    },
+    {
+      "name": "C_minimized_state",
+      "ok": true,
+      "detail": "{'data_dir': 'D:\\\\probe_test\\\\stage10-e2e\\\\staging\\\\data\\\\smoke_c', 'pid': 37928, 'hwnd': 1771374, 'launch_to_window_s': 2.15, 'visible': False, 'iconic': False, 'rect': [320, 320, 1642, 1308], 'responding': True, 'procs': [{'pid': 37928, 'path': 'D:\\\\probe_test\\\\stage10\\\\stage\\\\DroidExtend.exe', 'cmd': 'D:\\\\probe_test\\\\stage10\\\\stage\\\\DroidExtend.exe --data-dir D:\\\\probe_test\\\\stage10-e2e\\\\staging\\\\data\\\\smoke_c --minimized'}], 'startup_log_tail': '\\n=== 2026-12-18 22:53:36 gui ===\\n22:53:36 [INFO] DroidExtend v3.0.0 启动\\n22:53:36 [INFO] dx-shell stage 7 starting\\n22:53:36 [INFO] window created hwnd=0x1b076e dark=true dwm20=0 dwm19=0\\n22:53:36 [INFO] webview built\\n22:53:36 [INFO] tray icon ready\\n22:53:36 [INFO] started minimized to tray\\n'}"
+    },
+    {
+      "name": "C_alive",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "C_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "C_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D_explicit_gui_window",
+      "ok": true,
+      "detail": "hwnd=17369888"
+    },
+    {
+      "name": "D_log_version_3.0.0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': False, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.2}"
+    },
+    {
+      "name": "D_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E_window_appeared",
+      "ok": true,
+      "detail": "hwnd=5835690 in 0.19s"
+    },
+    {
+      "name": "E_no_args_stayed_in_program_dir",
+      "ok": true,
+      "detail": "[{'path': '.dx-running', 'size': 111}, {'path': 'DroidExtend.log', 'size': 250}, {'path': 'sandbox_tmp\\\\f99888a7-98cc-4d8f-a83d-fdde96d2c185.tmp', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Crashpad\\\\metadata', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Crashpad\\\\settings.dat', 'size': 288}, {'path': 'webview2\\\\EBWebView\\\\Crashpad\\\\throttle_store.dat', 'size': 20}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillAiModelCache\\\\LOCK', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillAiModelCache\\\\LOG', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillStrikeDatabase\\\\LOCK', 'size': 0}, {'path': 'webview2\\\\EBWebView\\\\Default\\\\AutofillStrikeDatabase\\\\LOG', 'size': 0}]"
+    },
+    {
+      "name": "E_no_real_user_pointer_created",
+      "ok": true,
+      "detail": "(False, False)"
+    },
+    {
+      "name": "E_log_version_3.0.0",
+      "ok": true,
+      "detail": "['22:53:46 [INFO] DroidExtend v3.0.0 启动']"
+    },
+    {
+      "name": "E_quit_exit_code0",
+      "ok": true,
+      "detail": "{'wm_close_sent': True, 'dialog_clicked': True, 'forced_kill': False, 'exit_code': 0, 'exit_elapsed_s': 0.0}"
+    },
+    {
+      "name": "E_no_leftover_process",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "checks_failed": 0,
+  "checks_na": 0,
+  "verdict": "PASS 38/38 (2 original Phase-B error-log checks redefined as expected Chinese update-confirm modal per lead; raw_checks preserved); post-stability recheck: update modal + 这次不更新 path observed PASS (log excerpt), about-program modal capture overwritten by rerun (not archived)",
+  "pending_recheck": null,
+  "final_recheck": {
+    "run": "final_recheck.py first run 07:36:06-07:37:06 (data dir staging/data-final)",
+    "about_modal_screenshot": "captured 84,339 B at 07:36:17 (final_02_about_doc.png) but overwritten by a later rerun before archival; content source gui.rs manual_body/about_body: 版本 v{VERSION}  (2026-12-19)",
+    "update_modal": "confirmed: log lines 23:36:22 手机上的 App 是旧的：手机 3.0.0-beta.7（versionCode 72），这里是 3.0.0（76） / 手机端 App 是旧的（72），程序里带的是 3.0.0; screenshot 11_start_clicked.png (original smoke run) shows modal 手机端 App 需要更新 with 这次不更新 / 更新",
+    "declined_update_log_excerpt": [
+      "23:36:26 [INFO]   这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）",
+      "23:36:27 [INFO] 已停止手机端 App (rc=0)",
+      "23:36:27 [INFO] 已启动手机端 App (rc=1)",
+      "23:36:27 [INFO] 启动编码…",
+      "23:36:27 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+      "23:36:27 [INFO] 触摸通道监听 127.0.0.1:27184",
+      "23:36:27 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+      "23:36:27 [INFO] === 投屏已开始：mirror 1920x1080@60 \\\\.\\DISPLAY1 ===",
+      "23:36:30 [INFO] adb 转发不在了，重新建立了一下，继续等手机连上来",
+      "23:36:34 [INFO]   gdigrab 采集已开始 1920x1080@60",
+      "23:36:34 [INFO] 编码器 libx264 / 采集 gdigrab"
+    ],
+    "declined_update_outcome": "PASS (observed): GUI did not crash or show an error; it stopped old phone app (rc=0), am start returned rc=1 under RUNNING_LOCKED, then continued to start encoding/listeners/touch and waits for phone to connect; app remained responsive; WM_CLOSE exit 0; no leftover process.",
+    "rerun_note": "A second run fixed a script NameError and a third run final_recheck2.py were attempted 07:37-07:40; their GUI clicks did not register because the window was inactive (screenshots unchanged, log shows only startup), so they are not used as behavioral evidence. final_recheck.json holds the last (v2) run json (click-miss, PASS=False); final_recheck.log/v2_full.log reflect those reruns. The first run log/JSON were overwritten by reruns; the excerpt above is preserved verbatim from the captured console output.",
+    "rerun_clean_quit": "alive_no_crash=True, window_responding=True, quit_exit_code0=True, quit_log_shutdown=True, no_leftover=True (all reruns)"
+  }
+}

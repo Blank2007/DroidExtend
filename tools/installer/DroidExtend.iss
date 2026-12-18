@@ -32,7 +32,7 @@
 
 #define P "..\.."
 #define AppName "DroidExtend"
-#define AppVer "3.0.0-beta.10"
+#define AppVer "3.0.0"
 
 [Setup]
 AppId={{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}
@@ -55,6 +55,20 @@ DisableProgramGroupPage=yes
 ; UsePreviousAppDir is spelled out because it is the whole point here.
 DisableDirPage=no
 UsePreviousAppDir=yes
+; Stage 10 upgrade fix (MAJOR-1): Inno Setup does NOT run the old uninstaller
+; before [Files] on an upgrade -- it appends the new undo records to the old
+; unins000.dat by default. An old 2.4.9 log still contains its catch-all
+; [UninstallDelete] entries ({app}\*, {app}\settings.json,
+; {localappdata}\DroidExtend), so a later uninstall would wipe user data even
+; though this version's [UninstallDelete] is narrow. "overwrite" makes the new
+; installer replace the old uninstall log with its own records (same unins000
+; file, no orphan log), so only this version's uninstall policy executes.
+; 阶段 10 升级修复（MAJOR-1）：Inno Setup 升级时并不会先运行旧卸载器，而是默认把新
+; 记录追加进旧的 unins000.dat。2.4.9 的旧日志里仍有 {app}\*、settings.json、
+; %LOCALAPPDATA%\DroidExtend 等兜底删除项，升级后再卸载会误删用户数据。
+; 用 overwrite 让新安装器用自己的记录覆盖旧卸载日志（仍是 unins000.dat，不产生
+; 孤立日志），卸载时只执行本版的卸载策略。
+UninstallLogMode=overwrite
 PrivilegesRequired=admin
 OutputDir={#P}\dist
 OutputBaseFilename=DroidExtend-Setup-{#AppVer}
@@ -196,6 +210,20 @@ Source: "{#P}\dist\DroidExtend.apk"; DestDir: "{app}\dist"; Flags: ignoreversion
 Source: "{#P}\assets\donate\wechat.png"; DestDir: "{app}\assets\donate"; Flags: ignoreversion
 Source: "{#P}\assets\donate\alipay.png"; DestDir: "{app}\assets\donate"; Flags: ignoreversion
 
+[InstallDelete]
+; Stage 10 upgrade cleanup: 2.4.9 installed the Python runtime under
+; {app}\_internal (and optionally kept a WebView2/CLR cache under
+; {app}\_runtime). Since the uninstall log is overwritten (above) and this
+; version no longer ships either, remove those legacy runtime directories on
+; install so an upgraded machine does not keep stale runtimes on disk. A clean
+; install is unaffected (the directories do not exist).
+; 阶段 10 升级清理：2.4.9 把 Python 运行时装在 {app}\_internal（运行期还可能生成
+; WebView2/CLR 缓存 {app}\_runtime）；本版不再分发它们，且升级时旧卸载日志会被
+; 覆盖，所以安装时直接清掉这些旧运行时目录，避免升级后磁盘上残留。全新安装时
+; 目录不存在，不受影响。
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\_runtime"
+
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; IconFilename: "{app}\DroidExtend.ico"; Comment: "用数据线把安卓手机变成拓展屏"; Languages: cn
 Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; IconFilename: "{app}\DroidExtend.ico"; Comment: "Turn an Android phone into an extended display over USB"; Languages: en
@@ -290,9 +318,11 @@ var
   SettingsPath: String;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  // Stage 10: an old 2.4.9 / beta uninstaller (Run by Inno before [Files] on
-  // upgrade) wipes {app}\* and with it settings.json. Back the file up in
-  // {tmp} and restore it after the new files are in place.
+  // Stage 10: New Inno Setup installs do NOT run the old uninstaller on
+  // upgrade; UninstallLogMode=overwrite discards the old 2.4.9 undo log (and
+  // its catch-all deletes), and [InstallDelete] removes the old _internal
+  // runtime. This backup is defensive only: keep settings.json in {tmp} and
+  // restore it after [Files] if it somehow went missing during the upgrade.
   SettingsBackupAvailable := False;
   SettingsPath := ExpandConstant('{app}\settings.json');
   SettingsBackupPath := ExpandConstant('{tmp}\DroidExtend-settings-backup.json');

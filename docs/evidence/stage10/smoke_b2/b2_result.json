@@ -1,0 +1,11 @@
+{
+  "started_at": "2026-12-19T06:57:47+0800",
+  "data_dir": "D:\\probe_test\\stage10-e2e\\staging\\data-smoke-b2",
+  "events": [],
+  "pid": 38472,
+  "hwnd": 0,
+  "launch_to_window_s": 20.13,
+  "error": "RuntimeError: no window",
+  "pass": false,
+  "finished_at": "2026-12-19T06:58:07+0800"
+}

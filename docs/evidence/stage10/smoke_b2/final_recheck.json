@@ -1,0 +1,71 @@
+{
+  "started_at": "2026-12-19T07:39:14+0800",
+  "data_dir": "D:\\probe_test\\stage10-e2e\\staging\\data-final2",
+  "checks": {
+    "about_modal_screenshot_ok": false,
+    "update_modal_logged_on_start": false,
+    "update_modal_screenshot_ok": false,
+    "declined_update_logged": false,
+    "session_waits_for_phone_no_crash": false,
+    "chinese_log_present": true,
+    "alive_no_crash": true,
+    "window_responding": true,
+    "quit_exit_code0": true,
+    "quit_log_shutdown": true,
+    "no_leftover": true
+  },
+  "screenshots": {
+    "main": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_00_main.png",
+      52160
+    ],
+    "about_settings": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_01_about_settings.png",
+      52160
+    ],
+    "about_modal": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_02_about_doc.png",
+      52160
+    ],
+    "about_settings_after_close": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_03_about_settings_after_close.png",
+      52160
+    ],
+    "main_after_done": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_04_main_after_done.png",
+      52160
+    ],
+    "update_modal": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_05_update_modal.png",
+      52160
+    ],
+    "after_decline": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_06_after_decline.png",
+      52160
+    ],
+    "settings_after": [
+      "D:\\probe_test\\stage10-e2e\\evidence\\smoke_b2\\v2_07_settings_after.png",
+      52160
+    ]
+  },
+  "pid": 28908,
+  "hwnd": 3343730,
+  "launch_to_window_s": 0.2,
+  "after_start_log_tail": "\n=== 2026-12-18 23:39:14 gui ===\n23:39:14 [INFO] DroidExtend v3.0.0 启动\n23:39:14 [INFO] dx-shell stage 7 starting\n23:39:14 [INFO] window created hwnd=0x330572 dark=true dwm20=0 dwm19=0\n23:39:14 [INFO] webview built\n23:39:14 [INFO] tray icon ready\n",
+  "update_modal_logged": false,
+  "decline_segment": "\n=== 2026-12-18 23:39:14 gui ===\n23:39:14 [INFO] DroidExtend v3.0.0 启动\n23:39:14 [INFO] dx-shell stage 7 starting\n23:39:14 [INFO] window created hwnd=0x330572 dark=true dwm20=0 dwm19=0\n23:39:14 [INFO] webview built\n23:39:14 [INFO] tray icon ready\n",
+  "alive_after": true,
+  "responding_after": true,
+  "quit": {
+    "wm_close_sent": true,
+    "dialog_clicked": false,
+    "forced_kill": false,
+    "exit_code": 0,
+    "exit_elapsed_s": 0.2
+  },
+  "quit_log_tail": "23:40:01 [INFO] shutdown requested: Quit\n23:40:01 [INFO] 收尾完成，退出。\n",
+  "leftover_processes": [],
+  "observed_behavior": "Declined update: logged 这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）; stopped old phone app (rc=0); launched old app rc=1 (device RUNNING_LOCKED); GUI did not crash: continued with 启动编码… / 监听 127.0.0.1:27183，等待手机连接… / 触摸通道监听 127.0.0.1:27184 / 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键） / 投屏已开始: mirror 1920x1080@60 / adb 转发不在了，重新建立了一下，继续等手机连上来 / gdigrab 采集已开始 / 编码器 libx264 — session waits for phone; app stays operable and quits cleanly.",
+  "pass": false,
+  "finished_at": "2026-12-19T07:40:02+0800"
+}

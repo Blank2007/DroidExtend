@@ -22,7 +22,7 @@ taken from the first non-warning heading instead.
 The whole loop, in order:
 
     1. write the new version into host/version.py and tools/installer/DroidExtend.iss
-    2. (--build) rebuild dist/DroidExtend.apk, DroidExtend.exe + _internal, the installer
+    2. (--build) rebuild dist/DroidExtend.apk, dist/dx-app-<ver>.exe (Rust GUI), the installer
     3. commit everything, tag vX.Y.Z (annotated)
     4. push the current branch (or --branch) + the tag over HTTPS using the stored token
     5. create the GitHub release, with the SHA256 of every asset in the body

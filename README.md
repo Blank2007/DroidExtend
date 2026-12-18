@@ -21,7 +21,7 @@
 
 * 画质、帧率、分辨率、刷新率、码率**全部可调**
 * 走 USB 数据线（adb），**不依赖 Wi-Fi、不需要同网段、不装任何第三方 App**
-* 电脑端：Python，界面由系统自带的 WebView2 渲染（2.4.2 起）；采集走自带的原生采集器（桌面复制 → NVENC 硬件编码，不经过 ffmpeg），没有 NVIDIA 卡时自动用 ffmpeg 的 ddagrab
+* 电脑端：Rust 原生程序（`rust/` 下的 `dx-app` / `dx-shell` 等 crate；3.0.0 起默认宿主，不再需要 Python），界面由系统自带的 WebView2 渲染（2.4.2 起）；采集走自带的原生采集器（桌面复制 → NVENC 硬件编码，不经过 ffmpeg），没有 NVIDIA 卡时自动用 ffmpeg 的 ddagrab
 * 手机端：随包附带的 `dist/DroidExtend.apk`
 
 ---
@@ -46,12 +46,13 @@
 | 👆 **能反控** | 手机上的点按 / 双击 / 拖动 / 长按 0.5 秒=右键 / 双指滚动，直接注入到 Windows |
 | 🧹 **停止即消失** | 点「停止」或直接退出程序，虚拟屏立刻从系统里摘掉，不留幽灵显示器；只拔线没点停止时，屏会先留在系统里，重连后点一次停止就收回 |
 | 🎛️ **全硬件链路** | 原生采集(零拷贝桌面复制) → `h264_nvenc`(GPU 编码) → `MediaCodec`(手机硬解)，采集编码几乎不吃 CPU；没有 NVIDIA 卡时自动回落 ffmpeg `ddagrab` |
-| 📦 **开箱即用** | 41 MB 的安装包，ffmpeg / adb / 驱动 / APK 全在里面，装完不用再准备任何东西 |
-| 🔄 **程序内更新** | 「检查更新」直接在程序里下载新版本，校验大小 / SHA256 / 文件格式，**校验不过就不装**，不用自己跑浏览器 |
+| 📦 **开箱即用** | 约 28 MB 的安装包（3.0.0 起不含 Python 运行时与 `_internal\`），ffmpeg / adb / 驱动 / APK 全在里面，装完不用再准备任何东西 |
+| 🔄 **校验过的更新包** | 更新校验（大小 / SHA256 / 文件格式，**校验不过就不装**）已在 Rust `dx-update` 中实现；3.0.0 的 GUI 尚未接入「检查更新 / 下载并安装」（返回 `E_UNIMPLEMENTED`，见「已知限制」），当前请从 Releases 手动下载安装包。2.4.9 仍支持程序内更新 |
 
 > **想直接拿现成的？**
-> * 安装程序 ⬇️ **[最新版本](https://github.com/Blank2007/DroidExtend/releases/latest)**（文件名形如 `DroidExtend-Setup-2.4.6.exe`，41 MB）
-> * 手机端 App ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)**（150 KB）
+> * 安装程序 ⬇️ **[最新版本](https://github.com/Blank2007/DroidExtend/releases/latest)**（文件名形如 `DroidExtend-Setup-3.0.0.exe`，约 28 MB）
+> * 手机端 App ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)**（约 160 KB）
+> * 想留在旧版或需要回退：2.4.9（Python + pywebview 宿主，可回退的旧稳定版）的安装包仍保留在 [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9)（`DroidExtend-Setup-2.4.9.exe`，约 41 MB）
 >
 > 也可以在 [Releases](https://github.com/Blank2007/DroidExtend/releases) 页面里下载。
 > 注意安装包的**文件名带版本号**，所以这里给的是 releases 页面链接而不是直链。
@@ -62,7 +63,19 @@
 放在 **[开发日志.md](开发日志.md)** 里（英文版：**[CHANGELOG.en.md](CHANGELOG.en.md)**），
 一版一节，附带当时的实测数据和踩过的坑。这里只讲怎么用。
 
-Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告见 [阶段0验收报告.md](docs/阶段0验收报告.md)；该阶段的云端备份发布为 [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1)（预发布，行为等同 2.4.9，不含 Rust 替换实现）。阶段 1（Rust workspace 与应用骨架）已验收（2026-12-15），验收报告见 [阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md)，云端备份发布为 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（预发布，行为等同 2.4.9，不含阶段 2 实现）。阶段 2（ADB 与 Android 设备管理）已验收（2026-12-16），验收报告见 [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md)，云端备份发布为 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)（预发布，行为等同 2.4.9，不含后续阶段实现）。每阶段验收后的 beta 预发布由 `tools/auto_release.py` 自动完成（正文顶部固定三行 beta 警告），稳定版仍为 2.4.9。阶段 3（协议与会话管理）已完成实现与真机验证，并按用户指示于 2026-12-17 自动发布预发布 [v3.0.0-beta.4](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `49840877062` success）；验收报告见 [阶段3-协议与会话.md](docs/阶段3-协议与会话.md)。阶段 4（显示控制：`dx-display` 与 `display` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.5](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.5)（行为等同 2.4.9，不含后续阶段实现，待验收）；验收报告见 [阶段4-显示控制.md](docs/阶段4-显示控制.md)（英文：[STAGE4_DISPLAY_CONTROL.en.md](docs/STAGE4_DISPLAY_CONTROL.en.md)）。阶段 5（采集与媒体编排：`dx-media` 与 `dx-session` 测量链、`media` / `session --capture` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.6](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `50326151361` success）；验收报告见 [阶段5-采集与媒体编排.md](docs/阶段5-采集与媒体编排.md)（英文：[STAGE5_MEDIA_CAPTURE.en.md](docs/STAGE5_MEDIA_CAPTURE.en.md)）。阶段 6（输入与触摸移植：`dx-input`、`dx-session` 触摸集成与 `input` / `session --touch` CLI）已完成实现、独立验证与真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7)（行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告 §5.3 与 [开发日志.md](开发日志.md) §67）；验收报告见 [阶段6-输入与触摸.md](docs/阶段6-输入与触摸.md)（英文：[STAGE6_INPUT_AND_TOUCH.en.md](docs/STAGE6_INPUT_AND_TOUCH.en.md)）。阶段 7（GUI 与应用集成：Rust 原生窗口 `dx-shell` 与 opt-in 的 `dx-app gui` 宿主）已完成实现与真实窗口/真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.8](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8)（默认宿主仍是旧 pywebview `DroidExtend.exe`，行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告与 [开发日志.md](开发日志.md) §69）；验收报告见 [阶段7-GUI与应用集成.md](docs/阶段7-GUI与应用集成.md)（英文：[STAGE7_GUI_APP_INTEGRATION.en.md](docs/STAGE7_GUI_APP_INTEGRATION.en.md)）。阶段 8（Android 客户端适配：触摸认证握手与滚动归一化）已完成实现与真机矩阵验证（2026-12-19），验收报告见 [阶段8-Android客户端适配.md](docs/阶段8-Android客户端适配.md)（英文：[STAGE8_ANDROID_CLIENT_AUTH.en.md](docs/STAGE8_ANDROID_CLIENT_AUTH.en.md)）；Android 客户端改动已随预发布 [v3.0.0-beta.9](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9) 的 APK 构建生效（2026-12-19 自动发布；发布事实见验收报告 §7.3 与 [开发日志.md](开发日志.md) §71）。阶段 9（构建与升级链）已完成实现、本地验证与独立复验（2026-12-19，verifier PASS 限本地可验证边界）：`xtask` 新增 `verify-version`/`hash`/`build-info`/`build`/`release --dry-run` 子命令（构建/发布 dry-run 零副作用），安装器卸载默认保留用户数据并清理自启（`/DELETEUSERDATA` 才删数据、绝不删 token），`android/build.py` 增加 keystore 守卫，`tools/toolchain.lock.json` 固定工具链版本，`rust.yml` 增加版本/哈希校验与 Python 打包测试步骤；验收报告见 [阶段9-构建与升级链.md](docs/阶段9-构建与升级链.md)（英文：[STAGE9_BUILD_AND_UPGRADE.en.md](docs/STAGE9_BUILD_AND_UPGRADE.en.md)），证据见 `docs/evidence/stage9/`；预发布 `3.0.0-beta.10` 的发布事实见 [开发日志.md](开发日志.md) §73（真实构建、UAC 安装/升级/卸载、CI runner 与 `dx-update` 端到端未验证）；旧 2.4.9 仍是默认宿主与最新稳定版。
+Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告见 [阶段0验收报告.md](docs/阶段0验收报告.md)；该阶段的云端备份发布为 [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1)（预发布，行为等同 2.4.9，不含 Rust 替换实现）。阶段 1（Rust workspace 与应用骨架）已验收（2026-12-15），验收报告见 [阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md)，云端备份发布为 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（预发布，行为等同 2.4.9，不含阶段 2 实现）。阶段 2（ADB 与 Android 设备管理）已验收（2026-12-16），验收报告见 [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md)，云端备份发布为 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)（预发布，行为等同 2.4.9，不含后续阶段实现）。每阶段验收后的 beta 预发布由 `tools/auto_release.py` 自动完成（正文顶部固定三行 beta 警告），稳定版仍为 2.4.9。阶段 3（协议与会话管理）已完成实现与真机验证，并按用户指示于 2026-12-17 自动发布预发布 [v3.0.0-beta.4](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `49840877062` success）；验收报告见 [阶段3-协议与会话.md](docs/阶段3-协议与会话.md)。阶段 4（显示控制：`dx-display` 与 `display` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.5](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.5)（行为等同 2.4.9，不含后续阶段实现，待验收）；验收报告见 [阶段4-显示控制.md](docs/阶段4-显示控制.md)（英文：[STAGE4_DISPLAY_CONTROL.en.md](docs/STAGE4_DISPLAY_CONTROL.en.md)）。阶段 5（采集与媒体编排：`dx-media` 与 `dx-session` 测量链、`media` / `session --capture` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.6](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `50326151361` success）；验收报告见 [阶段5-采集与媒体编排.md](docs/阶段5-采集与媒体编排.md)（英文：[STAGE5_MEDIA_CAPTURE.en.md](docs/STAGE5_MEDIA_CAPTURE.en.md)）。阶段 6（输入与触摸移植：`dx-input`、`dx-session` 触摸集成与 `input` / `session --touch` CLI）已完成实现、独立验证与真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7)（行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告 §5.3 与 [开发日志.md](开发日志.md) §67）；验收报告见 [阶段6-输入与触摸.md](docs/阶段6-输入与触摸.md)（英文：[STAGE6_INPUT_AND_TOUCH.en.md](docs/STAGE6_INPUT_AND_TOUCH.en.md)）。阶段 7（GUI 与应用集成：Rust 原生窗口 `dx-shell` 与 opt-in 的 `dx-app gui` 宿主）已完成实现与真实窗口/真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.8](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8)（默认宿主仍是旧 pywebview `DroidExtend.exe`，行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告与 [开发日志.md](开发日志.md) §69）；验收报告见 [阶段7-GUI与应用集成.md](docs/阶段7-GUI与应用集成.md)（英文：[STAGE7_GUI_APP_INTEGRATION.en.md](docs/STAGE7_GUI_APP_INTEGRATION.en.md)）。阶段 8（Android 客户端适配：触摸认证握手与滚动归一化）已完成实现与真机矩阵验证（2026-12-19），验收报告见 [阶段8-Android客户端适配.md](docs/阶段8-Android客户端适配.md)（英文：[STAGE8_ANDROID_CLIENT_AUTH.en.md](docs/STAGE8_ANDROID_CLIENT_AUTH.en.md)）；Android 客户端改动已随预发布 [v3.0.0-beta.9](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9) 的 APK 构建生效（2026-12-19 自动发布；发布事实见验收报告 §7.3 与 [开发日志.md](开发日志.md) §71）。阶段 9（构建与升级链）已完成实现、本地验证与独立复验（2026-12-19，verifier PASS 限本地可验证边界）：`xtask` 新增 `verify-version`/`hash`/`build-info`/`build`/`release --dry-run` 子命令（构建/发布 dry-run 零副作用），安装器卸载默认保留用户数据并清理自启（`/DELETEUSERDATA` 才删数据、绝不删 token），`android/build.py` 增加 keystore 守卫，`tools/toolchain.lock.json` 固定工具链版本，`rust.yml` 增加版本/哈希校验与 Python 打包测试步骤；验收报告见 [阶段9-构建与升级链.md](docs/阶段9-构建与升级链.md)（英文：[STAGE9_BUILD_AND_UPGRADE.en.md](docs/STAGE9_BUILD_AND_UPGRADE.en.md)），证据见 `docs/evidence/stage9/`；预发布 [v3.0.0-beta.10](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.10) 已于 2026-12-19 自动发布（发布提交 `7d2bd03`，prerelease，`latest` 仍为 v2.4.9；发布事实见 [开发日志.md](开发日志.md) §73.3 与验收报告 §8.3；真实构建、UAC 安装/升级/卸载、CI runner 与 `dx-update` 端到端未验证）；旧 2.4.9 是 3.0.0 之前的默认宿主与最新稳定版（升级与回退路径见下）。阶段 10（默认宿主切换与 Python 运行时移除）已实现并随 3.0.0 正式版发布（2026-12-19）：安装后的 `DroidExtend.exe` 即 Rust GUI 宿主（由 `dx-app-3.0.0.exe` 改名，`gui` 子命令显式/隐式启动），Python 运行时、旧 pywebview 主机与 PyInstaller 打包链已移除，前端资源迁至 `rust/dx-shell/web`；验收报告见 [阶段10-3.0.0正式版与Python移除.md](docs/阶段10-3.0.0正式版与Python移除.md)（英文：[STAGE10_3_0_0_RELEASE.en.md](docs/STAGE10_3_0_0_RELEASE.en.md)），验证与发布事实见 [开发日志.md](开发日志.md) §75 与发布页 [v3.0.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0)（正式版，发布后为 `latest`；release commit、6 个资产大小/SHA-256 以发布页与开发日志 §75.3 为准）；2.4.9（Python 宿主）保留安装包、分支与 tag，可随时回退。
+
+---
+
+## 已知限制（3.0.0）
+
+3.0.0 把默认宿主换成了 Rust GUI（`rust/`）。下面这些地方和 2.4.9 不一样，或者还没验证到：
+
+* **5 个界面入口暂未实现**：设置页的「检查更新」「下载并安装」，设备页「诊断与工具」里的「测一下数据线速度」「光标绘制检测」「安装 USB 驱动」。在 3.0.0 里点它们会返回 `E_UNIMPLEMENTED`（不假装成功）；需要更新请从 [Releases](https://github.com/Blank2007/DroidExtend/releases) 手动下载安装包，需要测速或安装 USB 驱动等可先用 2.4.9。
+* **安装器的真实 UAC 安装 / 升级 / 卸载流程未在验证环境实跑**：脚本行为已审阅、测试覆盖（升级日志覆盖与旧运行时清理另有缩小版 Inno fixture 实测，见 `docs/evidence/stage10/upgrade-fixture/`），但真实 UAC 弹窗与覆盖安装需要人工在正常桌面环境确认。
+* **构建与发版脚本仍是 Python**：`host/version.py`、`tools/release.py`、`tools/auto_release.py`、`android/build.py`、`android/make_icon.py` 及若干 `.ps1` / `.bat` / `.cs` 保留；运行程序不需要 Python，但重新打包、构建 APK 或发版需要。
+* **多指触摸、锁屏等场景未在真机上验证**：阶段 6 的多指驳回、锁屏限制等只在 loopback 与单元测试覆盖；Win32 `SendInput` 被拒绝/吞掉的分支只在源码层审查。触摸认证默认 `compat`（旧 2.4.9 APK 仍可连）；`strict` 会拒绝旧 APK 的触摸。
+* **本版未重跑真机 mirror 流式与 40 分钟真机稳定性**：验证时平板锁屏无法重跑，改以 GUI 实际窗口 smoke 与 40 分钟 GUI 稳定性验证；mirror 流式沿用阶段 7/8 的真机证据（3.0.0 相对 beta.10 的流式代码未改），标为未在本版重跑。
 
 ---
 
@@ -70,9 +83,10 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 
 | | |
 |---|---|
-| **电脑** | Windows 10 / 11（64 位）。界面由系统自带的 Edge WebView2 渲染，Win11 自带；Win10 上缺了的话，程序启动时会弹框说明并打开下载页，装一次就好 |
+| **电脑** | Windows 10 / 11（64 位）。宿主是 Rust 原生程序，3.0.0 起安装包不含 Python 运行时（也没有 `_internal\`）；界面仍由系统自带的 Edge WebView2 渲染，Win11 自带；Win10 上缺了的话，程序启动时会弹框说明并打开下载页，装一次就好 |
 | **手机** | Android 5.0（API 21）及以上，一根能传数据的 USB 线（很多充电线只充电），打开 USB 调试 |
 | **显卡** | NVIDIA 卡走 NVENC、AMD 卡走 AMF；两样都没有时用 ffmpeg 的 libx264 在 CPU 上编码，能跑，但帧率会低一些 |
+| **Python** | 运行不需要（3.0.0 起安装包不再包含 Python）；只有重新打包 exe、构建 APK 与发版脚本仍用 Python 源码（见「重新构建」） |
 | **不需要** | 不用手动装手机 App（程序会把 `dist/DroidExtend.apk` 推过去）、不用 Wi-Fi、不用同一个网段、不用 root |
 
 ---
@@ -84,8 +98,11 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 
 * 装到 `%LOCALAPPDATA%\Programs\DroidExtend`（默认值，可以改），**安装时会弹一次 UAC**，点“是”之后装完直接能用
 * 自动建开始菜单和桌面快捷方式；想卸载就点开始菜单里的 **卸载 DroidExtend**
-* 安装包 41 MB，里面已经打包好 ffmpeg、adb、虚拟显示器驱动文件和手机端 APK，
+* 安装包约 28 MB（3.0.0 起不含 Python 运行时与 `_internal\`），里面已经打包好 ffmpeg、adb、虚拟显示器驱动文件和手机端 APK，
   **装完不需要再准备任何东西**
+* 3.0.0 起安装的 `DroidExtend.exe` 是 Rust GUI 宿主（由 `dx-app-<版本>.exe` 改名而来）；开始菜单、桌面快捷方式和开机自启都以 `gui` 子命令启动。升级安装时 Inno Setup 不会运行旧卸载器：安装器会先结束运行中的 `DroidExtend.exe`，以 `UninstallLogMode=overwrite` 覆盖旧卸载日志（旧 2.4.9 日志里 `{app}\*` 等兜底删除记录被丢弃，所以升级后再卸载不会误删设置），并用 `[InstallDelete]` 清掉旧 `_internal` / `_runtime` 目录；`settings.json` 备份是防御性的（新文件就位后若缺失则恢复）；同时清理旧的自启项（计划任务 `DroidExtend` 与注册表 `HKCU\...\Run`），程序启动时也会把不含 `gui` 的旧自启命令重写
+* 卸载默认保留 `settings.json`、日志与缓存（升级安装后再卸载同样默认保留），只有带 `/DELETEUSERDATA` 参数运行卸载程序时才一并删除用户数据；虚拟显示驱动始终保留，需要另外去设备管理器卸载
+* 2.4.9 的安装包（约 41 MB）仍保留在 [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9)，需要时可直接装回
 
 > 安装包只往你的用户目录里放文件，**不动系统**。之所以仍要一次管理员权限，
 > 是因为程序运行时要往自己的目录里写 adb 的临时文件（装在 `Program Files` 下时普通权限写不进去）。
@@ -125,6 +142,8 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 
 **装过安装包的话**，从开始菜单／桌面打开 DroidExtend 就行，不用管 exe 在哪。
 
+在 3.0.0 里 `DroidExtend.exe` 就是 Rust GUI 宿主：显式带 `gui` 子命令启动；直接双击、带 `--minimized` 等启动参数时隐式进入 GUI。
+
 在窗口里选好分辨率和帧率，点 **▶ 开始投屏**。
 第一次会自动把 APK 装到手机上并启动，之后几秒手机就变成第二块屏幕了。
 
@@ -133,11 +152,9 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 > **≡ → 设置 → 设备 →「每次重新安装手机端 APK」**。同一页的「显示器」行写着这次流的是哪块屏，
 > 主界面那行灰字里还有「采集显卡」，说明是哪块卡在抓画面、哪块在编码。
 
-> `DroidExtend.exe` 是免安装的主程序（旁边那个 `_internal\` 文件夹是它的运行库，
-> 两个要放在一起）。`启动 DroidExtend.bat` 是同一程序的源码启动方式，保留备用：
-> 万一 exe 被杀软拦了，双击它效果完全一样 —— 前提是这台机器上装了 Python 3.12+
-> 和 `pywebview`、`pythonnet` 两个包（`pip install pywebview pythonnet`），
-> 缺什么它会弹一个框写清楚，不会静默失败。
+> `DroidExtend.exe` 是免安装的主程序；3.0.0 起它是单个 Rust 可执行文件，不再需要旁边的
+> `_internal\` 运行库目录。`启动 DroidExtend.bat` 只是用 `DroidExtend.exe gui` 启动同一程序，
+> 同样不需要 Python；万一 exe 被杀软拦了，双击它效果完全一样。
 
 > ⚠️ **如果不用安装包，别把 exe 放在 AI 编码会话的工作区目录里运行。**
 > 这类会话的沙箱会拦截「程序镜像位于工作区目录之下」的进程调用显示配置 API：
@@ -147,7 +164,7 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 > `attach 未生效，改用扩展拓扑 rc=5`，最后状态变 `出错`。
 > 安装包和手动复制的副本都在工作区之外，**没有这个问题**；
 > 关掉 AI 会话之后这个限制也不存在了，放哪儿都能跑。
-> （源码方式启动同样不受影响，因为解释器本身在工作区外。）
+> （3.0.0 起宿主就是 `DroidExtend.exe` 本身，不再有位于工作区外的 Python 解释器；如果把这个 exe 放进 AI 会话的工作区目录里运行，同样可能撞上上面的限制，请把它放到工作区之外。）
 
 ---
 
@@ -218,6 +235,8 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 走的是**第二条 adb reverse 隧道**（`tcp:27184`），和视频互不干扰。手机端把触点按画面宽高比归一化后
 发 9 字节记录过去，主机侧用 `SendInput` 以**整块虚拟桌面的绝对坐标**注入 —— 所以触点落在虚拟屏上，
 Windows 就当是那块屏上的真实鼠标。
+
+3.0.0 起，这条隧道和注入服务由 Rust 的 `dx-input` 接管：默认认证模式 `compat`（旧 2.4.9 的手机端 APK 也能连），`strict` 只接受带挑战-响应认证的新客户端（旧 2.4.9 APK 的触摸会被拒绝并记日志），`off` 关闭认证；手势规则和 2.4.9 相同。
 
 > 坐标是相对**整块虚拟桌面**归一化的，所以程序启动时就设置了 per-monitor DPI 感知；
 > 如果你把 Windows 缩放改到 125% 以上，触点依然对得上。
@@ -354,13 +373,13 @@ server: sent 1482 帧  dropped 0  bytes 7,614,539
 会一直读到填满 64 KB 才返回，实测**平均每 200.0 ms 才交一次 64 KB**（换成 `os.read` 后是每 13.7 ms 交 4.6 KB）——
 也就是说画面先在缓冲里干等约 100 ms 才进编码队列，手机那边则表现为「攒一批再一起渲染」
 （logcat 里的 `Render time interval reaches 154~258ms` 就是这个）。
-现在改成 `os.read(p.stdout.fileno(), 65536)`，有数据立刻拿走。
+现在改成 `os.read(p.stdout.fileno(), 65536)`，有数据立刻拿走。（2.x 的主机用 Python 实现；3.0.0 起主机换成 Rust，采集链在 `dx-media` 中按同样的行为实现，旧 `host/capture.py` 已随阶段 10 移除。）
 
 ### 卡顿怎么排查 & 显卡占用为什么偏高
 
 **先定位卡在哪一段。** 打开手机上的「状态浮窗」，它会实时显示 `fps` 和 `latency`：
 
-* `fps` 低、`latency` 正常 → **数据线**带宽不够。点电脑端的「测一下数据线速度」，
+* `fps` 低、`latency` 正常 → **数据线**带宽不够。点电脑端的「测一下数据线速度」（3.0.0 的 Rust GUI 里这个按钮暂未实现，见「已知限制」；可以换线直接对比，或先用状态浮窗里的 Mbps 判断），
   低于 40 Mbps 就先换线（实测同一台手机换线能差 40 倍：13.7 Mbps ↔ 597 Mbps）。
 * `fps` 正常、`latency` 高（2.1.1 起正常是 p50 15 ms / p90 18–20 ms；如果数字在一场里**一路往上走**而不是绕着某个值跳，那是解码器输入队列满出来的积压，2.1.1 已经修掉，还遇到就贴 logcat）→ 编码或解码在排队。换一个更轻的编码器
   （本机最快的是 `h264_nvenc`），或者把帧率降到 30。
@@ -411,12 +430,11 @@ ToDesk / 向日葵这类远程软件也枚举不到它。程序本身已经以�
 **数据都放在哪？** 1.6.6 起，设置和日志都放在**程序目录**里：`settings.json`、
 `DroidExtend.log`、下载的更新包（`updates\`）、更新脚本和提权用的临时脚本（`tmp\`）。
 程序目录写不进去时（比如装到了 `Program Files`）回落到 `%LOCALAPPDATA%\DroidExtend`。
-除此之外还有三样东西会落到程序目录之外，都是运行库自己的需要，不装用户数据：
-`%TEMP%\DroidExtend-boot.log`（打包版启动阶段的调试日志，每次启动覆盖）、
-`%LOCALAPPDATA%\DroidExtend\clr\`（.NET 的加载目录 —— 安装路径里带空格时 CLR 会拒绝加载，
-程序会把 runtime 与 WebView2 的 interop 库复制到这条不含空格的路径下）、
-以及 WebView2 自己的缓存（放在系统临时目录，进程退出即清）。1.6.5 及更早的版本会把这些散在
-`%TEMP%` 和 `%LOCALAPPDATA%` 里，升级时旧数据会自动搬回来。
+除此之外还有两样东西会落到程序目录之外，都是运行库自己的需要，不装用户数据：
+`%TEMP%\DroidExtend-boot.log`（启动阶段的调试日志，每次启动覆盖；路径由 `dx-core` 的 `paths.rs` 决定，优先数据目录的 `logs\boot.log`，其次临时目录的 `DroidExtend-boot.log`）、
+以及 WebView2 自己的缓存（放在系统临时目录，进程退出即清）。2.4.9 及更早的 Python 宿主还会写
+`%LOCALAPPDATA%\DroidExtend\clr\`（.NET / pywebview 的 CLR 加载目录，3.0.0 起 Rust 宿主不再创建它）。
+1.6.5 及更早的版本会把这些散在 `%TEMP%` 和 `%LOCALAPPDATA%` 里，升级时旧数据会自动搬回来。
 
 **卸载的时候程序还在托盘里跑怎么办？** 1.6.6 起安装和卸载都会先强制关掉 `DroidExtend.exe`
 **和它自己拉起来的 adb 守护进程**（最多重试 8 次）再动文件，卸载完还会有一个分离的小脚本把整个
@@ -439,40 +457,28 @@ ToDesk / 向日葵这类远程软件也枚举不到它。程序本身已经以�
 
 ```
 droid-extend/
-├─ DroidExtend.exe                ← 平时就双击这个
-├─ _internal/                     ← exe 的运行库，必须和 exe 放一起
-├─ 启动 DroidExtend.bat           ← 同一程序的源码启动方式（备用）
+├─ DroidExtend.exe                ← 安装后的 Rust GUI 宿主（由 dist\dx-app-<版本>.exe 改名而来），平时就双击这个
+├─ 启动 DroidExtend.bat           ← 用 DroidExtend.exe gui 启动同一程序（不再需要 Python）
 ├─ 安装虚拟显示器驱动.bat         ← 首次运行一次（需要管理员）
-├─ 构建手机端 APK.bat             ← 改了手机端 Java 代码才需要
+├─ 构建手机端 APK.bat             ← 改了手机端 Java 代码才需要（调用 Python 的 android\build.py）
 ├─ dist/
-│   ├─ DroidExtend.apk           ← 手机端安装包
-│   └─ DroidExtend-Setup-<版本号>.exe ← Windows 安装程序（41 MB）
-├─ tools/installer/
-│   └─ DroidExtend.iss           ← 安装程序的 Inno Setup 脚本
-├─ host/                          ← Windows 端（Python）
-│   ├─ webui/                    现在的界面（2.4.2 起）：WebView2 页面 + Python 桥
-│   │   ├─ main.py               程序入口：建窗口、接托盘、启动核心
-│   │   ├─ core.py               界面背后的那一层：设置、会话、设备、驱动、更新
-│   │   ├─ bridge.py             JS ⇄ Python 的方法表（页面只调这里）
-│   │   ├─ window.py             原生窗口行为：DWM 圆角、标题栏、单实例、系统菜单
-│   │   ├─ caption.py            用 GDI 画标题栏左边那几十像素（D 徽标那一块）
-│   │   └─ web/                  页面本身：index.html · style.css · app.js
-│   ├─ app.py                    2.4.2 之前的旧界面（Tkinter），保留备查，已不是入口
-│   ├─ session.py                一次投屏会话：显示 → 采集 → 编码 → USB → 手机
-│   ├─ capture.py                ffmpeg 命令行、原生采集器调用、ddagrab 输出探测、H.264 访问单元切分
-│   ├─ server.py                 TCP 推流服务（握手 + 帧队列 + 丢帧策略）
-│   ├─ touch.py                  触摸注入服务（SendInput 绝对坐标）
-│   ├─ win_display.py            CCD / ChangeDisplaySettingsEx 封装（cpp 级显示控制）
-│   ├─ vdd.py                    虚拟显示驱动的安装与状态检查
-│   ├─ adb.py                    adb 封装（reverse 隧道、安装、启动）
-│   ├─ linkspeed.py              USB 链路测速
-│   ├─ paths.py                  定位随包的 adb / ffmpeg / 原生采集器 / JDK / SDK，以及数据目录
-│   ├─ settings.py               设置的读写（原子写 + 白名单 + 旧位置迁移）
-│   ├─ applog.py                 写 DroidExtend.log（2 MB 滚动，失败绝不拖垮程序）
-│   ├─ apkver.py                 读 APK 里的 versionCode / versionName（1.8.5 起用来比对手机端）
-│   ├─ update.py                 查 GitHub 最新 Release
-│   ├─ manual.py                 软件内使用说明的正文
-│   └─ version.py                版本号与仓库地址（一处改、处处生效）
+│   ├─ DroidExtend.apk           ← 手机端安装包（约 160 KB）
+│   ├─ dx-app-<版本>.exe         ← Rust 宿主（免安装单文件；安装包把它装成 DroidExtend.exe）
+│   ├─ DroidExtend-Setup-<版本号>.exe ← Windows 安装程序（约 28 MB）
+│   └─ DroidExtend-Setup-2.4.9.exe ← 旧 Python 宿主安装包（保留，可回退）
+├─ rust/                          ← Windows 端（Rust workspace，3.0.0 起默认宿主）
+│   ├─ dx-app/                   CLI 与 GUI 入口（`gui`、`input`、`device`、`display`、`media`、`session` 等子命令）
+│   ├─ dx-shell/                 tao + wry 窗口、托盘、单实例、Bridge；web/ 是内嵌界面资源（app.js · index.html · style.css）
+│   ├─ dx-session/               一次投屏会话：显示 → 采集 → 编码 → USB → 手机，含触摸服务编排
+│   ├─ dx-media/                 采集与编码编排（DroidCapture.exe / ffmpeg 子进程、队列、丢帧与恢复）
+│   ├─ dx-input/                 触摸注入服务（认证、手势、SendInput、桌面坐标映射）
+│   ├─ dx-display/               显示控制、虚拟显示驱动生命周期与修复
+│   ├─ dx-device/                ADB 管理、APK 安装 / 版本校验、USB 链路诊断
+│   ├─ dx-protocol/              协议帧、触摸记录与时钟辅助
+│   ├─ dx-update/                GitHub Release 查询与更新包校验（GUI 尚未接入，见「已知限制」）
+│   ├─ dx-core/                  配置、路径、日志、版本等公共基础
+│   └─ xtask/                    工作区自动化（verify-version、release --dry-run 等）
+├─ host/                          ← 只剩 version.py（版本号；旧 Python 主机已在阶段 10 移除）
 ├─ android/                       ← 手机端（纯 Java，无 Gradle）
 │   ├─ src/com/droidextend/MainActivity.java
 │   ├─ src/com/droidextend/StreamClient.java
@@ -484,8 +490,12 @@ droid-extend/
 │   ├─ src/com/droidextend/AppLog.java       日志开关与落盘
 │   ├─ src/com/droidextend/Prefs.java        开关、按钮大小与位置、屏幕方向
 │   ├─ AndroidManifest.xml
-│   └─ build.py                  aapt2 → javac → d8 → 打包 → apksigner 一键构建
-├─ tools/                         ← 随包工具链与安装脚本
+│   ├─ build.py                  aapt2 → javac → d8 → 打包 → apksigner 一键构建（Python 脚本）
+│   └─ make_icon.py              2.4.3 之前的旧图标脚本（保留备查；新的 tools/make_icon.py 已随阶段 10 移除）
+├─ tools/                         ← 随包工具链与构建 / 发版脚本
+│   ├─ installer/DroidExtend.iss ← 安装程序的 Inno Setup 脚本
+│   ├─ release.py                ← 发版脚本（build_exe 调 cargo；仍为 Python）
+│   ├─ auto_release.py           ← 自动发布脚本（仍为 Python）
 │   ├─ platform-tools/adb.exe
 │   ├─ ffmpeg/bin/ffmpeg.exe
 │   ├─ native/DroidCapture.exe    ← 2.0.0 起默认的采集器（源码 DroidCapture.cpp 就在同目录）
@@ -500,7 +510,7 @@ droid-extend/
 ├─ AGENTS.md                      ← 给下一个改这个仓库的人／AI 的须知
 ├─ 第三方组件许可.txt             ← 随安装包一起分发的许可声明
 ├─ DroidExtend-光标诊断.zip       ← 光标显示异常时给用户跑的小工具（独立于程序）
-└─ tests/                        ← 主机侧的单元测试（python -m unittest discover -s tests -t .）
+└─ tests/                        ← 剩余的 Python 测试（python -m unittest discover -s tests -t .；Rust 测试在 rust/ 下 cargo test）
 ```
 
 ---
@@ -519,27 +529,31 @@ droid-extend/
                                       reverse
 ```
 
-1. **`win_display.py`** 用 Windows CCD API 把虚拟屏激活并摆到主屏旁边，
+（2.x 由 `host/*.py` 实现；3.0.0 起由 `rust/` 下按同样职责拆分的 Rust crate 实现，下面按现在的实现说明。）
+
+1. **`dx-display`** 用 Windows CCD API 把虚拟屏激活并摆到主屏旁边，
    再用 `ChangeDisplaySettingsEx` 设成你选的分辨率/刷新率；停止时用
    `SetDisplayConfig(SDC_USE_SUPPLIED_DISPLAY_CONFIG)` 只摘掉虚拟屏那一条路径。
-2. **`capture.py`** 默认用自带的 `tools\native\DroidCapture.exe` 抓那一块矩形：桌面复制拿到的 D3D11 纹理
+2. **`dx-media`** 默认用自带的 `tools\native\DroidCapture.exe` 抓那一块矩形：桌面复制拿到的 D3D11 纹理
    经视频处理器转成 NV12 直接进 NVENC，全程零拷贝，也不需要 ffmpeg（这是 2.0.0 起的默认路径）。
    没有 NVIDIA 卡或 H.264 时退回 ffmpeg 的 ddagrab——同样是零拷贝进 NVENC，也同样是先探测
    `output_idx` 到显示器的映射、并丢掉首帧黑帧。
-   读 ffmpeg 输出用 `os.read()` 而不是 `read()`，避免 64 KB 缓冲把延迟抬到 ~100 ms。
+   读 ffmpeg 输出用 `os.read()` 而不是 `read()`，避免 64 KB 缓冲把延迟抬到 ~100 ms（2.x 的教训；Rust 侧的采集链在 `dx-media` 里）。
    ddagrab 只认 DXGI **输出索引**（不认设备名，也没有桌面坐标选项），而分辨率**不是身份**：
    `1920x1080` 既是全世界最常见的笔记本屏，也是虚拟屏的默认值。所以当有多个输出尺寸相同时，
    程序会用 gdigrab 抓虚拟屏所在的桌面矩形、和每个候选输出的缩略图逐像素比对，只有真的那块屏
    才对得上；**比不出来就用 gdigrab 按桌面偏移抓（慢一点，但永远是对的），绝不猜 0 号输出**
    ——猜错的后果就是把笔记本自己的屏幕推给手机。
 3. 编码出来的裸 H.264 被按访问单元切开，经 **`adb reverse tcp:27183`** 建立的隧道
-   送到手机（手机连的是它自己的 `127.0.0.1:27183`，所以**完全走 USB，不需要 Wi-Fi**）。
+   送到手机（**`dx-session`** 建立隧道、**`dx-protocol`** 切帧，手机连的是它自己的 `127.0.0.1:27183`，
+   所以**完全走 USB，不需要 Wi-Fi**）。
    每帧前面带一个主机时间戳，手机据此算出端到端延迟并显示出来。
 4. 手机端 **`VideoDecoder.java`** 从码流里自己抓 SPS/PPS 配置 MediaCodec，
    硬解后直接渲染到 `SurfaceView`。1.9.3 起不再「积压就跳到下一个关键帧」—— 丢一个 P 帧会让后面
    全花；现在是读慢了就让 TCP 窗口把压力一路顶回主机，由采集端在编码之前丢帧。
-5. 触摸事件反向走 **`tcp:27184`**：手机按画面宽高比归一化坐标 → 主机 **`touch.py`**
-   用 `SendInput` 以整块虚拟桌面的绝对坐标注入成真实鼠标。
+5. 触摸事件反向走 **`tcp:27184`**：手机按画面宽高比归一化坐标 → 主机 **`dx-input`**
+   用 `SendInput` 以整块虚拟桌面的绝对坐标注入成真实鼠标。服务端先做触摸认证（`AUTH=7` 挑战 / 响应，
+   模式 `compat` / `strict` / `off`，默认 `compat`），再走 9 字节触摸记录与手势状态机（点击 / 双击 / 拖动 / 长按右键 / 双指滚动）。
 
 ---
 
@@ -565,7 +579,7 @@ Windows，而这张表有固定大小的缓冲区；我们那份是 22 × 5 = 11
 **升到 v1.5.1 即可。** 这一版把模式表压到 11 × 5 = 55 种，并给 `add_resolution` 加了硬上限，
 安装脚本也会在发现表太大时自动重置。已经中招的机器，点一次
 **「安装 / 修复驱动」** 就会修好（设备重启后生效）。
-自检方法：`≡ → 设置 → 关于` 点一下「检查更新」，之后日志里驱动就绪那一行会显示模式数量。
+自检方法：重启一次程序，日志里驱动就绪那一行会显示模式数量（2.4.9 上可以在 `≡ → 设置 → 关于` 点一下「检查更新」触发刷新）。
 
 **Q：「虚拟显示器无法激活（未上桌面）」还有别的原因吗？（1.9.2 起程序会自己先试一遍）**
 A：有，而且跟驱动装没装好、模式表有多大都没关系。一块**不在桌面上**的屏，Windows 只能从注册表读「你上次是什么模式」，而驱动那边的模式表是会变的（`add_resolution` 在表满时会删掉自己加过的行，重装驱动会整张覆盖）。两边对不上，`ChangeDisplaySettingsEx` 就从 -1 一路失败到 -2，屏永远上不了桌面。另外 `\\.\DISPLAYnn` 这个编号不是身份——一次 Extend、一次驱动重启就会变（实测见过 167 → 172），认死这个名字就会一直在 attach 一块已经不存在的屏。
@@ -590,14 +604,15 @@ DISM /Online /Cleanup-Image /RestoreHealth
 
 
 **Q：怎么升级到新版本？**
-A：`≡ → 设置 → 关于` 里点「检查更新」（勾着「启动时自动检查新版本」的话，程序每次启动时自己会查一次）。程序会去 GitHub 读最新版本号，有新版本时列出更新说明，
-点「下载并安装」就**在程序里下载、校验、安装、重启**，不用自己去浏览器找安装包。
-下载前会依次检查：地址必须是 GitHub 官方域名（https）、官方必须给出 SHA256、
-字节数要和官方一致、SHA256 要匹配、文件开头必须是 `MZ`——**任何一条不过就不安装**，
-并且当场告诉你哪一条没过。
-
-想看测试版，就在同一页勾上「测试版也算上」——那之后的检查会把 beta
-一起看。测试版是拿来试新东西的，可能不稳，不想尝鲜就保持不勾。
+A：3.0.0 的 Rust GUI 里「检查更新 / 下载并安装」两个入口暂未实现（返回 `E_UNIMPLEMENTED`，见「已知限制」），
+请从 [Releases](https://github.com/Blank2007/DroidExtend/releases) 手动下载新的安装程序，退出 DroidExtend 后覆盖安装：
+安装器会先结束运行中的 `DroidExtend.exe`，覆盖旧卸载日志并清理旧 `_internal` / `_runtime` 目录（升级后再卸载不会误删设置），
+备份 `settings.json`（防御性，新文件就位后若缺失则恢复），清理旧的自启项并重写为 `gui` 启动。
+更新包校验逻辑（地址必须是 GitHub 官方域名 https、官方必须给出 SHA256、字节数一致、SHA256 匹配、文件开头是 `MZ`——**任何一条不过就不安装**）
+已在 `dx-update` 中实现，GUI 接入在后续阶段完成。
+2.4.9（旧 Python 宿主，可回退）保留原来的程序内「检查更新」，具体提示以它读到的 GitHub 最新发布为准。
+想看测试版：2.4.9 的同一页勾上「测试版也算上」会把 beta 一起看；3.0.0 当前请直接到 Releases 页面选预发布版本。
+测试版是拿来试新东西的，可能不稳，不想尝鲜就保持不装。
 
 **Q：更新时提示“本程序没有代码签名证书”，是不是不安全？**
 A：这是实情，得说清楚：这个项目没有买（也不打算买）代码签名证书，所以 Windows
@@ -606,7 +621,7 @@ A：这是实情，得说清楚：这个项目没有买（也不打算买）代�
 正文里的校验表，两处必须对得上才会安装。这能挡住下载被篡改、被中间人换包、
 以及代理返回半截文件，但挡不住「GitHub 仓库本身被人控制」这种前提性攻击。
 介意的话可以只从 [Releases](https://github.com/Blank2007/DroidExtend/releases)
-页面手动下载，并自己核对那里的 SHA256。
+页面手动下载，并自己核对那里的 SHA256。3.0.0 当前正是手动下载安装包，请在下载后核对 release 页给出的校验表。
 
 **Q：手机画面上只有壁纸和任务栏，看着跟主屏一模一样？**
 A：这正是**扩展成功**的样子 —— 新接上的显示器默认就是一张同样的壁纸，
@@ -668,46 +683,31 @@ DevEco Studio / 华为电脑管家的话，**hdc 会抢走设备**（adb 和 hdc
 * 版本号只写在 `AndroidManifest.xml` 里。命令行上**不要**再传 `--version-code/--version-name`，
   否则就有了第二个真相来源，早晚会对不上。
 * 签名密钥在 `android/droidextend.keystore`（不在 `android/build/` 里，因为 `--clean` 会删掉那个目录）。
-  换密钥会让后续安装一律 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，只能先卸载再装 —— 而 `host/adb.py`
-  的 `install()` 已经会在撞上这个错误时自动 `uninstall()` 重装。
+  换密钥会让后续安装一律 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，只能先卸载再装 —— 而 `dx-device`
+  的 `install()`（3.0.0 起；2.4.9 及以前是 `host/adb.py`）已经会在撞上这个错误时自动 `uninstall()` 重装。
 
-图标（`android/res/mipmap-*` 和 `DroidExtend.ico`）是画出来的，不是素材：
+图标（`android/res/mipmap-*` 和 `DroidExtend.ico`）是画出来的，不是素材，产物已经提交在仓库里
+（根目录 `DroidExtend.ico` 的 16–256 七个尺寸与 Android 那套 `mipmap-*`，含自适应图标的前景与背景层；
+两边是同一张图，前景按 46% 画，两层叠起来和电脑上那个 D 一样大）。
+原来生成它们的新脚本 `tools\make_icon.py`（需要 Pillow）已随阶段 10 的 Python 清理移除，
+只留下 2.4.3 之前的旧脚本 `android\make_icon.py`（只写 Android 那半边）备查。要改图标目前得恢复旧脚本或自备工具。
 
-```powershell
-# 需要 Pillow；下面用的是 DSH 自带的解释器，C:\Python314 里没有 PIL
-& "<带 Pillow 的 python.exe>" tools\make_icon.py
-
-它一次写出 `DroidExtend.ico`（16–256 七个尺寸）和 Android 那套 `mipmap-*`（含自适应图标
-的前景与背景层）。两边是同一张图：平板那边系统只显示前景层，所以前景按 46% 画，
-两层叠起来和电脑上那个 D 一样大。`android\make_icon.py` 是 2.4.3 之前的旧版本，
-只写 Android 那半边，已经不用了。
-```
-
-Windows 端的 exe 同理，改了 `host/**` 里的代码才需要重打（需要 `pyinstaller`）。
-最省事的做法是调 `tools/release.py` 里那个函数，参数已经调好了：
+Windows 端的 exe 同理，改了 `rust/**` 里的代码才需要重打（需要 Rust 工具链，版本见 `rust/rust-toolchain.toml`，按 `Cargo.lock` 拉取依赖，可离线构建）。最省事的做法是调 `tools/release.py` 里的函数，参数已经调好了：
 
 ```python
+import sys; sys.path.insert(0, 'tools')
 import release
-release.build_exe()     # 打完自动把 DroidExtend.exe 与 _internal\ 复制到项目根目录
+release.build_exe()     # 在 rust/ 里调 cargo build -p dx-app --release --offline，并把产物复制为 dist/dx-app-<版本>.exe
 ```
 
-它内部就是这条命令（关键处：把页面当数据带上、`--collect-all webview`、`--hidden-import clr`、
-入口是 `host\webui\main.py`）：
+它内部就是这条命令（在 `rust/` 工作区里构建，产物是单个可执行文件）：
 
 ```powershell
-python -m PyInstaller --noconfirm --clean --onedir --windowed `
-  --name DroidExtend --uac-admin --icon ".\DroidExtend.ico" `
-  --paths ".\host" --paths ".\host\webui" `
-  --add-data ".\host\webui\web;web" `
-  --collect-all webview --hidden-import clr `
-  --distpath ".\tools\pybuild\out" `
-  --workpath ".\tools\pybuild\work" `
-  --specpath ".\tools\pybuild" `
-  ".\host\webui\main.py"
+cargo build -p dx-app --release --offline --manifest-path rust\Cargo.toml
+# 产物 rust\target\release\dx-app.exe → 复制为 dist\dx-app-<版本>.exe
 ```
 
-必须用 `--onedir` 而不是 `--onefile`：单文件版每次启动都要往 `%TEMP%` 自解压，
-在受限环境下会直接报 `Could not create temporary directory!`。
+安装程序会把这个 exe 装成 `DroidExtend.exe`；免安装时直接运行 `dx-app-<版本>.exe gui`（改名为 `DroidExtend.exe` 后直接双击也可以，隐式进入 GUI）。界面 HTML/CSS/JS 在 `rust\dx-shell\web\`，编译时由 `dx-shell/src/assets.rs` 用 `include_str!` / `include_bytes!` 嵌入可执行文件，不再需要 `--add-data` 之类的打包步骤，也不再使用 PyInstaller / `--onedir`。
 
 ---
 
@@ -724,10 +724,13 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed `
 
 脚本在 `tools/installer/DroidExtend.iss`，要点：
 
-* 只打包**运行期**需要的文件：`DroidExtend.exe`、`_internal\`、`tools\ffmpeg`、`tools\native`、
+* 只打包**运行期**需要的文件：`dist\dx-app-<版本>.exe`（安装为 `DroidExtend.exe`）、`tools\ffmpeg`、`tools\native`、
   `tools\platform-tools`、`tools\vdd`、`tools\vdd_install.ps1`、`dist\DroidExtend.apk`。
+  3.0.0 起不再有 `_internal\` 运行库目录。
   **`tools\sdk`（251 MB）和 `tools\vdd\*.zip` 不打包** —— 它们只在重建 APK 时用得上，
   正是它们把项目从 114 MB 撑到 365 MB。
+* 开始菜单、桌面快捷方式与开机自启都带 `gui` 子命令启动 `DroidExtend.exe`；另有一个「修复：回到单屏」快捷方式（`--fix-display`）。升级安装时 Inno Setup 不会运行旧卸载器：安装器先结束运行中的 `DroidExtend.exe`，以 `UninstallLogMode=overwrite` 覆盖旧卸载日志并新增 `[InstallDelete]` 清除旧 `_internal` / `_runtime`（升级后再卸载不会误删用户数据），把 `settings.json` 备份到临时目录（防御性，新文件就位后若缺失则恢复），并清理旧自启项（计划任务 `DroidExtend` 与注册表 `HKCU\...\Run`）。
+* 卸载默认保留 `settings.json`、日志与缓存（升级安装后再卸载同样默认保留），只有带 `/DELETEUSERDATA` 参数运行卸载程序才一并删除用户数据；虚拟显示驱动保留，需另去设备管理器卸载。
 * 装到 `%LOCALAPPDATA%\Programs\DroidExtend`，但 `PrivilegesRequired=admin` —— 安装时会弹一次 UAC。
   程序运行时要往自己的目录里写 `tools\tmp` 下 adb 的临时文件（装进 `Program Files` 普通权限写不进去），
   加上触摸注入要过 UIPI、开关驱动设备节点也要管理员，所以安装本身就要一次提升。
@@ -754,16 +757,16 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed `
 | **NVIDIA Video Codec SDK** | `nvEncodeAPI.h` 头文件与 NVENC 零拷贝接口（`RegisterResource` / `MapInputResource`）；2.0.0 起原生采集器直接调它 | NVIDIA SDK License | [developer.nvidia.com/video-codec-sdk](https://developer.nvidia.com/video-codec-sdk) |
 | **Android SDK Platform-Tools (adb)** | 安装手机端 APK、建立两条 `adb reverse` 隧道 | Apache-2.0 | [developer.android.com](https://developer.android.com/tools/releases/platform-tools) |
 | **R8 / D8** | 只在**构建** APK 时把 Java 编成 dex（运行期不分发） | BSD-3-Clause | [r8.googlesource.com/r8](https://r8.googlesource.com/r8) |
-| **Python** | 程序本体 | PSF-2.0 | [python.org](https://www.python.org/) |
-| **Microsoft Edge WebView2** | 界面渲染（2.4.2 起界面是 HTML/CSS，用系统自带的 WebView2 显示） | 免费可再分发组件（微软） | [learn.microsoft.com](https://learn.microsoft.com/microsoft-edge/webview2/) |
-| **pywebview / pythonnet** | 把 WebView2 接进 Python、JS 与 Python 互相调用 | BSD-3-Clause / MIT | [pywebview](https://pywebview.flowrl.com/) · [pythonnet](https://pythonnet.github.io/) |
-| **PyInstaller** | 打包成 `DroidExtend.exe` | GPL-2.0 + bootloader exception | [pyinstaller.org](https://pyinstaller.org/) |
+| **Rust** | 程序本体（`rust/` 下的 `dx-app`、`dx-shell`、`dx-session` 等 crate） | MIT / Apache-2.0（Rust 标准库与工具链） | [rust-lang.org](https://www.rust-lang.org/) |
+| **tao / wry** | 原生窗口与 WebView2 绑定（`dx-shell`） | Apache-2.0 / MIT | [tao](https://github.com/tauri-apps/tao) · [wry](https://github.com/tauri-apps/wry) |
+| **serde / serde_json / miniz_oxide** | 配置与协议序列化、APK 内 ZIP 解压 | MIT / Apache-2.0 / Zlib | [crates.io](https://crates.io/) |
+| **Microsoft Edge WebView2** | 界面渲染（2.4.2 起界面是 HTML/CSS，用系统自带的 WebView2 显示；3.0.0 起经 `wry` / `webview2-com` 调用，`WebView2LoaderStatic` 静态链接进 `DroidExtend.exe`，Evergreen Runtime 不随包分发） | 免费可再分发组件（微软） | [learn.microsoft.com](https://learn.microsoft.com/microsoft-edge/webview2/) |
 | **Inno Setup** | 生成安装程序 | Inno Setup License | [jrsoftware.org](https://jrsoftware.org/isinfo.php) |
 
 许可全文、版权声明和每个组件的具体分发内容，都写在
 **[`第三方组件许可.txt`](第三方组件许可.txt)** 里（安装包里也有，程序里走
 `≡ → 设置 → 关于 → 第三方组件许可` 可以直接打开）。MIT / Apache-2.0 / BSD 这些许可都要求
-「分发二进制时一并附上声明」，所以这份文件是随安装包一起走的，不是可选项。
+「分发二进制时一并附上声明」，所以这份文件是随安装包一起走的，不是可选项。旧组件（Python / Tcl-Tk / pywebview / pythonnet / PyInstaller）的历史段落已在 3.0.0 收尾时彻底清理：文件现为 8 节、249 行、14,074 B（VDD、nefcon、FFmpeg、adb、R8/D8、WebView2、Inno Setup、没有用到的），不再出现这些旧组件名。
 
 ### 参考过的实现
 
@@ -780,11 +783,11 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed `
 | [NVIDIA Video Codec SDK 示例](https://github.com/NVIDIA/video-codec-sdk) | NVENC 的配置流程（`NV_ENC_PRESET_CONFIG` → `NV_ENC_INITIALIZE_PARAMS` → `EncodePicture` → `LockBitstream`）与 `P1`–`P7` 预设、`ULTRA_LOW_LATENCY` 档的含义 |
 
 上面这些项目，代码一行都没有复制进本仓库，参考的是**做法**和**踩过的坑**。
-本项目自己的代码（`host/` 的 Python、`android/src/` 的 Java、`tools/` 的脚本、
+本项目自己的代码（`rust/` 的 Rust、`android/src/` 的 Java、`tools/` 的脚本、
 图标和文档）以 **MIT** 许可发布，见 [LICENSE](LICENSE)。
-图标是 `tools/make_icon.py` 用代码画像素生成的（根目录的 `DroidExtend.ico` 与手机端那五档 mipmap），
-没有使用任何现成素材或字体。`android/make_icon.py` 是 2.4.3 之前只管 Android 那半边的旧脚本，
-留着备查。
+图标最初是 `tools/make_icon.py` 用代码画像素生成的（根目录的 `DroidExtend.ico` 与手机端那五档 mipmap），
+没有使用任何现成素材或字体；该脚本已随阶段 10 移除，产物保留。`android/make_icon.py` 是 2.4.3 之前只管
+Android 那半边的旧脚本，留着备查。
 
 > ⚠️ **如果你发现这里用了你的作品却漏了署名，或者署名／许可写错了，
 > 请联系我，我会在下一个版本里补上。有侵权也请直接联系，我会立刻处理。**
@@ -801,7 +804,7 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed `
 
 ### 最后说一句
 
-这个软件——从第一行 Python 到 APK、从图标到安装包、包括这份 README——
+这个软件——从最初的第一行 Python 到现在的 Rust、到 APK、从图标到安装包、包括这份 README——
 **全部由 AI 编码代理（DeepSeek Harness / deepseek-flash）在 2026-10-10 的一次会话里写完**。
 人类（[@Blank2007](https://github.com/Blank2007)）负责提需求、给方向、插上真机测试和验收。
 整个过程、踩过的每一个坑和所有实测数据都在 **[开发日志.md](开发日志.md)** 里

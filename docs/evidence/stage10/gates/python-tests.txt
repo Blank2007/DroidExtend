@@ -1,0 +1,49 @@
+test_collapses_extra_warning_and_leading_blank_lines (tests.test_release_notes.BetaWarningTests.test_collapses_extra_warning_and_leading_blank_lines) ... ok
+test_commit_subject_falls_back_when_only_warnings (tests.test_release_notes.BetaWarningTests.test_commit_subject_falls_back_when_only_warnings) ... ok
+test_commit_subject_skips_warning_lines (tests.test_release_notes.BetaWarningTests.test_commit_subject_skips_warning_lines) ... ok
+test_crlf_notes_are_normalised (tests.test_release_notes.BetaWarningTests.test_crlf_notes_are_normalised) ... ok
+test_does_not_duplicate_existing_warning (tests.test_release_notes.BetaWarningTests.test_does_not_duplicate_existing_warning) ... ok
+test_is_beta_release (tests.test_release_notes.BetaWarningTests.test_is_beta_release) ... ok
+test_normalize_only_applies_to_beta_or_prerelease (tests.test_release_notes.BetaWarningTests.test_normalize_only_applies_to_beta_or_prerelease) ... ok
+test_prepends_three_warning_lines (tests.test_release_notes.BetaWarningTests.test_prepends_three_warning_lines) ... ok
+test_warning_constant_is_exact (tests.test_release_notes.BetaWarningTests.test_warning_constant_is_exact) ... ok
+test_missing_keystore_fails_with_guidance (tests.test_stage9_packaging.ApkKeystoreGuard.test_missing_keystore_fails_with_guidance) ... ok
+test_no_auto_generated_signing_key (tests.test_stage9_packaging.ApkKeystoreGuard.test_no_auto_generated_signing_key) ... ok
+test_code_handles_deleteuserdata_and_never_deletes_token (tests.test_stage9_packaging.IssUninstallPolicy.test_code_handles_deleteuserdata_and_never_deletes_token) ... ok
+test_code_has_no_semicolon_comments_or_const_section (tests.test_stage9_packaging.IssUninstallPolicy.test_code_has_no_semicolon_comments_or_const_section) ... ok
+test_code_section_clears_autostart (tests.test_stage9_packaging.IssUninstallPolicy.test_code_section_clears_autostart) ... ok
+test_confirm_uninstall_mentions_retention_and_flag (tests.test_stage9_packaging.IssUninstallPolicy.test_confirm_uninstall_mentions_retention_and_flag) ... ok
+test_uninstall_delete_has_no_user_data_or_catch_all (tests.test_stage9_packaging.IssUninstallPolicy.test_uninstall_delete_has_no_user_data_or_catch_all) ... ok
+test_uninstallrun_keeps_taskkill_and_cleanup_list (tests.test_stage9_packaging.IssUninstallPolicy.test_uninstallrun_keeps_taskkill_and_cleanup_list) ... ok
+test_baseline_steps_still_present (tests.test_stage9_packaging.RustWorkflowStage9.test_baseline_steps_still_present) ... ok
+test_dry_run_step_is_informational (tests.test_stage9_packaging.RustWorkflowStage9.test_dry_run_step_is_informational) ... ok
+test_paths_trigger_on_version_sources (tests.test_stage9_packaging.RustWorkflowStage9.test_paths_trigger_on_version_sources) ... ok
+test_verify_version_is_a_required_step (tests.test_stage9_packaging.RustWorkflowStage9.test_verify_version_is_a_required_step) ... ok
+test_check_runs_version_consistency (tests.test_stage9_packaging.XtaskStage9Commands.test_check_runs_version_consistency) ... ok
+test_sha256_is_self_contained (tests.test_stage9_packaging.XtaskStage9Commands.test_sha256_is_self_contained) ... ok
+test_usage_documents_stage9_commands (tests.test_stage9_packaging.XtaskStage9Commands.test_usage_documents_stage9_commands) ... ok
+test_00_stubs_shadow_real_tools (tests.test_vdd_install_cmd.VddInstallCmdTests.test_00_stubs_shadow_real_tools) ... ok
+test_failed_registry_query_is_not_evidence (tests.test_vdd_install_cmd.VddInstallCmdTests.test_failed_registry_query_is_not_evidence) ... ok
+test_foreign_and_decoy_devices_only_fail (tests.test_vdd_install_cmd.VddInstallCmdTests.test_foreign_and_decoy_devices_only_fail) ... ok
+test_healthy_owned_node_needs_nefcon_zero (tests.test_vdd_install_cmd.VddInstallCmdTests.test_healthy_owned_node_needs_nefcon_zero) ... ok
+test_localized_pnputil_labels_do_not_change_the_verdict (tests.test_vdd_install_cmd.VddInstallCmdTests.test_localized_pnputil_labels_do_not_change_the_verdict) ... ok
+test_node_state_comes_from_devnode_and_problemcode_not_from_label (tests.test_vdd_install_cmd.VddInstallCmdTests.test_node_state_comes_from_devnode_and_problemcode_not_from_label) ... ok
+test_nonzero_pnputil_exit_discards_its_output (tests.test_vdd_install_cmd.VddInstallCmdTests.test_nonzero_pnputil_exit_discards_its_output) ... ok
+test_not_elevated_exits_two_before_any_change (tests.test_vdd_install_cmd.VddInstallCmdTests.test_not_elevated_exits_two_before_any_change) ... ok
+test_other_block_state_is_not_borrowed (tests.test_vdd_install_cmd.VddInstallCmdTests.test_other_block_state_is_not_borrowed) ... ok
+test_owned_block_with_multiple_hardware_ids_including_exact_value (tests.test_vdd_install_cmd.VddInstallCmdTests.test_owned_block_with_multiple_hardware_ids_including_exact_value) ... ok
+test_owned_block_without_state_properties_fails (tests.test_vdd_install_cmd.VddInstallCmdTests.test_owned_block_without_state_properties_fails) ... ok
+test_owned_disabled_node_fails_even_when_nefcon_exits_zero (tests.test_vdd_install_cmd.VddInstallCmdTests.test_owned_disabled_node_fails_even_when_nefcon_exits_zero) ... ok
+test_owned_started_node_is_success (tests.test_vdd_install_cmd.VddInstallCmdTests.test_owned_started_node_is_success) ... ok
+test_ownership_is_case_insensitive_exact_value (tests.test_vdd_install_cmd.VddInstallCmdTests.test_ownership_is_case_insensitive_exact_value) ... ok
+test_registry_fallback_also_used_when_pnputil_exit_is_nonzero (tests.test_vdd_install_cmd.VddInstallCmdTests.test_registry_fallback_also_used_when_pnputil_exit_is_nonzero) ... ok
+test_registry_fallback_disabled_node_fails (tests.test_vdd_install_cmd.VddInstallCmdTests.test_registry_fallback_disabled_node_fails) ... ok
+test_registry_fallback_missing_or_unreadable_configflags_fails (tests.test_vdd_install_cmd.VddInstallCmdTests.test_registry_fallback_missing_or_unreadable_configflags_fails) ... ok
+test_registry_fallback_non_owned_nodes_fail (tests.test_vdd_install_cmd.VddInstallCmdTests.test_registry_fallback_non_owned_nodes_fail) ... ok
+test_registry_fallback_owned_enabled_succeeds_but_only_claims_enabled (tests.test_vdd_install_cmd.VddInstallCmdTests.test_registry_fallback_owned_enabled_succeeds_but_only_claims_enabled) ... ok
+test_valid_list_without_owner_does_not_use_registry_fallback (tests.test_vdd_install_cmd.VddInstallCmdTests.test_valid_list_without_owner_does_not_use_registry_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 11.934s
+
+OK

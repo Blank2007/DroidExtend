@@ -359,6 +359,23 @@ Note: running `xtask build ...` without `--dry-run` or `release` without `--dry-
 - Evidence files are the original raw captures referenced by `report.md`; they were not modified by this report.
 - Independent verifier: first pass FAIL (single MAJOR-1), fixed, second pass **PASS** on the fixed frozen object (`docs/evidence/stage9/verifier-report.md`, 24,123 B, SHA-256 `88c9be011bc57d9632e73d645d1c0db35596d44723e568f31f272721780e7bee`); open MINOR-2 (toolchain lock hashes not auto-enforced), MINOR-3 (citation figures), OBS-7 (document freshness) and OBS-8 (`git_commit: null` at capture time) are recorded in `docs/evidence/stage9/lead-addendum.md`; the verifier report itself was left unmodified.
 
+### 8.4 Release facts (published 2026-12-19 06:28:51 +08:00)
+
+- Release commit: `7d2bd0388c939c32e6f78ed1c98dcddc2c90422d` (short `7d2bd03`; title "DroidExtend 3.0.0-beta.10 — 阶段 9：构建与升级链（预发布）"); tag `v3.0.0-beta.10`; release URL <https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.10>; `prerelease=true`, `warning_lines=3`, `latest=v2.4.9`; API check time `2026-12-19T06:28:51+08:00`; metadata `dist/auto-release-3.0.0-beta.10.json`.
+- Assets and SHA-256 (all six sizes and SHA-256s verified against the API):
+
+| Asset | Size (B) | SHA-256 |
+| --- | ---: | --- |
+| `DroidExtend-Setup-3.0.0-beta.10.exe` | 41,548,413 | `f012243d0104015cdd0b872a370c27134d7bf9f3b395196a96c8159dbe46fe75` |
+| `DroidExtend.apk` | 162,083 | `c481a0629d903febf05191ef053998e15efb89ae07cf6b2b014dfd1dadfdbcb2` |
+| `dx-app-3.0.0-beta.10.exe` | 4,876,288 | `46c7bb7523e68df8aa24bb63705f092edb3faffcaa2891fe11b06479ab2e9956` |
+| `Stage9-AcceptanceReport-zh.md` | 45,524 | `4bb7a2adf17baecfed5454a38e8f23b10ea122653a36fe7bd00af1288a2ef1c8` |
+| `Stage9-AcceptanceReport-en.md` | 45,248 | `99dceb1dfe02fc1093c37a6bc1672766205f141b45849163db866962765ae791` |
+| `Stage9-Evidence-and-Packaging.zip` | 1,016,702 | `5fdf692c061454ecc006cc50ff1fccd08e7cb94ec28e5fce4695fb34e0c9e9ba` |
+
+- CI (`rust.yml`) run link: not included in these publication facts; no pass is claimed; it remains to be archived/checked after the CI run.
+- Note: the published `Stage9-AcceptanceReport-zh.md` / `Stage9-AcceptanceReport-en.md` and zip are publication-time copies; this post-publication backfill updates only the `docs/` text and does not rewrite published copies or the original evidence files under `docs/evidence/stage9/`. The post-publication archive record is `docs/evidence/stage9/release/README.md`.
+
 ## 9 Traceability to audit and ADRs
 
 | Reference | Requirement | Realisation in this milestone |
@@ -376,6 +393,6 @@ Note: running `xtask build ...` without `--dry-run` or `release` without `--dry-
 2. **Frozen verification object**: worktree `D:\probe_test\droid-extend-s9` at base `d6e7d25` with uncommitted Stage 9 changes; `rust/xtask/src/main.rs` 2,666 lines / 35 tests; `tools/installer/DroidExtend.iss` compiled with ISCC 6.7.3 (17.438 s, output 41,530,777 B); `tools/toolchain.lock.json` 2,078 B, SHA-256 `71aab33d4cc3e0e7b92eabdd34adbf7dcdcdd7e7ad64232fe1e7d4229307875d`; `rust/Cargo.toml` 2,922 B, SHA-256 `34ae7f17c565ab03d9fca2adf9add5260476188c53bcdaca4b7116feecb335e9`.
 3. **Verified results**: `xtask` tests 35/35; clippy and fmt exit 0; `verify-version` PASS (28 literals, `3.0.0-beta.7`, `versionCode 72`); `hash` exit 0; `build --dry-run` zero writes with missing inputs reported as expected; `release --dry-run` exit 0 with warnings; Python static tests 15/15 OK; ISCC compile PASS.
 4. **Open items before Stage 9 can be called complete**: real APK/exe/installer builds and hash manifest (UNVERIFIED-1); real UAC install/upgrade/uninstall and `/DELETEUSERDATA` behavior (UNVERIFIED-2..4); `dx-update` end-to-end (UNVERIFIED-5); CI runner run (UNVERIFIED-6); lockfile hash enforcement (UNVERIFIED-7); old-2.4.9 upgrade rehearsal (UNVERIFIED-9). Closed in this milestone: full `xtask check` (UNVERIFIED-8, locally verified and re-run by the verifier) and independent verifier review (PASS, local boundary; open MINOR-2/3 and OBS-7/8 in `lead-addendum.md`).
-5. **Release state**: this milestone ships with the `v3.0.0-beta.10` pre-release; old **2.4.9** remains the default/latest host release; pre-release betas coexist as pre-releases only. Release facts for Stage 9 are backfilled after publication, never pre-filled.
+5. **Release state**: this milestone ships with the `v3.0.0-beta.10` pre-release; old **2.4.9** remains the default/latest host release; pre-release betas coexist as pre-releases only. **Published**: commit `7d2bd0388c939c32e6f78ed1c98dcddc2c90422d` (short `7d2bd03`), tag `v3.0.0-beta.10`, URL https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.10 , `prerelease=true`, `warning_lines=3`, `latest=v2.4.9`, checked 2026-12-19T06:28:51+08:00; six assets verified against the API (§8.4; the CI run conclusion is not included and is not claimed as passing).
 
 — End of report —

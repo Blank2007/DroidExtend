@@ -1,0 +1,12 @@
+﻿compile old rc= 0 
+compile new rc= 0 
+compile ctrl rc= 0 
+SCENARIO with_overwrite rc= 0 0 0
+  internal_before= True internal_after_upgrade= False settings_after_upgrade= True
+  settings_after_uninstall= True log_after_uninstall= True data_dir_after_uninstall= True exe_after_uninstall= False
+  uninstall_log_lines= ['2026-12-19 07:15:48.141   Will overwrite existing uninstall log: D:\\probe_test\\stage10-fixture\\run\\with_overwrite\\unins000.dat']
+SCENARIO without_overwrite rc= 0 0 0
+  internal_before= True internal_after_upgrade= False settings_after_upgrade= True
+  settings_after_uninstall= False log_after_uninstall= False data_dir_after_uninstall= False exe_after_uninstall= False
+  uninstall_log_lines= ['2026-12-19 07:15:49.038   Will append to existing uninstall log: D:\\probe_test\\stage10-fixture\\run\\without_overwrite\\unins000.dat']
+EXPECTED: with_overwrite keeps settings + removes _internal; without_overwrite loses settings -> OK

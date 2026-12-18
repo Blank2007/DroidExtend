@@ -1,0 +1,41 @@
+{
+  "state": "completed",
+  "pass": true,
+  "finished_at": "2026-12-19T07:35:56+0800",
+  "summary": {
+    "samples": 80,
+    "duration_s": 2403.6,
+    "window_alive_samples": 80,
+    "window_alive_rate": 1.0,
+    "responsive_samples": 80,
+    "responsive_rate": 1.0,
+    "unresponsive_count": 0,
+    "crash_count": 0,
+    "rss_first_mb": 24.17,
+    "rss_last_mb": 24.98,
+    "rss_peak_mb": 25.05,
+    "rss_min_mb": 24.17,
+    "rss_delta_mb": 0.81,
+    "rss_mean_mb": 24.76,
+    "cpu_total_seconds": 18.73,
+    "cpu_avg_pct": 0.79,
+    "threads_first": 15,
+    "threads_last": 10,
+    "threads_peak": 15,
+    "handles_first": 329,
+    "handles_last": 324,
+    "handles_peak": 329,
+    "interactions_total": 7,
+    "interactions_ok": 7,
+    "screenshots_total": 8,
+    "screenshots_nonblank": 8,
+    "quit": {
+      "wm_close_sent": true,
+      "dialog_clicked": false,
+      "forced_kill": false,
+      "exit_code": 0,
+      "exit_elapsed_s": 0.2
+    },
+    "leftover_processes": 0
+  }
+}
