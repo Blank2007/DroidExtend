@@ -23,6 +23,8 @@ public final class Prefs {
     public static final String GEAR_SIZE = "gear_size";
     /** "auto" (follow the tablet) / "landscape" / "portrait". */
     public static final String ORIENTATION = "orientation";
+    /** Optional 64-hex touch-auth key (ADR-011); "" means legacy behaviour. */
+    public static final String TOUCH_AUTH_SECRET = "touch_auth_secret";
 
     public static final String ORIENT_AUTO = "auto";
     public static final String ORIENT_LANDSCAPE = "landscape";
@@ -134,6 +136,16 @@ public final class Prefs {
 
     public void setPrivacy(String version) {
         sp.edit().putString(PRIVACY, version).apply();
+    }
+
+    /** "" when no key is configured (the old, unauthenticated behaviour). */
+    public String touchSecret() {
+        String v = sp.getString(TOUCH_AUTH_SECRET, "");
+        return v == null ? "" : v;
+    }
+
+    public void setTouchSecret(String value) {
+        sp.edit().putString(TOUCH_AUTH_SECRET, value == null ? "" : value).apply();
     }
 
     public void setString(String key, String value) {

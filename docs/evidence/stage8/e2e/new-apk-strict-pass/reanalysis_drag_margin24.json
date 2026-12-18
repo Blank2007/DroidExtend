@@ -1,0 +1,43 @@
+{
+ "note": "offline re-analysis of saved record.jsonl with drag box margin 24 ticks (0.94px); device run unchanged",
+ "result": {
+  "ok": true,
+  "cursor": 61,
+  "total": 61,
+  "matched": [
+   {
+    "name": "tap",
+    "records": 4,
+    "tick": [
+     19195,
+     18423
+    ]
+   },
+   {
+    "name": "double-tap",
+    "records": 8,
+    "tick": [
+     15961,
+     16374
+    ]
+   },
+   {
+    "name": "drag",
+    "records": 42,
+    "tick": [
+     13806,
+     14334
+    ]
+   },
+   {
+    "name": "long-press",
+    "records": 7,
+    "tick": [
+     22428,
+     20472
+    ]
+   }
+  ],
+  "errors": []
+ }
+}

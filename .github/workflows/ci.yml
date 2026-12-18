@@ -183,3 +183,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "javac 编译触摸队列测试失败 (compiling the touch queue test failed)" }
           & java -ea -cp $out com.droidextend.InputQueueTest
           if ($LASTEXITCODE -ne 0) { throw "触摸队列行为测试没通过 (the touch queue behaviour tests failed)" }
+
+      - name: 触摸认证与滚动归一化测试 / Touch auth and scroll math tests (plain JVM)
+        shell: pwsh
+        run: |
+          # TouchAuth 与 TouchMath 同样只依赖 java.*，测试用冻结向量校验 AUTH=7 的 HMAC 证明、
+          # 4 条 response 记录和滚动两轴同比例换算，避免只靠真机发现协议回归。
+          # English: TouchAuth and TouchMath also depend only on java.*; this step checks
+          # the frozen AUTH=7 HMAC vector, the four response records and the equal-axis
+          # scroll scaling without needing a device.
+          $out = Join-Path $env:RUNNER_TEMP 'authtest'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $src = @(
+            (Join-Path $PWD 'android\src\com\droidextend\TouchAuth.java'),
+            (Join-Path $PWD 'android\src\com\droidextend\TouchMath.java'),
+            (Join-Path $PWD 'android\test\TouchAuthTest.java'),
+            (Join-Path $PWD 'android\test\TouchMathTest.java')
+          )
+          & javac -encoding UTF-8 -nowarn -d $out @src
+          if ($LASTEXITCODE -ne 0) { throw "javac 编译触摸认证测试失败 (compiling the touch auth tests failed)" }
+          & java -ea -cp $out com.droidextend.TouchAuthTest
+          if ($LASTEXITCODE -ne 0) { throw "触摸认证测试没通过 (the touch auth tests failed)" }
+          & java -ea -cp $out com.droidextend.TouchMathTest
+          if ($LASTEXITCODE -ne 0) { throw "滚动归一化测试没通过 (the scroll math tests failed)" }

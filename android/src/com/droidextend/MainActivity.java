@@ -16,6 +16,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
@@ -30,6 +31,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -73,6 +75,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
      */
     private static final long LONG_PRESS_MS = 500;
 
+    /**
+     * Launch hook for automation: adb shell am start --es touch_secret <64hex>
+     * overrides the stored touch-auth key for this run only (never persisted).
+     */
+    private static final String EXTRA_TOUCH_SECRET = "touch_secret";
+
     private VideoSurface surfaceView;
     private HudView hud;
     private VideoDecoder decoder;
@@ -88,6 +96,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private int streamFps;
     /** #1: true while the terms dialog is up, so a second surface cannot stack two. */
     private boolean privacyAsking;
+    /** Canonical 64-hex touch-auth key held by this run, or null for legacy behaviour. */
+    private String touchSecret;
+    /** Video width from the last DXS handshake, 0 until known; scales scroll deltas. */
+    private int videoWidth;
+    /** Fingerprint label inside the open settings sheet, if any. */
+    private TextView secretState;
 
     /**
      * A SurfaceView that keeps the stream's aspect ratio.
@@ -248,6 +262,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
             }
         });
         input = new InputClient("127.0.0.1", InputClient.PORT);
+        touchSecret = chooseInitialSecret();
+        input.setSecret(touchSecret);
         registerScreenReceiver();
 
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -259,7 +275,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 + " hud=" + prefs.showHud() + " log=" + prefs.logging()
                 + " gear=" + prefs.gearX() + "," + prefs.gearY()
                 + " size=" + prefs.gearSize() + " orient=" + prefs.orientation()
-                + " portrait=" + portraitNow());
+                + " portrait=" + portraitNow()
+                + " auth=" + (touchSecret == null ? "off"
+                        : "key:" + TouchAuth.fingerprint(TouchAuth.parseSecret(touchSecret))));
     }
 
     private String versionName() {
@@ -603,6 +621,102 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                     }
                 }));
 
+        // --- 触摸认证（可选，ADR-011） -----------------------------------
+        // The PC may require a shared key before it accepts touch records.
+        // Showing only a fingerprint means a user can compare both ends
+        // without the key itself being readable over a shoulder, and an empty
+        // key keeps the 2.4.9 behaviour for old hosts or compat mode.
+        card.addView(segTitle(Lang.t("触摸认证（可选）", "Touch authentication (optional)")));
+
+        TextView authHint = new TextView(this);
+        authHint.setText(Lang.t(
+                "填写电脑端 --touch-secret 的 64 位十六进制密钥（冒号分隔也可）。"
+                        + "留空则保持旧版行为：兼容模式可连接，严格模式会被电脑端拒绝。",
+                "Paste the 64-hex key from the PC's --touch-secret (colons are fine). "
+                        + "Leave it unset to keep the 2.4.9 behaviour: compat mode accepts it, "
+                        + "strict mode refuses it."));
+        authHint.setTextColor(getResources().getColor(R.color.hud_dim));
+        authHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        authHint.setLineSpacing(0f, 1.3f);
+        authHint.setPadding(0, 0, 0, Math.round(dp(6)));
+        card.addView(authHint);
+
+        secretState = new TextView(this);
+        secretState.setText(secretStateText());
+        secretState.setTextColor(getResources().getColor(R.color.hud_dim));
+        secretState.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        secretState.setPadding(0, 0, 0, Math.round(dp(6)));
+        card.addView(secretState);
+
+        final EditText secretInput = new EditText(this);
+        secretInput.setSingleLine(true);
+        secretInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        secretInput.setTypeface(Typeface.MONOSPACE);
+        secretInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        secretInput.setTextColor(getResources().getColor(R.color.hud_text));
+        secretInput.setHintTextColor(getResources().getColor(R.color.hud_dim));
+        secretInput.setHint(Lang.t("64 位十六进制密钥", "64 hex characters"));
+        GradientDrawable authBg = new GradientDrawable();
+        authBg.setColor(0x1FFFFFFF);
+        authBg.setCornerRadius(dp(8));
+        authBg.setStroke(Math.round(dp(1)), 0x26FFFFFF);
+        secretInput.setBackground(authBg);
+        secretInput.setPadding(Math.round(dp(10)), Math.round(dp(8)),
+                Math.round(dp(10)), Math.round(dp(8)));
+        card.addView(secretInput);
+
+        LinearLayout authRow = new LinearLayout(this);
+        authRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = Math.round(dp(6));
+        authRow.setLayoutParams(alp);
+
+        Button authSave = button(Lang.t("保存密钥", "Save key"));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        authSave.setLayoutParams(slp);
+        authSave.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                byte[] parsed = TouchAuth.parseSecret(secretInput.getText().toString());
+                if (parsed == null) {
+                    Toast.makeText(MainActivity.this,
+                            Lang.t("密钥格式错误：需要 64 位十六进制字符",
+                                    "Invalid key: 64 hex characters required"),
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String canonical = TouchAuth.formatSecret(parsed);
+                prefs.setTouchSecret(canonical);
+                applyTouchSecret(canonical);
+                secretInput.setText("");
+                Toast.makeText(MainActivity.this, Lang.t("密钥已保存", "Key saved"),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        authRow.addView(authSave);
+
+        Button authClear = button(Lang.t("清除密钥", "Clear key"));
+        LinearLayout.LayoutParams clrp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clrp.leftMargin = Math.round(dp(6));
+        authClear.setLayoutParams(clrp);
+        authClear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.setTouchSecret("");
+                applyTouchSecret(null);
+                secretInput.setText("");
+                Toast.makeText(MainActivity.this,
+                        Lang.t("密钥已清除，恢复旧版兼容行为",
+                                "Key cleared, back to legacy behaviour"),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        authRow.addView(authClear);
+        card.addView(authRow);
+
         // --- 后台保活 ---------------------------------------------------
         // The single most common "it just stops working" report on Android is
         // the system deciding we are not worth keeping.  Both fixes live in
@@ -927,6 +1041,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         // removes the view it was given, not whatever "sheet" points at then.
         final View gone = sheet;
         sheet = null;
+        secretState = null;
         if (hud != null) {
             hud.setGearShown(true);
         }
@@ -971,21 +1086,21 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         return ny(dragging ? e.getY() : downY);
     }
 
-    /** Convert a view-space delta into stream pixels, so scroll feels the same
-     *  on any phone. */
-    private float toVideo(float d, boolean horizontal) {
-        if (horizontal) {
-            return d * surfaceView.getAspect();
-        }
-        return d;
-    }
-
+    /**
+     * Two-finger centroid in raw view pixels on both axes.
+     *
+     * 2.4.9 scaled X by the stream aspect ratio here and left Y in view
+     * pixels, which made horizontal scrolling aspect times more sensitive
+     * than vertical. Both axes are converted together at send time via
+     * {@link TouchMath#scrollDelta}, keeping the right-click tap threshold in
+     * one unit as well.
+     */
     private float twoX(MotionEvent e) {
-        return (e.getX(0) + e.getX(1)) * 0.5f * surfaceView.getAspect();
+        return TouchMath.centroid(e.getX(0), e.getX(1));
     }
 
     private float twoY(MotionEvent e) {
-        return (e.getY(0) + e.getY(1)) * 0.5f;
+        return TouchMath.centroid(e.getY(0), e.getY(1));
     }
 
     /**
@@ -1062,8 +1177,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                     }
                     float mx = twoX(e);
                     float my = twoY(e);
-                    float dx = mx - lastCx;
-                    float dy = my - lastCy;
+                    // Centroid deltas are view pixels; convert both axes with
+                    // the same stream-pixels-per-view-pixel scale (M3).
+                    int scaleW = videoWidth;
+                    int viewW = surfaceView.getWidth();
+                    float dx = TouchMath.scrollDelta(mx - lastCx, scaleW, viewW);
+                    float dy = TouchMath.scrollDelta(my - lastCy, scaleW, viewW);
                     lastCx = mx;
                     lastCy = my;
                     if (Math.abs(dx) > 0.5f || Math.abs(dy) > 0.5f) {
@@ -1247,6 +1366,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (surfaceView != null && w > 0 && h > 0) {
+                            videoWidth = w;
                             surfaceView.setAspect(w / (float) h);
                         }
                         requestFrameRate(fps);
@@ -1496,6 +1616,53 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         if (wakeLock != null && wakeLock.isHeld()) {
             try { wakeLock.release(); } catch (Throwable ignored) { }
         }
+    }
+
+    // ------------------------------------------------------- touch auth
+    private String chooseInitialSecret() {
+        // A launch extra is a per-run override for automation; it never
+        // overwrites what the user stored in settings.
+        Intent intent = getIntent();
+        if (intent != null && intent.hasExtra(EXTRA_TOUCH_SECRET)) {
+            byte[] parsed = TouchAuth.parseSecret(intent.getStringExtra(EXTRA_TOUCH_SECRET));
+            return parsed == null ? null : TouchAuth.formatSecret(parsed);
+        }
+        byte[] stored = TouchAuth.parseSecret(prefs.touchSecret());
+        return stored == null ? null : TouchAuth.formatSecret(stored);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasExtra(EXTRA_TOUCH_SECRET)) {
+            byte[] parsed = TouchAuth.parseSecret(intent.getStringExtra(EXTRA_TOUCH_SECRET));
+            applyTouchSecret(parsed == null ? null : TouchAuth.formatSecret(parsed));
+        }
+    }
+
+    /** Install a canonical key (or null) in memory and on the live sender. */
+    private void applyTouchSecret(String canonical) {
+        touchSecret = canonical;
+        if (input != null) {
+            input.setSecret(canonical);
+        }
+        AppLog.i("auth  触摸认证密钥已" + (canonical == null ? "清除" : "设置")
+                + " fp=" + (canonical == null ? "-"
+                        : TouchAuth.fingerprint(TouchAuth.parseSecret(canonical))));
+        if (secretState != null) {
+            secretState.setText(secretStateText());
+        }
+    }
+
+    private String secretStateText() {
+        byte[] parsed = TouchAuth.parseSecret(touchSecret);
+        if (parsed == null) {
+            return Lang.t("当前：未设置（旧版未认证行为）",
+                    "Current: not set (legacy unauthenticated behaviour)");
+        }
+        return Lang.t("当前：已设置 · 指纹 " + TouchAuth.fingerprint(parsed),
+                "Current: set · fingerprint " + TouchAuth.fingerprint(parsed));
     }
 
     @Override

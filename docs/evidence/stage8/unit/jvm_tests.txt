@@ -1,0 +1,9 @@
+$ java -ea -cp jvmtest com.droidextend.InputQueueTest
+InputQueueTest: all checks passed
+exit=0
+$ java -ea -cp jvmtest com.droidextend.TouchAuthTest
+TouchAuthTest: 28/28 passed
+exit=0
+$ java -ea -cp jvmtest com.droidextend.TouchMathTest
+TouchMathTest: 15/15 passed
+exit=0

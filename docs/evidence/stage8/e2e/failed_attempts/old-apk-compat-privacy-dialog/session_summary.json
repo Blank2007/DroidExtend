@@ -1,0 +1,156 @@
+{
+  "backend_used": "native",
+  "bytes_sent": 0,
+  "capture": {
+    "active": false,
+    "backend": "native",
+    "bytes": 1546905,
+    "capture_fps": 118.73350923482849,
+    "capture_mbps": 1.0721688654353563,
+    "fps": 120,
+    "frames": 1030,
+    "height": 1600,
+    "width": 2560
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 0,
+    "keyframe_requests": 0,
+    "last_stats": null,
+    "portrait": null,
+    "stats_age_ms": null
+  },
+  "clients_total": 0,
+  "dropped": 0,
+  "duration_requested_ms": 15400,
+  "elapsed_ms": 15990,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 2,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 7347,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 15913,
+      "detail": "listening->stopping",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 15913,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 5
+    },
+    {
+      "at_ms": 15990,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 6
+    },
+    {
+      "at_ms": 15990,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 7
+    }
+  ],
+  "ever_client": false,
+  "frames_sent": 0,
+  "keyframe_requests": 0,
+  "last_stats_line": null,
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "21:12:42 [INFO] ensure-reverse: ok (serial d1de99c4)",
+    "21:12:42 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "21:12:42 [INFO] 触摸通道监听 127.0.0.1:27184",
+    "21:12:42 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+    "21:12:42 [INFO] launch: force-stop com.droidextend",
+    "21:12:43 [INFO] launch: started com.droidextend/.MainActivity",
+    "21:12:48 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "21:12:48 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "21:12:48 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "21:12:49 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "21:12:49 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "21:12:49 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "21:12:49 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "21:12:49 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "21:12:49 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "21:12:49 [INFO]   [native] win32 cursor: flags=0x1 pos=1163,897",
+    "21:12:50 [INFO]   native 采集已开始 2560x1600@120",
+    "21:12:50 [INFO] 编码器 h264_nvenc / 采集 native",
+    "21:12:58 [INFO] 触摸通道已停止",
+    "21:12:58 [INFO]   native 采集已停止: 帧 1030，字节 1546905，dropped 0",
+    "21:12:58 [INFO] 会话已停止",
+    "21:12:58 [INFO] exit: force-stop com.droidextend"
+  ],
+  "ok": true,
+  "port": 27183,
+  "reconnects": 0,
+  "recoveries": 0,
+  "server": {
+    "bytes": 0,
+    "clients": 0,
+    "dropped": 0,
+    "send_ms": 0.0,
+    "sent": 0,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 6,
+  "stage_name": "input-touch",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 53,
+    "elapsed_ms": 77,
+    "server_stop_ms": 7,
+    "state": "stopped"
+  },
+  "touch": {
+    "active": false,
+    "active_client": null,
+    "auth": "compat",
+    "authenticated_clients": 0,
+    "clients": 0,
+    "double_clicks": 0,
+    "enabled": true,
+    "events": 0,
+    "legacy_clients": 0,
+    "merged": 0,
+    "notices": 0,
+    "port": 27184,
+    "received": 0,
+    "rejected_auth": 0
+  },
+  "trace_path": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\old-apk-compat\\trace.jsonl",
+  "version": "3.0.0-beta.7",
+  "warnings": [],
+  "wire_bytes": 0
+}

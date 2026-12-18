@@ -1,0 +1,202 @@
+{
+  "backend_used": "native",
+  "bytes_sent": 2503368,
+  "capture": {
+    "active": false,
+    "backend": "native",
+    "bytes": 2504420,
+    "capture_fps": 120.52980132450331,
+    "capture_mbps": 1.0161271523178808,
+    "fps": 120,
+    "frames": 1683,
+    "height": 1600,
+    "width": 2560
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 120,
+    "keyframe_requests": 1,
+    "last_stats": {
+      "kbps": 1023,
+      "latency_ms": 34,
+      "recv_fps": 120,
+      "shown_fps": 120
+    },
+    "portrait": false,
+    "stats_age_ms": 1175
+  },
+  "clients_total": 1,
+  "dropped": 0,
+  "duration_requested_ms": 15400,
+  "elapsed_ms": 16064,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 742,
+      "detail": "127.0.0.1:50339 hz=120",
+      "kind": "client_connected",
+      "seq": 3
+    },
+    {
+      "at_ms": 742,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 1988,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_started",
+      "seq": 5
+    },
+    {
+      "at_ms": 2115,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 6
+    },
+    {
+      "at_ms": 12573,
+      "detail": "采集 119 fps · 发送 1.0 Mbps · 手机 收 122 fps / 显示 120 fps · 34 ms",
+      "kind": "stats",
+      "seq": 7
+    },
+    {
+      "at_ms": 15992,
+      "detail": "streaming->stopping",
+      "kind": "state_changed",
+      "seq": 8
+    },
+    {
+      "at_ms": 15992,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 9
+    },
+    {
+      "at_ms": 16064,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 10
+    },
+    {
+      "at_ms": 16064,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 11
+    }
+  ],
+  "ever_client": true,
+  "frames_sent": 1682,
+  "keyframe_requests": 1,
+  "last_stats_line": "采集 119 fps · 发送 1.0 Mbps · 手机 收 122 fps / 显示 120 fps · 34 ms",
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "21:16:03 [INFO] ensure-reverse: ok (serial d1de99c4)",
+    "21:16:03 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "21:16:03 [INFO] 触摸通道监听 127.0.0.1:27184",
+    "21:16:03 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+    "21:16:03 [INFO] launch: force-stop com.droidextend",
+    "21:16:03 [INFO] launch: started com.droidextend/.MainActivity",
+    "21:16:03 [INFO] 触摸通道已连接: 127.0.0.1:50340",
+    "21:16:03 [INFO] 手机面板刷新率 120Hz",
+    "21:16:03 [INFO] 手机已连接: 127.0.0.1:50339",
+    "21:16:03 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+    "21:16:03 [INFO] 手机方向: 横屏",
+    "21:16:03 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "21:16:03 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "21:16:03 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "21:16:04 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "21:16:04 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "21:16:04 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "21:16:04 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "21:16:04 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "21:16:04 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "21:16:04 [INFO]   [native] win32 cursor: flags=0x1 pos=1163,897",
+    "21:16:05 [INFO]   native 采集已开始 2560x1600@120",
+    "21:16:05 [INFO] 编码器 h264_nvenc / 采集 native",
+    "21:16:05 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+    "21:16:05 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+    "21:16:05 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=35",
+    "21:16:05 [INFO] 手机: decoder input queue full, waiting for it to drain",
+    "21:16:05 [INFO] 手机: behind (input queue full), asking the host for a keyframe",
+    "21:16:05 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "21:16:05 [INFO]   [native] idr on request (frame 18)",
+    "21:16:05 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+    "21:16:05 [INFO] 手机: first frame rendered to the surface",
+    "21:16:08 [INFO] 旧版手机客户端（未认证）已连接: 127.0.0.1:50340（兼容模式放行）",
+    "21:16:15 [INFO] 采集 119 fps · 发送 1.0 Mbps · 手机 收 122 fps / 显示 120 fps · 34 ms",
+    "21:16:19 [INFO] 触摸通道已断开",
+    "21:16:19 [INFO] 触摸通道已停止",
+    "21:16:19 [INFO]   native 采集已停止: 帧 1683，字节 2504420，dropped 0",
+    "21:16:19 [INFO] 会话已停止",
+    "21:16:19 [INFO] exit: force-stop com.droidextend"
+  ],
+  "ok": true,
+  "port": 27183,
+  "reconnects": 0,
+  "recoveries": 0,
+  "server": {
+    "bytes": 2503368,
+    "clients": 1,
+    "dropped": 0,
+    "send_ms": 77.32359999999994,
+    "sent": 1682,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 6,
+  "stage_name": "input-touch",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 48,
+    "elapsed_ms": 71,
+    "server_stop_ms": 6,
+    "state": "stopped"
+  },
+  "touch": {
+    "active": false,
+    "active_client": null,
+    "auth": "compat",
+    "authenticated_clients": 0,
+    "clients": 1,
+    "double_clicks": 1,
+    "enabled": true,
+    "events": 49,
+    "legacy_clients": 1,
+    "merged": 0,
+    "notices": 0,
+    "port": 27184,
+    "received": 49,
+    "rejected_auth": 0
+  },
+  "trace_path": "D:\\probe_test\\droid-extend-s8\\tools\\tmp\\stage8-touch\\evidence\\old-apk-compat\\trace.jsonl",
+  "version": "3.0.0-beta.7",
+  "warnings": [],
+  "wire_bytes": 2523552
+}
