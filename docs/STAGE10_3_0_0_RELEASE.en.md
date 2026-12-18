@@ -4,7 +4,7 @@
 > - **Tree**: main tree `D:\dsh projects\droid-extend`, branch `rust-rewrite`, HEAD `26d8cf6` (`Merge branch 'stage10-release' into rust-rewrite`; feature commit `d35fb54`, 2026-12-19 06:33:45). The 3.0.0 version bump and documentation backfill are **21 tracked modified files** (`git diff --stat`: 21 files changed, 567 insertions(+), 467 deletions(-), observed 07:24) plus **3 untracked paths** (`docs/evidence/stage10/`, the Chinese report, this English report), uncommitted. Version `3.0.0`; Android client `versionCode 76`.
 > - **Date**: 2026-12-19. Author: stage6-doc-en. Companion: `docs/阶段10-3.0.0正式版与Python移除.md` (Chinese, facts base).
 > - **Reference documents**: `tools/tmp/stage10-recon/plan.md` (reconnaissance, 05:54–06:08), `docs/STAGE9_BUILD_AND_UPGRADE.en.md` (report style), `docs/evidence/stage7/gui/report.json` (Stage 7 real-window regression baseline), `docs/ADR.md` ADR-009.
-> - **Status**: final report (facts backfilled 07:27–07:32; final archive rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md`). Every number below was read from logs, files or the verifier report. Facts that do not exist until `v3.0.0` is published (release commit, tag push, Release URL, uploaded asset list, CI run) are explicitly marked **pending publication — to be backfilled after release** in §7.5, §8.1 and §12.2; no value is guessed or pre-filled. The backfill record is in §14; this report contains no raw placeholder markers.
+> - **Status**: final report — **post-release backfilled final text** (release facts backfilled 2026-12-19 07:52 after `v3.0.0` was published at 07:48:42 +08; earlier facts backfilled 07:27–07:32; final archive rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md`). **Published `dist/` copies and the ZIP are release-time snapshots; this `docs/` file is the post-release backfilled final text.** Every number below was read from logs, files, GitHub API responses or the verifier report; release facts in §7.5 come from GitHub API queries and `tools/release.py` output after publication (the published copies of this report and of the ZIP keep the pre-release text: English report 77,542 B / SHA-256 `C258C763…52E92`). The backfill record is in §14; this report contains no raw placeholder markers.
 
 ## 1. Goals and scope
 
@@ -52,11 +52,11 @@
 | Build/release scripts adapted to the Rust exe | Done (code) | `release.py` `build_exe` builds `dx-app --release`; `auto_release.py` `verify_products` checks `dx-app-<ver>.exe` (§4.2) |
 | Version bump to `3.0.0` / `versionCode 76`, version literals consistent | Done (uncommitted) | 20 uncommitted files (§7.4); `xtask verify-version` PASS 25 literals (§6.1) |
 | Full gates (fmt / clippy / cargo test / xtask / Python tests) | Done | fmt/clippy/cargo test/xtask-check/verify-version/Python tests all exit 0; 1,265 Rust tests, 44 Python tests (§6.1) |
-| Build real APK / EXE / installer and record hashes | Done (local) | Assets built and hashed (§7.3): `dx-app-3.0.0.exe` 4,880,896 B `C384A023…DB77`; `DroidExtend-Setup-3.0.0.exe` 28,161,677 B `E659456F…8C5F` (rebuilt 07:13:43 after the MAJOR-1 fix); `DroidExtend.apk` 162,083 B `40AE4E42…FC1D`; Release upload pending (§7.5) |
+| Build real APK / EXE / installer and record hashes | Done (local) | Assets built and hashed (§7.3): `dx-app-3.0.0.exe` 4,880,896 B `C384A023…DB77`; `DroidExtend-Setup-3.0.0.exe` 28,161,677 B `E659456F…8C5F` (rebuilt 07:13:43 after the MAJOR-1 fix); `DroidExtend.apk` 162,083 B `40AE4E42…FC1D`; all uploaded in the `v3.0.0` release and API-verified (§7.5) |
 | Real-device smoke and 40-minute stability | No-phone GUI-only smoke **PASS 38/38** + 40-minute GUI stability **PASS**; real-device mirror BLOCKED | Smoke (38/38 after reclassifying the two Phase-B checks as the expected old-APK update modal, §7.1) and 40-minute GUI stability 06:55:52→07:35:56 (80 samples, 7/7 light interactions, RSS mean 24.76 MB / peak 25.05 MB, no crash, §7.2) on the release exe with isolated `--data-dir`; tablet `d1de99c4` is `RUNNING_LOCKED`, so real-device streaming is UNVERIFIED-2 |
 | Real 2.4.9 upgrade / uninstall / settings-preservation drill | **UNVERIFIED** (synthetic fixture PASS) | Upgrade undo-log mechanism verified with the low-privilege fixture `docs/evidence/stage10/upgrade-fixture/` (§3.2); real UAC upgrade not executed (U1) |
 | Independent verifier review | **PASS (limited boundary)** | `docs/evidence/stage10/verifier-report.md` (independent verifier `stage10-verifier`, 06:40–07:38; report 40,470 B / 197 lines / `2327DEAD…63AB`): PASS in the local / no-phone GUI-only / synthetic-fixture boundary; BLOCKER 0, no open MAJOR; MAJOR-1 closed (Inno 6.7.3 source + fixture + rebuilt installer hash); MINOR-1 open — `sync_autostart` global side effect, known limitation; MINOR-2 closed after the 07:38 index rebuild; MINOR-3 document reconciliation passed (§5.5, §9, §11.2) |
-| 3.0.0 publication (tag / Release / 6 assets / CI) | Pending publication | Release commit, tag push, Release URL, uploaded asset list and CI run had not been produced at report finalization — to be backfilled after release (§7.5) |
+| 3.0.0 publication (tag / Release / 6 assets / CI) | Done (release published; CI red on locale-dependent tests) | Published 2026-12-19 07:48:42 +08 by `tools/release.py`: release commit `68d2fa0` (`68d2fa0091d90679fc5ad2219fe6647dec982390`), annotated tag `v3.0.0` (tag object `0cb4aa4b…` → `68d2fa0`), Release id 488608897 at https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0 (`prerelease=false`, `draft=false`, published 2026-12-18T23:48:17Z), `latest` = `v3.0.0` (`v2.4.9` retained, not latest), 6 assets with API size/digest matching local SHA-256; CI `Rust CI` run 50413151114 on `68d2fa0` completed with **`conclusion=failure`** — 3 locale-dependent `stage7_cli` tests assumed a Chinese default UI on the English hosted runner (§7.5, §11.3 F8) |
 
 ## 2. Default host and entry strategy
 
@@ -261,7 +261,7 @@ Per-suite Rust counts (from the `xtask check` summary; all `ok`, 0 failed, 0 ign
 
 ### 7.3 Local 3.0.0 build artifacts (disk observation; installer rebuilt 07:13:43)
 
-The lead built these after the version bump; the installer was rebuilt at 07:13:43 after the MAJOR-1 upgrade fix (§3.2). Uploaded release assets and API verification are pending publication (§7.5):
+The lead built these after the version bump; the installer was rebuilt at 07:13:43 after the MAJOR-1 upgrade fix (§3.2). All three were uploaded in the `v3.0.0` release and API-verified on 2026-12-19 07:49–07:51 (§7.5):
 
 | Artifact | Size (B) | mtime | SHA-256 |
 | --- | ---: | --- | --- |
@@ -274,7 +274,7 @@ The lead built these after the version bump; the installer was rebuilt at 07:13:
 - Installer size comparison: `DroidExtend-Setup-3.0.0-beta.10.exe` 41,548,413 B vs `DroidExtend-Setup-3.0.0.exe` 28,161,677 B — **13,386,736 B smaller (−32.2%)**, directly attributable to removing `_internal`/the Python runtime and `host/*.py`. (Two earlier builds, 28,159,894 B / `cdb4c4ea…` before the MAJOR-1 fix and 28,161,668 B / `b4a43e2f…` before the final license cleanup, are superseded; the hash above is the current file.)
 - Old `dist/DroidExtend-Setup-2.4.9.exe` (41,521,304 B, 2026-11-30) is retained for rollback.
 - Release notes `dist/notes-3.0.0.release.md` (18,995 B, 107 lines, 07:41:36, SHA-256 `A0B6ED73…570CC1`, no placeholders) exist in `dist/`; a `notes-3.0.0.md` file is not separately placed. `tools/installer/DroidExtend.iss` is 24,452 B (07:13:03, SHA-256 `019e730f0eda6ea703e0e8fc78599c356868f14bf61f6f109cf95447bf0dfde3`).
-- Build chain and hashes: `python -B android\build.py` → `dist/DroidExtend.apk` 162,083 B `40AE4E42…FC1D` (vc76/3.0.0); `cargo build -p dx-app --release --offline` → `target/release/dx-app.exe` copied to `dist/dx-app-3.0.0.exe` 4,880,896 B `C384A023…DB77` (identical bytes to `rust/target/release/dx-app.exe`); Inno Setup 6.7.3 `ISCC.exe tools\installer\DroidExtend.iss` → `dist\DroidExtend-Setup-3.0.0.exe` 28,161,677 B `E659456F…8C5F` (rebuilt 07:13:43 after the MAJOR-1 fix). No separate build-log directory is archived (the evidence root holds `gates/`, `smoke/`, `stability/`, `upgrade-fixture/`, `scripts/`, `verifier-report.md`, `release/` and `EVIDENCE-INDEX.md`); asset hashes were independently re-computed by the verifier (§9), and the uploaded-asset list is pending publication (§7.5).
+- Build chain and hashes: `python -B android\build.py` → `dist/DroidExtend.apk` 162,083 B `40AE4E42…FC1D` (vc76/3.0.0); `cargo build -p dx-app --release --offline` → `target/release/dx-app.exe` copied to `dist/dx-app-3.0.0.exe` 4,880,896 B `C384A023…DB77` (identical bytes to `rust/target/release/dx-app.exe`); Inno Setup 6.7.3 `ISCC.exe tools\installer\DroidExtend.iss` → `dist\DroidExtend-Setup-3.0.0.exe` 28,161,677 B `E659456F…8C5F` (rebuilt 07:13:43 after the MAJOR-1 fix). No separate build-log directory is archived (the evidence root holds `gates/`, `smoke/`, `stability/`, `upgrade-fixture/`, `scripts/`, `verifier-report.md`, `release/` and `EVIDENCE-INDEX.md`); asset hashes were independently re-computed by the verifier (§9) and matched the GitHub API digests of the 6 uploaded release assets (§7.5).
 
 ### 7.4 Version bump (uncommitted, 21 tracked files + 3 untracked) and previous beta
 
@@ -292,29 +292,37 @@ The lead built these after the version bump; the installer was rebuilt at 07:13:
 | `tools/release.py`, `启动 DroidExtend.bat` | comment-only update; batch file drops the `python tools\release.py --build` hint |
 | `README.md`, `README.en.md`, `CHANGELOG.en.md`, `docs/ADR.md`, `docs/ADR.en.md`, `docs/STAGE9_BUILD_AND_UPGRADE.en.md`, `docs/evidence/stage9/release/README.md`, `docs/阶段9-构建与升级链.md`, `开发日志.md` | 3.0.0 / Stage 10 status, beta.10 release-fact backfill and cross-references |
 
-- Previous prerelease: `v3.0.0-beta.10` (last beta; `DroidExtend-Setup-3.0.0-beta.10.exe` 41,548,413 B, 06:17:03; `dist/auto-release-3.0.0-beta.10.json` 1,319 B, 06:28:51 records commit, tag and asset hashes). Before the 3.0.0 publication, GitHub `latest` was still `v2.4.9`; after publication it switches to `v3.0.0`, while `v2.4.9` remains downloadable (not the default recommendation).
+- Previous prerelease: `v3.0.0-beta.10` (last beta; `DroidExtend-Setup-3.0.0-beta.10.exe` 41,548,413 B, 06:17:03; `dist/auto-release-3.0.0-beta.10.json` 1,319 B, 06:28:51 records commit, tag and asset hashes). Before the 3.0.0 publication, GitHub `latest` was still `v2.4.9`; after the 07:48:42 publication it is `v3.0.0` (API `/releases/latest` at 07:49: `tag_name v3.0.0`, id 488608897, `prerelease=false`), while `v2.4.9` remains downloadable (not the default recommendation).
 
-### 7.5 Release facts (to be backfilled after publication)
+### 7.5 Release facts (published 2026-12-19 07:48:42 +08; GitHub API verified 07:49–07:51)
 
-| Release fact | Status / value |
+| Release fact | Value (source: live GitHub API queries 07:49–07:51 and `tools/release.py` output) |
 | --- | --- |
-| Release commit on `rust-rewrite` | **Pending publication — to be backfilled after release** |
-| Tag / tag push | Target tag `v3.0.0` — **pending publication — to be backfilled after release** |
-| GitHub Release URL | **Pending publication — to be backfilled after release** |
-| Release title / notes file (zh/en) | **Pending publication — to be backfilled after release**; local notes file `dist/notes-3.0.0.release.md`, 18,995 B, 107 lines, 07:41:36, SHA-256 `A0B6ED73…570CC1` (no placeholders) |
-| Assets: APK / exe / installer sizes, SHA-256 and API verification (6 assets) | **Pending publication — to be backfilled after release**; locally built assets are listed in §7.3 (`dx-app-3.0.0.exe` 4,880,896 B `C384A023…DB77`; `DroidExtend-Setup-3.0.0.exe` 28,161,677 B `E659456F…8C5F`; `DroidExtend.apk` 162,083 B `40AE4E42…FC1D`) |
-| `latest` pointer after publication (`v3.0.0`; `v2.4.9` retained) | **Pending publication — to be backfilled after release** (target: `latest` = `v3.0.0`; `v2.4.9` stays available for rollback, not latest) |
-| CI (`Rust CI` / `ci.yml`) run results on the release commit | **Pending publication — to be backfilled after release** (a live hosted runner was not observed locally; if still unobserved after release, recorded as UNVERIFIED-5) |
-| `xtask release --dry-run` / official publication record | **Pending publication — to be backfilled after release**; `tools/release.py` drives commit, tag, push, Release creation and upload; post-release records are archived to `docs/evidence/stage10/release/` |
+| Release commit on `rust-rewrite` | `68d2fa0091d90679fc5ad2219fe6647dec982390` (short `68d2fa0`), title `DroidExtend 3.0.0 — 阶段 10 正式版：默认 Rust GUI、移除 Python 运行时`, commit date 2026-12-18T23:48:06Z (= 2026-12-19 07:48:06 +08) |
+| Tag / tag push | Annotated tag `v3.0.0`, tag object `0cb4aa4bceb672f770c5a8b590fe07188cc61fba` → commit `68d2fa0`, tagger date 2026-12-18T23:48:12Z (= 07:48:12 +08) |
+| GitHub Release URL | https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0 — release id 488608897, title `DroidExtend 3.0.0`, `prerelease=false`, `draft=false`, `published_at` 2026-12-18T23:48:17Z (= 2026-12-19 07:48:17 +08); publication by `tools/release.py` completed 07:48:42 +08 |
+| Release title / notes file (zh/en) | Release body is `dist/notes-3.0.0.release.md` (18,995 B, 107 lines, 07:41:36, SHA-256 `A0B6ED7377F7967C7ED1101A1A12AFFB2BDFB1FFA629D49E098BBAE072570CC1`, 0 placeholders) with the `release.py`-appended Chinese `### 校验` table at the end listing the 6 assets (size + lowercase SHA-256, checked against the API digests); the notes file is not uploaded as a separate asset |
+| 6 release assets (API `size` and `sha256` digest match local SHA-256 one-to-one) | Asset table below |
+| `latest` pointer after publication | `v3.0.0` — GitHub API `/releases/latest` at 07:49: `tag_name v3.0.0`, id 488608897, `prerelease=false`; `v2.4.9` is no longer `latest` but remains downloadable for rollback |
+| CI (`Rust CI` / `ci.yml`) on the release commit | Run 50413151114, head_sha `68d2fa0`, event `push`, run 14, created 2026-12-18T23:48:12Z, https://github.com/Blank2007/DroidExtend/actions/runs/50413151114 — completed 2026-12-18T23:51:25Z with **`conclusion=failure`**: job `Rust baseline (fmt, clippy, test, xtask)` (id 155544395564) passed steps `fmt` and `clippy` (`success`), failed step `Build and run tests`, and the remaining 5 steps (`Minimal dx-app binary smoke`, `xtask version, consistency check and hash`, `Stage 9 packaging static tests (Python)`, `xtask build/release dry-run plans`, `xtask check`) were `skipped`. Failing tests: `dx-app --test stage7_cli` 20 passed / 3 failed — `doc_and_privacy_serve_embedded_assets` (`dx-app/tests/stage7_cli.rs:966`), `doc_bodies_report_the_running_version_and_date` (`stage7_cli.rs:1001`), `stop_when_idle_is_a_noop_and_quit_flag` (`stage7_cli.rs:1261`). Diagnosis from the CI log: the fresh hosted runner behaves as an English-locale default UI, while these tests assume a fresh data dir starts in Chinese (`manual` title came out `DroidExtend manual   v3.0.0` instead of containing 使用说明; English and default privacy bodies were identical; the Chinese log `当前没有在投屏` was localized). Local gates on the zh-CN machine passed (1,265 tests, §6.1); this is a locale-dependent test assumption on a hosted runner, not a product or asset defect. No source change was made after publication; recorded as CI finding / follow-up F8 (§11.3) |
+| Official publication record | `docs/evidence/stage10/release/README.md` and `release-record.md` (post-release backfill in `docs/` only; not in the 07:45 ZIP) |
 
-- 3.0.0 is a **stable** release: unlike beta releases it does not require the three-line beta warning; `tools/release.py` drives commit, tag, push, GitHub release creation and asset upload, then an API re-check verifies the release.
-- Release facts are not pre-filled or guessed: every field above is filled only after publication; the local build observations in §7.3 and the notes file are facts recorded before the release.
+| Release asset (GitHub API `name`) | Size (B) | SHA-256 (local, equal to API `sha256` digest) |
+| --- | ---: | --- |
+| `DroidExtend-Setup-3.0.0.exe` | 28,161,677 | `E659456FA46AEDCFD649254C9F85F7B88AAE2AEA03E53C4F3B12A14712EA8C5F` |
+| `DroidExtend.apk` | 162,083 | `40AE4E42FB5C86485BF5B3EFD3705542FB9A148D32227145E096800F8938FC1D` |
+| `dx-app-3.0.0.exe` | 4,880,896 | `C384A02360055BB53185F2006E58BE9F91FE3C71FC7A5A59C652C92CA322DB77` |
+| `Stage10-AcceptanceReport-zh.md` | 77,081 | `BE56753D25E119B226EC4E2B64B7F5AF6525710C5164832423607722C1608010` |
+| `Stage10-AcceptanceReport-en.md` | 77,542 | `C258C76351630A9AFA79CBA13AFBF45A0467077C8B86472FB7CF2D6AAD052E92` |
+| `Stage10-Evidence-and-Release.zip` | 2,694,235 | `BC26A2055534E44304FB554BA637131FCF2780E1DE71EAA83B7F8E46F5B4A138` |
 
+- 3.0.0 is a **stable** release (`prerelease=false`), unlike beta releases it does not carry the three-line beta warning; `tools/release.py` drove commit, tag, push, GitHub Release creation and asset upload, then verified the result through the API.
+- **Snapshot caveat**: the published `dist/` report copies and `Stage10-Evidence-and-Release.zip` are release-time snapshots (the ZIP and asset copies keep the pre-release report text, 77,542 B / `C258C763…52E92` for this English report); this `docs/` file is the post-release backfilled final text and is not itself re-uploaded. Backfilling the docs produced no new CI run (`rust.yml` `paths` do not include README/docs/日志).
 ## 8. Evidence
 
 ### 8.1 Evidence tree
 
-The unified evidence root is `docs/evidence/stage10/`. The final archive was rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md`. Final contents:
+The unified evidence root is `docs/evidence/stage10/`. The final archive was rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md`. **Published `dist/` copies and the ZIP are release-time snapshots; this `docs/` file is the post-release backfilled final text.** The post-release backfill (2026-12-19 07:54) updated `release/README.md` and added `release/release-record.md` in `docs/` only; `EVIDENCE-INDEX.md` and the ZIP were not rebuilt. Final contents:
 
 | Path | Contents | Status |
 | --- | --- | --- |
@@ -324,12 +332,12 @@ The unified evidence root is `docs/evidence/stage10/`. The final archive was reb
 | `docs/evidence/stage10/smoke/` | No-phone GUI smoke: `report.md`, `smoke.json`, `smoke.original.json`, 16 screenshots, scenario logs, `recheck_notes.md`, `run.log`/`run.out`, plus `SUMMARY.md`/`INVENTORY.txt` added in the final archive rebuild 07:45 (source `D:\probe_test\stage10-e2e\evidence\smoke\`) | **Archived** (final rebuild 07:45; 38/38 PASS incl. `final_recheck`) |
 | `docs/evidence/stage10/smoke_b2/` | Single-instance retest of scenario B (`b2_result.json`, `run.log`; blocked by the stability instance holding the single-instance mutex, OBS-4) | **Archived** (07:38) |
 | `docs/evidence/stage10/stability/` | 40-minute GUI stability: `STABILITY.md`, `stability.json`, `stability.csv`, `stability-samples.jsonl`, `run.log`, `screens/` screenshots (source `D:\probe_test\stage10-e2e\evidence\stability\`) | **Archived** (07:38; PASS — 80 samples, 7/7 interactions) |
-| `docs/evidence/stage10/release/` | `README.md` placeholder for release facts (3.0.0 Release URL, asset hash list, CI logs to backfill after publication) | **Archived placeholder** (pending publication) |
+| `docs/evidence/stage10/release/` | `README.md` (pre-release facts and flow, status updated post-release) and `release-record.md` (post-release facts: commit/tag/Release URL, 6 API-verified assets, latest, CI run result and log diagnosis); the ZIP's `release/` entry is the release-time snapshot | **Backfilled** (post-release docs only, 2026-12-19 07:54) |
 | `docs/evidence/stage10/verifier-report.md` | Independent verifier report (`stage10-verifier`; scope limited to this report and `tools/tmp/stage10-verify/**`) | **Archived** (final 07:39:07: 40,470 B, 197 lines, SHA-256 `2327DEADB6173BC2C01E1F8590C84E0653FC5FB26FACA8C75ABAE0042EEB63AB`) |
 | `docs/evidence/stage10/EVIDENCE-INDEX.md` | Evidence index (file sizes, per-file SHA-256, linked conclusion and reconciliation notes) | **Rebuilt** in the final archive 2026-12-19 07:45 (replaces the 06:53 skeleton; exact file count/size/SHA-256 in the release checksum table and `EVIDENCE-INDEX.md`; closes MINOR-2) |
 | `docs/evidence/stage10/build/` | Build logs not archived separately (artifact sizes/hashes and VersionInfo in §7.3 and verifier re-hash) | Not applicable (§7.3 is authoritative) |
 
-- Archive package: `dist/Stage10-Evidence-and-Release.zip` built by `docs/evidence/stage10/scripts/build_stage10_archive.py` with `MANIFEST.sha256` listing each payload SHA-256, size and path. Final archive rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md`.
+- Archive package: `dist/Stage10-Evidence-and-Release.zip` built by `docs/evidence/stage10/scripts/build_stage10_archive.py` with `MANIFEST.sha256` listing each payload SHA-256, size and path. Final archive rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md`. The published ZIP asset is 2,694,235 B / SHA-256 `BC26A2055534E44304FB554BA637131FCF2780E1DE71EAA83B7F8E46F5B4A138` (§7.5); it is a release-time snapshot and is not rebuilt after the docs backfill.
 - Additional upstream references kept: `tools/tmp/stage10-recon/plan.md` (Stage 10 reconnaissance/plan, untracked temporary file) and `docs/evidence/stage9/`.
 - The verifier's independent re-runs live in `tools/tmp/stage10-verify/` (`gates-*.log`, `gates-summary.txt`), separate from the lead's `docs/evidence/stage10/gates/` logs.
 
@@ -411,7 +419,7 @@ python -B -m unittest tests.test_release_notes tests.test_stage9_packaging tests
 | GAP-2 | Real installer upgrade chain has no automated regression | Low-privilege fixture covers the Inno mechanism; elevated 2.4.9 → 3.0.0 flow remains manual (U1) |
 | GAP-3 | No-phone e2e does not cover mirror/streaming | Device `d1de99c4` was `RUNNING_LOCKED`; real mirror smoke and 40-minute streaming remain UNVERIFIED-2 |
 
-### 11.3 Leftover items and follow-up (F1–F7)
+### 11.3 Leftover items and follow-up (F1–F8)
 
 | # | Leftover item | Note / proposed milestone |
 | --- | --- | --- |
@@ -422,13 +430,14 @@ python -B -m unittest tests.test_release_notes tests.test_stage9_packaging tests
 | F5 | Rust crates third-party licence list | Generate a `cargo metadata`/`cargo deny` licence report and update `第三方组件许可.txt` (U6) |
 | F6 | Real UAC install/upgrade/uninstall drill and 2.4.9 coexistence cleanup | Two-snapshot VM (U1, U9); add screenshots and logs as evidence |
 | F7 | Removing Python from `构建手机端 APK.bat` | Switch to `xtask` or a PowerShell wrapper for the `android/build.py` logic (or state the Python build-machine requirement) |
+| F8 | CI run 50413151114 (`Rust CI` on release commit `68d2fa0`) ended `failure`: 3 `stage7_cli` tests assume a Chinese default UI on the English hosted runner (`dx-app/tests/stage7_cli.rs:966`, `:1001`, `:1261`) | Make the three assertions locale-independent (explicit `language` selection or accept localized strings) and re-run CI; the released assets are hash-verified and local gates passed, so this does not block 3.0.0 usage — fix in the next commit |
 
 
 ## 12. Acceptance conclusion
 
 - **Acceptance conclusion: PASS (limited boundary)**. Within the boundary of "locally verifiable + no-phone GUI-only + synthetic upgrade fixture", Stage 10 meets its goal: default host switched to the Rust GUI (`dx-app gui` / `DroidExtend.exe` implies `gui`), Python runtime and legacy build chain removed from the product (`d35fb54` deletes 104 files; installer 41,548,413 B → 28,161,677 B), installer/autostart/shortcuts/frontend assets and build scripts synchronized, version bumped to `3.0.0` / `versionCode 76` (uncommitted); local gates all green (cargo test 1265 passed / 0 failed, `xtask check` 37 suites / 1265 passed, `verify-version` PASS 25 literals, Python 44 tests OK); the independent verifier re-ran consistently and returned **PASS (limited boundary)** with **no open BLOCKER/MAJOR**; MAJOR-1 (uninstall after upgrade wiping user data + `_internal` residue) fixed and closed via Inno 6.7.3 mechanism + fixture + rebuilt installer hash; licence file cleaned to 8 sections / 249 lines / 14,074 B; no-phone GUI smoke 38/38 PASS and 40-minute GUI stability PASS (80 samples, 7/7 interactions, RSS mean 24.76 MB / peak 25.05 MB, no crash); evidence archive, index and `Stage10-Evidence-and-Release.zip` generated.
 - **Known limitations and open items**: verifier **MINOR-1 open** (`sync_autostart` global autostart side effect, not fixed this stage — §9, §11.1 R9); **MINOR-2 closed** (index rebuild); MINOR-3 reconciled. Structural boundaries: **five GUI acts unimplemented** (check/install update, speed test, cursor check, USB driver install) and **build/release tooling still Python (ADR-009 partially complete)**. **UNVERIFIED**: real UAC 2.4.9 → 3.0.0 upgrade/uninstall/`/DELETEUSERDATA` (UNVERIFIED-1/U1), 3.0.0 real-device mirror streaming and 40-minute real-device streaming (UNVERIFIED-2/U8, device `RUNNING_LOCKED`), real GitHub release and update check (UNVERIFIED-3), two-finger touch and post-unlock tap (U2/U3), etc. (§10).
-- **Post-release backfill**: `v3.0.0` release facts (release commit, tag, Release URL, 6 asset sizes/hashes, latest switch, CI results, release execution record) do not exist yet and are marked "pending publication — to be backfilled after release" in §7.5 and §8.1 (`release/`); after publication the docs version is backfilled and the English report synchronized.
+- **Post-release backfill (completed 2026-12-19 07:52)**: `v3.0.0` was published at 07:48:42 +08 by `tools/release.py` — release commit `68d2fa0091d90679fc5ad2219fe6647dec982390`, annotated tag `v3.0.0` (`0cb4aa4b…`), Release id 488608897 at https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0 (`prerelease=false`), 6 assets whose API size/digest match local SHA-256, `latest` = `v3.0.0` with `v2.4.9` retained, and CI run 50413151114 completed `failure` due to 3 locale-dependent `stage7_cli` tests on the English runner (F8; local gates passed, assets hash-verified) (§7.5). **Published `dist/` copies and the ZIP are release-time snapshots; this `docs/` file is the post-release backfilled final text.**
 - **Follow-up**: Stage 10 leftovers in §11.3 (F1–F7); release-note points in §12.1; rollback paths in §12.2.
 
 ### 12.1 Release-note points for 3.0.0
@@ -445,7 +454,7 @@ python -B -m unittest tests.test_release_notes tests.test_stage9_packaging tests
 - **User-level**: `dist/DroidExtend-Setup-2.4.9.exe` (41,521,304 B, 2026-11-30) and the `v2.4.9` GitHub Release are retained; 2.4.9 and 3.0.0 share the same AppId and default install directory, so reinstalling 2.4.9 is a direct rollback; old branches and tags are kept (ADR-009 retention list).
 - **Rollback impact**: after rolling back, autostart/shortcuts are rewritten by the old installer; `{app}\settings.json` is the same data file and 3.0.0 did not change the configuration schema (ADR-005), so settings remain readable; VDD driver and mode table are not uninstalled.
 - **Within 3.0.0**: the Rust GUI entry is `dx-app gui`, and every CLI subcommand is retained (`device`/`proto`/`session`/`display`/`media`/`input`/`--fix-display`); if the GUI fails to start, diagnose via CLI or `启动 DroidExtend.bat`; earlier `beta.*` exes and installers remain archived in `dist/`.
-- **Release revocation**: if a blocking defect appears after publication, point GitHub Release `latest` back to `v2.4.9` and withdraw the 3.0.0 assets (pending publication; after release confirm `latest` = `v3.0.0` with `v2.4.9` retained, §7.5).
+- **Release revocation**: if a blocking defect appears after publication, point GitHub Release `latest` back to `v2.4.9` and withdraw the 3.0.0 assets (`latest` = `v3.0.0` and `v2.4.9` retained were confirmed via the API at 07:49, §7.5).
 - **Code-level**: before publication the changes sit in `d35fb54` / merge `26d8cf6`; reverting the merge restores the beta.10 tree. After publication a revert commit restores the Python host tree; `dist/*` artifacts stay available for re-upload.
 
 ## 13. Audit §10.7 report template mapping
@@ -459,7 +468,7 @@ python -B -m unittest tests.test_release_notes tests.test_stage9_packaging tests
 | Backfill record and fact sources | §14 |
 | Deviations, observations, UNVERIFIED | §10, §11.1–§11.2 |
 | Boundary, risks and rollback | §3.3, §11.1, §12.2 |
-| Release and version facts (release-time fields pending publication) | §7.3–§7.5, §8.1 |
+| Release and version facts (post-release backfill, 2026-12-19 07:52) | §7.3–§7.5, §8.1, §14 |
 | Follow-up stage items | §11.3 |
 | Evidence, reproduction and integrity | §8 |
 | Audit and ADR mapping | §5 |
@@ -467,7 +476,7 @@ python -B -m unittest tests.test_release_notes tests.test_stage9_packaging tests
 
 ## 14. Backfill record (placeholders cleared)
 
-All lead-fact and verifier-fact placeholders present in the draft (42 marker occurrences at 07:27) were cleared at 07:32; this report contains no raw placeholder markers.
+All lead-fact and verifier-fact placeholders present in the draft (42 marker occurrences at 07:27) were cleared at 07:32. The remaining "pending publication — to be backfilled after release" fields were backfilled on 2026-12-19 07:52 from the GitHub API (release, assets, latest, CI) and the `tools/release.py` run record; this report contains no raw placeholder markers.
 
 | Fact class | Final source |
 | --- | --- |
@@ -478,9 +487,10 @@ All lead-fact and verifier-fact placeholders present in the draft (42 marker occ
 | Independent verification | `docs/evidence/stage10/verifier-report.md` (§9) |
 | Evidence index and archive | `docs/evidence/stage10/EVIDENCE-INDEX.md`, `docs/evidence/stage10/scripts/build_stage10_archive.py`, `dist/Stage10-Evidence-and-Release.zip`: final archive rebuilt 2026-12-19 07:45 (after the notes 5/5→7/7 fix and with `SUMMARY.md`/`INVENTORY.txt`); exact file count/size/SHA-256 of `EVIDENCE-INDEX.md` and `Stage10-Evidence-and-Release.zip` are in the release checksum table and `EVIDENCE-INDEX.md` (§8.1) |
 | Independent verifier report | `docs/evidence/stage10/verifier-report.md` (40,470 B / 197 lines / `2327DEAD…63AB`, 07:39:07) |
-| Release and CI | Not yet produced; marked "pending publication — to be backfilled after release" in §7.5, §8.1 and §12.2 |
+| Release and CI | GitHub API (07:49–07:51): Release id 488608897 / tag `v3.0.0` / commit `68d2fa0` / 6 assets API-verified / `latest` = `v3.0.0` / CI run 50413151114 completed `failure` (3 locale-dependent `stage7_cli` tests, F8); publication record in `docs/evidence/stage10/release/release-record.md` (§7.5) |
+| Published snapshots | `dist/Stage10-AcceptanceReport-en.md` 77,542 B `C258C76351630A9AFA79CBA13AFBF45A0467077C8B86472FB7CF2D6AAD052E92` (release-time copy, unchanged); `dist/Stage10-Evidence-and-Release.zip` 2,694,235 B `BC26A2055534E44304FB554BA637131FCF2780E1DE71EAA83B7F8E46F5B4A138` (published asset, not rebuilt) |
 
-Release-time facts (release commit, tag, Release URL, uploaded asset sizes/hashes, CI run) do not exist until `v3.0.0` is published and are therefore stated as pending publication, not as placeholders. The Chinese companion report is `docs/阶段10-3.0.0正式版与Python移除.md`.
+Release facts (release commit, tag, Release URL, uploaded asset sizes/hashes, CI run) were backfilled after publication on 2026-12-19 07:52 from live GitHub API responses and `tools/release.py` output. Published `dist/` copies and the ZIP are release-time snapshots; this `docs/` file is the post-release backfilled final text. The Chinese companion report is `docs/阶段10-3.0.0正式版与Python移除.md`.
 
 ---
 
