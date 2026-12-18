@@ -1,9 +1,10 @@
 # 阶段 7 证据索引（Stage 7 — Rust 原生 GUI / dx-shell 与应用集成）
 
-- 生成时间：2026-12-19 05:30 (+08:00)（第二次生成，纳入 lead 05:29 新增补录文件）；由 stage7-release 生成
-- 工作树：`D:\probe_test\droid-extend-s7merge`；分支 `stage7-merge`；HEAD `d6e7d25b8c95b485342b88d67605539495959144`（阶段 7 改动当时在工作树中，尚未提交；`git status` 有已暂存/未暂存阶段 7 改动）
-- 证据范围：`docs/evidence/stage7/`（本索引文件除外）共 **99 个文件 / 5,335,209 B**；其中 `gui/` 89 文件 / 5,101,161 B（`report.json`、`REPORT-ADDENDUM.md`、65 张截图 5,004,454 B、logs 2 个 50,974 B、scripts 20 个 26,943 B）、`implementation.md`、`verifier-report.md`、`gates/` 7 文件 / 186,536 B、`release/` 1 文件 / 2,271 B
-- 说明：本索引生成于 `v3.0.0-beta.8` 发布前；`release/` 仅含占位 README，发布事实（tag/commit/资产 SHA/CI）待发布后回填并重生成本索引。
+- 生成时间：2026-12-19 05:54 (+08:00)（beta.8 发布事实回填后重生成）；由 stage6-release（归档）生成
+- 仓库/分支/HEAD：`D:\dsh projects\droid-extend`；分支 `rust-rewrite`；HEAD `14fe09d`（2026-12-19 05:51:52 Merge branch stage8-android into rust-rewrite）；beta.8 发布提交 `e54ee78a7276ac24752dff7ab61fde9c4ce737c4`（父提交）
+- 证据范围：`docs/evidence/stage7/`（本索引文件除外）共 **97 个文件 / 5,284,938 B**；其中 `gui/` 86 文件 / 5,049,142 B、`implementation.md`、`verifier-report.md`、`gates/` 7 文件 / 186,536 B、`release/` 2 文件 / 4,019 B
+- 说明：与 05:30 的 s7merge 版索引相比，本主树索引按主树实际文件重算：`gui/logs/`（2 个日志）与 `gui/scripts/settings.json` 共 3 个文件在 `.gitignore`（`logs/`、`settings.json`）中被忽略，未进入主树提交（仍存在于 `D:/probe_test/droid-extend-s7merge/docs/evidence/stage7/`）；详见 §5B。`release/` 已纳入 beta.8 发布事实与回填后的 `README.md`。
+
 
 ## 1. 关键身份与冻结哈希
 
@@ -22,7 +23,7 @@
 | `host/webui/web/index.html` | 5,364 B，SHA-256 `F157C69C0003D2B9001F0FD3D7ACC276EB9D4EACAE9F5B602D0588EDA311ECBB`（与 report.json web_assets 一致） |
 | `host/webui/web/app.js` | 52,607 B，SHA-256 `AC58E7DCFBDCD8ED2F8AAF22E17464311B88826118A9ACED1EFC15B32092242F`（一致） |
 | `host/webui/web/style.css` | 18,684 B，SHA-256 `2AFF52440A5CC480DB4986A3CE399639CF1852EF214D891C3BA3EFB366345601`（一致） |
-| 关联外部文档（不属本目录清单） | `docs/阶段7-GUI与应用集成.md`（52,673 B，SHA-256 `AF7B6B6971B0A8291D52754817C4FA575D68175762506F9FB03FD218B201995C`）；`docs/STAGE7_GUI_APP_INTEGRATION.en.md`（46,193 B，SHA-256 `54AAC19284D95488D0B916973ABC9C09FF26E6CEA4294FCD5A263A06C3C03635`）；`dist/notes-3.0.0-beta.8.release.md`（24,887 B，SHA-256 `FA506FAED68D4E5C5A1F148FBAB60C4E99182206E3C3EE4CF0EF390538B8783C`）；发布前快照，发布后可能回填 |
+| 关联外部文档（不属本目录清单） | `docs/阶段7-GUI与应用集成.md`（52,673 B，SHA-256 `AF7B6B6971B0A8291D52754817C4FA575D68175762506F9FB03FD218B201995C`）；`docs/STAGE7_GUI_APP_INTEGRATION.en.md`（46,193 B，SHA-256 `4AAC19284D95488D0B916973ABC9C09FF26E6CEA4294FCD5A263A06C3C03635`）；`dist/notes-3.0.0-beta.8.release.md`（25,569 B，SHA-256 `02C306B8E90E78A971268E3251135D1711A8B0EF0B9E455C01520BAABF2BB1F7`） |
 
 注意：`report.json` 的 `frozen_artifacts.dx_shell_sources` 12 项哈希为 **s7rs 冻结源码（格式化前）** 的字节指纹；合并树 `stage7-merge` 经 rustfmt 后有 9 个 dx-shell 文件字节不同但 rustfmt 等价（verifier MINOR-1，见 `gui/REPORT-ADDENDUM.md` §1）。web 资产 5/5 一致。
 
@@ -41,8 +42,9 @@ docs/evidence/stage7/
 │   └── scripts/               # 20 个探针/复现脚本与 settings.json
 ├── gates/                     # 05:24–05:25 独立复跑门禁输出（7 文件）
 │   ├── summary.md, exitcodes.txt, fmt.txt, clippy.txt, cargo-test.txt, xtask-check.txt, webui-stage7.txt
-└── release/                   # 发布事实占位
-    └── README.md              # beta.8 发布后回填 tag/commit/资产 SHA/CI 的占位表
+└── release/                   # 发布事实（beta.8 已回填）
+    ├── README.md              # beta.8 发布事实（tag/commit/6 资产 SHA/归档状态）
+    └── auto-release-3.0.0-beta.8.json  # auto-release 原样记录（1,313 B）
 ```
 
 ## 3. 证据 → 验收报告章节映射（对应 docs/STAGE7_GUI_APP_INTEGRATION.en.md / 阶段7-GUI与应用集成.md）
@@ -86,15 +88,23 @@ TEMP/TMP 指向 `rust\target\tmp`；原始输出见 `gates/{fmt,clippy,cargo-tes
 - **核心文件**：[REPORT-ADDENDUM.md](gui/REPORT-ADDENDUM.md) — 6,115 B，SHA-256 `986231223ED66A3E00BE3FC1B7EF86ED121017224FFB7BE422845E8E6510CC53`
   - §1 合并树与冻结指纹：report.json 的 dx_shell_sources 为合并前（s7rs）指纹，合并树仅 rustfmt 差异；证据行为/截图以冻结候选 exe 为准，源码/门禁以合并树为准。
   - §2 引用修正映射：`t4_about.png` → `t4_about_prog.png`；补录 `t7n_manual_page.png`；补录 `screenshots/shell-smoke/` 6 张 + `logs/shell-smoke.log` + `scripts/shell-*.py`；说明 `t6_cancel.png`/`t7m_changelog.png` 命名（OBS-1）。
-  - §3 W4 真机流式证据：早期 `t7b_*`/`t7d_stream.png` 为 ffmpeg 路径失败中间态；成功证据为 `gui/logs/data4-DroidExtend.log`（%s B，SHA-256 `%s`）L546/L550/L555–L557/L565/L571 等，与 `t7j_*` 截图；覆盖 W4/W5/W6 窗口 20:43–21:05。
+  - §3 W4 真机流式证据：早期 `t7b_*`/`t7d_stream.png` 为 ffmpeg 路径失败中间态；成功证据为 `gui/logs/data4-DroidExtend.log`（50,437 B，SHA-256 `424CEAD0676B115F23F63681D8C421D6F21BEE37F22B7D250F0A129502DAC548`）L546/L550/L555–L557/L565/L571 等，与 `t7j_*` 截图；覆盖 W4/W5/W6 窗口 20:43–21:05。
 - **新增日志**：`gui/logs/data4-DroidExtend.log`（50,437 B / `424CEAD0676B115F23F63681D8C421D6F21BEE37F22B7D250F0A129502DAC548`）、`gui/logs/shell-smoke.log`（537 B / `8837EE854C28C710C81465F3B5DDF368C6FB0AE919C72E69DC233140483AFA48`）。
 - **新增脚本**：`gui/scripts/` 20 个文件（26,943 B；`common.py`、`settings.json`、`shell-*.py` ×6、`t7*.py` ×12），sha256 见 §8 清单。
 - **新增截图**：顶层 +6（`t7n_manual_page.png`、`t7j_main.png`、`t7j_ask.png`、`t7i_*` ×3；原 53 → 59）与 `gui/screenshots/shell-smoke/` 6 张（共 65 张 / 5,004,454 B）；`t7b_start1/start2/after_update/streaming` 等仍为原冻结 53 张中文件。
 
-## 6. 发布事实（`release/`）— 待 beta.8 发布后回填
+## 6. 发布事实（`release/`）— v3.0.0-beta.8 已发布（2026-12-19 05:51:26 +08:00 记录）
 
-- 2026-12-19 05:30 状态：`release/` 仅含占位 `README.md`（2,271 B / `3FD57AB9EC48CD57E480EEDF6B5E9C9D471E03C71FAB52DC78614BF5465E4BB6`）；`dist/` 仅有 `notes-3.0.0-beta.8.release.md`，`v3.0.0-beta.8` 尚未发布。待回填项：发布 commit/tag、release URL/时间/prerelease 与 latest 对比、各资产（dx-app release exe、Setup、APK、中英报告、证据 zip）大小与 SHA-256、`auto-release-3.0.0-beta.8.json`、`build-facts.json`、GitHub Actions Rust CI run/conclusion/归档 JSON、发布后独立核对（如有）。
-- 发布后操作：按 `release/README.md` 清单回填（发布后由 auto-release 产出回填）并重新生成本索引（纳入 release/ 新文件哈希）。
+- 已回填：`release/README.md`（2,706 B，SHA-256 `0F7E5A18790995540173B27172BB982E07002E8B91761165E02B9BBD31457798`）与 `release/auto-release-3.0.0-beta.8.json`（1,313 B，SHA-256 `67708d71e20c458847b5f8433deaafccf08e1d94218a1645872eb4e745779a2b`），后者为 `dist/auto-release-3.0.0-beta.8.json` 原样副本。
+- tag `v3.0.0-beta.8`；发布提交 `e54ee78a7276ac24752dff7ab61fde9c4ce737c4`；URL https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8；prerelease=`true`；latest=`v2.4.9`；warning_lines=3；checked_at `2026-12-19T05:51:26+08:00`。
+- 资产 6 项：`DroidExtend-Setup-3.0.0-beta.8.exe` 41,532,312 B `874d9217a3385e2a5600f16bd948729045e253f0536a1bda3dfde28b013a66aa`；`DroidExtend.apk` 153,891 B `9c4968a87885b75f8090e6d28d79c581dae58abfdcf6932816b280ac99e129d1`；`Stage7-AcceptanceReport-zh.md` 52,673 B `af7b6b6971b0a8291d52754817c4fa575d68175762506f9fb03fd218b201995c`；`Stage7-AcceptanceReport-en.md` 46,193 B `54aac19284d95488d0b916973abc9c09ff26e6cea4294fcd5a263a06c3c03635`；`Stage7-Evidence-and-Rust-GUI.zip` 6,007,003 B `b00a14045719b910e95b28af915c2ed98aa3b856d7f6869b59a0f43fc34f1403`；`dx-app-3.0.0-beta.8.exe` 4,876,288 B `d18f5929ff378042e0cc2afa89fbfe4e81ac1318b7984874a36a4c84f7b2cf52`。
+- 待回填：`release/build-facts.json`、`release/github-actions-rust-ci-<sha7>.json`、`release/post-release-verification.md`（本次未产出，不编造）。
+- 发布后状态：主线已并入阶段 8（提交 `26f228d`，合并提交 `14fe09d`，05:51:52）；阶段 8 证据位于 `docs/evidence/stage8/`。
+
+## 5B. 主树缺失的 3 个被忽略文件（对账说明）
+
+- `gui/logs/data4-DroidExtend.log`（50,437 B，`424CEAD0…`）、`gui/logs/shell-smoke.log`（537 B，`8837EE85…`）、`gui/scripts/settings.json`（1,045 B，`DA99543E…`）被主树 `.gitignore`（`logs/` 第 51 行、`settings.json` 第 41 行）忽略，未包含在提交 `e54ee78` / 主树中，也不在 05:33 构建的 `Stage7-Evidence-and-Rust-GUI.zip` 中；它们仍存在于 `D:/probe_test/droid-extend-s7merge/docs/evidence/stage7/` 并记录于 s7merge 版（05:30）索引。本索引清单以主树实际文件为准（主树原 96 文件 + 新增 auto-release JSON 1 = 97 文件，其中 release/ 2 文件）。
+
 
 ## 7. 复现命令（PowerShell，离线）
 
@@ -111,7 +121,7 @@ python -m unittest tests.test_webui_stage7 -v
 
 真窗/真机复现：使用冻结候选 `D:\probe_test\stage7\dx-app-gui\dx-app.exe` 与 `gui/scripts/` 中探针脚本（来源与用法见 `gui/REPORT-ADDENDUM.md`），日志见 `gui/logs/`；adb/手机/ffmpeg 等外部环境不随本目录分发。
 
-## 8. 完整文件清单（99 文件，5,335,209 B；不含本索引）
+## 8. 完整文件清单（97 文件，5,284,938 B；不含本索引）
 
 | 路径（相对 `docs/evidence/stage7/`） | 字节 | SHA-256 |
 |---|---:|---|
@@ -123,8 +133,6 @@ python -m unittest tests.test_webui_stage7 -v
 | `gates/webui-stage7.txt` | 7,679 | `10081BF72FF24A50032D1ABE9BB56402EEB3855304C211F72A88BE6980CF63DD` |
 | `gates/xtask-check.txt` | 90,134 | `8FE73C2CB89BBB6B841A4E7CFAFC692883FA8A824FE5AF8519BD4C973D8568B3` |
 | `gui/REPORT-ADDENDUM.md` | 6,115 | `986231223ED66A3E00BE3FC1B7EF86ED121017224FFB7BE422845E8E6510CC53` |
-| `gui/logs/data4-DroidExtend.log` | 50,437 | `424CEAD0676B115F23F63681D8C421D6F21BEE37F22B7D250F0A129502DAC548` |
-| `gui/logs/shell-smoke.log` | 537 | `8837EE854C28C710C81465F3B5DDF368C6FB0AE919C72E69DC233140483AFA48` |
 | `gui/report.json` | 12,675 | `793139BD245C37165684EF9709EF494CB337F438CBB53EFFF7151DD2365F142C` |
 | `gui/screenshots/app_askclose.png` | 95,345 | `24485E644DA4299D95381CCAF56AEEE67A3AFB5976FA83EF529CB36FCC8814B2` |
 | `gui/screenshots/app_main.png` | 84,293 | `8A16DE68B662DB2BAA989DDEC37896134EADDFD2A5B193141C1A5350DD9FB9A2` |
@@ -192,7 +200,6 @@ python -m unittest tests.test_webui_stage7 -v
 | `gui/screenshots/t7n_manual_page.png` | 44,015 | `81A97686EDAA4E9C9A1473FC8BD6304205E8833E17E9D278D6420C7FCA651500` |
 | `gui/screenshots/t7z_askclose.png` | 61,078 | `4F858B602F1E0D4CB77CB8BCB5B7B403044EA1F89A47D318FD7C1B66F8DE3146` |
 | `gui/scripts/common.py` | 2,907 | `8BD151DD9AC5C0813B2FEFF4FFE6592ED49AB9D82F96ECC2A970023E9349021F` |
-| `gui/scripts/settings.json` | 1,045 | `DA99543E24F6358331B5DAB800F8FB59E1383B0739B182AA2385E6A6AEDBE22C` |
 | `gui/scripts/shell-ask_flow.py` | 2,056 | `A14AA9BC73E2279C12618466A876FF3F163FD2008C081A828B56AA5DAEAE9C89` |
 | `gui/scripts/shell-ask_flow2.py` | 2,513 | `3BFCE93396D053AA8470C941001E8DEC75D8F8E71FA1EAF27F4A89531524455A` |
 | `gui/scripts/shell-session_hook.py` | 2,446 | `52A8BED45EA517473D431520B93A046BE7AB10B788668D4715F3903044A8DB6B` |
@@ -212,6 +219,6 @@ python -m unittest tests.test_webui_stage7 -v
 | `gui/scripts/t7n_manual2.py` | 289 | `D153215C64376C7EE2FFE3740FE36548CED8D621F69E2D748129193EC4147F92` |
 | `gui/scripts/t7z_quit.py` | 516 | `00AA38D1208699F77CC2563098E134CE3FABE4D56E1DCD3B03E1ED65982B5855` |
 | `implementation.md` | 23,918 | `491988C7A1BCACC45264F87571F2112D4A1F818E1B23FB8475FCB32101928955` |
-| `release/README.md` | 2,271 | `3FD57AB9EC48CD57E480EEDF6B5E9C9D471E03C71FAB52DC78614BF5465E4BB6` |
+| `release/README.md` | 2,706 | `0F7E5A18790995540173B27172BB982E07002E8B91761165E02B9BBD31457798` |
+| `release/auto-release-3.0.0-beta.8.json` | 1,313 | `67708D71E20C458847B5F8433DEAAFCCF08E1D94218A1645872EB4E745779A2B` |
 | `verifier-report.md` | 21,323 | `3EE96F9E52C44604947B2351501BA73F934633A58901EE19B847F221080F54CD` |
-

@@ -286,11 +286,11 @@ mod tests {
     fn current_parses_the_workspace_version() {
         let current = Version::current();
         assert_eq!(current, parse(VERSION));
-        assert_eq!(current, parse("3.0.0-beta.8"));
+        assert_eq!(current, parse("3.0.0-beta.9"));
         assert_eq!(current.major, 3);
         assert_eq!(current.minor, 0);
         assert_eq!(current.patch, 0);
-        assert_eq!(current.pre, "beta.8");
+        assert_eq!(current.pre, "beta.9");
         assert!(current.is_prerelease());
     }
 
