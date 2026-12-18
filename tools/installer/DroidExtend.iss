@@ -122,7 +122,7 @@ cn.FinishedHeadingLabel=正在完成 [name] 安装向导
 cn.FinishedLabelNoIcons=安装完成。[name] 已经可以使用了。
 cn.FinishedLabel=安装完成。[name] 已经可以使用了。%n%n最后一步：启动程序，在 ≡ → 设置 → 设备 里点“安装 / 修复驱动”，弹出 UAC 时点“是”。Windows 不允许程序凭空多出一块屏幕，必须装一次这个驱动（只需装一次）。
 
-cn.ConfirmUninstall=确定要卸载 %1 吗？虚拟显示驱动会保留（想彻底删除请到设备管理器里卸载 “Virtual Display Driver”）。
+cn.ConfirmUninstall=确定要卸载 %1 吗？虚拟显示驱动会保留（想彻底删除请到设备管理器里卸载 “Virtual Display Driver”）。%n%n设置、日志与更新缓存默认保留；如需一并删除用户数据，请在命令行运行卸载程序并附加 /DELETEUSERDATA 参数。
 cn.UninstalledAll=%1 已成功卸载。
 cn.UninstallAppFullTitle=卸载 %1
 cn.UninstallStatusLabel=正在从电脑上删除 %1，请稍候……
@@ -150,7 +150,7 @@ en.FinishedHeadingLabel=Completing the [name] Setup Wizard
 en.FinishedLabelNoIcons=Setup has finished installing [name]. It is ready to use.
 en.FinishedLabel=Setup has finished installing [name]. It is ready to use.%n%nOne step is left: start the program, open ≡ → Settings → Devices and click "安装 / 修复驱动" (Install / repair), then answer Yes to the UAC prompt. Windows will not let a program conjure an extra screen out of nowhere -- this driver has to be installed once.
 
-en.ConfirmUninstall=Remove %1? The virtual display driver is kept; uninstall "Virtual Display Driver" from Device Manager to remove that as well.
+en.ConfirmUninstall=Remove %1? The virtual display driver is kept; uninstall "Virtual Display Driver" from Device Manager to remove that as well.%n%nSettings, logs and cached updates are kept by default; run the uninstaller from a command line with /DELETEUSERDATA to remove user data as well.
 en.UninstalledAll=%1 was removed successfully.
 en.UninstallAppFullTitle=Uninstall %1
 en.UninstallStatusLabel=Removing %1 from your computer, please wait...
@@ -212,38 +212,20 @@ Filename: "{app}\DroidExtend.exe"; Description: "立即启动 {#AppName}"; Langu
 Filename: "{app}\DroidExtend.exe"; Description: "Start {#AppName} now"; Languages: en; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallDelete]
-; Since 1.6.6 everything the program writes lives in {app}: settings.json, the
-; log, the downloaded updates and the short-lived PowerShell files.  Inno only
-; removes files it installed itself, so each of these has to be named -- without
-; them an uninstall leaves the folder behind with the user's data still in it.
-Type: files;          Name: "{app}\settings.json"
-Type: files;          Name: "{app}\DroidExtend.log"
-Type: files;          Name: "{app}\vdd_install.log"
-Type: files;          Name: "{app}\vdd_off.log"
-Type: files;          Name: "{app}\data_dir.txt"
-Type: filesandordirs; Name: "{app}\updates"
-Type: filesandordirs; Name: "{app}\tmp"
-Type: filesandordirs; Name: "{app}\tools"
-; The pointer file 1.6.5 and earlier kept in the user profile.
-Type: files;          Name: "{localappdata}\DroidExtend\data_dir.txt"
-Type: filesandordirs; Name: "{localappdata}\DroidExtend"
-; 2.4.7 起运行期还会写这些，逐条点名以便卸载干净 /
-; what run time writes since 2.4.7, named one by one: logs\boot.log (the boot
-; log), _runtime\ (the space-free copies of the CLR and the WebView2 user-data
-; folder), diagnostics\ (diagnostic bundles), cursor-profile.json (the cursor
-; theme profile the app applies while it runs).
-Type: filesandordirs; Name: "{app}\logs"
+; Stage 9 / ADR-005 / ADR-013: uninstall keeps user data by default.
+; The installer removes the files it installed itself; the entries below only
+; clear runtime scratch that is regenerated on every launch (the WebView2/CLR
+; copies in _runtime, tmp and tools\tmp).  Settings, logs, diagnostics, cached
+; updates, cursor-profile.json and data_dir.txt stay on disk, so reinstalling
+; or upgrading keeps the user's setup.  The old catch-all {app}\* is gone on
+; purpose -- it used to wipe everything.
+; 阶段 9 / ADR-005 / ADR-013：默认卸载保留用户数据。下面仅清理可再生的运行时
+; 缓存（_runtime、tmp、tools\tmp）；设置、日志、诊断、更新缓存、光标配置和
+; data_dir.txt 保留，旧的全删兜底 {app}\* 已移除。需要连用户数据一起删除时，
+; 请给卸载程序附加 /DELETEUSERDATA 参数（见 [Code]）。
 Type: filesandordirs; Name: "{app}\_runtime"
-Type: filesandordirs; Name: "{app}\diagnostics"
-Type: files;          Name: "{app}\cursor-profile.json"
-; 兜底：上面没点到的（以后新加的目录、adb 留在 tools\tmp 里的东西、用户自己
-; 放进来的文件）也一起清掉，卸载后不留空壳目录。条目顺序有意义 —— 点名的放
-; 前面，这一条放最后，前面的条目同时当文档用。
-; Catch-all, deliberately last: it removes whatever is left in {app}\ -- a
-; folder a later version adds, what adb leaves in tools\tmp, a file the user
-; dropped in -- so an uninstall leaves no empty shell behind.  The named
-; entries above stay first, both for old installs and as documentation.
-Type: filesandordirs; Name: "{app}\*"
+Type: filesandordirs; Name: "{app}\tmp"
+Type: filesandordirs; Name: "{app}\tools\tmp"
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.exe /T"; Flags: runhidden; RunOnceId: "stopapp"
@@ -255,3 +237,140 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.exe /T"; Flags: 
 ; /s, so nothing recurses and no directory is ever removed), then the list
 ; itself.  A missing list makes this entry a no-op.
 Filename: "{sys}\cmd.exe"; Parameters: "/c if exist ""{app}\uninstall-cleanup.txt"" (for /f ""usebackq delims="" %f in (""{app}\uninstall-cleanup.txt"") do @del /f /q ""%~f"" 2>nul) & del /f /q ""{app}\uninstall-cleanup.txt"""; Flags: runhidden; RunOnceId: "cleanuplist"
+
+[Code]
+// Stage 9 / ADR-005 / ADR-013 uninstall policy.
+//  - Default: stop the app, remove autostart entries (HKCU Run value and the
+//    logon scheduled task named DroidExtend), keep all user data.
+//  - /DELETEUSERDATA (or /DELETEUSERDATA=1): additionally remove user data in
+//    {app} and the %LOCALAPPDATA%\DroidExtend folder, but never github.token
+//    and never %USERPROFILE%\.config\droidextend.
+//  - %DROIDEXTEND_HOME% and %USERPROFILE%\.droidextend are never touched.
+//  - PrepareToInstall stops a running tray copy before [Files] (upgrade path),
+//    because the close button only hides the window to the tray.
+var
+  DeleteUserDataRequested: Boolean;
+
+function WantsDeleteUserData(): Boolean;
+var
+  I: Integer;
+  Param: String;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    Param := ParamStr(I);
+    if CompareText(Param, '/DELETEUSERDATA') = 0 then
+      Result := True
+    else if (CompareText(Copy(Param, 1, 16), '/DELETEUSERDATA=') = 0) and (Length(Param) > 16) then
+    begin
+      if Param[17] <> '0' then
+        Result := True;
+    end;
+  end;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  DeleteUserDataRequested := WantsDeleteUserData();
+  Result := True;
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  DeleteUserDataRequested := WantsDeleteUserData();
+  Result := True;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Result := '';
+end;
+
+procedure RemoveAutostartEntries();
+var
+  ResultCode: Integer;
+begin
+  RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'DroidExtend');
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /F /TN "DroidExtend"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure RemoveDirTreeIfExists(const Path: String);
+begin
+  if DirExists(Path) then
+    DelTree(Path, True, True, True);
+end;
+
+procedure RemoveUserDataFiles();
+var
+  AppDir, LocalDir: String;
+  FindRec: TFindRec;
+begin
+  AppDir := ExpandConstant('{app}');
+  DeleteFile(AppDir + '\settings.json');
+  DeleteFile(AppDir + '\settings.json.bak');
+  DeleteFile(AppDir + '\DroidExtend.log');
+  DeleteFile(AppDir + '\vdd_install.log');
+  DeleteFile(AppDir + '\vdd_off.log');
+  DeleteFile(AppDir + '\data_dir.txt');
+  DeleteFile(AppDir + '\cursor-profile.json');
+  DeleteFile(AppDir + '\uninstall-cleanup.txt');
+  RemoveDirTreeIfExists(AppDir + '\updates');
+  RemoveDirTreeIfExists(AppDir + '\logs');
+  RemoveDirTreeIfExists(AppDir + '\diagnostics');
+  RemoveDirTreeIfExists(AppDir + '\_runtime');
+  RemoveDirTreeIfExists(AppDir + '\tmp');
+  if FindFirst(AppDir + '\settings.json.corrupt-*', FindRec) then
+  begin
+    repeat
+      if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then
+        DeleteFile(AppDir + '\' + FindRec.Name);
+    until not FindNext(FindRec);
+    FindClose(FindRec);
+  end;
+  // %LOCALAPPDATA%\DroidExtend may hold the legacy data_dir.txt pointer and the
+  // GitHub token; never delete github.token.
+  LocalDir := ExpandConstant('{localappdata}') + '\DroidExtend';
+  if DirExists(LocalDir) then
+  begin
+    if FileExists(LocalDir + '\github.token') then
+    begin
+      DeleteFile(LocalDir + '\data_dir.txt');
+      DeleteFile(LocalDir + '\settings.json');
+      DeleteFile(LocalDir + '\settings.json.bak');
+      DeleteFile(LocalDir + '\DroidExtend.log');
+    end
+    else
+      RemoveDirTreeIfExists(LocalDir);
+  end;
+  // Remove whatever else the user left in {app}, except the uninstaller's own
+  // unins* files, so /DELETEUSERDATA leaves no folder shell behind.
+  if FindFirst(AppDir + '\*', FindRec) then
+  begin
+    repeat
+      if (CompareText(FindRec.Name, '.') <> 0) and (CompareText(FindRec.Name, '..') <> 0) and
+         (Pos('unins', LowerCase(FindRec.Name)) <> 1) then
+      begin
+        if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+          RemoveDirTreeIfExists(AppDir + '\' + FindRec.Name)
+        else
+          DeleteFile(AppDir + '\' + FindRec.Name);
+      end;
+    until not FindNext(FindRec);
+    FindClose(FindRec);
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RemoveAutostartEntries()
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    if DeleteUserDataRequested then
+      RemoveUserDataFiles();
+  end;
+end;

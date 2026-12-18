@@ -6,10 +6,24 @@ on:
     paths:
       - 'rust/**'
       - '.github/workflows/rust.yml'
+      - 'host/version.py'
+      - 'android/AndroidManifest.xml'
+      - 'tools/installer/DroidExtend.iss'
+      - 'tests/test_rust_settings_interop.py'
+      - 'tests/test_rust_device_interop.py'
+      - 'tests/test_stage9_packaging.py'
+      - 'tools/toolchain.lock.json'
   pull_request:
     paths:
       - 'rust/**'
       - '.github/workflows/rust.yml'
+      - 'host/version.py'
+      - 'android/AndroidManifest.xml'
+      - 'tools/installer/DroidExtend.iss'
+      - 'tests/test_rust_settings_interop.py'
+      - 'tests/test_rust_device_interop.py'
+      - 'tests/test_stage9_packaging.py'
+      - 'tools/toolchain.lock.json'
   workflow_dispatch:
 
 permissions:
@@ -45,7 +59,29 @@ jobs:
           cargo run -p dx-app -- --version
           cargo run -p dx-app -- --help
 
-      - name: xtask version and check
+      - name: xtask version, consistency check and hash (stage 9)
         run: |
           cargo run -p xtask -- version
-          cargo run -p xtask -- check
+          cargo run -p xtask -- verify-version
+          cargo run -p xtask -- hash Cargo.toml --json
+          # Regression guard: from the rust/ working directory build-info must
+          # still resolve repo_root() and report a non-null version_code.
+          cargo run -p xtask -- build-info --json rust/Cargo.toml
+
+      - name: Stage 9 packaging static tests (Python)
+        working-directory: .
+        run: python -m unittest tests.test_stage9_packaging -v
+
+      # The dry-run planner never writes files; inputs it reports as [MISSING]
+      # (gitignored SDK/keystore/exe/dist assets) are expected on a clean runner,
+      # so this step is informational only and must not fail the build.
+      - name: xtask build/release dry-run plans (informational)
+        continue-on-error: true
+        run: |
+          cargo run -p xtask -- build apk --dry-run
+          cargo run -p xtask -- build exe --dry-run
+          cargo run -p xtask -- build installer --dry-run
+          cargo run -p xtask -- release --dry-run --notes ../dist/notes-3.0.0-beta.7.release.md
+
+      - name: xtask check (version gates + full workspace tests)
+        run: cargo run -p xtask -- check

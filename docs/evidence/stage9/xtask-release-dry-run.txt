@@ -1,0 +1,21 @@
+﻿exit=0
+[dry-run] xtask release plan
+  version        : 3.0.0-beta.8
+  note           : host/version.py currently says 3.0.0-beta.7 (a bump is required before the real release)
+  tag            : v3.0.0-beta.8
+  prerelease     : true (beta/prerelease body: exactly three warning lines, see AGENTS.md)
+  notes file     : dist/notes-3.0.0-beta.7.release.md [MISSING: 系统找不到指定的路径。 (os error 3)]
+  version check  : version check: PASS (3.0.0-beta.7, versionCode 72, 28 literals checked)
+  artifacts      :
+    dist/DroidExtend.apk [MISSING]
+    dist/DroidExtend-Setup-3.0.0-beta.8.exe [MISSING]
+  delegate       : python tools/release.py --prerelease --dry-run --notes <file> (plan only; not executed)
+[dry-run] no files were written; no git, gh or network commands were run
+cargo.exe : xtask: warning: release notes file is missing or was not provided
+At D:\probe_test\droid-extend-s9\tools\tmp\stage9-impl\capture_evidence.ps1:15 char:8
++ $out = & cargo run -q --offline --manifest-path rust\Cargo.toml -p xt ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (xtask: warning:...as not provided:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

@@ -46,9 +46,9 @@ APP_NAME = "DroidExtend"
 # because a new key makes every future update refuse to install over the old
 # one (INSTALL_FAILED_UPDATE_INCOMPATIBLE).  It is a throwaway debug key with
 # the password printed right here, so keeping it in the tree is fine.
-KEYSTORE = os.path.join(HERE, "droidextend.keystore")
-KS_PASS = "droidextend"
-KS_ALIAS = "droidextend"
+KEYSTORE = os.environ.get("DX_KEYSTORE") or os.path.join(HERE, "droidextend.keystore")
+KS_PASS = os.environ.get("DX_KS_PASS") or "droidextend"
+KS_ALIAS = os.environ.get("DX_KS_ALIAS") or "droidextend"
 
 
 def log(msg):
@@ -132,7 +132,6 @@ def main():
 
     javac = java_tool(jdk, "javac")
     java = java_tool(jdk, "java")
-    keytool = java_tool(jdk, "keytool")
     aapt2 = os.path.join(bt, "aapt2.exe")
     d8 = os.path.join(bt, "d8.bat")
     zipalign = os.path.join(bt, "zipalign.exe")
@@ -263,13 +262,18 @@ def main():
 
     # 6. sign
     log("\n[7/7] sign")
+    # Stage 9: never auto-generate a signing key.  A fresh key would silently
+    # change the APK signer identity and break upgrades over an installed build;
+    # the signing key must come from the developer (the file is gitignored, and
+    # in CI it is restored from the ANDROID_KEYSTORE_BASE64 secret).
     if not os.path.exists(KEYSTORE):
-        log("    generating keystore")
-        run([keytool, "-genkeypair", "-keystore", KEYSTORE,
-             "-storepass", KS_PASS, "-keypass", KS_PASS, "-alias", KS_ALIAS,
-             "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
-             "-dname", "CN=DroidExtend,OU=dev,O=droidextend,L=NA,ST=NA,C=CN"],
-            java_home=jdk)
+        raise SystemExit(
+            "ERROR: signing keystore not found: %s\n"
+            "DroidExtend no longer auto-generates a signing key (a new key would "
+            "make future updates fail with INSTALL_FAILED_UPDATE_INCOMPATIBLE).\n"
+            "Provide android/droidextend.keystore or set DX_KEYSTORE to an existing "
+            "keystore (password/alias via DX_KS_PASS / DX_KS_ALIAS); see README / "
+            "ADR-012 for CI configuration.  Use --debug for an unsigned build." % KEYSTORE)
     out = os.path.join(DIST, APP_NAME + ".apk")
     if os.path.exists(out):
         os.remove(out)

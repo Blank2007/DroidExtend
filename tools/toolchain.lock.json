@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "stage": 9,
+  "note": "Pinned build toolchain and hashes for DroidExtend. Paths are relative to the repository root; hashes are SHA-256 of the redistributed archives/binaries kept in tools/ (gitignored/redistributable). Verified by tools/tmp/stage9-recon/plan.md stage 9 plan; xtask verify-version checks version literals, toolchain hashes are checked by CI/evidence step as they land.",
+  "rust": {
+    "toolchain": "1.100.1",
+    "host": "x86_64-pc-windows-msvc",
+    "components": [
+      "rustfmt",
+      "clippy"
+    ],
+    "lockfile": "rust/Cargo.lock",
+    "editable": false
+  },
+  "android": {
+    "build_tools": "34.0.0",
+    "platform": "android-34",
+    "min_sdk": 21,
+    "target_sdk": 34,
+    "r8": {
+      "version": "9.5.23",
+      "path": "tools/sdk/build-tools/r8-9.5.23.jar",
+      "sha256": "748ab0ef66e85b54cec5ad83d168999db9e3dad8c8f63170e836eff195cbd09b"
+    },
+    "files": {
+      "tools/sdk/build-tools/34.0.0/aapt2.exe": "4c7300d84054aa5e970323166cd078c88cf653110e15a30fbe9f8fe55a6857c0",
+      "tools/sdk/platforms/android-34/android.jar": "cacbe3424c397500d0061159c61302dbfd83c7e2585474b99d3a3e4c71a7133f"
+    }
+  },
+  "inno_setup": {
+    "version": "6.7.3",
+    "iscc": "%LOCALAPPDATA%\\Programs\\Inno Setup 6\\ISCC.exe",
+    "observed_iscc_sha256": "0a8757031b33777e4c9cbffee40f11a5062b36d25cbe144c1db73b6102b80ad7",
+    "note": "Version formatted to 6.7.3 by ISCC banner; hash is informational because the compiler is a per-user install, not redistributed in-repo."
+  },
+  "vdd": {
+    "files": {
+      "tools/vdd/nefcon.zip": "a15557da24a9efca203158de3b43b0eaf982db231f0194031f1ed428bc13e669",
+      "tools/vdd/parsecvdd.zip": "9792e4121d85ed3e4c40c2d8ba36ec8657e13227a8357d719d923e801238ccdd",
+      "tools/vdd/vdd25.zip": "e24210692b442b39af763536330ce78b423f19342b7a7792c26de3944e418b3a"
+    }
+  },
+  "python": {
+    "tested": "3.14.7",
+    "min": "3.10",
+    "note": "Legacy builders (tools/release.py, android/build.py) remain Python thin wrappers invoked by xtask build; stage 10 removes them after the Rust port."
+  }
+}

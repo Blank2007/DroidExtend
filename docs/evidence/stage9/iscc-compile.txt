@@ -1,0 +1,11 @@
+﻿exit=0
+   Compressing Setup program executable
+   Updating version info (Setup.exe)
+   Updating manifest (Setup.exe)
+
+Warning: The [Setup] section directive "PrivilegesRequired" is set to "admin" but per-user areas (localappdata) are used by the script. Regardless of the version of Windows, if the installation is running in administrative install mode then you should be careful about making any per-user area changes: such changes may not achieve what you are intending. See the "UsedUserAreasWarning" topic in help file for more information.
+
+Successful compile (17.438 sec). Resulting Setup program filename is:
+D:\probe_test\droid-extend-s9\tools\tmp\stage9-impl\iscc-out\DroidExtend-Setup-3.0.0-beta.7.exe
+
+DroidExtend-Setup-3.0.0-beta.7.exe 41530777
