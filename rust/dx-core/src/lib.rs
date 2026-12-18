@@ -38,14 +38,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`4` = virtual display control).
-pub const STAGE: u32 = 4;
+/// Current stage of the Rust rewrite (`5` = media capture and measurement).
+pub const STAGE: u32 = 5;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "display-control";
+pub const STAGE_NAME: &str = "media-capture";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 4: virtual display control; dx-display ports CCD/DEVMODE/modes/topology/DPI, HardwareIds/monitor-id ownership, the VDD install/uninstall/enable/disable/mode-XML lifecycle, repair and self-heal plus the lightweight --fix-display backend, and dx-app gains a display CLI; the release pipeline is untouched.";
+pub const STAGE_SUMMARY: &str = "Stage 5: media capture and measurement; dx-media orchestrates the frozen DroidCapture.exe and ffmpeg backends (Annex-B access units, bounded queue with backpressure, per-AU timestamps, IDR requests, crash/access-lost recovery, native perf and fallback), the measurement chain records t_stamp/t_send/wire bytes and the bench tools compare native/ffmpeg and old/Rust arms with A/A noise checks; the release pipeline is untouched.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -73,9 +73,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_four() {
-        assert_eq!(STAGE, 4);
-        assert_eq!(STAGE_NAME, "display-control");
+    fn stage_constants_describe_stage_five() {
+        assert_eq!(STAGE, 5);
+        assert_eq!(STAGE_NAME, "media-capture");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 

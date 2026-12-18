@@ -1,0 +1,13 @@
+dx-app.exe :   native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出
+所在位置 行:4 字符: 1
++ & 'D:\dsh projects\droid-extend\rust\target\debug\dx-app.exe' @args 1 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  native 启动失败: ...）: 没有 stderr 输出:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  ddagrab 探测: 显卡0 "NVIDIA GeForce RTX 5070 Laptop GPU" #0=2560x1600 | 显卡1 "AMD Radeon(TM) 610M" #0=2560x1600
+  ddagrab 启动失败: 无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡0 "NVIDIA GeForce RTX 5070 Laptop GPU" #0=2560x1600 | 显卡1 "AMD Rad
+eon(TM) 610M" #0=2560x1600）；探测错误示例: 显卡0 #1: 退出码 1: [Parsed_ddagrab_0 @ 0000000002c50700] Failed to enumerate DXGI outpu
+t 1
+  gdigrab 采集已开始 1280x720@30
+  gdigrab 采集已停止: 帧 153，字节 491371，dropped 0

@@ -17,9 +17,9 @@
 
 | ADR | Decision topic | Status | Main verification / review stage |
 |---|---|---|---|
-| ADR-001 | No async runtime: OS threads + crossbeam/parking_lot | Accepted (reviewed in Stages 1/2/3) | Stages 1, 3, 6, 7 |
+| ADR-001 | No async runtime: OS threads + crossbeam/parking_lot | Accepted (reviewed in Stages 1/2/3/5) | Stages 1, 3, 5, 6, 7 |
 | ADR-002 | Keep HTML/CSS/JS and migrate the host bridge | Accepted in Stage 0 | Stages 0, 7 |
-| ADR-003 | Freeze DroidCapture.exe as a sidecar | Accepted | Stage 5 gate |
+| ADR-003 | Freeze DroidCapture.exe as a sidecar | Accepted (Stage 5 gate conclusion: keep the frozen sidecars) | Stage 5 gate |
 | ADR-004 | Freeze protocol; compatible auth / capability negotiation | Accepted | Stages 0, 3, 6, 8 |
 | ADR-005 | Config schema v1, migration, unknown keys and backup | Accepted in Stage 0 (implemented in Stage 1) | Stages 0, 1, 7, 9 |
 | ADR-006 | VDD ownership and display backend | Accepted | Stages 0, 4 |
@@ -28,12 +28,12 @@
 | ADR-009 | Final Python removal and keep list | Accepted | Stages 8, 9, 10 |
 | ADR-010 | Title bar: verify hybrid at runtime first, full HTML if needed | Accepted in Stage 0 | Stages 0, 7 |
 | ADR-011 | Port 27184 touch auth and minimal elevated-helper assessment | Accepted in Stage 0 | Stages 6, 8, 9 |
-| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1; reused in Stages 2/3) | Stages 0, 1, 9 |
+| ADR-012 | Rust toolchain, CI and release toolchain pinning/verification | Accepted in Stage 0 (active in Stage 1; reused in Stages 2/3/4/5) | Stages 0, 1, 9 |
 | ADR-013 | Prerelease / update semantics, rollback and install receipt | Accepted in Stage 0 | Stages 0, 9 |
 
 ## ADR-001 No async runtime: OS threads + crossbeam/parking_lot
 
-**Status**: Accepted (frozen in Stage 0; implementation reviewed in Stages 1, 2 and 3).
+**Status**: Accepted (frozen in Stage 0; implementation reviewed in Stages 1, 2, 3 and 5).
 
 **Context**: The host workload is the Win32 message loop and WebView2 STA, blocking child processes and pipes, adb calls, local TCP listeners, COM and the tray; it serves one phone, at most one video client and one touch connection. The audit shows existing problems cluster in shared socket timeouts, unguarded start/stop, `Event` races and cleanup timeouts (H2, H4, H8), not in a missing async I/O framework.
 
@@ -61,6 +61,8 @@
 **Stage 2 implementation record (2026-12-16)**: `dx-device` remains synchronous and blocking: adb and PowerShell children use a per-call capture file plus polling, with `taskkill /F /T` reclamation after timeout/cancellation (`process.rs`); APK reading is pure synchronous ZIP/AXML parsing. No Tokio/thread pool, and no `crossbeam`/`parking_lot`, was added. The only new external dependency is `miniz_oxide` 0.8.9 (`default-features = false`, `features = ["with-alloc"]`, no unsafe, no C, used only by `dx-device` for DEFLATE; D2-1). Results are in `STAGE2_ADB_ANDROID_DEVICE_MANAGEMENT.en.md` §2/§3.
 
 **Stage 3 implementation record (2026-12-16)**: `dx-protocol` is a pure synchronous codec/parser model; `dx-session` still uses OS threads + `std::sync::mpsc::sync_channel` + `Mutex`/`Condvar` + blocking `TcpListener` (each connection is a non-blocking socket with logical deadlines). No Tokio/async, thread pool, `crossbeam` or `parking_lot` was introduced, and Stage 3 **adds no external dependencies**. `StreamServer` has a single writer, independent read/write deadlines and slow-client isolation; the session supervisor handles commands serially and drives pump/watchdog/stats on a 50 ms tick; the replay capture source is the Stage 3 verification stand-in, with real capture left to Stage 5. Results are in `STAGE3_PROTOCOL_AND_SESSION.en.md` §2/§3.
+
+**Stage 5 implementation record (2026-12-18)**: `dx-media` remains OS threads + `std::sync::mpsc::sync_channel` (capture thread → bounded queue, default capacity 6) + `Mutex`/`Condvar` backpressure: a full queue blocks the capture reader thread instead of dropping frames; `DroidCapture.exe` / ffmpeg children each have dedicated stdout/stderr reader threads, and after H-01 the stdout reader starts only after the startup stabilisation window (default 1200 ms); `dx-session` wires the capture source, send observer and trace file serially on the existing supervisor thread + 50 ms tick, still with no Tokio/async runtime, thread pool, `crossbeam` or `parking_lot`, and Stage 5 adds no external dependencies. Sampling changes: capture uses per-AU host-monotonic µs timestamps (`t_stamp_us`) + native clock alignment (`offset = min(t_stamp − t_out)`, `t_enc_done_est = min(t_out + offset, t_stamp)`, `t_enc_start_est = done − enc`); the send side records `t_send_us` and true wire bytes (12-byte frame header + payload); the handshake uses µs; the `wire_bytes` doc was corrected from 4 B to 12 B (H-05). Results are in `STAGE5_MEDIA_CAPTURE.en.md` §2/§3 and `docs/evidence/stage5/`.
 
 ## ADR-002 Keep HTML/CSS/JS and migrate the host bridge
 
@@ -91,7 +93,7 @@
 
 ## ADR-003 Freeze DroidCapture.exe as a sidecar
 
-**Status**: Accepted (user accepted default #2; Stage 5 decision gate).
+**Status**: Accepted (user accepted default #2; Stage 5 decision gate concluded: keep the frozen sidecars).
 
 **Context**: `DroidCapture.exe` is a C++17 + NVENC native capture process with ffmpeg as fallback. The audit confirmed it lacks `nvEncodeAPI.h` and build scripts, so it cannot currently be reproduced from the repo; yet it is the core of the low-latency path, and no isolated benchmark shows that rewriting DDA/NVENC in Rust would pay off. What the host layer can improve first is orchestration, timestamps, backpressure and fallback.
 
@@ -114,6 +116,8 @@
 **Consequences**: Release packages keep the C++ sidecar and ffmpeg, requiring hash verification, crash monitoring and signing/integrity coverage; capture ceilings remain set by the sidecar and encoder, so host optimisation cannot replace capture benchmarks; Stage 5 may add experiment cost.
 
 **Verification / rollback**: Stage 5 compares native/ffmpeg capture FPS, fresh-frame ratio, encode time, GPU use, per-frame timestamps and latency breakdown, and tests crash and device-loss recovery; the sidecar file is untouched, and `dx-media` can fall back to the old capture orchestration or ffmpeg; hash mismatch refuses to start with a clear error.
+
+**Stage 5 implementation record and decision gate conclusion (2026-12-18)**: `dx-media` capture orchestration is implemented (the `CaptureBackend` trait; `DroidCapture.exe` and ffmpeg/`ddagrab`/`gdigrab` child lifecycle, Annex-B and per-AU timestamps, capacity-6 bounded queue and backpressure, IDR requests, crash / device-loss recovery, structured native `perf` output and JSONL trace) and the bench comparison and real-machine verification are complete; the sidecar files are untouched — `DroidCapture.exe` 221,696 B SHA-256 `4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db`, ffmpeg 6.0 (81,114,624 B) — and keep shipping. **Decision gate conclusion: keep the frozen `DroidCapture.exe` / ffmpeg sidecars, do not invest in a Rust DDA/NVENC rewrite, and add no Rust capturer experiment (U2: no prototype data).** Rationale: (1) the P3 on arm (old-native vs rust-native, 5 rounds each) shows no regression — capture FPS 120.00→120.01, encode p50 2.254→2.268 ms, GPU/CPU/RSS within noise — so the orchestration layer already brings the Rust path to the same floor as direct native capture, and the remaining cost sits in the sidecar encoder itself; the P3 nd arm regresses only in `startup`/`first_frame` (1259.1 vs 272.1 ms), which is the deliberate 1200 ms Rust startup stabilisation window matching old Python's 1.2 s wait, while FPS/encode/GPU are within noise (n=5; MDE and Wilcoxon in the bench README). (2) H-07 (keyframe 2 s gating silently dropping `DXK1`) and H-08 (`snapshot` 2 s timeout killing `--capture auto`) both sit in the session/orchestration layer and were fixed with real-machine regression (run9, `session-auto`); Stage 5 closed H-01 to H-05, H-07 and H-08, all in orchestration/session/CLI. (3) Reproducible build: the audit §6 fact that the sidecar lacks headers/build scripts is unchanged, so a DDA/NVENC rewrite would add GPU lifetime, encoder parameters and an unreproducible build at once (see “Alternatives” above). (4) Real-machine and bench evidence: `docs/evidence/stage5/{e2e/run4,deviceloss,keyframe-recovery/run9,fallback/,bench/}`; 58 valid bench rounds with paired step statistics (bootstrap 10,000, MDE, Wilcoxon; the dedicated 12-round A/A is within noise). Rollback: `dx-media` can fall back to ffmpeg or the old capture orchestration; the `CaptureBackend` trait keeps the boundary for a future independent experiment, and if sidecar sources and a reproducible build chain appear, unfreezing is re-evaluated per this ADR.
 
 ## ADR-004 Freeze protocol; compatible auth / capability negotiation
 
@@ -343,7 +347,7 @@
 
 ## ADR-012 Rust toolchain, CI and release toolchain pinning/verification
 
-**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; reused in Stages 2/3; extended to full builds in Stage 9).
+**Status**: Accepted in Stage 0 (prepared in Stage 0; active in Stage 1 with pinned toolchain, `Cargo.lock` and CI; reused in Stages 2/3/4/5; extended to full builds in Stage 9).
 
 **Context**: This machine has no rustc/cargo/rustup and no `g++`/`gcc`, but has MSVC 2022 (`D:\msvc2022`), WebView2 158 and Inno Setup 6; §2 suggested a GNU toolchain, while the audit revision recommends MSVC. Release reproducibility is weak: `tools/sdk` is ignored and unverified, the extension version drifts between `sdk_manifest`, `provision2.py` and CI, a missing keystore triggers random generation with a hard-coded password, CI does not build a signed APK, Inno paths are hard-coded with no dependency pinning, `.spec` is stale with hard-coded developer paths, `release.py` uses `git add -A` and skips same-named assets, and notes verification is missing (M9). Accepted defaults #1 and #13 confirm rustup + MSVC + CI and the Windows 10 2004+/11 x64 support scope.
 
@@ -376,6 +380,8 @@
 **Stage 3 implementation record (2026-12-16)**: The pinned `1.100.1` and `rust.yml` (unchanged) continue; Stage 3 adds no dependencies, and `Cargo.lock` was updated to 4180 B (SHA-256 `2bb73574…5420`) because the workspace version was bumped to `3.0.0-beta.4` (dependency tree unchanged). `xtask` now reports stage 3 (`protocol-and-session`) and `check` covers 33 suites and 873 tests; `docs/evidence/stage3/gates-rust.txt` and `gates-python.txt` record the full local runs (Python 259). After implementation commit `7526988` (tag `stage3-protocol-session`), per user m54231 `tools/auto_release.py` auto-published 3.0.0-beta.4; the wrap-up commit is `e5f9886` and the release commit is `e327452` (only `APP_DATE` updated to 2026-12-17, tag `v3.0.0-beta.4` -> `e327452`); GitHub Actions `Rust CI` run `49840877062` on `e327452` is success (`docs/evidence/stage3/github-actions-rust-ci-e327452.json`). The bump integration fixed hard-coded test identities in `auto_release.bump_versions` (the settings-interop fallback is now updated by regex, and the session interop derives expected version/stage at runtime from `dx-app --version` or source constants); `release.py` and `rust.yml` are unchanged; `xtask` still does not verify dependency hashes or full builds (Stage 9).
 
 **Stage 4 implementation record (2026-12-18)**: The pinned `1.100.1` and `rust.yml` (unchanged) continue; Stage 4 adds no dependencies and `Cargo.lock` changed only with the workspace version bump. `xtask` reports stage 4 (`display-control`); implementation commit `c23e8a2` (tag `stage4-display-control`); independent verification and local gates: 34 suites, 963 tests, 0 failed / 0 ignored, fmt/clippy `-D warnings` pass (`docs/evidence/stage4/gates-rust-frozen-verifier.txt`, `verifier-report.md`). Per user m54231 `tools/auto_release.py` auto-published 3.0.0-beta.5: release commit `045e069565a5d0619175a2fc934d9dbd7155b3ee` (tag `v3.0.0-beta.5` → `045e069`), release verification summary `docs/evidence/stage4/auto-release-3.0.0-beta.5.json` (1,319 B, 6 assets, `latest` still `v2.4.9`); GitHub Actions `Rust CI` run `50112920633` on `045e069` is success (archived as `docs/evidence/stage4/github-actions-rust-ci-045e069.json`, 1,864 B); `release.py` and `rust.yml` are unchanged; `xtask` still does not verify dependency hashes or full builds (Stage 9).
+
+**Stage 5 implementation record (2026-12-18)**: The pinned `1.100.1` and `rust.yml` (unchanged) continue; Stage 5 **adds no external dependencies**; `Cargo.lock` was updated to 4193 B (SHA-256 `bd5c133031fbc093d977c7bd18aecd5289a5eca435901059a16d1828e43caf56`) for the workspace version bump, adding only the path dependencies `dx-session` / `dx-app` → local `dx-media`, with the external dependency tree unchanged. `xtask` reports stage 5 (`media-capture`); local full gates: **26 `test result` groups, 1114 passed / 0 failed / 0 ignored**, `fmt --check`, `clippy --workspace --all-targets -- -D warnings` and `xtask check` all pass (`docs/evidence/stage5/gates-rust-final.txt`; the verifier wave1 was 1113 plus one H-08 unit test); Python **318 tests OK** (`gates-python-final.txt`). Implementation commit `<TBD>` (stage tag `<TBD>`); per user m54231 `tools/auto_release.py` auto-published 3.0.0-beta.6: release commit `<TBD>` (tag `v3.0.0-beta.6` → `<TBD>`), release verification summary `docs/evidence/stage5/auto-release-3.0.0-beta.6.json` and CI archive `docs/evidence/stage5/github-actions-rust-ci-<TBD>.json` (to be filled in); `release.py` and `rust.yml` are unchanged; `xtask` still does not verify dependency hashes or full builds (Stage 9).
 
 ## ADR-013 Prerelease / update semantics, rollback and install receipt
 

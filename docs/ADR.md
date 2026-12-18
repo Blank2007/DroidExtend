@@ -17,9 +17,9 @@
 
 | ADR | 决策主题 | 状态 | 主要验证 / 复核阶段 |
 |---|---|---|---|
-| ADR-001 | 无线程运行时：OS 线程 + crossbeam/parking_lot | 已接受（阶段 1/2/3 复核实现） | 阶段 1、3、6、7 |
+| ADR-001 | 无线程运行时：OS 线程 + crossbeam/parking_lot | 已接受（阶段 1/2/3/5 复核实现） | 阶段 1、3、5、6、7 |
 | ADR-002 | 保留 HTML/CSS/JS 前端与宿主桥接迁移 | 阶段 0 接受 | 阶段 0、7 |
-| ADR-003 | DroidCapture.exe 冻结为 sidecar | 已接受 | 阶段 5 决策门 |
+| ADR-003 | DroidCapture.exe 冻结为 sidecar | 已接受（阶段 5 决策门结论：保留冻结 sidecar） | 阶段 5 决策门 |
 | ADR-004 | 协议冻结与兼容认证 / 能力协商 | 已接受 | 阶段 0、3、6、8 |
 | ADR-005 | 配置 schema v1、迁移、未知键与备份 | 阶段 0 接受（阶段 1 已实施） | 阶段 0、1、7、9 |
 | ADR-006 | VDD 归属识别与显示操作后端 | 已接受 | 阶段 0、4 |
@@ -28,12 +28,12 @@
 | ADR-009 | 最终移除 Python 与保留清单 | 已接受 | 阶段 8、9、10 |
 | ADR-010 | 标题栏方案：先验证 hybrid，必要时全 HTML | 阶段 0 接受 | 阶段 0、7 |
 | ADR-011 | 27184 触摸认证与最小提权 helper 评估 | 阶段 0 接受 | 阶段 6、8、9 |
-| ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3 沿用） | 阶段 0、1、9 |
+| ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3/4/5 沿用） | 阶段 0、1、9 |
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受 | 阶段 0、9 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
-**状态**：已接受（阶段 0 冻结；阶段 1/2/3 复核实现）。
+**状态**：已接受（阶段 0 冻结；阶段 1/2/3/5 复核实现）。
 
 **背景**：主机端的工作负载是 Win32 消息循环与 WebView2 STA、阻塞式子进程与管道读写、adb 调用、本机 TCP 监听、COM 与托盘；同时只服务一台手机、至多一个视频客户端与一个触摸连接。审计显示现有问题集中在共享 socket 超时、启停无守卫、`Event` 竞态与清理超时（H2、H4、H8），而非缺少异步 I/O 框架。
 
@@ -61,6 +61,8 @@
 **阶段 2 实施记录（2026-12-16）**：`dx-device` 仍为同步阻塞模型：adb 与 PowerShell 子进程以独立捕获文件 + 轮询 + 超时/取消后 `taskkill /F /T` 回收（`process.rs`），APK 读取为纯同步 ZIP/AXML 解析；未引入 Tokio/线程池，也未新增 `crossbeam`/`parking_lot`。唯一新增外部依赖为 `miniz_oxide` 0.8.9（`default-features = false`、`features = ["with-alloc"]`，无 unsafe、无 C，仅 `dx-device` 使用，用于 DEFLATE 解压；D2-1）。结果见 `阶段2-ADB与Android设备管理.md` §2/§3。
 
 **阶段 3 实施记录（2026-12-16）**：`dx-protocol` 为纯同步编解码/解析模型；`dx-session` 仍为 OS 线程 + `std::sync::mpsc::sync_channel` + `Mutex`/`Condvar` + 阻塞 `TcpListener`（每连接非阻塞 socket + 逻辑截止时间），未引入 Tokio/async、线程池、`crossbeam` 或 `parking_lot`，阶段 3 **未新增任何外部依赖**。`StreamServer` 单写者、独立读写截止时间与慢客户端隔离；会话监督线程串行处理命令并以 50 ms tick 驱动 pump/watchdog/stats；Replay 采集源为阶段 3 验证替身，真实采集留阶段 5。结果见 `阶段3-协议与会话.md` §2/§3。
+
+**阶段 5 实施记录（2026-12-18）**：`dx-media` 仍为 OS 线程 + `std::sync::mpsc::sync_channel`（采集线程 → 有界队列，默认容量 6）+ `Mutex`/`Condvar` 背压，队列满时阻塞采集读取线程而非丢帧；`DroidCapture.exe` / ffmpeg 子进程各由独立线程读取 stdout/stderr，H-01 后 stdout reader 延迟到启动稳定窗结束（默认 1200 ms）再开始读帧；`dx-session` 在原有监督线程 + 50 ms tick 上串行接入采集源、发送观察者与 trace 写盘，仍无 Tokio/async 运行时、线程池、`crossbeam` 或 `parking_lot`，阶段 5 未新增任何外部依赖。采样口径变化：采集侧逐 AU 改用 host 单调 µs 时间戳（`t_stamp_us`）+ native 时钟对齐（`offset = min(t_stamp − t_out)`、`t_enc_done_est = min(t_out + offset, t_stamp)`、`t_enc_start_est = done − enc`），发送侧记录 `t_send_us` 与真实 wire 字节（帧头 12 B + payload），握手改为 µs；`wire_bytes` 文档口径由旧 4 B 修正为 12 B（H-05）。结果见 `阶段5-采集与媒体编排.md` §2/§3 与 `docs/evidence/stage5/`。
 
 ## ADR-002 保留 HTML/CSS/JS 前端与宿主桥接迁移
 
@@ -91,7 +93,7 @@
 
 ## ADR-003 DroidCapture.exe 冻结为 sidecar
 
-**状态**：已接受（用户已接受默认第 2 项；阶段 5 决策门复核）。
+**状态**：已接受（用户已接受默认第 2 项；阶段 5 决策门已结论：保留冻结 sidecar）。
 
 **背景**：`DroidCapture.exe` 是 C++17 + NVENC 的原生采集器，ffmpeg 为回退后端。审计确认其缺少 `nvEncodeAPI.h` 与构建脚本，当前无法从仓库复现构建；但它是现有低延迟链路的核心，且尚无隔离基准证明用 Rust 重做 DDA/NVENC 会带来收益。主机层真正可先改进的是编排、时间戳、背压与降级。
 
@@ -114,6 +116,8 @@
 **影响**：发布包继续携带 C++ sidecar 与 ffmpeg，需要哈希校验、崩溃监控与签名/完整性覆盖；采集上限仍由 sidecar 与编码器决定，主机层优化不能替代采集层基准；阶段 5 可能追加实验成本。
 
 **验证 / 回滚**：阶段 5 对照 native/ffmpeg 的采集 FPS、新内容帧占比、编码耗时、GPU 占用、逐帧时间戳与延迟拆分，并测试崩溃与设备丢失恢复；sidecar 文件不动，`dx-media` 可回退旧采集编排或 ffmpeg；哈希不匹配时拒绝启动并给出明确错误。
+
+**阶段 5 实施记录与决策门结论（2026-12-18）**：已实现 `dx-media` 采集编排（`CaptureBackend` trait；`DroidCapture.exe` 与 ffmpeg/`ddagrab`/`gdigrab` 子进程生命周期、Annex-B 与逐 AU 时间戳、容量 6 有界队列与背压、IDR 请求、崩溃/设备丢失恢复、native `perf` 结构化输出与 JSONL trace）并完成 bench 对照与真机验证；侧车文件未改，`DroidCapture.exe` 221,696 B SHA-256 `4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db`、ffmpeg 6.0（81,114,624 B）继续随发布包携带。**决策门结论：保留冻结的 `DroidCapture.exe` / ffmpeg sidecar，不投入 Rust DDA/NVENC 重写，也不新增 Rust 采集器实验（U2：无原型数据）。** 依据：① bench P3 on 臂（`old-native` vs `rust-native`，各 5 轮）无退化——capture FPS 120.00→120.01、编码 p50 2.254→2.268 ms、GPU/CPU/RSS 均在噪声内，说明编排层已把 Rust 路径带到与原生直连相同的下界，剩余成本在 sidecar 编码器本身；P3 nd 臂仅 `startup`/`first_frame` 1259.1 vs 272.1 ms 退化，Rust 1200 ms 启动稳定窗与旧 Python 的 1.2 s 等待同源，FPS/编码/GPU 均噪声内（n=5，MDE 与 Wilcoxon 见 bench README）。② H-07（关键帧 2 s 门控静默丢弃 `DXK1`）与 H-08（`snapshot` 2 s 超时误杀 `--capture auto`）均发生在会话/编排层并已修复、真机回归（run9、`session-auto`），与采集器实现无关；阶段 5 共关闭 H-01..H-05、H-07、H-08，均在编排/会话/CLI 层。③ 构建可复现：裁决依据审计 §6 的 sidecar 缺头文件/构建脚本现状未变，仍未补齐可复现构建链，把 DDA/NVENC 重写纳入迁移会同时引入 GPU 生命周期、编码参数与不可复现构建三重风险（见上文「替代方案」）。④ 真机与 bench 证据：`docs/evidence/stage5/{e2e/run4,deviceloss,keyframe-recovery/run9,fallback/,bench/}`；bench 独立步进成对统计 58 有效轮（bootstrap 10,000、MDE、Wilcoxon、A/A 专用 12 轮 within noise）。回退：`dx-media` 可回退 ffmpeg 或旧采集编排；`CaptureBackend` trait 保留将来独立实验边界，若后续补齐 sidecar 源码与可复现构建链，按本 ADR 重新评估解除冻结。
 
 ## ADR-004 协议冻结与兼容认证 / 能力协商
 
@@ -344,7 +348,7 @@
 
 ## ADR-012 Rust 工具链、CI 与发布工具链固定校验
 
-**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 2/3 沿用；阶段 9 扩展到完整构建）。
+**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 2/3/4/5 沿用；阶段 9 扩展到完整构建）。
 
 **背景**：本机没有 rustc/cargo/rustup，也没有 `g++`/`gcc`，但已有 MSVC 2022（`D:\msvc2022`）、WebView2 158 与 Inno Setup 6；§2 曾建议 GNU 工具链，审计修订建议 MSVC。发布侧可复现性不足：`tools/sdk` 被忽略且无校验和，`sdk_manifest` 与 `provision2.py`/CI 的扩展版本漂移，keystore 缺失时自动随机生成且密码硬编码，CI 不构建签名 APK，Inno 路径硬编码、无依赖锁定，`.spec` 过期且硬编码开发机路径，`release.py` 使用 `git add -A` 并跳过同名资产，notes 校验缺失（M9）。已接受默认第 1 项与第 13 项确认 rustup + MSVC + CI 及 Windows 10 2004+/11 x64 支持范围。
 
@@ -377,6 +381,8 @@
 **阶段 3 实施记录（2026-12-16）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 3 未新增依赖，`Cargo.lock` 因工作区版本 bump 为 `3.0.0-beta.4` 更新为 4180 B（SHA-256 `2bb73574…5420`，依赖树未增删）。`xtask` 阶段号更新为 3（`protocol-and-session`），`check` 覆盖 33 套件 873 tests；`docs/evidence/stage3/gates-rust.txt`、`gates-python.txt` 记录本机全量（Python 259）。阶段 3 实现提交 `7526988`（tag `stage3-protocol-session`）后按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.4；收尾提交 `e5f9886`，发布提交 `e327452`（仅 `APP_DATE` 更新为 2026-12-17，tag `v3.0.0-beta.4` → `e327452`）；GitHub Actions `Rust CI` run `49840877062` 在 `e327452` 上 success（`docs/evidence/stage3/github-actions-rust-ci-e327452.json`）。bump 联调修复了 `auto_release.bump_versions` 的硬编码测试身份（settings 互操作 fallback 改为正则同步，session 互操作改为运行时解析 `dx-app --version`/源码常量），`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希/完整构建（阶段 9）。
 
 **阶段 4 实施记录（2026-12-18）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 4 未新增依赖，`Cargo.lock` 仅随工作区版本 bump 更新。`xtask` 报告阶段 4（`display-control`）；实现提交 `c23e8a2`（tag `stage4-display-control`）；独立验证与本地门禁为 34 套件 963 测试全过（0 failed / 0 ignored），fmt/clippy `-D warnings` 通过，详见 `docs/evidence/stage4/gates-rust-frozen-verifier.txt` 与 `verifier-report.md`。按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.5：发布提交 `045e069565a5d0619175a2fc934d9dbd7155b3ee`（tag `v3.0.0-beta.5` → `045e069`），发布校验摘要 `docs/evidence/stage4/auto-release-3.0.0-beta.5.json`（1,319 B，6 资产、`latest` 仍为 `v2.4.9`）；GitHub Actions `Rust CI` run `50112920633` 在 `045e069` 上 success（归档 `docs/evidence/stage4/github-actions-rust-ci-045e069.json`，1,864 B）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
+
+**阶段 5 实施记录（2026-12-18）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 5 **未新增外部依赖**，`Cargo.lock` 因工作区版本 bump 更新为 4193 B（SHA-256 `bd5c133031fbc093d977c7bd18aecd5289a5eca435901059a16d1828e43caf56`），仅新增 `dx-session`/`dx-app` 对本地 `dx-media` 的路径依赖，外部依赖树未增删。`xtask` 报告阶段 5（`media-capture`）；本地全量门禁 **26 个 test result、1114 passed / 0 failed / 0 ignored**，`fmt --check`、`clippy --workspace --all-targets -- -D warnings`、`xtask check` 全过（`docs/evidence/stage5/gates-rust-final.txt`，独立验证员 wave1 1113 + H-08 新增 1 单测）；Python **318 tests OK**（`gates-python-final.txt`）。实现提交 `<待补记>`（阶段 tag `<待补记>`）；按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.6：发布提交 `<待补记>`（tag `v3.0.0-beta.6` → `<待补记>`），发布校验摘要 `docs/evidence/stage5/auto-release-3.0.0-beta.6.json`、CI 归档 `docs/evidence/stage5/github-actions-rust-ci-<待补记>.json`（待补记）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
 
 ## ADR-013 预发布 / 更新语义、回滚与安装回执
 

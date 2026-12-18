@@ -1,0 +1,217 @@
+{
+  "backend_used": "native",
+  "bytes_sent": 0,
+  "capture": {
+    "active": false,
+    "backend": "native",
+    "bytes": 7352168,
+    "capture_fps": 120.52980132450331,
+    "capture_mbps": 1.1168741721854305,
+    "fps": 120,
+    "frames": 3511,
+    "height": 1600,
+    "width": 2560
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 0,
+    "keyframe_requests": 0,
+    "last_stats": null,
+    "portrait": null,
+    "stats_age_ms": null
+  },
+  "clients_total": 0,
+  "dropped": 0,
+  "duration_requested_ms": 42000,
+  "elapsed_ms": 42066,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 7280,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 28255,
+      "detail": "采集进程已退出",
+      "kind": "capture_lost",
+      "seq": 4
+    },
+    {
+      "at_ms": 28255,
+      "detail": "listening->recovering_capture",
+      "kind": "state_changed",
+      "seq": 5
+    },
+    {
+      "at_ms": 29741,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_recovered",
+      "seq": 6
+    },
+    {
+      "at_ms": 29741,
+      "detail": "recovering_capture->listening",
+      "kind": "state_changed",
+      "seq": 7
+    },
+    {
+      "at_ms": 33569,
+      "detail": "采集进程已退出",
+      "kind": "capture_lost",
+      "seq": 8
+    },
+    {
+      "at_ms": 33569,
+      "detail": "listening->recovering_capture",
+      "kind": "state_changed",
+      "seq": 9
+    },
+    {
+      "at_ms": 35058,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_recovered",
+      "seq": 10
+    },
+    {
+      "at_ms": 35058,
+      "detail": "recovering_capture->listening",
+      "kind": "state_changed",
+      "seq": 11
+    },
+    {
+      "at_ms": 42002,
+      "detail": "listening->stopping",
+      "kind": "state_changed",
+      "seq": 12
+    },
+    {
+      "at_ms": 42002,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 13
+    },
+    {
+      "at_ms": 42066,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 14
+    },
+    {
+      "at_ms": 42066,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 15
+    }
+  ],
+  "ever_client": false,
+  "frames_sent": 0,
+  "keyframe_requests": 0,
+  "last_stats_line": null,
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "19:38:22 [INFO] 监听 127.0.0.1:63042，等待手机连接…",
+    "19:38:28 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "19:38:28 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "19:38:28 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "19:38:28 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "19:38:28 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "19:38:28 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "19:38:28 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "19:38:28 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "19:38:28 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "19:38:28 [INFO]   [native] win32 cursor: flags=0x1 pos=1859,1599",
+    "19:38:29 [INFO]   native 采集已开始 2560x1600@120",
+    "19:38:29 [INFO] 编码器 h264_nvenc / 采集 native",
+    "19:38:50 [INFO]   native: 采集访问丢失（access lost）: AcquireNextFrame 0x887A0026 access lost (display mode change, session switch or secure desktop)",
+    "19:38:50 [INFO]   [native] AcquireNextFrame 0x887A0026 access lost (display mode change, session switch or secure desktop)",
+    "19:38:50 [INFO]   [native] stopped after 2364 frames",
+    "19:38:50 [INFO] 采集中断：采集进程已退出（DXGI 报 887a0026 ACCESS_LOST：显示模式变了，或者刚弹过 UAC 提权窗口），正在重连采集…",
+    "19:38:50 [INFO]   ffmpeg: stopped after 2364 frames",
+    "19:38:50 [INFO]   native 采集已停止: 帧 2363，字节 4580239，dropped 0",
+    "19:38:50 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=1920x1080@0,0",
+    "19:38:50 [INFO]   原生采集输出 1920x1080 与请求 2560x1600 不一致，DroidCapture 将缩放",
+    "19:38:50 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "19:38:50 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 1920x1080",
+    "19:38:50 [INFO]   [native] duplication 1920x1080 -> encode 2560x1600",
+    "19:38:50 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "19:38:50 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "19:38:50 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "19:38:50 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "19:38:50 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "19:38:50 [INFO]   [native] win32 cursor: flags=0x1 pos=960,540",
+    "19:38:51 [INFO]   native 采集已开始 2560x1600@120",
+    "19:38:51 [INFO]   采集已恢复: native  2560x1600@120",
+    "19:38:55 [INFO]   [native] FATAL AcquireNextFrame INVALID_CALL -- a frame was not released",
+    "19:38:55 [INFO]   [native] stopped after 315 frames",
+    "19:38:55 [INFO] 采集中断：采集进程已退出，正在重连采集…",
+    "19:38:55 [INFO]   ffmpeg: stopped after 315 frames",
+    "19:38:55 [INFO]   native 采集已停止: 帧 314，字节 1040658，dropped 0",
+    "19:38:55 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "19:38:56 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "19:38:56 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "19:38:56 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "19:38:56 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "19:38:56 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "19:38:56 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "19:38:56 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "19:38:56 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "19:38:56 [INFO]   [native] win32 cursor: flags=0x1 pos=1280,800",
+    "19:38:57 [INFO]   native 采集已开始 2560x1600@120",
+    "19:38:57 [INFO]   采集已恢复: native  2560x1600@120",
+    "19:39:04 [INFO]   native 采集已停止: 帧 834，字节 1731271，dropped 0",
+    "19:39:04 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 63042,
+  "reconnects": 0,
+  "recoveries": 2,
+  "server": {
+    "bytes": 0,
+    "clients": 0,
+    "dropped": 0,
+    "send_ms": 0,
+    "sent": 0,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 4,
+  "stage_name": "display-control",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 51,
+    "elapsed_ms": 64,
+    "server_stop_ms": 2,
+    "state": "stopped"
+  },
+  "trace_path": "D:\\dsh projects\\droid-extend\\rust\\target\\tmp\\stage5-e2e\\lead-deviceloss\\trace.jsonl",
+  "version": "3.0.0-beta.5",
+  "warnings": [],
+  "wire_bytes": 0
+}

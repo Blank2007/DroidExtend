@@ -18,6 +18,15 @@ pub trait Clock: Send + Sync {
 
     /// Milliseconds since an arbitrary process-local monotonic origin.
     fn now_monotonic_ms(&self) -> u64;
+
+    /// Microseconds since the same process-local monotonic origin.
+    ///
+    /// The default derives microseconds from milliseconds for simple clocks;
+    /// [`SystemClock`] overrides it with true microsecond resolution so frame
+    /// timestamps can be attributed at access-unit boundaries (stage 5).
+    fn now_monotonic_us(&self) -> u64 {
+        self.now_monotonic_ms().saturating_mul(1_000)
+    }
 }
 
 /// Real system clock backed by `SystemTime` and a process-local `Instant`.
@@ -37,6 +46,11 @@ impl Clock for SystemClock {
     fn now_monotonic_ms(&self) -> u64 {
         let origin = MONOTONIC_ORIGIN.get_or_init(Instant::now);
         u64::try_from(origin.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    fn now_monotonic_us(&self) -> u64 {
+        let origin = MONOTONIC_ORIGIN.get_or_init(Instant::now);
+        u64::try_from(origin.elapsed().as_micros()).unwrap_or(u64::MAX)
     }
 }
 
@@ -107,6 +121,12 @@ pub fn now_unix_ms() -> u64 {
 #[must_use]
 pub fn monotonic_ms() -> u64 {
     SystemClock.now_monotonic_ms()
+}
+
+/// Convenience helper: process-local monotonic microseconds.
+#[must_use]
+pub fn monotonic_us() -> u64 {
+    SystemClock.now_monotonic_us()
 }
 
 /// Broken-down UTC date and time.
@@ -267,12 +287,15 @@ mod tests {
         let clock = FixedClock::new(1_000);
         assert_eq!(clock.now_unix_ms(), 1_000);
         assert_eq!(clock.now_monotonic_ms(), 0);
+        assert_eq!(clock.now_monotonic_us(), 0);
         clock.advance_ms(250);
         assert_eq!(clock.now_unix_ms(), 1_250);
         assert_eq!(clock.now_monotonic_ms(), 250);
+        assert_eq!(clock.now_monotonic_us(), 250_000);
         clock.set_unix_ms(5_000);
         assert_eq!(clock.now_unix_ms(), 5_000);
         assert_eq!(clock.now_monotonic_ms(), 250);
+        assert_eq!(clock.now_monotonic_us(), 250_000);
     }
 
     #[test]
@@ -295,7 +318,12 @@ mod tests {
         let first = clock.now_monotonic_ms();
         let second = clock.now_monotonic_ms();
         assert!(second >= first);
+        let first_us = clock.now_monotonic_us();
+        let second_us = clock.now_monotonic_us();
+        assert!(second_us >= first_us);
+        assert!(second_us - first_us < 1_000_000_000, "monotonic us jumped");
         assert!(now_unix_ms() > 1_704_067_200_000);
         let _ = monotonic_ms();
+        let _ = monotonic_us();
     }
 }

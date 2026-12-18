@@ -1,0 +1,16 @@
+Stage 5 final Python unittest (lead-run, 2026-12-18)
+command: python -m unittest discover -s tests -p test_*.py
+
+python : ..............................................................................................................
+.......................................................................................................................
+.........................................................................................
+At D:\dsh projects\droid-extend\tools\tmp\stage5-release\run_final_gates.ps1:9 char:1
++ python -m unittest discover -s tests -p 'test_*.py' *> "$log\unittest ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 318 tests in 86.603s
+
+OK

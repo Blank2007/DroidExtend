@@ -1,0 +1,2 @@
+  native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出
+native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出

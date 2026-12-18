@@ -132,6 +132,7 @@ SUMMARY_KEYS = {
     "keyframe_requests", "frames_sent", "bytes_sent", "dropped", "slow",
     "server", "capture", "client", "link", "recoveries", "last_stats_line",
     "events", "logs", "stop", "warnings",
+    "wire_bytes", "backend_used", "trace_path",
 }
 LOG_LINE_RE = re.compile(r"^\d{2}:\d{2}:\d{2} \[(INFO|WARN)\] .+$")
 

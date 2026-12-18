@@ -1,0 +1,2 @@
+{"attempt":0,"backend":"native","kind":"backend_start","ok":false,"reason":"DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出","v":1}
+{"v":1,"kind":"summary","ok":false,"backend":"","frames":0,"bytes":0,"sent":0,"dropped":0,"wire_bytes":0,"elapsed_ms":8013}

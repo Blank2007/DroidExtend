@@ -1,11 +1,20 @@
-//! Binary entry point for the DroidExtend host rewrite (stage 2: device-management).
+//! Binary entry point for the DroidExtend host CLI (`dx-app`).
 //!
-//! Plain invocations run the stage 1 startup demonstration implemented in
-//! dx_app::cli (resolve paths, migrate legacy data, load schema v1 settings,
-//! optionally save, write a startup log); `dx-app device ...` and
-//! `dx-app help device` are dispatched to the stage 2 device CLI. OS arguments
-//! are kept as OsString so non-UTF-8 paths survive `--root`. The full startup
-//! order, tray/GUI composition and --fix-display mode arrive in later stages.
+//! `main` collects the OS arguments as `OsString` (so non-UTF-8 paths survive
+//! `--root` and the other path options), calls `dx_app::cli::run_os`, writes
+//! the returned stdout and stderr buffers to the real streams, and returns the
+//! reported exit code unchanged.
+//!
+//! `run_os` handles the top-level `--fix-display` shortcut first and then
+//! dispatches the `device`, `proto`, `session`, `media` and `display`
+//! subcommands (including `help ...` for each of them) to their own CLIs.
+//! Everything else
+//! goes through the stage 1 startup path: path resolution, legacy migrations,
+//! settings loading with corrupt-file quarantine, optional saving and the
+//! startup log. The `display` CLI covers the virtual display commands:
+//! `status`, `scan`, `extend`, `mirror`, `retarget`, `attach`, `detach`,
+//! `stop`, `topology`, `release`, `vdd`, `xml`, `self-heal`, `power-off` and
+//! `fix-display`.
 
 use std::env;
 use std::ffi::OsString;

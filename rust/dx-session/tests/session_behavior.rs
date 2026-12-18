@@ -1000,8 +1000,33 @@ fn watchdog_recovers_from_stall_and_dead_capture() {
         SessionEventKind::CaptureRecovered { backend, width: 1280, height: 720, fps: 60 }
             if backend.as_str() == "fake"
     )));
+    // Session totals keep the counters of stopped backend instances: the
+    // current instance restarts its own counter at zero, the snapshot does not.
+    wait_until(
+        "frames flowing after second recovery",
+        Duration::from_secs(2),
+        &logs,
+        || (capture.frames() >= 2).then_some(()),
+    );
+    let totals = wait_until(
+        "cumulative capture stats cover previous instances",
+        Duration::from_secs(2),
+        &logs,
+        || {
+            let s = handle.snapshot().ok()?;
+            (s.capture.active && s.capture_stats.frames > capture.frames()).then_some(s)
+        },
+    );
+    assert_eq!(totals.capture.frames, totals.capture_stats.frames);
+    assert_eq!(totals.capture.bytes, totals.capture_stats.bytes);
+    assert!(totals.capture_stats.frames > capture.frames());
     let stop = handle.stop(Duration::from_secs(10)).expect("stop");
     assert_eq!(stop.state, SessionState::Stopped);
+    let after = handle.snapshot().expect("snapshot after stop");
+    assert!(after.capture_stats.frames >= totals.capture_stats.frames);
+    assert!(after.capture_stats.bytes >= totals.capture_stats.bytes);
+    assert_eq!(after.capture.frames, after.capture_stats.frames);
+    assert_eq!(after.capture.bytes, after.capture_stats.bytes);
 }
 
 #[test]

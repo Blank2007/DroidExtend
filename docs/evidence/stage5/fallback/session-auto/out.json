@@ -1,0 +1,207 @@
+{
+  "backend_used": "gdigrab",
+  "bytes_sent": 1806496,
+  "capture": {
+    "active": false,
+    "backend": "gdigrab",
+    "bytes": 2040865,
+    "capture_fps": 30.383091149273447,
+    "capture_mbps": 0.018642007926023777,
+    "fps": 30,
+    "frames": 708,
+    "height": 720,
+    "width": 1280
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": false,
+      "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+    },
+    {
+      "backend": "ddagrab",
+      "ok": false,
+      "reason": "无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #0: 退出码 1: [Parsed_ddagrab_0 @ 00000000028d0700] Failed to configure output pad on Parsed_ddagrab_0"
+    },
+    {
+      "backend": "gdigrab",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 120,
+    "keyframe_requests": 4,
+    "last_stats": {
+      "kbps": 678,
+      "latency_ms": 13,
+      "recv_fps": 30,
+      "shown_fps": 30
+    },
+    "portrait": false,
+    "stats_age_ms": 1422
+  },
+  "clients_total": 2,
+  "dropped": 0,
+  "duration_requested_ms": 26000,
+  "elapsed_ms": 26059,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 227,
+      "detail": "127.0.0.1:50114 hz=120",
+      "kind": "client_connected",
+      "seq": 3
+    },
+    {
+      "at_ms": 227,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 3478,
+      "detail": "gdigrab 1280x720@30",
+      "kind": "capture_started",
+      "seq": 5
+    },
+    {
+      "at_ms": 3478,
+      "detail": "streaming->listening",
+      "kind": "state_changed",
+      "seq": 6
+    },
+    {
+      "at_ms": 3478,
+      "detail": "",
+      "kind": "client_disconnected",
+      "seq": 7
+    },
+    {
+      "at_ms": 5111,
+      "detail": "127.0.0.1:50136 hz=0",
+      "kind": "client_connected",
+      "seq": 8
+    },
+    {
+      "at_ms": 5111,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 9
+    },
+    {
+      "at_ms": 12549,
+      "detail": "采集 30 fps · 发送 0.9 Mbps · 手机 收 30 fps / 显示 60 fps · 14 ms",
+      "kind": "stats",
+      "seq": 10
+    },
+    {
+      "at_ms": 23133,
+      "detail": "采集 30 fps · 发送 0.9 Mbps · 手机 收 30 fps / 显示 30 fps · 13 ms",
+      "kind": "stats",
+      "seq": 11
+    },
+    {
+      "at_ms": 26002,
+      "detail": "streaming->stopping",
+      "kind": "state_changed",
+      "seq": 12
+    },
+    {
+      "at_ms": 26002,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 13
+    },
+    {
+      "at_ms": 26059,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 14
+    },
+    {
+      "at_ms": 26059,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 15
+    }
+  ],
+  "ever_client": true,
+  "frames_sent": 627,
+  "keyframe_requests": 0,
+  "last_stats_line": "采集 30 fps · 发送 0.9 Mbps · 手机 收 30 fps / 显示 30 fps · 13 ms",
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "14:28:59 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "14:28:59 [INFO] 手机面板刷新率 120Hz",
+    "14:28:59 [INFO] 手机已连接: 127.0.0.1:50114",
+    "14:28:59 [INFO] 已发送握手 1280x720@30  NVENC VBR Q20 · 20Mbps",
+    "14:28:59 [INFO] 手机方向: 横屏",
+    "14:28:59 [INFO]   native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+    "14:29:01 [INFO]   ddagrab 探测: 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+    "14:29:01 [INFO]   ddagrab 启动失败: 无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #0: 退出码 1: [Parsed_ddagrab_0 @ 00000000028d0700] Failed to configure output pad on Parsed_ddagrab_0",
+    "14:29:02 [INFO]   gdigrab 采集已开始 1280x720@30",
+    "14:29:02 [INFO] 编码器 h264_nvenc / 采集 gdigrab",
+    "14:29:04 [INFO] 手机已连接: 127.0.0.1:50136",
+    "14:29:04 [INFO] 已发送握手 1280x720@30  NVENC VBR Q20 · 20Mbps",
+    "14:29:04 [INFO] 手机面板刷新率 120Hz（握手之后才到）",
+    "14:29:04 [INFO] 手机方向: 横屏",
+    "14:29:04 [INFO] 手机: first access unit has no SPS/PPS yet, asking for a keyframe",
+    "14:29:05 [INFO] 手机: behind (decoder busy), asking the host for a keyframe",
+    "14:29:05 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+    "14:29:05 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+    "14:29:05 [INFO] 手机: decoder configured video/avc 1280x720 lowLatency=true csd=48",
+    "14:29:05 [INFO] 手机: behind (behind by 601 ms), asking the host for a keyframe",
+    "14:29:05 [INFO] 手机: decoder output format: {crop-right=1279, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+    "14:29:05 [INFO] 手机: first frame rendered to the surface",
+    "14:29:11 [INFO] 采集 30 fps · 发送 0.9 Mbps · 手机 收 30 fps / 显示 60 fps · 14 ms",
+    "14:29:22 [INFO] 采集 30 fps · 发送 0.9 Mbps · 手机 收 30 fps / 显示 30 fps · 13 ms",
+    "14:29:25 [INFO]   gdigrab 采集已停止: 帧 708，字节 2040865，dropped 0",
+    "14:29:25 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 27183,
+  "reconnects": 1,
+  "recoveries": 0,
+  "server": {
+    "bytes": 1806496,
+    "clients": 2,
+    "dropped": 0,
+    "send_ms": 39.531,
+    "sent": 627,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 5,
+  "stage_name": "media-capture",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 46,
+    "elapsed_ms": 57,
+    "server_stop_ms": 4,
+    "state": "stopped"
+  },
+  "trace_path": "D:\\dsh projects\\droid-extend\\rust\\target\\tmp\\stage5-e2e\\lead-fallback-session2\\trace.jsonl",
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 1814020
+}

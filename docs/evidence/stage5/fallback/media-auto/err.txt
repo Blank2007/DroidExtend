@@ -1,0 +1,5 @@
+  native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出
+  ddagrab 探测: 显卡1 "AMD Radeon(TM) 610M" #0=2560x1600
+  ddagrab 启动失败: 无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡1 "AMD Radeon(TM) 610M" #0=2560x1600）；探测错误示例: 显卡0 #0: 退出码 1: [Parsed_ddagrab_0 @ 0000000002cc0900] Failed to configure output pad on Parsed_ddagrab_0
+  gdigrab 采集已开始 1280x720@30
+  gdigrab 采集已停止: 帧 152，字节 420151，dropped 0

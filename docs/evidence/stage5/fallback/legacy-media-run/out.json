@@ -1,0 +1,57 @@
+{
+  "attempts": [
+    {
+      "backend": "native",
+      "ok": false,
+      "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+    },
+    {
+      "backend": "ddagrab",
+      "ok": false,
+      "reason": "无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #1: 退出码 1: [Parsed_ddagrab_0 @ 0000000002c50700] Failed to enumerate DXGI output 1"
+    },
+    {
+      "backend": "gdigrab",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "backend": "gdigrab",
+  "bytes": 491371,
+  "command": "media capture",
+  "duration_ms": 4000,
+  "elapsed_ms": 4002.6,
+  "enc_ms": {
+    "count": 0,
+    "max": null,
+    "mean": null,
+    "p50": null,
+    "p90": null,
+    "p99": null
+  },
+  "exit_code": 1,
+  "fps": 30,
+  "fps_actual": 38.225,
+  "frames": 153,
+  "fresh": {
+    "false": 0,
+    "true": 0,
+    "unknown": 153
+  },
+  "fresh_ratio": null,
+  "height": 720,
+  "keyframes": 6,
+  "last_native_perf": null,
+  "logs": [
+    "  native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+    "  ddagrab 探测: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+    "  ddagrab 启动失败: 无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #1: 退出码 1: [Parsed_ddagrab_0 @ 0000000002c50700] Failed to enumerate DXGI output 1",
+    "  gdigrab 采集已开始 1280x720@30",
+    "  gdigrab 采集已停止: 帧 153，字节 491371，dropped 0"
+  ],
+  "native_perf": [],
+  "ok": true,
+  "startup_ms": 3224.3,
+  "trace_path": "D:\\dsh projects\\droid-extend\\rust\\target\\tmp\\stage5-e2e\\lead-fallback\\trace.jsonl",
+  "width": 1280
+}

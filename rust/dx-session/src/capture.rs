@@ -43,6 +43,12 @@ pub trait CaptureSource: Send + Sync {
     /// source). A successful return means the source will start producing.
     fn start(&self) -> dx_core::Result<CaptureStarted>;
 
+    /// Update the target frame rate for the next [`CaptureSource::start`].
+    ///
+    /// Default implementations ignore the hint; sources that encode at a
+    /// configurable rate apply it when restarted.
+    fn set_target_fps(&self, _fps: u32) {}
+
     /// Collect access units produced since the last call.
     ///
     /// Waits at most `timeout` for the next unit. Returns an empty vector when

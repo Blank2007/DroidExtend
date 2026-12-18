@@ -2927,7 +2927,7 @@ fn session_orientation_hint_disabled_by_match_phone_false() {
 }
 
 #[test]
-fn session_keyframe_requests_are_forwarded_and_throttled() {
+fn session_keyframe_requests_are_all_forwarded_and_log_is_throttled() {
     let logs = Logs::new();
     let mut config = session_config(0);
     config.keyframe_min_interval = Duration::from_millis(600);
@@ -2960,23 +2960,40 @@ fn session_keyframe_requests_are_forwarded_and_throttled() {
             .count(),
         1
     );
+    // A second DXK1 inside the log window still reaches the encoder: the old
+    // APK asks once and never retries, so dropping it can freeze the picture.
     phone_say(&mut phone, "DXK1");
-    wait_snapshot(&handle, Duration::from_secs(3), |snapshot| {
-        snapshot.client.keyframe_requests == 2
-    });
-    thread::sleep(Duration::from_millis(120));
-    let throttled = handle.snapshot().expect("snapshot");
-    assert_eq!(throttled.keyframe_requests, 1);
-    assert_eq!(capture.idr_calls(), 1);
-    assert_eq!(logs.count_exact("手机请求关键帧，已让编码器补一帧"), 1);
-    thread::sleep(Duration::from_millis(550));
-    phone_say(&mut phone, "DXK1");
-    let third = wait_snapshot(&handle, Duration::from_secs(3), |snapshot| {
+    let second = wait_snapshot(&handle, Duration::from_secs(3), |snapshot| {
         snapshot.keyframe_requests == 2
     });
-    assert_eq!(third.client.keyframe_requests, 3);
+    assert_eq!(second.client.keyframe_requests, 2);
     assert_eq!(capture.idr_calls(), 2);
+    assert_eq!(logs.count_exact("手机请求关键帧，已让编码器补一帧"), 1);
+    assert_eq!(
+        second
+            .events
+            .iter()
+            .filter(|event| matches!(event.kind, SessionEventKind::KeyframeRequested))
+            .count(),
+        1
+    );
+    // Once the window elapses the next request logs (and records an event) again.
+    thread::sleep(Duration::from_millis(650));
+    phone_say(&mut phone, "DXK1");
+    let third = wait_snapshot(&handle, Duration::from_secs(3), |snapshot| {
+        snapshot.keyframe_requests == 3
+    });
+    assert_eq!(third.client.keyframe_requests, 3);
+    assert_eq!(capture.idr_calls(), 3);
     assert_eq!(logs.count_exact("手机请求关键帧，已让编码器补一帧"), 2);
+    assert_eq!(
+        third
+            .events
+            .iter()
+            .filter(|event| matches!(event.kind, SessionEventKind::KeyframeRequested))
+            .count(),
+        2
+    );
     handle.stop(Duration::from_secs(3)).expect("stop");
     handle.shutdown(Duration::from_secs(2)).expect("shutdown");
 }

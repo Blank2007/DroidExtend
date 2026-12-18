@@ -1,0 +1,1 @@
+D:\dsh projects\droid-extend\rust\target\debug\dx-app.exe media capture --backend native --width 1280 --height 720 --fps 30 --duration 8 --json --root D:\dsh projects\droid-extend\rust\target\tmp\stage5-e2e\fake-root --trace D:\dsh projects\droid-extend\docs\evidence\stage5\probes\major1-media\trace.jsonl

@@ -1,0 +1,1899 @@
+{
+  "run4": {
+    "out": {
+      "ok": true,
+      "version": "3.0.0-beta.5",
+      "stage": 4,
+      "stage_name": "display-control",
+      "backend_used": "native",
+      "frames_sent": 2405,
+      "bytes_sent": 4375132,
+      "wire_bytes": 4403992,
+      "dropped": 0,
+      "slow": 0,
+      "clients_total": 1,
+      "recoveries": 0,
+      "reconnects": 0,
+      "keyframe_requests": 1,
+      "elapsed_ms": 26070,
+      "duration_requested_ms": 26000,
+      "last_stats_line": "采集 119 fps · 发送 1.4 Mbps · 手机 收 120 fps / 显示 119 fps · 12 ms",
+      "warnings": [],
+      "capture": {
+        "active": false,
+        "backend": "native",
+        "bytes": 4376163,
+        "capture_fps": 120.52980132450331,
+        "capture_mbps": 1.2516344370860928,
+        "fps": 120,
+        "frames": 2406,
+        "height": 1600,
+        "width": 2560
+      },
+      "server": {
+        "bytes": 4375132,
+        "clients": 1,
+        "dropped": 0,
+        "send_ms": 143.2297000000001,
+        "sent": 2405,
+        "slow": 0
+      },
+      "stop": {
+        "already_stopped": false,
+        "capture_stop_ms": 56,
+        "elapsed_ms": 69,
+        "server_stop_ms": 7,
+        "state": "stopped"
+      },
+      "client": {
+        "connected": false,
+        "hz": 120,
+        "keyframe_requests": 1,
+        "last_stats": {
+          "kbps": 1236,
+          "latency_ms": 11,
+          "recv_fps": 120,
+          "shown_fps": 120
+        },
+        "portrait": false,
+        "stats_age_ms": 1925
+      },
+      "events": [
+        [
+          "state_changed",
+          0,
+          "idle->starting"
+        ],
+        [
+          "state_changed",
+          1,
+          "starting->listening"
+        ],
+        [
+          "client_connected",
+          4719,
+          "127.0.0.1:49700 hz=0"
+        ],
+        [
+          "state_changed",
+          4719,
+          "listening->streaming"
+        ],
+        [
+          "capture_started",
+          5970,
+          "native 2560x1600@120"
+        ],
+        [
+          "keyframe_requested",
+          6142,
+          ""
+        ],
+        [
+          "stats",
+          12022,
+          "采集 119 fps · 发送 1.4 Mbps · 手机 收 120 fps / 显示 119 fps · 12 ms"
+        ],
+        [
+          "state_changed",
+          26001,
+          "streaming->stopping"
+        ],
+        [
+          "stopping",
+          26001,
+          ""
+        ],
+        [
+          "state_changed",
+          26070,
+          "stopping->stopped"
+        ],
+        [
+          "stopped",
+          26070,
+          ""
+        ]
+      ]
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/e2e/run4/trace.jsonl",
+      "kinds": {
+        "backend_start": 1,
+        "session_start": 1,
+        "capture": 2406,
+        "send": 2405,
+        "native_perf": 4,
+        "backend_stop": 1,
+        "summary": 1
+      },
+      "capture": {
+        "n": 2406,
+        "bytes": 4376163,
+        "fresh_true": 2378,
+        "fresh_false": 28,
+        "fresh_none": 0,
+        "fresh_ratio": 0.9884,
+        "keyframe_seqs": [
+          0,
+          23
+        ],
+        "enc_ms": {
+          "p50": 2.29,
+          "p90": 2.78,
+          "p99": 3.808,
+          "max": 4.34
+        },
+        "au_gap_ms": {
+          "p50": 8334,
+          "p90": 9232.0,
+          "p99": 9988.96,
+          "max": 28.75
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 2405,
+        "ok": 2405,
+        "fail": 0,
+        "payload_bytes": 4375132,
+        "wire_bytes": 4403992,
+        "stamp_to_send_us": {
+          "p50": 89,
+          "p90": 142.0,
+          "p99": 269.0,
+          "max": 3209
+        },
+        "send_us": {
+          "p50": 53,
+          "p90": 86.0,
+          "p99": 153.8,
+          "max": 327
+        }
+      },
+      "native_perf": {
+        "n": 4,
+        "first": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.33,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.61,
+            "enc_p50_ms": 2.26,
+            "enc_p90_ms": 2.73,
+            "fps": 96.9,
+            "mbps": 2.4,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 9991295,
+          "v": 1
+        },
+        "last": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.33,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 4.13,
+            "enc_p50_ms": 2.33,
+            "enc_p90_ms": 2.69,
+            "fps": 120.0,
+            "mbps": 1.19,
+            "repeats_max": 3,
+            "repeats_run": 0
+          },
+          "t_us": 25007258,
+          "v": 1
+        }
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "native",
+          "bytes": 4376163,
+          "dropped": 0,
+          "frames": 2406,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [
+        {
+          "v": 1,
+          "kind": "session_start",
+          "t_us": 5970689,
+          "backend": "native",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "note": "NVENC VBR Q20 · 40Mbps"
+        }
+      ],
+      "summary": [
+        {
+          "v": 1,
+          "kind": "summary",
+          "ok": true,
+          "backend": "native",
+          "frames": 2406,
+          "bytes": 4376163,
+          "sent": 2405,
+          "dropped": 0,
+          "wire_bytes": 4403992,
+          "elapsed_ms": 26070
+        }
+      ],
+      "other_kinds": []
+    }
+  },
+  "run6": {
+    "out": {
+      "ok": true,
+      "version": "3.0.0-beta.5",
+      "stage": 4,
+      "stage_name": "display-control",
+      "backend_used": "native",
+      "frames_sent": 3914,
+      "bytes_sent": 7951657,
+      "wire_bytes": 7998625,
+      "dropped": 0,
+      "slow": 0,
+      "clients_total": 1,
+      "recoveries": 1,
+      "reconnects": 0,
+      "keyframe_requests": 1,
+      "elapsed_ms": 40068,
+      "duration_requested_ms": 40000,
+      "last_stats_line": "采集 120 fps · 发送 1.7 Mbps · 手机 收 120 fps / 显示 120 fps · 13 ms",
+      "warnings": [],
+      "capture": {
+        "active": false,
+        "backend": "native",
+        "bytes": 4535900,
+        "capture_fps": 120.37037037037037,
+        "capture_mbps": 1.2296719576719575,
+        "fps": 120,
+        "frames": 2645,
+        "height": 1600,
+        "width": 2560
+      },
+      "server": {
+        "bytes": 7951657,
+        "clients": 1,
+        "dropped": 0,
+        "send_ms": 224.18660000000034,
+        "sent": 3914,
+        "slow": 0
+      },
+      "stop": {
+        "already_stopped": false,
+        "capture_stop_ms": 53,
+        "elapsed_ms": 66,
+        "server_stop_ms": 4,
+        "state": "stopped"
+      },
+      "client": {
+        "connected": false,
+        "hz": 120,
+        "keyframe_requests": 1,
+        "last_stats": {
+          "kbps": 1148,
+          "latency_ms": 14,
+          "recv_fps": 120,
+          "shown_fps": 120
+        },
+        "portrait": false,
+        "stats_age_ms": 2019
+      },
+      "events": [
+        [
+          "state_changed",
+          0,
+          "idle->starting"
+        ],
+        [
+          "state_changed",
+          1,
+          "starting->listening"
+        ],
+        [
+          "client_connected",
+          4824,
+          "127.0.0.1:52232 hz=120"
+        ],
+        [
+          "state_changed",
+          4824,
+          "listening->streaming"
+        ],
+        [
+          "capture_started",
+          6075,
+          "native 2560x1600@120"
+        ],
+        [
+          "keyframe_requested",
+          6259,
+          ""
+        ],
+        [
+          "stats",
+          12124,
+          "采集 120 fps · 发送 1.7 Mbps · 手机 收 120 fps / 显示 120 fps · 13 ms"
+        ],
+        [
+          "capture_lost",
+          16709,
+          "采集进程已退出"
+        ],
+        [
+          "state_changed",
+          16709,
+          "streaming->recovering_capture"
+        ],
+        [
+          "capture_recovered",
+          17970,
+          "native 2560x1600@120"
+        ],
+        [
+          "state_changed",
+          17970,
+          "recovering_capture->streaming"
+        ],
+        [
+          "state_changed",
+          40001,
+          "streaming->stopping"
+        ],
+        [
+          "stopping",
+          40001,
+          ""
+        ],
+        [
+          "state_changed",
+          40068,
+          "stopping->stopped"
+        ],
+        [
+          "stopped",
+          40068,
+          ""
+        ]
+      ]
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/crash/run6/trace.jsonl",
+      "kinds": {
+        "backend_start": 2,
+        "session_start": 1,
+        "capture": 3915,
+        "send": 3914,
+        "native_perf": 6,
+        "backend_stop": 2,
+        "summary": 1
+      },
+      "capture": {
+        "n": 3915,
+        "bytes": 7952650,
+        "fresh_true": 3879,
+        "fresh_false": 36,
+        "fresh_none": 0,
+        "fresh_ratio": 0.9908,
+        "keyframe_seqs": [
+          0,
+          25,
+          1270
+        ],
+        "enc_ms": {
+          "p50": 2.3,
+          "p90": 2.75,
+          "p99": 3.169,
+          "max": 4.16
+        },
+        "au_gap_ms": {
+          "p50": 8327.0,
+          "p90": 9110.7,
+          "p99": 9584.87,
+          "max": 1329.9
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 3914,
+        "ok": 3914,
+        "fail": 0,
+        "payload_bytes": 7951657,
+        "wire_bytes": 7998625,
+        "stamp_to_send_us": {
+          "p50": 88.0,
+          "p90": 133.0,
+          "p99": 231.74,
+          "max": 4199
+        },
+        "send_us": {
+          "p50": 53.0,
+          "p90": 82.0,
+          "p99": 142.0,
+          "max": 576
+        }
+      },
+      "native_perf": {
+        "n": 6,
+        "first": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.35,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.3,
+            "enc_p50_ms": 2.24,
+            "enc_p90_ms": 2.82,
+            "fps": 96.9,
+            "mbps": 3.02,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 10095583,
+          "v": 1
+        },
+        "last": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.34,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.48,
+            "enc_p50_ms": 2.3,
+            "enc_p90_ms": 2.79,
+            "fps": 120.0,
+            "mbps": 1.31,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 37012765,
+          "v": 1
+        }
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        },
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "native",
+          "bytes": 3416750,
+          "dropped": 0,
+          "frames": 1270,
+          "kind": "backend_stop",
+          "v": 1
+        },
+        {
+          "backend": "native",
+          "bytes": 4535900,
+          "dropped": 0,
+          "frames": 2645,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [
+        {
+          "v": 1,
+          "kind": "session_start",
+          "t_us": 6075825,
+          "backend": "native",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "note": "NVENC VBR Q20 · 40Mbps"
+        }
+      ],
+      "summary": [
+        {
+          "v": 1,
+          "kind": "summary",
+          "ok": true,
+          "backend": "native",
+          "frames": 2645,
+          "bytes": 4535900,
+          "sent": 3914,
+          "dropped": 0,
+          "wire_bytes": 7998625,
+          "elapsed_ms": 40068
+        }
+      ],
+      "other_kinds": []
+    }
+  },
+  "run7": {
+    "out": {
+      "ok": true,
+      "version": "3.0.0-beta.6",
+      "stage": 5,
+      "stage_name": "media-capture",
+      "backend_used": "native",
+      "frames_sent": 3688,
+      "bytes_sent": 20434586,
+      "wire_bytes": 20478842,
+      "dropped": 0,
+      "slow": 0,
+      "clients_total": 1,
+      "recoveries": 1,
+      "reconnects": 0,
+      "keyframe_requests": 3,
+      "elapsed_ms": 42062,
+      "duration_requested_ms": 42000,
+      "last_stats_line": "采集 120 fps · 发送 1.6 Mbps · 手机 收 120 fps / 显示 120 fps · 12 ms",
+      "warnings": [],
+      "capture": {
+        "active": false,
+        "backend": "native",
+        "bytes": 21344539,
+        "capture_fps": 119.79166666666666,
+        "capture_mbps": 1.7281041666666668,
+        "fps": 120,
+        "frames": 4011,
+        "height": 1600,
+        "width": 2560
+      },
+      "server": {
+        "bytes": 20434586,
+        "clients": 1,
+        "dropped": 0,
+        "send_ms": 191.81089999999986,
+        "sent": 3688,
+        "slow": 0
+      },
+      "stop": {
+        "already_stopped": false,
+        "capture_stop_ms": 46,
+        "elapsed_ms": 58,
+        "server_stop_ms": 6,
+        "state": "stopped"
+      },
+      "client": {
+        "connected": false,
+        "hz": 120,
+        "keyframe_requests": 22,
+        "last_stats": {
+          "kbps": 1784,
+          "latency_ms": 12,
+          "recv_fps": 120,
+          "shown_fps": 120
+        },
+        "portrait": false,
+        "stats_age_ms": 321
+      },
+      "events": [
+        [
+          "state_changed",
+          1,
+          "idle->starting"
+        ],
+        [
+          "state_changed",
+          3,
+          "starting->listening"
+        ],
+        [
+          "capture_started",
+          7281,
+          "native 2560x1600@120"
+        ],
+        [
+          "client_connected",
+          9963,
+          "127.0.0.1:57057 hz=0"
+        ],
+        [
+          "state_changed",
+          9963,
+          "listening->streaming"
+        ],
+        [
+          "keyframe_requested",
+          10396,
+          ""
+        ],
+        [
+          "keyframe_requested",
+          12640,
+          ""
+        ],
+        [
+          "keyframe_requested",
+          14886,
+          ""
+        ],
+        [
+          "capture_lost",
+          18418,
+          "采集进程已退出"
+        ],
+        [
+          "state_changed",
+          18419,
+          "streaming->recovering_capture"
+        ],
+        [
+          "capture_recovered",
+          19681,
+          "native 2560x1600@120"
+        ],
+        [
+          "state_changed",
+          19681,
+          "recovering_capture->streaming"
+        ],
+        [
+          "stats",
+          20487,
+          "采集 121 fps · 发送 36.1 Mbps · 手机 收 72 fps / 显示 0 fps · 1 ms"
+        ],
+        [
+          "stats",
+          31073,
+          "采集 120 fps · 发送 1.6 Mbps · 手机 收 120 fps / 显示 120 fps · 12 ms"
+        ],
+        [
+          "state_changed",
+          42003,
+          "streaming->stopping"
+        ],
+        [
+          "stopping",
+          42003,
+          ""
+        ],
+        [
+          "state_changed",
+          42062,
+          "stopping->stopped"
+        ],
+        [
+          "stopped",
+          42062,
+          ""
+        ]
+      ]
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/crash/run7/trace.jsonl",
+      "kinds": {
+        "backend_start": 2,
+        "session_start": 1,
+        "capture": 4011,
+        "send": 3688,
+        "native_perf": 6,
+        "backend_stop": 2,
+        "summary": 1
+      },
+      "capture": {
+        "n": 4011,
+        "bytes": 21344539,
+        "fresh_true": 3813,
+        "fresh_false": 198,
+        "fresh_none": 0,
+        "fresh_ratio": 0.9506,
+        "keyframe_seqs": [
+          0,
+          375,
+          645,
+          916,
+          1330
+        ],
+        "enc_ms": {
+          "p50": 2.38,
+          "p90": 2.87,
+          "p99": 3.65,
+          "max": 10.24
+        },
+        "au_gap_ms": {
+          "p50": 8336.5,
+          "p90": 9136.1,
+          "p99": 9794.64,
+          "max": 1326.49
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 3688,
+        "ok": 3688,
+        "fail": 0,
+        "payload_bytes": 20434586,
+        "wire_bytes": 20478842,
+        "stamp_to_send_us": {
+          "p50": 85.0,
+          "p90": 118.0,
+          "p99": 201.78,
+          "max": 7619
+        },
+        "send_us": {
+          "p50": 51.0,
+          "p90": 72.0,
+          "p99": 129.13,
+          "max": 261
+        }
+      },
+      "native_perf": {
+        "n": 6,
+        "first": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.34,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.41,
+            "enc_p50_ms": 2.31,
+            "enc_p90_ms": 2.77,
+            "fps": 98.6,
+            "mbps": 2.45,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 11374626,
+          "v": 1
+        },
+        "last": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.32,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.95,
+            "enc_p50_ms": 2.31,
+            "enc_p90_ms": 2.8,
+            "fps": 120.0,
+            "mbps": 3.07,
+            "repeats_max": 0,
+            "repeats_run": 0
+          },
+          "t_us": 38734852,
+          "v": 1
+        }
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        },
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "native",
+          "bytes": 9544051,
+          "dropped": 0,
+          "frames": 1330,
+          "kind": "backend_stop",
+          "v": 1
+        },
+        {
+          "backend": "native",
+          "bytes": 11800488,
+          "dropped": 0,
+          "frames": 2681,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [
+        {
+          "v": 1,
+          "kind": "session_start",
+          "t_us": 7281381,
+          "backend": "native",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "note": "NVENC VBR Q20 · 40Mbps"
+        }
+      ],
+      "summary": [
+        {
+          "v": 1,
+          "kind": "summary",
+          "ok": true,
+          "backend": "native",
+          "frames": 4011,
+          "bytes": 21344539,
+          "sent": 3688,
+          "dropped": 0,
+          "wire_bytes": 20478842,
+          "elapsed_ms": 42062
+        }
+      ],
+      "other_kinds": []
+    }
+  },
+  "run8": {
+    "out": {
+      "ok": true,
+      "version": "3.0.0-beta.6",
+      "stage": 5,
+      "stage_name": "media-capture",
+      "backend_used": "native",
+      "frames_sent": 5314,
+      "bytes_sent": 9093500,
+      "wire_bytes": 9157268,
+      "dropped": 0,
+      "slow": 0,
+      "clients_total": 1,
+      "recoveries": 1,
+      "reconnects": 0,
+      "keyframe_requests": 1,
+      "elapsed_ms": 56071,
+      "duration_requested_ms": 56000,
+      "last_stats_line": "采集 119 fps · 发送 1.7 Mbps · 手机 收 120 fps / 显示 120 fps · 14 ms",
+      "warnings": [],
+      "capture": {
+        "active": false,
+        "backend": "native",
+        "bytes": 10342534,
+        "capture_fps": 120.37037037037037,
+        "capture_mbps": 1.5357989417989417,
+        "fps": 120,
+        "frames": 5685,
+        "height": 1600,
+        "width": 2560
+      },
+      "server": {
+        "bytes": 9093500,
+        "clients": 1,
+        "dropped": 0,
+        "send_ms": 285.80069999999887,
+        "sent": 5314,
+        "slow": 0
+      },
+      "stop": {
+        "already_stopped": false,
+        "capture_stop_ms": 55,
+        "elapsed_ms": 69,
+        "server_stop_ms": 7,
+        "state": "stopped"
+      },
+      "client": {
+        "connected": false,
+        "hz": 120,
+        "keyframe_requests": 2,
+        "last_stats": {
+          "kbps": 1501,
+          "latency_ms": 14,
+          "recv_fps": 120,
+          "shown_fps": 119
+        },
+        "portrait": false,
+        "stats_age_ms": 253
+      },
+      "events": [
+        [
+          "state_changed",
+          0,
+          "idle->starting"
+        ],
+        [
+          "state_changed",
+          1,
+          "starting->listening"
+        ],
+        [
+          "capture_started",
+          7312,
+          "native 2560x1600@120"
+        ],
+        [
+          "client_connected",
+          10396,
+          "127.0.0.1:64467 hz=120"
+        ],
+        [
+          "state_changed",
+          10396,
+          "listening->streaming"
+        ],
+        [
+          "keyframe_requested",
+          10407,
+          ""
+        ],
+        [
+          "stats",
+          20221,
+          "采集 120 fps · 发送 1.4 Mbps · 手机 收 120 fps / 显示 0 fps · 1 ms"
+        ],
+        [
+          "capture_lost",
+          36503,
+          "采集进程已退出"
+        ],
+        [
+          "state_changed",
+          36503,
+          "streaming->recovering_capture"
+        ],
+        [
+          "capture_recovered",
+          37762,
+          "native 2560x1600@120"
+        ],
+        [
+          "state_changed",
+          37762,
+          "recovering_capture->streaming"
+        ],
+        [
+          "stats",
+          37813,
+          "采集 27 fps · 发送 1.0 Mbps · 手机 收 72 fps / 显示 0 fps · 1 ms"
+        ],
+        [
+          "stats",
+          48402,
+          "采集 119 fps · 发送 1.7 Mbps · 手机 收 120 fps / 显示 120 fps · 14 ms"
+        ],
+        [
+          "state_changed",
+          56002,
+          "streaming->stopping"
+        ],
+        [
+          "stopping",
+          56002,
+          ""
+        ],
+        [
+          "state_changed",
+          56071,
+          "stopping->stopped"
+        ],
+        [
+          "stopped",
+          56071,
+          ""
+        ]
+      ]
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/crash/run8/trace.jsonl",
+      "kinds": {
+        "backend_start": 2,
+        "session_start": 1,
+        "capture": 5685,
+        "send": 5314,
+        "native_perf": 9,
+        "backend_stop": 2,
+        "summary": 1
+      },
+      "capture": {
+        "n": 5685,
+        "bytes": 10342534,
+        "fresh_true": 5645,
+        "fresh_false": 40,
+        "fresh_none": 0,
+        "fresh_ratio": 0.993,
+        "keyframe_seqs": [
+          0,
+          374,
+          3495
+        ],
+        "enc_ms": {
+          "p50": 2.27,
+          "p90": 2.72,
+          "p99": 3.48,
+          "max": 5.43
+        },
+        "au_gap_ms": {
+          "p50": 8328.0,
+          "p90": 9094.0,
+          "p99": 9859.19,
+          "max": 1337.0
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 5314,
+        "ok": 5314,
+        "fail": 0,
+        "payload_bytes": 9093500,
+        "wire_bytes": 9157268,
+        "stamp_to_send_us": {
+          "p50": 90.0,
+          "p90": 123.0,
+          "p99": 202.87,
+          "max": 3053
+        },
+        "send_us": {
+          "p50": 53.0,
+          "p90": 73.0,
+          "p99": 121.87,
+          "max": 364
+        }
+      },
+      "native_perf": {
+        "n": 9,
+        "first": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.32,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.54,
+            "enc_p50_ms": 2.28,
+            "enc_p90_ms": 2.65,
+            "fps": 97.5,
+            "mbps": 2.86,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 11364823,
+          "v": 1
+        },
+        "last": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.33,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 5.43,
+            "enc_p50_ms": 2.26,
+            "enc_p90_ms": 2.72,
+            "fps": 120.0,
+            "mbps": 1.68,
+            "repeats_max": 5,
+            "repeats_run": 0
+          },
+          "t_us": 51786071,
+          "v": 1
+        }
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        },
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "native",
+          "bytes": 6017881,
+          "dropped": 0,
+          "frames": 3495,
+          "kind": "backend_stop",
+          "v": 1
+        },
+        {
+          "backend": "native",
+          "bytes": 4324653,
+          "dropped": 0,
+          "frames": 2190,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [
+        {
+          "v": 1,
+          "kind": "session_start",
+          "t_us": 7312696,
+          "backend": "native",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "note": "NVENC VBR Q20 · 40Mbps"
+        }
+      ],
+      "summary": [
+        {
+          "v": 1,
+          "kind": "summary",
+          "ok": true,
+          "backend": "native",
+          "frames": 5685,
+          "bytes": 10342534,
+          "sent": 5314,
+          "dropped": 0,
+          "wire_bytes": 9157268,
+          "elapsed_ms": 56071
+        }
+      ],
+      "other_kinds": []
+    }
+  },
+  "run9": {
+    "out": {
+      "ok": true,
+      "version": "3.0.0-beta.6",
+      "stage": 5,
+      "stage_name": "media-capture",
+      "backend_used": "native",
+      "frames_sent": 697,
+      "bytes_sent": 6506080,
+      "wire_bytes": 6514444,
+      "dropped": 1,
+      "slow": 1,
+      "clients_total": 2,
+      "recoveries": 0,
+      "reconnects": 1,
+      "keyframe_requests": 24,
+      "elapsed_ms": 30061,
+      "duration_requested_ms": 30000,
+      "last_stats_line": "采集 119 fps · 发送 11.0 Mbps · 手机暂无回报（1.8.4 之前的 App 不会回话）",
+      "warnings": [],
+      "capture": {
+        "active": false,
+        "backend": "native",
+        "bytes": 9786170,
+        "capture_fps": 118.89035667107001,
+        "capture_mbps": 10.969130779392337,
+        "fps": 120,
+        "frames": 2419,
+        "height": 1600,
+        "width": 2560
+      },
+      "server": {
+        "bytes": 6506080,
+        "clients": 2,
+        "dropped": 1,
+        "send_ms": 1087.6147,
+        "sent": 697,
+        "slow": 1
+      },
+      "stop": {
+        "already_stopped": false,
+        "capture_stop_ms": 42,
+        "elapsed_ms": 58,
+        "server_stop_ms": 7,
+        "state": "stopped"
+      },
+      "client": {
+        "connected": false,
+        "hz": 120,
+        "keyframe_requests": 24,
+        "last_stats": null,
+        "portrait": false,
+        "stats_age_ms": null
+      },
+      "events": [
+        [
+          "state_changed",
+          0,
+          "idle->starting"
+        ],
+        [
+          "state_changed",
+          1,
+          "starting->listening"
+        ],
+        [
+          "capture_started",
+          7307,
+          "native 2560x1600@120"
+        ],
+        [
+          "client_connected",
+          8306,
+          "127.0.0.1:55794 hz=120"
+        ],
+        [
+          "state_changed",
+          8306,
+          "listening->streaming"
+        ],
+        [
+          "keyframe_requested",
+          10356,
+          ""
+        ],
+        [
+          "keyframe_requested",
+          12358,
+          ""
+        ],
+        [
+          "keyframe_requested",
+          14361,
+          ""
+        ],
+        [
+          "state_changed",
+          15420,
+          "streaming->listening"
+        ],
+        [
+          "client_disconnected",
+          15420,
+          ""
+        ],
+        [
+          "client_connected",
+          28654,
+          "127.0.0.1:60847 hz=120"
+        ],
+        [
+          "state_changed",
+          28654,
+          "listening->streaming"
+        ],
+        [
+          "keyframe_requested",
+          28676,
+          ""
+        ],
+        [
+          "stats",
+          29274,
+          "采集 119 fps · 发送 11.0 Mbps · 手机暂无回报（1.8.4 之前的 App 不会回话）"
+        ],
+        [
+          "state_changed",
+          30002,
+          "streaming->stopping"
+        ],
+        [
+          "stopping",
+          30002,
+          ""
+        ],
+        [
+          "state_changed",
+          30061,
+          "stopping->stopped"
+        ],
+        [
+          "stopped",
+          30061,
+          ""
+        ]
+      ]
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/keyframe-recovery/run9/trace.jsonl",
+      "kinds": {
+        "backend_start": 1,
+        "session_start": 1,
+        "capture": 2419,
+        "send": 698,
+        "native_perf": 4,
+        "backend_stop": 1,
+        "summary": 1
+      },
+      "capture": {
+        "n": 2419,
+        "bytes": 9786170,
+        "fresh_true": 2396,
+        "fresh_false": 23,
+        "fresh_none": 0,
+        "fresh_ratio": 0.9905,
+        "keyframe_seqs": [
+          0,
+          293,
+          323,
+          353,
+          383,
+          413,
+          443,
+          473,
+          503,
+          534,
+          563,
+          595,
+          624,
+          654,
+          668,
+          2261,
+          2291,
+          2321
+        ],
+        "enc_ms": {
+          "p50": 2.39,
+          "p90": 2.932,
+          "p99": 3.708,
+          "max": 4.61
+        },
+        "au_gap_ms": {
+          "p50": 8292.0,
+          "p90": 9211.3,
+          "p99": 9929.79,
+          "max": 1949.14
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 698,
+        "ok": 697,
+        "fail": 1,
+        "payload_bytes": 6506401,
+        "wire_bytes": 6514444,
+        "stamp_to_send_us": {
+          "p50": 81,
+          "p90": 140.2,
+          "p99": 1000347.76,
+          "max": 1058537
+        },
+        "send_us": {
+          "p50": 45,
+          "p90": 61.0,
+          "p99": 110.2,
+          "max": 1058492
+        }
+      },
+      "native_perf": {
+        "n": 4,
+        "first": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.33,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 4.5,
+            "enc_p50_ms": 2.47,
+            "enc_p90_ms": 2.88,
+            "fps": 82.7,
+            "mbps": 4.05,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 11369370,
+          "v": 1
+        },
+        "last": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.34,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 4.02,
+            "enc_p50_ms": 2.36,
+            "enc_p90_ms": 2.89,
+            "fps": 119.6,
+            "mbps": 1.35,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 26384179,
+          "v": 1
+        }
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "native",
+          "bytes": 9786170,
+          "dropped": 0,
+          "frames": 2419,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [
+        {
+          "v": 1,
+          "kind": "session_start",
+          "t_us": 7307465,
+          "backend": "native",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "note": "NVENC VBR Q20 · 40Mbps"
+        }
+      ],
+      "summary": [
+        {
+          "v": 1,
+          "kind": "summary",
+          "ok": true,
+          "backend": "native",
+          "frames": 2419,
+          "bytes": 9786170,
+          "sent": 697,
+          "dropped": 1,
+          "wire_bytes": 6514444,
+          "elapsed_ms": 30061
+        }
+      ],
+      "other_kinds": []
+    }
+  },
+  "deviceloss": {
+    "out": {
+      "ok": true,
+      "version": "3.0.0-beta.5",
+      "stage": 4,
+      "stage_name": "display-control",
+      "backend_used": "native",
+      "frames_sent": 0,
+      "bytes_sent": 0,
+      "wire_bytes": 0,
+      "dropped": 0,
+      "slow": 0,
+      "clients_total": 0,
+      "recoveries": 2,
+      "reconnects": 0,
+      "keyframe_requests": 0,
+      "elapsed_ms": 42066,
+      "duration_requested_ms": 42000,
+      "last_stats_line": null,
+      "warnings": [],
+      "capture": {
+        "active": false,
+        "backend": "native",
+        "bytes": 7352168,
+        "capture_fps": 120.52980132450331,
+        "capture_mbps": 1.1168741721854305,
+        "fps": 120,
+        "frames": 3511,
+        "height": 1600,
+        "width": 2560
+      },
+      "server": {
+        "bytes": 0,
+        "clients": 0,
+        "dropped": 0,
+        "send_ms": 0,
+        "sent": 0,
+        "slow": 0
+      },
+      "stop": {
+        "already_stopped": false,
+        "capture_stop_ms": 51,
+        "elapsed_ms": 64,
+        "server_stop_ms": 2,
+        "state": "stopped"
+      },
+      "client": {
+        "connected": false,
+        "hz": 0,
+        "keyframe_requests": 0,
+        "last_stats": null,
+        "portrait": null,
+        "stats_age_ms": null
+      },
+      "events": [
+        [
+          "state_changed",
+          0,
+          "idle->starting"
+        ],
+        [
+          "state_changed",
+          1,
+          "starting->listening"
+        ],
+        [
+          "capture_started",
+          7280,
+          "native 2560x1600@120"
+        ],
+        [
+          "capture_lost",
+          28255,
+          "采集进程已退出"
+        ],
+        [
+          "state_changed",
+          28255,
+          "listening->recovering_capture"
+        ],
+        [
+          "capture_recovered",
+          29741,
+          "native 2560x1600@120"
+        ],
+        [
+          "state_changed",
+          29741,
+          "recovering_capture->listening"
+        ],
+        [
+          "capture_lost",
+          33569,
+          "采集进程已退出"
+        ],
+        [
+          "state_changed",
+          33569,
+          "listening->recovering_capture"
+        ],
+        [
+          "capture_recovered",
+          35058,
+          "native 2560x1600@120"
+        ],
+        [
+          "state_changed",
+          35058,
+          "recovering_capture->listening"
+        ],
+        [
+          "state_changed",
+          42002,
+          "listening->stopping"
+        ],
+        [
+          "stopping",
+          42002,
+          ""
+        ],
+        [
+          "state_changed",
+          42066,
+          "stopping->stopped"
+        ],
+        [
+          "stopped",
+          42066,
+          ""
+        ]
+      ]
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/deviceloss/trace.jsonl",
+      "kinds": {
+        "backend_start": 3,
+        "session_start": 1,
+        "capture": 3511,
+        "native_perf": 5,
+        "backend_stop": 3,
+        "summary": 1
+      },
+      "capture": {
+        "n": 3511,
+        "bytes": 7352168,
+        "fresh_true": 3210,
+        "fresh_false": 301,
+        "fresh_none": 0,
+        "fresh_ratio": 0.9143,
+        "keyframe_seqs": [
+          0,
+          2363,
+          2677
+        ],
+        "enc_ms": {
+          "p50": 2.32,
+          "p90": 3.02,
+          "p99": 3.52,
+          "max": 5.75
+        },
+        "au_gap_ms": {
+          "p50": 8329.5,
+          "p90": 9082.1,
+          "p99": 9835.76,
+          "max": 2691.62
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 0,
+        "ok": 0,
+        "fail": 0,
+        "payload_bytes": 0,
+        "wire_bytes": 0,
+        "stamp_to_send_us": {
+          "p50": null,
+          "p90": null,
+          "p99": null,
+          "max": null
+        },
+        "send_us": {
+          "p50": null,
+          "p90": null,
+          "p99": null,
+          "max": null
+        }
+      },
+      "native_perf": {
+        "n": 5,
+        "first": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.34,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 3.59,
+            "enc_p50_ms": 2.31,
+            "enc_p90_ms": 2.67,
+            "fps": 97.7,
+            "mbps": 2.15,
+            "repeats_max": 1,
+            "repeats_run": 0
+          },
+          "t_us": 11339081,
+          "v": 1
+        },
+        "last": {
+          "kind": "native_perf",
+          "perf": {
+            "acq_gap_p50_ms": 8.33,
+            "dropped": 0,
+            "dropped_max": 0,
+            "enc_max_ms": 4.75,
+            "enc_p50_ms": 2.27,
+            "enc_p90_ms": 2.62,
+            "fps": 99.5,
+            "mbps": 2.13,
+            "repeats_max": 5,
+            "repeats_run": 0
+          },
+          "t_us": 39190697,
+          "v": 1
+        }
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        },
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        },
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "native",
+          "bytes": 4580239,
+          "dropped": 0,
+          "frames": 2363,
+          "kind": "backend_stop",
+          "v": 1
+        },
+        {
+          "backend": "native",
+          "bytes": 1040658,
+          "dropped": 0,
+          "frames": 314,
+          "kind": "backend_stop",
+          "v": 1
+        },
+        {
+          "backend": "native",
+          "bytes": 1731271,
+          "dropped": 0,
+          "frames": 834,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [
+        {
+          "v": 1,
+          "kind": "session_start",
+          "t_us": 7280193,
+          "backend": "native",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "note": "NVENC VBR Q20 · 40Mbps"
+        }
+      ],
+      "summary": [
+        {
+          "v": 1,
+          "kind": "summary",
+          "ok": true,
+          "backend": "native",
+          "frames": 3511,
+          "bytes": 7352168,
+          "sent": 0,
+          "dropped": 0,
+          "wire_bytes": 0,
+          "elapsed_ms": 42066
+        }
+      ],
+      "other_kinds": []
+    }
+  },
+  "fallback": {
+    "out": {
+      "ok": true,
+      "elapsed_ms": 4002.6,
+      "capture": null,
+      "server": null,
+      "stop": null,
+      "client": null,
+      "events": []
+    },
+    "trace": {
+      "path": "docs/evidence/stage5/fallback/trace.jsonl",
+      "kinds": {
+        "backend_start": 3,
+        "capture": 153,
+        "backend_stop": 1
+      },
+      "capture": {
+        "n": 153,
+        "bytes": 491371,
+        "fresh_true": 0,
+        "fresh_false": 0,
+        "fresh_none": 153,
+        "fresh_ratio": null,
+        "keyframe_seqs": [
+          0,
+          30,
+          60,
+          90,
+          120,
+          150
+        ],
+        "enc_ms": {
+          "p50": null,
+          "p90": null,
+          "p99": null,
+          "max": null
+        },
+        "au_gap_ms": {
+          "p50": 30211.5,
+          "p90": 44971.6,
+          "p99": 68328.95,
+          "max": 81.2
+        },
+        "t_stamp_monotonic": true,
+        "native_est_order_ok": true
+      },
+      "send": {
+        "n": 0,
+        "ok": 0,
+        "fail": 0,
+        "payload_bytes": 0,
+        "wire_bytes": 0,
+        "stamp_to_send_us": {
+          "p50": null,
+          "p90": null,
+          "p99": null,
+          "max": null
+        },
+        "send_us": {
+          "p50": null,
+          "p90": null,
+          "p99": null,
+          "max": null
+        }
+      },
+      "native_perf": {
+        "n": 0,
+        "first": null,
+        "last": null
+      },
+      "backend_start": [
+        {
+          "attempt": 0,
+          "backend": "native",
+          "kind": "backend_start",
+          "ok": false,
+          "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+          "v": 1
+        },
+        {
+          "attempt": 1,
+          "backend": "ddagrab",
+          "kind": "backend_start",
+          "ok": false,
+          "reason": "无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #1: 退出码 1: [Parsed_ddagrab_0 @ 0000000002c50700] Failed to enumerate DXGI output 1",
+          "v": 1
+        },
+        {
+          "attempt": 2,
+          "backend": "gdigrab",
+          "kind": "backend_start",
+          "ok": true,
+          "reason": null,
+          "v": 1
+        }
+      ],
+      "backend_stop": [
+        {
+          "backend": "gdigrab",
+          "bytes": 491371,
+          "dropped": 0,
+          "frames": 153,
+          "kind": "backend_stop",
+          "v": 1
+        }
+      ],
+      "session_start": [],
+      "summary": [],
+      "other_kinds": []
+    }
+  }
+}

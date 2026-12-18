@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "stage": 5,
+  "stage_name": "media-capture",
+  "stage_summary": "Stage 5: media capture and measurement; dx-media orchestrates the frozen DroidCapture.exe and ffmpeg backends (Annex-B access units, bounded queue with backpressure, per-AU timestamps, IDR requests, crash/access-lost recovery, native perf and fallback), the measurement chain records t_stamp/t_send/wire bytes and the bench tools compare native/ffmpeg and old/Rust arms with A/A noise checks; the release pipeline is untouched.",
+  "version": "3.0.0-beta.6"
+}

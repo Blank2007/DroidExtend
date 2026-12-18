@@ -1,0 +1,157 @@
+{
+  "backend_used": "gdigrab",
+  "bytes_sent": 0,
+  "capture": {
+    "active": false,
+    "backend": "gdigrab",
+    "bytes": 60864,
+    "capture_fps": 2.6455026455026456,
+    "capture_mbps": 0.634042328042328,
+    "fps": 30,
+    "frames": 6,
+    "height": 720,
+    "width": 1280
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": false,
+      "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+    },
+    {
+      "backend": "ddagrab",
+      "ok": false,
+      "reason": "无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #0: 退出码 1: [Parsed_ddagrab_0 @ 0000000002c20980] Failed to configure output pad on Parsed_ddagrab_0"
+    },
+    {
+      "backend": "gdigrab",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 120,
+    "keyframe_requests": 0,
+    "last_stats": null,
+    "portrait": false,
+    "stats_age_ms": null
+  },
+  "clients_total": 1,
+  "dropped": 0,
+  "duration_requested_ms": 24000,
+  "elapsed_ms": 9228,
+  "error": "session snapshot failed: adb timed out after 2000 ms: session snapshot",
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 9169,
+      "detail": "gdigrab 1280x720@30",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 9169,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 9169,
+      "detail": "127.0.0.1:63677 hz=0",
+      "kind": "client_connected",
+      "seq": 5
+    },
+    {
+      "at_ms": 9169,
+      "detail": "streaming->stopping",
+      "kind": "state_changed",
+      "seq": 6
+    },
+    {
+      "at_ms": 9169,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 7
+    },
+    {
+      "at_ms": 9227,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 8
+    },
+    {
+      "at_ms": 9227,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 9
+    }
+  ],
+  "ever_client": true,
+  "frames_sent": 0,
+  "keyframe_requests": 0,
+  "last_stats_line": null,
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "14:19:57 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "14:20:03 [INFO]   native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+    "14:20:04 [INFO] 手机已连接: 127.0.0.1:63677",
+    "14:20:04 [INFO] 已发送握手 1280x720@30  NVENC VBR Q20 · 20Mbps",
+    "14:20:04 [INFO] 手机面板刷新率 120Hz（握手之后才到）",
+    "14:20:04 [INFO] 手机方向: 横屏",
+    "14:20:05 [INFO]   ddagrab 探测: 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+    "14:20:05 [INFO]   ddagrab 启动失败: 无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #0: 退出码 1: [Parsed_ddagrab_0 @ 0000000002c20980] Failed to configure output pad on Parsed_ddagrab_0",
+    "14:20:06 [INFO]   gdigrab 采集已开始 1280x720@30",
+    "14:20:06 [INFO] 编码器 h264_nvenc / 采集 gdigrab",
+    "14:20:07 [INFO]   [gdigrab] av_interleaved_write_frame(): Invalid argument",
+    "14:20:07 [INFO]   gdigrab 采集已停止: 帧 6，字节 60864，dropped 0",
+    "14:20:07 [INFO] 会话已停止",
+    "14:20:07 [WARN] session failure: session snapshot failed: adb timed out after 2000 ms: session snapshot"
+  ],
+  "ok": false,
+  "port": 27183,
+  "reconnects": 0,
+  "recoveries": 0,
+  "server": {
+    "bytes": 0,
+    "clients": 1,
+    "dropped": 0,
+    "send_ms": 0.0,
+    "sent": 0,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 5,
+  "stage_name": "media-capture",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 51,
+    "elapsed_ms": 58,
+    "server_stop_ms": 4,
+    "state": "stopped"
+  },
+  "trace_path": "D:\\dsh projects\\droid-extend\\rust\\target\\tmp\\stage5-e2e\\lead-fallback-session\\trace.jsonl",
+  "version": "3.0.0-beta.6",
+  "warnings": [
+    "session failure: session snapshot failed: adb timed out after 2000 ms: session snapshot"
+  ],
+  "wire_bytes": 0
+}

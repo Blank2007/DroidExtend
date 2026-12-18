@@ -1,0 +1,461 @@
+{
+  "schema": "droidextend.bench.env/1",
+  "collector_version": "1.0",
+  "run_id": "769970209c9b",
+  "collected_at": "2026-12-18T22:43:06.250+08:00",
+  "collected_at_epoch": 1797604986.2508328,
+  "repo": {
+    "path": "D:\\dsh projects\\droid-extend",
+    "app_version": "3.0.0-beta.6",
+    "git": {
+      "available": false,
+      "git": null,
+      "head": null,
+      "branch": null,
+      "dirty": null,
+      "status_short": null,
+      "is_worktree_repo": null,
+      "error": "git executable not found (set GIT_EXE)"
+    }
+  },
+  "os": {
+    "platform": "Windows-11-10.0.26100-SP0",
+    "system": "Windows",
+    "release": "11",
+    "version": "10.0.26100",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "cpu_count": 32,
+    "hostname": "DESKTOP-C8BFGFF",
+    "user": "15530",
+    "timezone": "中国标准时间",
+    "utc_offset": "+0800",
+    "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+    "python_executable": "C:\\Python314\\python.exe",
+    "cwd": "D:\\dsh projects",
+    "power_plan": "��Դ���� GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (ƽ��)",
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "driver": "591.86",
+        "memory": "8151 MiB",
+        "source": "nvidia-smi"
+      }
+    ]
+  },
+  "permissions": {
+    "is_admin": false,
+    "admin_service": {
+      "configured": false,
+      "ok": false,
+      "admin": false
+    }
+  },
+  "device": {
+    "selection": {
+      "serial": "d1de99c4",
+      "model": "24091RPADC",
+      "product": "muyu",
+      "device": "muyu",
+      "selection": "model match '24091RPADC' (no emulator)",
+      "allow_emulator": false
+    },
+    "devices": {
+      "adb": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+      "rc": 0,
+      "err": "",
+      "devices": [
+        {
+          "serial": "d1de99c4",
+          "state": "device",
+          "model": "24091RPADC",
+          "product": "muyu",
+          "device": "muyu",
+          "transport_id": "1",
+          "emulator_like": false,
+          "raw": "d1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1"
+        }
+      ],
+      "raw": "List of devices attached\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1\n\n"
+    },
+    "phone": {
+      "serial": "d1de99c4",
+      "adb_rc": 0,
+      "props": {
+        "ro.boot.hardware": "qcom",
+        "ro.build.display.id": "CP2A.260605.016",
+        "ro.build.version.release": "17",
+        "ro.build.version.sdk": "37",
+        "ro.product.brand": "Xiaomi",
+        "ro.product.device": "muyu",
+        "ro.product.manufacturer": "Xiaomi",
+        "ro.product.model": "24091RPADC",
+        "ro.product.name": "muyu",
+        "ro.serialno": "d1de99c4"
+      },
+      "wm_size_raw": "Physical size: 2136x3200"
+    },
+    "linkspeed": null,
+    "serial": "d1de99c4",
+    "model": "24091RPADC"
+  },
+  "display": {
+    "monitors": [
+      {
+        "left": 0,
+        "top": 0,
+        "right": 2560,
+        "bottom": 1600,
+        "width": 2560,
+        "height": 1600,
+        "hz": 300,
+        "name": "\\\\.\\DISPLAY1",
+        "desc": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "id": "PCI\\VEN_10DE&DEV_2D18&SUBSYS_605B1D05&REV_A1",
+        "primary": true,
+        "monitor": "Generic PnP Monitor"
+      }
+    ],
+    "bounds": {
+      "left": 0,
+      "top": 0,
+      "right": 2560,
+      "bottom": 1600
+    },
+    "dpi_aware": "per-monitor-v2",
+    "vdd": {
+      "admin": false,
+      "state": "node",
+      "node": [
+        {
+          "id": "ROOT\\DISPLAY\\0001",
+          "status": "Error",
+          "name": "Virtual Display Driver"
+        }
+      ],
+      "enabled": false,
+      "adapter": null,
+      "files": true,
+      "foreign": [
+        {
+          "name": "\\\\.\\DISPLAY10",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY11",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY12",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY13",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY14",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY15",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY16",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY17",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY18",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY19",
+          "desc": "GameViewer Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY20",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY21",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY22",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY23",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY24",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY25",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY26",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY27",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY28",
+          "desc": "MuMu Virtual Display Adapter"
+        },
+        {
+          "name": "\\\\.\\DISPLAY29",
+          "desc": "MuMu Virtual Display Adapter"
+        }
+      ]
+    },
+    "vdd_declared": {
+      "sizes": [
+        [
+          1280,
+          720
+        ],
+        [
+          1600,
+          900
+        ],
+        [
+          1920,
+          1080
+        ],
+        [
+          1920,
+          1200
+        ],
+        [
+          2160,
+          1080
+        ],
+        [
+          2400,
+          1080
+        ],
+        [
+          2560,
+          1440
+        ],
+        [
+          2560,
+          1600
+        ],
+        [
+          2560,
+          1700
+        ],
+        [
+          3200,
+          1440
+        ],
+        [
+          3200,
+          2136
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "rates": [
+        30,
+        60,
+        90,
+        120,
+        144
+      ],
+      "mode_count": 60
+    },
+    "vdd_settings_path": "C:\\VirtualDisplayDriver\\vdd_settings.xml",
+    "errors": []
+  },
+  "apk": {
+    "path": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+    "exists": true,
+    "size": 153891,
+    "sha256": "508e803de400e87348e61757e64d8f9cb8716691b35fd6eaefffc0644d2daae2",
+    "version_code": 71,
+    "version_name": "3.0.0-beta.6",
+    "app_version_file": "3.0.0-beta.6"
+  },
+  "artifacts": [
+    {
+      "path": "D:\\dsh projects\\droid-extend\\DroidExtend.exe",
+      "relpath": "DroidExtend.exe",
+      "exists": true,
+      "size": 6256705,
+      "mtime": "2026-12-18T22:41:47.373+08:00",
+      "sha256": "43179ad64730a92f584df3ccf92b9e83fca0e7b37b0edda1ed5d9f2320449f66"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+      "relpath": "dist/DroidExtend.apk",
+      "exists": true,
+      "size": 153891,
+      "mtime": "2026-12-18T22:41:30.876+08:00",
+      "sha256": "508e803de400e87348e61757e64d8f9cb8716691b35fd6eaefffc0644d2daae2"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\native\\DroidCapture.exe",
+      "relpath": "tools/native/DroidCapture.exe",
+      "exists": true,
+      "size": 221696,
+      "mtime": "2026-11-30T02:24:18.865+08:00",
+      "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\ffmpeg\\bin\\ffmpeg.exe",
+      "relpath": "tools/ffmpeg/bin/ffmpeg.exe",
+      "exists": true,
+      "size": 81114624,
+      "mtime": "2026-10-06T22:03:22.794+08:00",
+      "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+      "relpath": "tools/platform-tools/adb.exe",
+      "exists": true,
+      "size": 8273560,
+      "mtime": "2026-10-10T00:17:13.385+08:00",
+      "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\session.py",
+      "relpath": "host/session.py",
+      "exists": true,
+      "size": 79160,
+      "mtime": "2026-11-30T20:21:16.529+08:00",
+      "sha256": "47d13fe3ab7cbbb92a2b35474cd1fa0cb69f37f5a71498d9435d070f7dfdb2b5"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\capture.py",
+      "relpath": "host/capture.py",
+      "exists": true,
+      "size": 60851,
+      "mtime": "2026-11-26T21:09:22.548+08:00",
+      "sha256": "9a1db69f76c721bd5eb59ea1cda0d00e24f8757bc9cc7e5f0fdcd1c1d7d157db"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\server.py",
+      "relpath": "host/server.py",
+      "exists": true,
+      "size": 18976,
+      "mtime": "2026-11-26T20:12:06.740+08:00",
+      "sha256": "32509a275e2c60890c1f578514375f0d4765f9e713c97c45e2028021f5c68ed3"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\adb.py",
+      "relpath": "host/adb.py",
+      "exists": true,
+      "size": 24674,
+      "mtime": "2026-11-07T22:18:40.086+08:00",
+      "sha256": "ae07332d5f4d74a4fe31e84be7ba906a3cc5bf9d2bcd86a34f1a261071288d24"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\vdd.py",
+      "relpath": "host/vdd.py",
+      "exists": true,
+      "size": 57745,
+      "mtime": "2026-11-30T12:51:25.574+08:00",
+      "sha256": "507e8ade90fc71ad0680fee4c8f783ab002ca2d82e09b708857c5be38c50d847"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\win_display.py",
+      "relpath": "host/win_display.py",
+      "exists": true,
+      "size": 29920,
+      "mtime": "2026-11-15T14:03:02.159+08:00",
+      "sha256": "544af6b7b4fa530f32c39e68f11c9894c30893fb7b8202385a2843230edf315e"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\apkver.py",
+      "relpath": "host/apkver.py",
+      "exists": true,
+      "size": 3858,
+      "mtime": "2026-11-02T23:02:34.587+08:00",
+      "sha256": "3c2b7a74e44a394ec2b6e9c052dff9e915f135d0fb91795c68450e1aca64d346"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\version.py",
+      "relpath": "host/version.py",
+      "exists": true,
+      "size": 1963,
+      "mtime": "2026-12-18T16:00:30.759+08:00",
+      "sha256": "05c6541ae5609816288f54fe75e1747ade1abb848e33b6a87641acd5c17bccf2"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\host\\webui\\main.py",
+      "relpath": "host/webui/main.py",
+      "exists": true,
+      "size": 26445,
+      "mtime": "2026-11-30T12:53:17.067+08:00",
+      "sha256": "5e17611604af03b99b06291f2baec1c0ac8ea86bff7154f54fc243012d6bb092"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\android\\src\\com\\droidextend\\VideoDecoder.java",
+      "relpath": "android/src/com/droidextend/VideoDecoder.java",
+      "exists": true,
+      "size": 40648,
+      "mtime": "2026-11-26T21:44:24.300+08:00",
+      "sha256": "c1ceb161e1733fd397a6bff9a9a7888d5e2d767527df39f06cf3c6f68c8abe12"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\android\\src\\com\\droidextend\\StreamClient.java",
+      "relpath": "android/src/com/droidextend/StreamClient.java",
+      "exists": true,
+      "size": 31126,
+      "mtime": "2026-11-30T19:58:58.704+08:00",
+      "sha256": "fcc0b9ddf926d2d99eba61b5250f8df9cd9da840fc81440be9e687c1434b39c8"
+    },
+    {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\native\\DroidCapture.cpp",
+      "relpath": "tools/native/DroidCapture.cpp",
+      "exists": true,
+      "size": 76627,
+      "mtime": "2026-11-30T02:24:02.632+08:00",
+      "sha256": "653eec834d9174ae169e5d5e0e17eac775f0171bbcfe9d85617cadc1f27209b6"
+    }
+  ],
+  "cwd": "D:\\dsh projects",
+  "out_dir": "D:\\probe_test\\stage5-env-final",
+  "notes": [],
+  "warnings": [],
+  "release_identity": {
+    "note": "Appended by lead after the final 3.0.0-beta.6 build (22:42) from tools/tmp/stage5-release/build-facts.json; the snapshot body above was collected at 22:43:06 before release_identity was appended (git executable not on PATH for env.py, hence git.head null).",
+    "built_at": "2026-12-18 22:42:09 +0800",
+    "debug_dx_app": {
+      "size": 4587008,
+      "sha256": "5f7894d4f672ae425d775ce5b083d0775d2cde9740c718cd4f79f66b9612403d"
+    },
+    "release_dx_app": {
+      "size": 2819072,
+      "sha256": "51602a11d25aba110c7edeca78fd6121af0936e938eb0e67f5d0ec8ce48be127"
+    },
+    "setup": {
+      "size": 41528546,
+      "sha256": "6867c0af818dcda2489e3029bb861d6138c7f80f8cae54aee48219176c305bea"
+    },
+    "apk": {
+      "size": 153891,
+      "sha256": "508e803de400e87348e61757e64d8f9cb8716691b35fd6eaefffc0644d2daae2"
+    },
+    "bench_debug_dx_app": {
+      "size": 4587008,
+      "sha256": "64b6af9724e5ae4d7d9392b4a0ed6b0438da83dd40bf7717c03b499e0ce4133f",
+      "note": "wave1 exe used by all 58 valid bench rounds"
+    }
+  }
+}

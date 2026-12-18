@@ -202,7 +202,7 @@ impl CaptureSource for ReplayCapture {
                 let unit = &self.units[idx];
                 // Monotonic milliseconds can legitimately be zero right after
                 // process start; frame stamps must never be zero on the wire.
-                let stamp_us = dx_core::clock::monotonic_ms().saturating_mul(1000).max(1);
+                let stamp_us = dx_core::clock::monotonic_us().max(1);
                 out.push(AccessUnit::new(unit.data.clone(), unit.keyframe, stamp_us));
                 st.frames += 1;
                 st.bytes += unit.data.len() as u64;

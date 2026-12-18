@@ -1,0 +1,239 @@
+{
+  "backend_used": "native",
+  "bytes_sent": 6506080,
+  "capture": {
+    "active": false,
+    "backend": "native",
+    "bytes": 9786170,
+    "capture_fps": 118.89035667107001,
+    "capture_mbps": 10.969130779392337,
+    "fps": 120,
+    "frames": 2419,
+    "height": 1600,
+    "width": 2560
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 120,
+    "keyframe_requests": 24,
+    "last_stats": null,
+    "portrait": false,
+    "stats_age_ms": null
+  },
+  "clients_total": 2,
+  "dropped": 1,
+  "duration_requested_ms": 30000,
+  "elapsed_ms": 30061,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 7307,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 8306,
+      "detail": "127.0.0.1:55794 hz=120",
+      "kind": "client_connected",
+      "seq": 4
+    },
+    {
+      "at_ms": 8306,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 5
+    },
+    {
+      "at_ms": 10356,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 6
+    },
+    {
+      "at_ms": 12358,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 7
+    },
+    {
+      "at_ms": 14361,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 8
+    },
+    {
+      "at_ms": 15420,
+      "detail": "streaming->listening",
+      "kind": "state_changed",
+      "seq": 9
+    },
+    {
+      "at_ms": 15420,
+      "detail": "",
+      "kind": "client_disconnected",
+      "seq": 10
+    },
+    {
+      "at_ms": 28654,
+      "detail": "127.0.0.1:60847 hz=120",
+      "kind": "client_connected",
+      "seq": 11
+    },
+    {
+      "at_ms": 28654,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 12
+    },
+    {
+      "at_ms": 28676,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 13
+    },
+    {
+      "at_ms": 29274,
+      "detail": "采集 119 fps · 发送 11.0 Mbps · 手机暂无回报（1.8.4 之前的 App 不会回话）",
+      "kind": "stats",
+      "seq": 14
+    },
+    {
+      "at_ms": 30002,
+      "detail": "streaming->stopping",
+      "kind": "state_changed",
+      "seq": 15
+    },
+    {
+      "at_ms": 30002,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 16
+    },
+    {
+      "at_ms": 30061,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 17
+    },
+    {
+      "at_ms": 30061,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 18
+    }
+  ],
+  "ever_client": true,
+  "frames_sent": 697,
+  "keyframe_requests": 24,
+  "last_stats_line": "采集 119 fps · 发送 11.0 Mbps · 手机暂无回报（1.8.4 之前的 App 不会回话）",
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "13:35:45 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "13:35:51 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "13:35:51 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "13:35:51 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "13:35:51 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "13:35:51 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "13:35:51 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "13:35:51 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "13:35:51 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "13:35:51 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "13:35:51 [INFO]   [native] win32 cursor: flags=0x1 pos=2367,887",
+    "13:35:52 [INFO]   native 采集已开始 2560x1600@120",
+    "13:35:52 [INFO] 编码器 h264_nvenc / 采集 native",
+    "13:35:53 [INFO] 手机面板刷新率 120Hz",
+    "13:35:53 [INFO] 手机已连接: 127.0.0.1:55794",
+    "13:35:53 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+    "13:35:55 [INFO] 手机方向: 横屏",
+    "13:35:55 [INFO] 手机: behind (behind by 2039 ms), asking the host for a keyframe",
+    "13:35:55 [INFO] 手机: first access unit has no SPS/PPS yet, asking for a keyframe",
+    "13:35:55 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:35:55 [INFO]   [native] idr on request (frame 293)",
+    "13:35:55 [INFO]   [native] idr on request (frame 323)",
+    "13:35:56 [INFO]   [native] idr on request (frame 353)",
+    "13:35:56 [INFO]   [native] idr on request (frame 383)",
+    "13:35:56 [INFO]   [native] idr on request (frame 413)",
+    "13:35:56 [INFO]   [native] idr on request (frame 443)",
+    "13:35:57 [INFO]   [native] idr on request (frame 473)",
+    "13:35:57 [INFO]   [native] idr on request (frame 503)",
+    "13:35:57 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:35:57 [INFO]   [native] idr on request (frame 534)",
+    "13:35:57 [INFO]   [native] idr on request (frame 563)",
+    "13:35:58 [INFO]   [native] idr on request (frame 595)",
+    "13:35:58 [INFO]   [native] idr on request (frame 624)",
+    "13:35:58 [INFO]   [native] idr on request (frame 654)",
+    "13:35:59 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:36:00 [INFO] 手机停止接收数据（2.0 秒写不进去），断开等它重连",
+    "13:36:00 [INFO]   [native] idr on request (frame 668)",
+    "13:36:13 [INFO] 手机面板刷新率 120Hz",
+    "13:36:13 [INFO] 手机已连接: 127.0.0.1:60847",
+    "13:36:13 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+    "13:36:13 [INFO] 手机方向: 横屏",
+    "13:36:13 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:36:13 [INFO]   [native] idr on request (frame 2261)",
+    "13:36:14 [INFO]   [native] idr on request (frame 2291)",
+    "13:36:14 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+    "13:36:14 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+    "13:36:14 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=34",
+    "13:36:14 [INFO] 手机: behind (behind by 430 ms), asking the host for a keyframe",
+    "13:36:14 [INFO] 手机: behind (behind by 207 ms), asking the host for a keyframe",
+    "13:36:14 [INFO]   [native] idr on request (frame 2321)",
+    "13:36:14 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+    "13:36:14 [INFO] 手机: first frame rendered to the surface",
+    "13:36:14 [INFO] 采集 119 fps · 发送 11.0 Mbps · 手机暂无回报（1.8.4 之前的 App 不会回话）",
+    "13:36:15 [INFO]   native 采集已停止: 帧 2419，字节 9786170，dropped 0",
+    "13:36:15 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 27183,
+  "reconnects": 1,
+  "recoveries": 0,
+  "server": {
+    "bytes": 6506080,
+    "clients": 2,
+    "dropped": 1,
+    "send_ms": 1087.6147,
+    "sent": 697,
+    "slow": 1
+  },
+  "slow": 1,
+  "stage": 5,
+  "stage_name": "media-capture",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 42,
+    "elapsed_ms": 58,
+    "server_stop_ms": 7,
+    "state": "stopped"
+  },
+  "trace_path": "D:\\dsh projects\\droid-extend\\rust\\target\\tmp\\stage5-e2e\\run9-keyframe\\trace.jsonl",
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 6514444
+}

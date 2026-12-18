@@ -1,0 +1,21 @@
+{
+  "attempts": [
+    {
+      "backend": "native",
+      "ok": false,
+      "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+    }
+  ],
+  "command": "media capture",
+  "error": "native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+  "fps": 30,
+  "height": 720,
+  "logs": [
+    "  native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+  ],
+  "ok": false,
+  "startup_ms": 54.7,
+  "trace_path": "D:\\dsh projects\\droid-extend\\docs\\evidence\\stage5\\probes\\major1-media\\trace.jsonl",
+  "user_message": "采集启动失败：native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出 / capture failed to start: native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+  "width": 1280
+}

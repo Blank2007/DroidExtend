@@ -1,0 +1,174 @@
+{
+  "captured_at": "2026-12-18T13:20:44+00:00",
+  "python": {
+    "version": "3.14.7",
+    "implementation": "CPython",
+    "executable": "C:\\Python314\\python.exe"
+  },
+  "platform": "Windows-11-10.0.26100-SP0",
+  "repo": "D:\\dsh projects\\droid-extend",
+  "git": {
+    "head": "2abebe8bd7f921f3b2947da6de9667cd4b22345c",
+    "branch": "rust-rewrite",
+    "dirty": null,
+    "porcelain": [],
+    "source": "dot-git",
+    "note": "git executable not found on PATH; HEAD/branch read from .git metadata; dirty state unknown"
+  },
+  "files": {
+    "dx_app_debug": {
+      "path": "D:\\dsh projects\\droid-extend\\rust\\target\\debug\\dx-app.exe",
+      "exists": true,
+      "size": 4587008,
+      "mtime": "2026-12-18T16:02:33+08:00",
+      "sha256": "e2e7df253ce35405e3029b89ef06e5d3008e30d8d1f9f018f2e795d9fd09cc89"
+    },
+    "dx_app_release": {
+      "path": "D:\\dsh projects\\droid-extend\\rust\\target\\release\\dx-app.exe",
+      "exists": true,
+      "size": 2819584,
+      "mtime": "2026-12-18T16:01:48+08:00",
+      "sha256": "933f673ec55bd35edd7359216a91c80fb3a3c030b48acbc480d91fa746068336"
+    },
+    "droidcapture": {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\native\\DroidCapture.exe",
+      "exists": true,
+      "size": 221696,
+      "mtime": "2026-11-30T02:24:18+08:00",
+      "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+    },
+    "ffmpeg": {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\ffmpeg\\bin\\ffmpeg.exe",
+      "exists": true,
+      "size": 81114624,
+      "mtime": "2026-10-06T22:03:22+08:00",
+      "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+    },
+    "adb": {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+      "exists": true,
+      "size": 8273560,
+      "mtime": "2026-10-10T00:17:13+08:00",
+      "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+    },
+    "apk_dist": {
+      "path": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+      "exists": true,
+      "size": 153891,
+      "mtime": "2026-12-18T16:01:53+08:00",
+      "sha256": "6d869c5d9eba8871a65c63e17a45b69632ffcbcd29e7dac296bb5ec639a2e1ab"
+    },
+    "apk_dist_unsigned": {
+      "path": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend-unsigned.apk",
+      "exists": true,
+      "size": 197092,
+      "mtime": "2026-10-16T20:52:15+08:00",
+      "sha256": "8cff58f78fdf85fb138fd1c3379f37e9b4a9892b5aad909b164072e577f7b3d9"
+    },
+    "apk_android_base": {
+      "path": "D:\\dsh projects\\droid-extend\\android\\build\\base.apk",
+      "exists": true,
+      "size": 91875,
+      "mtime": "2026-12-18T16:01:48+08:00",
+      "sha256": "e9a51bb7a6de7e2a17d3692e2cd8b41a62dfd12a9ea21257c753feaf554a990b"
+    },
+    "apk_android_unsigned": {
+      "path": "D:\\dsh projects\\droid-extend\\android\\build\\unsigned.apk",
+      "exists": true,
+      "size": 144783,
+      "mtime": "2026-12-18T16:01:53+08:00",
+      "sha256": "aa7de0edd2aab443d491e69609773685878aec1f57ea52e44175a8066e8892ed"
+    },
+    "apk_android_aligned": {
+      "path": "D:\\dsh projects\\droid-extend\\android\\build\\aligned.apk",
+      "exists": true,
+      "size": 144817,
+      "mtime": "2026-12-18T16:01:53+08:00",
+      "sha256": "69d02dcd4af95facb429af0c565a31b746adb83a9f7f11c67aa98ca05947f7f6"
+    },
+    "host_capture": {
+      "path": "D:\\dsh projects\\droid-extend\\host\\capture.py",
+      "exists": true,
+      "size": 60851,
+      "mtime": "2026-11-26T21:09:22+08:00",
+      "sha256": "9a1db69f76c721bd5eb59ea1cda0d00e24f8757bc9cc7e5f0fdcd1c1d7d157db"
+    },
+    "host_clock": {
+      "path": "D:\\dsh projects\\droid-extend\\host\\clock.py",
+      "exists": true,
+      "size": 893,
+      "mtime": "2026-10-19T00:14:40+08:00",
+      "sha256": "579d5eab67b63a6346910f33f363b0e12618bb566a30eca55a52b9bb2b7fd212"
+    },
+    "bench_stats": {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\bench\\stats.py",
+      "exists": true,
+      "size": 42158,
+      "mtime": "2026-12-15T01:21:43+08:00",
+      "sha256": "0f4d9324809d6d99c19cafb875697b3e54757b828fe476c70d41f02da51ff0e8"
+    },
+    "bench_stage5": {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\bench\\stage5.py",
+      "exists": true,
+      "size": 30633,
+      "mtime": "2026-12-18T03:14:38+08:00",
+      "sha256": "4406e7c6e5a7ea9d6babc1396ae11014f1096088aa31553b59004d074f1e5676"
+    },
+    "stage5_contract": {
+      "path": "D:\\dsh projects\\droid-extend\\tools\\tmp\\stage5-contract.md",
+      "exists": true,
+      "size": 34487,
+      "mtime": "2026-12-18T15:46:48+08:00",
+      "sha256": "619cd4799545b264e16ae8d1f6234256d38fbbd1dac61b37b50e41f0d178f5ac"
+    }
+  },
+  "gpu": {
+    "index": 0,
+    "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "util_pct": 9.0,
+    "mem_util_pct": 3.0,
+    "mem_used_mb": 1606.0,
+    "mem_total_mb": 8151.0,
+    "power_w": 17.33,
+    "power_limit_w": null,
+    "temp_c": 53.0,
+    "clock_graphics_mhz": 1792.0,
+    "clock_mem_mhz": 9001.0,
+    "driver": "591.86"
+  },
+  "nvidia_smi": "C:\\WINDOWS\\system32\\nvidia-smi.EXE",
+  "display": [
+    {
+      "device": "\\\\.\\DISPLAY1",
+      "left": 0,
+      "top": 0,
+      "right": 2048,
+      "bottom": 1280,
+      "width": 2048,
+      "height": 1280,
+      "primary": true,
+      "work": [
+        0,
+        0,
+        2048,
+        1232
+      ],
+      "physical_width": 2560,
+      "physical_height": 1600,
+      "bpp": 32,
+      "frequency_hz": 300
+    }
+  ],
+  "schema": "droidextend.bench.stage5.env/1",
+  "tool_version": "1.0.0",
+  "cpu_count": 32,
+  "elevated": false,
+  "admin_service": {
+    "configured": false,
+    "probed": false,
+    "ok": null,
+    "available": null,
+    "note": "not probed: stage5 env never starts admin_service; pass --admin-port (and not --no-admin) to ping an already-running service"
+  },
+  "gpu_error": null
+}

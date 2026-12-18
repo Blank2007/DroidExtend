@@ -1,0 +1,26 @@
+--------- beginning of main
+12-18 03:05:01.247  4663  4663 I DroidExtend: main  鍚�鍔� v2.4.9  fill=true hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false
+12-18 03:05:01.321  4663  4663 I DroidExtend: surface created frame=3797x2136 valid=true
+12-18 03:05:01.321  4663  4663 I DroidExtend: surface created frame=3797x2136 valid=true
+12-18 03:05:01.322  4663  4663 I DroidExtend: client started
+12-18 03:05:01.322  4663  4663 I DroidExtend: surface changed to 3797x2136 frame=3797x2136 valid=true
+12-18 03:05:01.322  4663  4663 I DroidExtend: surface changed to 3797x2136 frame=3797x2136 valid=true
+12-18 03:05:01.328  4663  4832 I DroidExtend: input channel connected to 127.0.0.1:27184
+12-18 03:05:03.417  4663  4833 I DroidExtend: handshake 2560x1600@120 skew=2360485263609us note=NVENC VBR Q20 路 40Mbps
+12-18 03:05:03.421  4663  4663 I DroidExtend: display 120fps -> mode 1@120 requested, panel now 120Hz
+12-18 03:05:03.433  4663  4663 I DroidExtend: surface changed to 3418x2136 frame=3418x2136 valid=true
+12-18 03:05:03.433  4663  4663 I DroidExtend: surface changed to 3418x2136 frame=3418x2136 valid=true
+12-18 03:05:04.239  4663  4833 I DroidExtend: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-18 03:05:04.277  4663  4833 I DroidExtend: decoder uses hardware codec c2.qti.avc.decoder
+12-18 03:05:04.319  4663  4833 I DroidExtend: decoder configured video/avc 2560x1600 lowLatency=true csd=35
+12-18 03:05:04.332  4663  4833 I DroidExtend: clock fix (early): frames arrived -477.11 ms before they were sent, offset corrected
+12-18 03:05:04.335  4663  4833 I DroidExtend: decoder input queue full, waiting for it to drain
+12-18 03:05:04.341  4663  4904 W DroidExtend: dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-18 03:05:04.353  4663  4833 I DroidExtend: behind (input queue full), asking the host for a keyframe
+12-18 03:05:04.391  4663  4912 I DroidExtend: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=1, feature-secure-playback=0, color-transfer=3, sar-height=1, crop-bottom=1599, max-width=7680, crop-left=0, width=2560, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=120, height=1600}
+12-18 03:05:04.397  4663  4912 I DroidExtend: first frame rendered to the surface
+12-18 03:05:06.336  4663  4833 I DroidExtend: perf fps=124 mbps=3.73 latency_p50_ms=12 latency_p90_ms=14 latency_max_ms=48 dropped_out=1 skipped=13 net_ms=0 dec_ms=14 iq_ms=2 codec_ms=9 samples=249 (dropped decoded frames)
+12-18 03:05:08.345  4663  4833 I DroidExtend: perf fps=120 mbps=1.38 latency_p50_ms=12 latency_p90_ms=14 latency_max_ms=40 dropped_out=2 skipped=13 net_ms=0 dec_ms=14 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-18 03:05:14.345  4663  4833 I DroidExtend: perf fps=120 mbps=1.35 latency_p50_ms=12 latency_p90_ms=14 latency_max_ms=47 dropped_out=2 skipped=13 net_ms=0 dec_ms=12 iq_ms=2 codec_ms=10 samples=240
+12-18 03:05:20.361  4663  4833 I DroidExtend: perf fps=120 mbps=1.22 latency_p50_ms=12 latency_p90_ms=15 latency_max_ms=45 dropped_out=4 skipped=13 net_ms=0 dec_ms=13 iq_ms=2 codec_ms=9 samples=241 (dropped decoded frames)
+12-18 03:05:24.220  4663  4833 W DroidExtend: stream ended: java.io.IOException: eof

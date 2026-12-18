@@ -1,4 +1,4 @@
-//! Stage 4 workspace automation for the DroidExtend Rust rewrite.
+//! Stage 5 workspace automation for the DroidExtend Rust rewrite.
 //!
 //! Supported commands:
 //!
@@ -7,7 +7,7 @@
 //!   raw output, then print a per-suite summary with totals.
 //!
 //! `build`, `release` and `provision` arrive in later stages (stage 9
-//! replaces the Python release scripts); stage 4 still leaves `tools/release.py`
+//! replaces the Python release scripts); stage 5 still leaves `tools/release.py`
 //! and the existing release pipeline untouched. See the audit report (docs/, section
 //! 9.1).
 
@@ -32,7 +32,7 @@ const MEMBERS: [&str; 11] = [
     "xtask",
 ];
 
-const USAGE: &str = r#"DroidExtend xtask (stage 4)
+const USAGE: &str = r#"DroidExtend xtask (stage 5)
 
 USAGE:
     cargo xtask <COMMAND>        (run from the rust/ directory)
@@ -683,13 +683,13 @@ version = "3.0.0-beta.1"
     fn render_version_lists_identity_and_members() {
         let text = render_version(
             "3.0.0-beta.1",
-            4,
-            "display-control",
+            5,
+            "media-capture",
             "summary text",
             &["dx-core", "xtask"],
         );
         assert!(text.contains("version : 3.0.0-beta.1"));
-        assert!(text.contains("stage   : 4 (display-control)"));
+        assert!(text.contains("stage   : 5 (media-capture)"));
         assert!(text.contains("summary : summary text"));
         assert!(text.contains("members : 2 (dx-core, xtask)"));
         assert!(text.ends_with('\n'));

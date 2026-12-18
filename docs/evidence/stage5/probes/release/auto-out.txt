@@ -1,0 +1,136 @@
+{
+  "backend_used": "gdigrab",
+  "bytes_sent": 0,
+  "capture": {
+    "active": false,
+    "backend": "gdigrab",
+    "bytes": 398729,
+    "capture_fps": 30.383091149273447,
+    "capture_mbps": 0.8776116248348745,
+    "fps": 30,
+    "frames": 123,
+    "height": 720,
+    "width": 1280
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": false,
+      "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+    },
+    {
+      "backend": "ddagrab",
+      "ok": false,
+      "reason": "无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #1: 退出码 1: [Parsed_ddagrab_0 @ 0000000002bf06c0] Failed to enumerate DXGI output 1"
+    },
+    {
+      "backend": "gdigrab",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 0,
+    "keyframe_requests": 0,
+    "last_stats": null,
+    "portrait": null,
+    "stats_age_ms": null
+  },
+  "clients_total": 0,
+  "dropped": 0,
+  "duration_requested_ms": 12000,
+  "elapsed_ms": 12058,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 8976,
+      "detail": "gdigrab 1280x720@30",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 12001,
+      "detail": "listening->stopping",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 12001,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 5
+    },
+    {
+      "at_ms": 12058,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 6
+    },
+    {
+      "at_ms": 12058,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 7
+    }
+  ],
+  "ever_client": false,
+  "frames_sent": 0,
+  "keyframe_requests": 0,
+  "last_stats_line": null,
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "14:44:45 [INFO] 监听 127.0.0.1:61339，等待手机连接…",
+    "14:44:52 [INFO]   native 启动失败: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+    "14:44:53 [INFO]   ddagrab 探测: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+    "14:44:53 [INFO]   ddagrab 启动失败: 无法唯一确定 1280x720 对应的 ddagrab 输出（候选: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600）；探测错误示例: 显卡0 #1: 退出码 1: [Parsed_ddagrab_0 @ 0000000002bf06c0] Failed to enumerate DXGI output 1",
+    "14:44:54 [INFO]   gdigrab 采集已开始 1280x720@30",
+    "14:44:54 [INFO] 编码器 h264_nvenc / 采集 gdigrab",
+    "14:44:58 [INFO]   gdigrab 采集已停止: 帧 123，字节 398729，dropped 0",
+    "14:44:58 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 61339,
+  "reconnects": 0,
+  "recoveries": 0,
+  "server": {
+    "bytes": 0,
+    "clients": 0,
+    "dropped": 0,
+    "send_ms": 0.0,
+    "sent": 0,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 5,
+  "stage_name": "media-capture",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 44,
+    "elapsed_ms": 56,
+    "server_stop_ms": 4,
+    "state": "stopped"
+  },
+  "trace_path": "trace-auto.jsonl",
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 0
+}

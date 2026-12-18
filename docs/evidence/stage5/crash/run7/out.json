@@ -1,0 +1,241 @@
+{
+  "backend_used": "native",
+  "bytes_sent": 20434586,
+  "capture": {
+    "active": false,
+    "backend": "native",
+    "bytes": 21344539,
+    "capture_fps": 119.79166666666666,
+    "capture_mbps": 1.7281041666666668,
+    "fps": 120,
+    "frames": 4011,
+    "height": 1600,
+    "width": 2560
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 120,
+    "keyframe_requests": 22,
+    "last_stats": {
+      "kbps": 1784,
+      "latency_ms": 12,
+      "recv_fps": 120,
+      "shown_fps": 120
+    },
+    "portrait": false,
+    "stats_age_ms": 321
+  },
+  "clients_total": 1,
+  "dropped": 0,
+  "duration_requested_ms": 42000,
+  "elapsed_ms": 42062,
+  "events": [
+    {
+      "at_ms": 1,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 3,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 7281,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 9963,
+      "detail": "127.0.0.1:57057 hz=0",
+      "kind": "client_connected",
+      "seq": 4
+    },
+    {
+      "at_ms": 9963,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 5
+    },
+    {
+      "at_ms": 10396,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 6
+    },
+    {
+      "at_ms": 12640,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 7
+    },
+    {
+      "at_ms": 14886,
+      "detail": "",
+      "kind": "keyframe_requested",
+      "seq": 8
+    },
+    {
+      "at_ms": 18418,
+      "detail": "采集进程已退出",
+      "kind": "capture_lost",
+      "seq": 9
+    },
+    {
+      "at_ms": 18419,
+      "detail": "streaming->recovering_capture",
+      "kind": "state_changed",
+      "seq": 10
+    },
+    {
+      "at_ms": 19681,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_recovered",
+      "seq": 11
+    },
+    {
+      "at_ms": 19681,
+      "detail": "recovering_capture->streaming",
+      "kind": "state_changed",
+      "seq": 12
+    },
+    {
+      "at_ms": 20487,
+      "detail": "采集 121 fps · 发送 36.1 Mbps · 手机 收 72 fps / 显示 0 fps · 1 ms",
+      "kind": "stats",
+      "seq": 13
+    },
+    {
+      "at_ms": 31073,
+      "detail": "采集 120 fps · 发送 1.6 Mbps · 手机 收 120 fps / 显示 120 fps · 12 ms",
+      "kind": "stats",
+      "seq": 14
+    },
+    {
+      "at_ms": 42003,
+      "detail": "streaming->stopping",
+      "kind": "state_changed",
+      "seq": 15
+    },
+    {
+      "at_ms": 42003,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 16
+    },
+    {
+      "at_ms": 42062,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 17
+    },
+    {
+      "at_ms": 42062,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 18
+    }
+  ],
+  "ever_client": true,
+  "frames_sent": 3688,
+  "keyframe_requests": 3,
+  "last_stats_line": "采集 120 fps · 发送 1.6 Mbps · 手机 收 120 fps / 显示 120 fps · 12 ms",
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "13:12:10 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "13:12:16 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "13:12:16 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "13:12:16 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "13:12:16 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "13:12:16 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "13:12:16 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "13:12:16 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "13:12:16 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "13:12:16 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "13:12:16 [INFO]   [native] win32 cursor: flags=0x1 pos=1363,1418",
+    "13:12:17 [INFO]   native 采集已开始 2560x1600@120",
+    "13:12:17 [INFO] 编码器 h264_nvenc / 采集 native",
+    "13:12:20 [INFO] 手机已连接: 127.0.0.1:57057",
+    "13:12:20 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+    "13:12:20 [INFO] 手机面板刷新率 120Hz（握手之后才到）",
+    "13:12:20 [INFO] 手机方向: 横屏",
+    "13:12:20 [INFO] 手机: first access unit has no SPS/PPS yet, asking for a keyframe",
+    "13:12:20 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:12:20 [INFO]   [native] idr on request (frame 375)",
+    "13:12:20 [INFO] 手机: behind (decoder busy), asking the host for a keyframe",
+    "13:12:22 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:12:22 [INFO]   [native] idr on request (frame 645)",
+    "13:12:25 [INFO] 手机请求关键帧，已让编码器补一帧",
+    "13:12:25 [INFO]   [native] idr on request (frame 916)",
+    "13:12:25 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+    "13:12:25 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+    "13:12:26 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=34",
+    "13:12:26 [INFO] 手机: behind (behind by 4931 ms), asking the host for a keyframe",
+    "13:12:26 [INFO] 手机: behind (behind by 2710 ms), asking the host for a keyframe",
+    "13:12:26 [INFO] 手机: behind (behind by 470 ms), asking the host for a keyframe",
+    "13:12:28 [INFO] 采集中断：采集进程已退出，正在重连采集…",
+    "13:12:28 [INFO]   ffmpeg: frame 1330 t=21685382015 fresh=1 enc=2.45 ms 70954 B slot=1 wait=323 timeout=0 period=8333 ahead=-3185 ptr=0,0 vis=0 shape=0 0x0",
+    "13:12:28 [INFO]   native 采集已停止: 帧 1330，字节 9544051，dropped 0",
+    "13:12:28 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "13:12:28 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "13:12:28 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "13:12:28 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "13:12:28 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "13:12:28 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "13:12:28 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "13:12:28 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "13:12:28 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "13:12:28 [INFO]   [native] win32 cursor: flags=0x1 pos=2491,1040",
+    "13:12:29 [INFO]   native 采集已开始 2560x1600@120",
+    "13:12:29 [INFO]   采集已恢复: native  2560x1600@120",
+    "13:12:29 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+    "13:12:29 [INFO] 手机: first frame rendered to the surface",
+    "13:12:30 [INFO] 采集 121 fps · 发送 36.1 Mbps · 手机 收 72 fps / 显示 0 fps · 1 ms",
+    "13:12:41 [INFO] 采集 120 fps · 发送 1.6 Mbps · 手机 收 120 fps / 显示 120 fps · 12 ms",
+    "13:12:52 [INFO]   native 采集已停止: 帧 2681，字节 11800488，dropped 0",
+    "13:12:52 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 27183,
+  "reconnects": 0,
+  "recoveries": 1,
+  "server": {
+    "bytes": 20434586,
+    "clients": 1,
+    "dropped": 0,
+    "send_ms": 191.81089999999986,
+    "sent": 3688,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 5,
+  "stage_name": "media-capture",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 46,
+    "elapsed_ms": 58,
+    "server_stop_ms": 6,
+    "state": "stopped"
+  },
+  "trace_path": "D:\\dsh projects\\droid-extend\\rust\\target\\tmp\\stage5-e2e\\run7-final\\trace.jsonl",
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 20478842
+}

@@ -12,12 +12,14 @@ use std::time::Duration;
 
 pub mod capture;
 pub mod keep_link;
+pub mod media_source;
 pub mod note;
 pub mod replay;
 pub mod server;
 pub mod session;
 pub mod state;
 pub mod stats;
+pub mod trace;
 pub mod watchdog;
 
 /// Host TCP port for the video stream.

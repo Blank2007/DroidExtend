@@ -1,0 +1,1529 @@
+{
+  "schema": "droidextend.bench.stage5.round/1",
+  "tool_version": "1.0.0",
+  "extraction_revision": "stage5-extract-2",
+  "created": "2026-12-18T13:55:40+00:00",
+  "started_at": "2026-12-18T13:55:06+00:00",
+  "arm": "old-session",
+  "round_index": 3,
+  "tag": "aa",
+  "repo": "D:\\dsh projects\\droid-extend",
+  "run_dir": "tools\\tmp\\stage5-bench-final\\aa\\old-session-r03-aa",
+  "status": "ok",
+  "valid": true,
+  "error": null,
+  "errors": [],
+  "warnings": [
+    "startup_transient_events_outside_window:{'behind': 1, 'clock_fix': 1, 'clock_fix_early': 1}",
+    "events_outside_measurement_window:10",
+    "soft_events:{'clock_resync': 9}",
+    "old-session: access-unit arrival uses host clock.now_us() (shared per read chunk); per-AU fresh and enc_ms are unavailable in the old Capture.",
+    "dxu1 (shown fps/client latency) from old Session's server.client_stats (last uplink snapshot, n=1), not a window mean",
+    "display_logical_bounds_changed_dpi_virtualization_only"
+  ],
+  "notes": [],
+  "settings": {
+    "repo": "D:\\dsh projects\\droid-extend",
+    "out_dir": "tools/tmp/stage5-bench-final/aa",
+    "arm": "old-session",
+    "round_index": 3,
+    "tag": "aa",
+    "overwrite": false,
+    "width": 2560,
+    "height": 1600,
+    "fps": 120,
+    "duration_s": 20.0,
+    "warmup_s": 5.0,
+    "rect": {
+      "left": 0,
+      "top": 0,
+      "width": 2560,
+      "height": 1600
+    },
+    "encoder": "",
+    "codec": "h264",
+    "quality": 20,
+    "bitrate_mbps": 20.0,
+    "rate_control": "vbr",
+    "preset": "p1",
+    "gop": null,
+    "draw_mouse": false,
+    "spatial_aq": false,
+    "adapter": null,
+    "output": null,
+    "dda_adapter": null,
+    "dda_output_idx": null,
+    "dx_app": "rust/target/debug/dx-app.exe",
+    "native_exe": "",
+    "adb": "",
+    "serial": "",
+    "ffmpeg": "",
+    "monitor_interval_s": 0.5,
+    "proc_names": [
+      "DroidCapture.exe",
+      "ffmpeg.exe",
+      "dx-app.exe"
+    ],
+    "gpu_index": 0,
+    "nvidia_smi": "",
+    "monitor": true,
+    "gpu_monitor": true,
+    "startup_timeout_s": 30.0,
+    "logcat": true,
+    "logcat_clear": true,
+    "logcat_drain_s": 1.5,
+    "dx_extra": [],
+    "slack_s": 1.0,
+    "session_capture": "native",
+    "session_launch": false,
+    "force_stop": true,
+    "wake_after_s": 1.5,
+    "device_package": "com.droidextend",
+    "device_component": "com.droidextend/com.droidextend.MainActivity",
+    "session_init_s": 6.0,
+    "notes": ""
+  },
+  "config_hash": "0cf047c4a31ef3d8050ecf25cd2cb74f8abfdf7f5e630559419346db8a279365",
+  "commands": [
+    {
+      "role": "old-session start_stream",
+      "argv": [
+        "<in-process>",
+        "host/session.py",
+        "Session.start_stream"
+      ],
+      "cfg": {
+        "backend": "native",
+        "encoder": "h264_nvenc",
+        "fps": 120,
+        "bitrate_mbps": 20.0,
+        "quality": 20,
+        "rate_control": "vbr",
+        "preset": "p1",
+        "gop": 0,
+        "draw_mouse": false,
+        "spatial_aq": false
+      },
+      "rect": {
+        "left": 0,
+        "top": 0,
+        "width": 2560,
+        "height": 1600
+      },
+      "cwd": "D:\\dsh projects\\droid-extend"
+    },
+    {
+      "role": "adb reverse",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "reverse",
+        "tcp:27183",
+        "tcp:27183"
+      ],
+      "returncode": 0,
+      "error": null
+    },
+    {
+      "role": "adb logcat -c",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "logcat",
+        "-c"
+      ],
+      "returncode": 0,
+      "error": null
+    },
+    {
+      "role": "adb logcat",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "logcat",
+        "-v",
+        "threadtime",
+        "DroidExtend:V",
+        "*:S"
+      ],
+      "cwd": "D:\\dsh projects\\droid-extend"
+    },
+    {
+      "role": "adb: force_stop",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "am",
+        "force-stop",
+        "com.droidextend"
+      ],
+      "returncode": 0,
+      "error": null,
+      "t_rel_ms": null
+    },
+    {
+      "role": "adb: wakeup",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "input",
+        "keyevent",
+        "KEYCODE_WAKEUP"
+      ],
+      "returncode": 0,
+      "error": null,
+      "t_rel_ms": 1619.1
+    },
+    {
+      "role": "adb: dismiss_keyguard",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "wm",
+        "dismiss-keyguard"
+      ],
+      "returncode": 0,
+      "error": null,
+      "t_rel_ms": 1751.2
+    },
+    {
+      "role": "adb: start_activity",
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "com.droidextend/com.droidextend.MainActivity"
+      ],
+      "returncode": 0,
+      "error": null,
+      "t_rel_ms": 1916.3
+    }
+  ],
+  "artifacts": {
+    "stderr": "stderr.txt",
+    "stderr_timed": "stderr_timed.jsonl",
+    "old_log": "old-log.jsonl",
+    "logcat": "logcat.txt",
+    "trace": "trace.jsonl"
+  },
+  "environment": {
+    "captured_at": "2026-12-18T13:55:40+00:00",
+    "python": {
+      "version": "3.14.7",
+      "implementation": "CPython",
+      "executable": "C:\\Python314\\python.exe"
+    },
+    "platform": "Windows-11-10.0.26100-SP0",
+    "repo": "D:\\dsh projects\\droid-extend",
+    "git": {
+      "head": "2abebe8bd7f921f3b2947da6de9667cd4b22345c",
+      "branch": "rust-rewrite",
+      "dirty": null,
+      "porcelain": [],
+      "source": "dot-git",
+      "note": "git executable not found on PATH; HEAD/branch read from .git metadata; dirty state unknown"
+    },
+    "files": {
+      "adb": {
+        "path": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "exists": true,
+        "size": 8273560,
+        "mtime": "2026-10-10T00:17:13+08:00",
+        "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+      },
+      "native": {
+        "path": "D:\\dsh projects\\droid-extend\\tools\\native\\DroidCapture.exe",
+        "exists": true,
+        "size": 221696,
+        "mtime": "2026-11-30T02:24:18+08:00",
+        "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+      },
+      "ffmpeg": {
+        "path": "D:\\dsh projects\\droid-extend\\tools\\ffmpeg\\bin\\ffmpeg.exe",
+        "exists": true,
+        "size": 81114624,
+        "mtime": "2026-10-06T22:03:22+08:00",
+        "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+      },
+      "dx_app": {
+        "path": "rust\\target\\debug\\dx-app.exe",
+        "exists": true,
+        "size": 4587008,
+        "mtime": "2026-12-18T21:34:03+08:00",
+        "sha256": "64b6af9724e5ae4d7d9392b4a0ed6b0438da83dd40bf7717c03b499e0ce4133f"
+      }
+    },
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "driver": "591.86",
+      "index": 0
+    },
+    "nvidia_smi": "C:\\WINDOWS\\system32\\nvidia-smi.EXE",
+    "dx_app_role": "frozen build under test (old-session arm does not invoke dx-app)"
+  },
+  "clock_map": {
+    "kind": "old_session_host_clock",
+    "note": "Access-unit stamps come from host/clock.py now_us() (time.monotonic*1e6). Window [start,end) is in that clock. Monitor samples and logcat receipt times use perf_counter_ns()//1000; monitor_window_us was anchored on the python receipt time of the first access unit (measured offset kept in host_to_py_estimate_us).",
+    "host_to_py_estimate_us": 25688,
+    "monitor_window_us": [
+      24255644353,
+      24275644353
+    ],
+    "phone_window_us": [
+      24255644353,
+      24275644353
+    ],
+    "launch_us": 24245187246,
+    "anchor_us": 24250618665,
+    "phone_window_rule": "logcat line receipt time within monitor_window_us (python clock)",
+    "monitor_window_rule": "t_poll_us of first access unit + warmup + duration"
+  },
+  "window": {
+    "warmup_s": 5.0,
+    "duration_s": 20.0,
+    "anchor_us": 24250618665,
+    "window_start_us": 24255618665,
+    "window_end_us": 24275618665,
+    "monitor_window_us": [
+      24255644353,
+      24275644353
+    ],
+    "clock": "host_monotonic_us",
+    "phone_window_us": [
+      24255644353,
+      24275644353
+    ]
+  },
+  "timing": {
+    "launch_us": 24245187246,
+    "start_stream_return_us": 24245309971,
+    "stop_call_us": 24275657010,
+    "stop_return_us": 24275702635,
+    "exit_us": 24275706397,
+    "stop_done_us": 24275706424,
+    "exit_code": 1,
+    "startup_ms": 5426.709,
+    "startup_ms_source": "first Capture.start() return - t_launch",
+    "start_stream_return_ms": 122.725,
+    "first_frame_ms": 5431.419,
+    "wall_ms": 30519.151,
+    "duration_ms": 30519.151,
+    "stop_ms": 49.387,
+    "stop_ms_source": "exit_us - stop_call_us (Session.stop + capture process wait)",
+    "stop_return_ms": 45.625,
+    "logcat_stop_drain_ms": 1500.0
+  },
+  "metrics": {
+    "window": {
+      "warmup_s": 5.0,
+      "duration_s": 20.0,
+      "window_start_us": 24255618665,
+      "window_end_us": 24275618665,
+      "phone_window_us": [
+        24255644353,
+        24275644353
+      ]
+    },
+    "capture": {
+      "frames_total": 3006,
+      "bytes_total": 4218963,
+      "keyframes_total": 2,
+      "frames_measured": 2400,
+      "bytes_measured": 2805591,
+      "keyframes_measured": 0,
+      "keyframe_ratio": 0.0,
+      "duration_s": 20.0,
+      "window_start_us": 24255618665,
+      "window_end_us": 24275618665,
+      "fps_overall": 120.0,
+      "mbps_mean": 1.1222363999999998,
+      "fps_windows": [
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        120.0
+      ],
+      "fps_window_mean": 120.0,
+      "fps_window_min": 120.0,
+      "fps_window_max": 120.0,
+      "fps_windows_summary": {
+        "n": 20,
+        "mean": 120.0,
+        "sd": 0.0,
+        "cv": 0.0,
+        "cv_pct": 0.0,
+        "min": 120.0,
+        "max": 120.0,
+        "range": 0.0,
+        "p50": 120.0,
+        "p90": 120.0,
+        "p99": 120.0,
+        "p50_nr": 120.0,
+        "p90_nr": 120.0,
+        "p99_nr": 120.0
+      },
+      "au_gap_ms": {
+        "n": 2399,
+        "mean": 8.332547728220092,
+        "sd": 0.6257792207691316,
+        "cv": 0.07510058642085975,
+        "cv_pct": 7.5100586420859745,
+        "min": 5.73,
+        "max": 10.792,
+        "range": 5.061999999999999,
+        "p50": 8.338,
+        "p90": 9.094,
+        "p99": 9.856,
+        "p50_nr": 8.338,
+        "p90_nr": 9.095,
+        "p99_nr": 9.867
+      },
+      "au_gap_p50_ms": 8.338,
+      "au_gap_p90_ms": 9.094,
+      "au_gap_p99_ms": 9.856,
+      "au_gap_max_ms": 10.792,
+      "au_gap_mean_ms": 8.332547728220092,
+      "au_bytes": {
+        "n": 2400,
+        "mean": 1168.99625,
+        "sd": 1819.3688569120784,
+        "cv": 1.556351320127912,
+        "cv_pct": 155.6351320127912,
+        "min": 503.0,
+        "max": 80173.0,
+        "range": 79670.0,
+        "p50": 1024.0,
+        "p90": 1488.0,
+        "p99": 1954.0,
+        "p50_nr": 1024.0,
+        "p90_nr": 1488.0,
+        "p99_nr": 1954.0
+      },
+      "au_bytes_p50": 1024.0,
+      "same_stamp_fraction": 0.0,
+      "gap_span_fps": 120.0113137802103,
+      "t_first_boundary_us": 24255623161,
+      "t_last_boundary_us": 24275612943
+    },
+    "fresh": {
+      "ratio": null,
+      "fresh_frames": null,
+      "total_pairs": 0,
+      "repeat_frames": null,
+      "repeats_runs": null,
+      "repeats_max": null,
+      "source": null,
+      "note": null
+    },
+    "enc": {
+      "per_au": null,
+      "native_perf_windows": {
+        "count": 4,
+        "count_all": 5,
+        "fallback_to_all_windows": false,
+        "fields": {
+          "fps": {
+            "n": 4,
+            "mean": 120.0,
+            "sd": 0.0,
+            "cv": 0.0,
+            "cv_pct": 0.0,
+            "min": 120.0,
+            "max": 120.0,
+            "range": 0.0,
+            "p50": 120.0,
+            "p90": 120.0,
+            "p99": 120.0,
+            "p50_nr": 120.0,
+            "p90_nr": 120.0,
+            "p99_nr": 120.0
+          },
+          "mbps": {
+            "n": 4,
+            "mean": 1.1,
+            "sd": 0.028284271247461926,
+            "cv": 0.025712973861329022,
+            "cv_pct": 2.571297386132902,
+            "min": 1.06,
+            "max": 1.12,
+            "range": 0.06000000000000005,
+            "p50": 1.12,
+            "p90": 1.12,
+            "p99": 1.12,
+            "p50_nr": 1.1,
+            "p90_nr": 1.12,
+            "p99_nr": 1.12
+          },
+          "enc_p50_ms": {
+            "n": 4,
+            "mean": 2.2925,
+            "sd": 0.055602757725374215,
+            "cv": 0.024254201843129427,
+            "cv_pct": 2.4254201843129426,
+            "min": 2.23,
+            "max": 2.36,
+            "range": 0.1299999999999999,
+            "p50": 2.31,
+            "p90": 2.36,
+            "p99": 2.36,
+            "p50_nr": 2.27,
+            "p90_nr": 2.36,
+            "p99_nr": 2.36
+          },
+          "enc_p90_ms": {
+            "n": 4,
+            "mean": 2.7575000000000003,
+            "sd": 0.07499999999999991,
+            "cv": 0.02719854941069806,
+            "cv_pct": 2.7198549410698063,
+            "min": 2.66,
+            "max": 2.83,
+            "range": 0.16999999999999993,
+            "p50": 2.8,
+            "p90": 2.83,
+            "p99": 2.83,
+            "p50_nr": 2.74,
+            "p90_nr": 2.83,
+            "p99_nr": 2.83
+          },
+          "enc_max_ms": {
+            "n": 4,
+            "mean": 3.825,
+            "sd": 0.5289297369846648,
+            "cv": 0.13828228417899732,
+            "cv_pct": 13.828228417899732,
+            "min": 3.25,
+            "max": 4.5,
+            "range": 1.25,
+            "p50": 3.93,
+            "p90": 4.5,
+            "p99": 4.5,
+            "p50_nr": 3.62,
+            "p90_nr": 4.5,
+            "p99_nr": 4.5
+          },
+          "acq_gap_p50_ms": {
+            "n": 4,
+            "mean": 8.3525,
+            "sd": 0.009574271077563177,
+            "cv": 0.0011462760942907127,
+            "cv_pct": 0.11462760942907127,
+            "min": 8.34,
+            "max": 8.36,
+            "range": 0.019999999999999574,
+            "p50": 8.36,
+            "p90": 8.36,
+            "p99": 8.36,
+            "p50_nr": 8.35,
+            "p90_nr": 8.36,
+            "p99_nr": 8.36
+          },
+          "repeats_run": {
+            "n": 4,
+            "mean": 0.0,
+            "sd": 0.0,
+            "cv": null,
+            "cv_pct": null,
+            "min": 0.0,
+            "max": 0.0,
+            "range": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0,
+            "p50_nr": 0.0,
+            "p90_nr": 0.0,
+            "p99_nr": 0.0
+          },
+          "repeats_max": {
+            "n": 4,
+            "mean": 0.75,
+            "sd": 0.5,
+            "cv": 0.6666666666666666,
+            "cv_pct": 66.66666666666666,
+            "min": 0.0,
+            "max": 1.0,
+            "range": 1.0,
+            "p50": 1.0,
+            "p90": 1.0,
+            "p99": 1.0,
+            "p50_nr": 1.0,
+            "p90_nr": 1.0,
+            "p99_nr": 1.0
+          },
+          "dropped": {
+            "n": 4,
+            "mean": 0.0,
+            "sd": 0.0,
+            "cv": null,
+            "cv_pct": null,
+            "min": 0.0,
+            "max": 0.0,
+            "range": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0,
+            "p50_nr": 0.0,
+            "p90_nr": 0.0,
+            "p99_nr": 0.0
+          },
+          "dropped_max": {
+            "n": 4,
+            "mean": 0.0,
+            "sd": 0.0,
+            "cv": null,
+            "cv_pct": null,
+            "min": 0.0,
+            "max": 0.0,
+            "range": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p99": 0.0,
+            "p50_nr": 0.0,
+            "p90_nr": 0.0,
+            "p99_nr": 0.0
+          }
+        }
+      }
+    },
+    "native": {
+      "windows": 4,
+      "windows_all": 5,
+      "fallback_to_all_windows": false,
+      "acq_gap_p50_ms": 8.36,
+      "dropped": 0,
+      "dropped_last": 0,
+      "dropped_max": 0.0,
+      "repeats_run_last": 0,
+      "repeats_max": 1.0,
+      "fps_median": 120.0,
+      "mbps_median": 1.12
+    },
+    "timing": {
+      "launch_us": 24245187246,
+      "start_stream_return_us": 24245309971,
+      "stop_call_us": 24275657010,
+      "stop_return_us": 24275702635,
+      "exit_us": 24275706397,
+      "stop_done_us": 24275706424,
+      "exit_code": 1,
+      "startup_ms": 5426.709,
+      "startup_ms_source": "first Capture.start() return - t_launch",
+      "start_stream_return_ms": 122.725,
+      "first_frame_ms": 5431.419,
+      "wall_ms": 30519.151,
+      "duration_ms": 30519.151,
+      "stop_ms": 49.387,
+      "stop_ms_source": "exit_us - stop_call_us (Session.stop + capture process wait)",
+      "stop_return_ms": 45.625,
+      "logcat_stop_drain_ms": 1500.0
+    },
+    "latency": {
+      "stamp_minus_enc_done_ms": null,
+      "enc_start_to_stamp_ms": null,
+      "enc_duration_est_ms": null,
+      "stamp_to_send_ms": null,
+      "send_call_ms": null,
+      "send_to_release_est_ms": null,
+      "enc_start_to_release_lower_est_ms": null
+    },
+    "sends": {
+      "count": 0,
+      "window_count": 0,
+      "ok_count": 0,
+      "stamp_to_send_ms": null,
+      "send_call_ms": null,
+      "payload_bytes_sum": null,
+      "wire_bytes_sum": null,
+      "window_start_us": 24255618665,
+      "window_end_us": 24275618665
+    },
+    "phone": {
+      "windows": 6,
+      "fields": {
+        "fps": {
+          "n": 6,
+          "mean": 120.0,
+          "sd": 1.2649110640673518,
+          "cv": 0.010540925533894598,
+          "cv_pct": 1.0540925533894598,
+          "min": 118.0,
+          "max": 122.0,
+          "range": 4.0,
+          "p50": 120.0,
+          "p90": 122.0,
+          "p99": 122.0,
+          "p50_nr": 120.0,
+          "p90_nr": 122.0,
+          "p99_nr": 122.0
+        },
+        "mbps": {
+          "n": 6,
+          "mean": 1.1066666666666667,
+          "sd": 0.4956073714813639,
+          "cv": 0.44783798627834087,
+          "cv_pct": 44.78379862783409,
+          "min": 0.63,
+          "max": 1.99,
+          "range": 1.3599999999999999,
+          "p50": 1.11,
+          "p90": 1.99,
+          "p99": 1.99,
+          "p50_nr": 1.11,
+          "p90_nr": 1.99,
+          "p99_nr": 1.99
+        },
+        "latency_p50_ms": {
+          "n": 6,
+          "mean": 14.5,
+          "sd": 0.5477225575051661,
+          "cv": 0.0377739694831149,
+          "cv_pct": 3.77739694831149,
+          "min": 14.0,
+          "max": 15.0,
+          "range": 1.0,
+          "p50": 15.0,
+          "p90": 15.0,
+          "p99": 15.0,
+          "p50_nr": 14.0,
+          "p90_nr": 15.0,
+          "p99_nr": 15.0
+        },
+        "latency_p90_ms": {
+          "n": 6,
+          "mean": 17.833333333333332,
+          "sd": 1.4719601443879744,
+          "cv": 0.08253982118063409,
+          "cv_pct": 8.253982118063409,
+          "min": 16.0,
+          "max": 20.0,
+          "range": 4.0,
+          "p50": 18.0,
+          "p90": 20.0,
+          "p99": 20.0,
+          "p50_nr": 17.0,
+          "p90_nr": 20.0,
+          "p99_nr": 20.0
+        },
+        "latency_max_ms": {
+          "n": 6,
+          "mean": 48.833333333333336,
+          "sd": 1.602081978759722,
+          "cv": 0.03280713949678612,
+          "cv_pct": 3.2807139496786117,
+          "min": 47.0,
+          "max": 51.0,
+          "range": 4.0,
+          "p50": 49.0,
+          "p90": 51.0,
+          "p99": 51.0,
+          "p50_nr": 49.0,
+          "p90_nr": 51.0,
+          "p99_nr": 51.0
+        },
+        "net_ms": {
+          "n": 6,
+          "mean": 2.0,
+          "sd": 1.5491933384829668,
+          "cv": 0.7745966692414834,
+          "cv_pct": 77.45966692414834,
+          "min": 1.0,
+          "max": 5.0,
+          "range": 4.0,
+          "p50": 2.0,
+          "p90": 5.0,
+          "p99": 5.0,
+          "p50_nr": 1.0,
+          "p90_nr": 5.0,
+          "p99_nr": 5.0
+        },
+        "iq_ms": {
+          "n": 6,
+          "mean": 2.0,
+          "sd": 0.0,
+          "cv": 0.0,
+          "cv_pct": 0.0,
+          "min": 2.0,
+          "max": 2.0,
+          "range": 0.0,
+          "p50": 2.0,
+          "p90": 2.0,
+          "p99": 2.0,
+          "p50_nr": 2.0,
+          "p90_nr": 2.0,
+          "p99_nr": 2.0
+        },
+        "codec_ms": {
+          "n": 6,
+          "mean": 9.666666666666666,
+          "sd": 0.5163977794943223,
+          "cv": 0.053420459947688514,
+          "cv_pct": 5.342045994768851,
+          "min": 9.0,
+          "max": 10.0,
+          "range": 1.0,
+          "p50": 10.0,
+          "p90": 10.0,
+          "p99": 10.0,
+          "p50_nr": 10.0,
+          "p90_nr": 10.0,
+          "p99_nr": 10.0
+        },
+        "dec_ms": {
+          "n": 6,
+          "mean": 13.333333333333334,
+          "sd": 1.0327955589886446,
+          "cv": 0.07745966692414834,
+          "cv_pct": 7.745966692414834,
+          "min": 12.0,
+          "max": 14.0,
+          "range": 2.0,
+          "p50": 14.0,
+          "p90": 14.0,
+          "p99": 14.0,
+          "p50_nr": 14.0,
+          "p90_nr": 14.0,
+          "p99_nr": 14.0
+        },
+        "samples": {
+          "n": 6,
+          "mean": 240.66666666666666,
+          "sd": 1.96638416050035,
+          "cv": 0.008170571304018076,
+          "cv_pct": 0.8170571304018076,
+          "min": 238.0,
+          "max": 244.0,
+          "range": 6.0,
+          "p50": 241.0,
+          "p90": 244.0,
+          "p99": 244.0,
+          "p50_nr": 240.0,
+          "p90_nr": 244.0,
+          "p99_nr": 244.0
+        }
+      },
+      "na_counts": {},
+      "dropped_out_delta": 6,
+      "skipped_delta": 0,
+      "dropped_out_last": 8,
+      "skipped_last": 17,
+      "dropped_flag_windows": 5,
+      "recv_fps_mean": 120.0,
+      "recv_fps_median": 120.0,
+      "dxu1_windows": 1,
+      "shown_fps_mean": 120.0,
+      "shown_fps_median": 120.0,
+      "dxu1_recv_fps_mean": 120.0,
+      "dxu1_latency_ms_median": 14.0,
+      "events": {
+        "total": 19,
+        "counts": {
+          "behind": 1,
+          "clock_fix": 1,
+          "clock_fix_early": 1,
+          "clock_resync": 9,
+          "decoder_candidates": 1,
+          "decoder_configured": 1,
+          "decoder_hw": 1,
+          "decoder_output_format": 1,
+          "first_frame": 1,
+          "handshake": 1,
+          "input_queue_full": 1
+        },
+        "invalid_count": 3,
+        "invalid_counts": {
+          "behind": 1,
+          "clock_fix": 1,
+          "clock_fix_early": 1
+        },
+        "soft_event_count": 9,
+        "soft_counts": {
+          "clock_resync": 9
+        },
+        "warning_count": 1,
+        "warning_counts": {
+          "input_queue_full": 1
+        },
+        "hard_event_count": 3,
+        "first_frame_seen": true,
+        "handshake": {
+          "kind": "handshake",
+          "width": 2560,
+          "height": 1600,
+          "fps": 120,
+          "skew_us": 2404053013596,
+          "note": "NVENC VBR Q20 · 20.0Mbps",
+          "text": "handshake 2560x1600@120 skew=2404053013596us note=NVENC VBR Q20 · 20.0Mbps",
+          "raw": "12-18 21:55:13.177 11436 11518 I DroidExtend: handshake 2560x1600@120 skew=2404053013596us note=NVENC VBR Q20 · 20.0Mbps",
+          "t_recv_us": 24249337749
+        }
+      },
+      "clock_resync_count": 9,
+      "clock_fix_count": 2
+    },
+    "resources": {
+      "samples": 39,
+      "samples_all": 63,
+      "window_us": [
+        24255644353,
+        24275644353
+      ],
+      "fallback_to_all_samples": false,
+      "gpu": {
+        "available": true,
+        "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "index": 0,
+        "driver": "591.86",
+        "samples": 39,
+        "util_pct": {
+          "n": 39,
+          "mean": 15.435897435897436,
+          "sd": 0.5522619418008753,
+          "cv_pct": 3.577776699374441,
+          "min": 15.0,
+          "p50": 15.0,
+          "p90": 16.0,
+          "p99": 17.0,
+          "max": 17.0
+        },
+        "mem_util_pct": {
+          "n": 39,
+          "mean": 6.6923076923076925,
+          "sd": 0.467571900119518,
+          "cv_pct": 6.9867065535100386,
+          "min": 6.0,
+          "p50": 7.0,
+          "p90": 7.0,
+          "p99": 7.0,
+          "max": 7.0
+        },
+        "mem_used_mb": {
+          "n": 39,
+          "mean": 1747.2564102564102,
+          "sd": 21.861667905645582,
+          "cv_pct": 1.251199753929498,
+          "min": 1734.0,
+          "p50": 1734.0,
+          "p90": 1766.0,
+          "p99": 1829.0,
+          "max": 1829.0
+        },
+        "mem_total_mb": {
+          "n": 39,
+          "mean": 8151.0,
+          "sd": 0.0,
+          "cv_pct": 0.0,
+          "min": 8151.0,
+          "p50": 8151.0,
+          "p90": 8151.0,
+          "p99": 8151.0,
+          "max": 8151.0
+        },
+        "power_w": {
+          "n": 39,
+          "mean": 21.932564102564104,
+          "sd": 0.28712474777128844,
+          "cv_pct": 1.3091253098752875,
+          "min": 21.63,
+          "p50": 21.82,
+          "p90": 22.4,
+          "p99": 22.55,
+          "max": 22.55
+        },
+        "power_limit_w": null,
+        "temp_c": {
+          "n": 39,
+          "mean": 53.0,
+          "sd": 0.0,
+          "cv_pct": 0.0,
+          "min": 53.0,
+          "p50": 53.0,
+          "p90": 53.0,
+          "p99": 53.0,
+          "max": 53.0
+        },
+        "clock_graphics_mhz": {
+          "n": 39,
+          "mean": 1862.4358974358975,
+          "sd": 40.54678575864707,
+          "cv_pct": 2.1770835610755634,
+          "min": 1800.0,
+          "p50": 1860.0,
+          "p90": 1905.0,
+          "p99": 1957.0,
+          "max": 1957.0
+        },
+        "clock_mem_mhz": {
+          "n": 39,
+          "mean": 9001.0,
+          "sd": 0.0,
+          "cv_pct": 0.0,
+          "min": 9001.0,
+          "p50": 9001.0,
+          "p90": 9001.0,
+          "p99": 9001.0,
+          "max": 9001.0
+        }
+      },
+      "gpu_error": null,
+      "gpu_available": true,
+      "cpu": {
+        "by_name": {
+          "droidcapture": {
+            "key": "droidcapture",
+            "pct": {
+              "n": 39,
+              "mean": 7.677281507605194,
+              "sd": 5.522796258527366,
+              "cv_pct": 71.93687313740452,
+              "min": 0.0,
+              "p50": 6.137446594391746,
+              "p90": 12.251250607600479,
+              "p99": 24.678503266627143,
+              "max": 24.678503266627143
+            },
+            "rss_mb": {
+              "n": 39,
+              "mean": 59.26612580128205,
+              "sd": 0.22799565766934302,
+              "cv_pct": 0.38469809623427587,
+              "min": 58.9140625,
+              "p50": 59.23046875,
+              "p90": 59.56640625,
+              "p99": 59.625,
+              "max": 59.625
+            },
+            "samples_pct": 39,
+            "samples_rss": 39
+          },
+          "host": {
+            "key": "host",
+            "pct": {
+              "n": 39,
+              "mean": 3.603296505100832,
+              "sd": 2.6088057114893433,
+              "cv_pct": 72.4005284548833,
+              "min": 0.0,
+              "p50": 3.0628126519001198,
+              "p90": 6.1247740938278605,
+              "p99": 9.184883924629318,
+              "max": 9.184883924629318
+            },
+            "rss_mb": {
+              "n": 39,
+              "mean": 35.494791666666664,
+              "sd": 0.4996596399287335,
+              "cv_pct": 1.4076984719929104,
+              "min": 34.625,
+              "p50": 35.55078125,
+              "p90": 36.11328125,
+              "p99": 36.27734375,
+              "max": 36.27734375
+            },
+            "samples_pct": 39,
+            "samples_rss": 39
+          }
+        },
+        "nproc": 32,
+        "targets_pct": {
+          "n": 39,
+          "mean": 7.677281507605194,
+          "sd": 5.522796258527366,
+          "cv_pct": 71.93687313740452,
+          "min": 0.0,
+          "p50": 6.137446594391746,
+          "p90": 12.251250607600479,
+          "p99": 24.678503266627143,
+          "max": 24.678503266627143
+        },
+        "host_pct": {
+          "n": 39,
+          "mean": 3.603296505100832,
+          "sd": 2.6088057114893433,
+          "cv_pct": 72.4005284548833,
+          "min": 0.0,
+          "p50": 3.0628126519001198,
+          "p90": 6.1247740938278605,
+          "p99": 9.184883924629318,
+          "max": 9.184883924629318
+        },
+        "all_pct": {
+          "n": 39,
+          "mean": 11.280578012706027,
+          "sd": 6.00364993289385,
+          "cv_pct": 53.221119752299586,
+          "min": 0.0,
+          "p50": 12.184615840496978,
+          "p90": 15.319976209715932,
+          "p99": 27.763316174955534,
+          "max": 27.763316174955534
+        },
+        "rss_targets_mb": {
+          "n": 39,
+          "mean": 59.26612580128205,
+          "sd": 0.22799565766934302,
+          "cv_pct": 0.38469809623427587,
+          "min": 58.9140625,
+          "p50": 59.23046875,
+          "p90": 59.56640625,
+          "p99": 59.625,
+          "max": 59.625
+        },
+        "rss_host_mb": {
+          "n": 39,
+          "mean": 35.494791666666664,
+          "sd": 0.4996596399287335,
+          "cv_pct": 1.4076984719929104,
+          "min": 34.625,
+          "p50": 35.55078125,
+          "p90": 36.11328125,
+          "p99": 36.27734375,
+          "max": 36.27734375
+        },
+        "rss_all_mb": {
+          "n": 39,
+          "mean": 94.76091746794872,
+          "sd": 0.7258089233466766,
+          "cv_pct": 0.7659369946393451,
+          "min": 93.5390625,
+          "p50": 94.78125,
+          "p90": 95.6796875,
+          "p99": 95.90234375,
+          "max": 95.90234375
+        },
+        "system_pct": {
+          "n": 39,
+          "mean": 7.018321893373299,
+          "sd": 2.220412300074744,
+          "cv_pct": 31.63736764726135,
+          "min": 4.335260115606932,
+          "p50": 6.409048067860512,
+          "p90": 9.196515004840267,
+          "p99": 15.693779904306215,
+          "max": 15.693779904306215
+        }
+      },
+      "monitor_error": null
+    },
+    "events": {
+      "total": 19,
+      "counts": {
+        "behind": 1,
+        "clock_fix": 1,
+        "clock_fix_early": 1,
+        "clock_resync": 9,
+        "decoder_candidates": 1,
+        "decoder_configured": 1,
+        "decoder_hw": 1,
+        "decoder_output_format": 1,
+        "first_frame": 1,
+        "handshake": 1,
+        "input_queue_full": 1
+      },
+      "invalid_count": 3,
+      "invalid_counts": {
+        "behind": 1,
+        "clock_fix": 1,
+        "clock_fix_early": 1
+      },
+      "soft_event_count": 9,
+      "soft_counts": {
+        "clock_resync": 9
+      },
+      "warning_count": 1,
+      "warning_counts": {
+        "input_queue_full": 1
+      },
+      "hard_event_count": 3,
+      "first_frame_seen": true,
+      "handshake": {
+        "kind": "handshake",
+        "width": 2560,
+        "height": 1600,
+        "fps": 120,
+        "skew_us": 2404053013596,
+        "note": "NVENC VBR Q20 · 20.0Mbps",
+        "text": "handshake 2560x1600@120 skew=2404053013596us note=NVENC VBR Q20 · 20.0Mbps",
+        "raw": "12-18 21:55:13.177 11436 11518 I DroidExtend: handshake 2560x1600@120 skew=2404053013596us note=NVENC VBR Q20 · 20.0Mbps",
+        "t_recv_us": 24249337749
+      }
+    },
+    "clock": {
+      "resync_count": 9,
+      "fix_count": 2,
+      "behind_count": 1
+    },
+    "events_window": {
+      "total": 9,
+      "counts": {
+        "clock_resync": 9
+      },
+      "invalid_count": 0,
+      "invalid_counts": {},
+      "soft_event_count": 9,
+      "soft_counts": {
+        "clock_resync": 9
+      },
+      "warning_count": 0,
+      "warning_counts": {},
+      "hard_event_count": 0,
+      "first_frame_seen": false,
+      "handshake": null
+    },
+    "clock_window": {
+      "resync_count": 9,
+      "fix_count": 0,
+      "behind_count": 0
+    },
+    "capture_meta": {
+      "runner": "old-session (host/session.py Session + recording Capture)",
+      "cfg": {
+        "backend": "native",
+        "encoder": "h264_nvenc",
+        "fps": 120,
+        "bitrate_mbps": 20.0,
+        "quality": 20,
+        "rate_control": "vbr",
+        "preset": "p1",
+        "gop": 0,
+        "draw_mouse": false,
+        "spatial_aq": false
+      },
+      "rect": {
+        "left": 0,
+        "top": 0,
+        "width": 2560,
+        "height": 1600
+      },
+      "fps_target": 120,
+      "capture_backend": "native",
+      "fresh_note": "old Capture does not expose per-AU fresh/enc; per-frame fields are None. Use native perf windows and the native-direct arm for fresh_ratio.",
+      "arrival_clock": "host clock.now_us (time.monotonic us); stamps are shared per read() chunk",
+      "phone_perf_lines_all": 7,
+      "phone_perf_lines_window": 6,
+      "phone_window_fallback": false,
+      "trace_clock": "host clock.now_us",
+      "phone_clock": "logcat line receipt time (python perf_counter us)",
+      "notes": [
+        "old-session: access-unit arrival uses host clock.now_us() (shared per read chunk); per-AU fresh and enc_ms are unavailable in the old Capture.",
+        "dxu1 (shown fps/client latency) from old Session's server.client_stats (last uplink snapshot, n=1), not a window mean"
+      ],
+      "dxu1_source": "session.server.client_stats",
+      "summary_client_last_stats": {
+        "recv_fps": 120,
+        "shown_fps": 120,
+        "kbps": 1156,
+        "latency_ms": 14
+      }
+    }
+  },
+  "headline": {
+    "capture_fps_overall": 120.0,
+    "capture_fps_window_mean": 120.0,
+    "capture_fps_window_min": 120.0,
+    "capture_fps_window_max": 120.0,
+    "capture_gap_span_fps": 120.0113137802103,
+    "capture_mbps_mean": 1.1222363999999998,
+    "capture_frames": 2400,
+    "capture_frames_total": 3006,
+    "capture_keyframes": 0,
+    "capture_keyframe_ratio": 0.0,
+    "capture_bytes_measured": 2805591,
+    "au_gap_p50_ms": 8.338,
+    "au_gap_p90_ms": 9.094,
+    "au_gap_p99_ms": 9.856,
+    "au_gap_max_ms": 10.792,
+    "au_gap_mean_ms": 8.332547728220092,
+    "au_bytes_p50": 1024.0,
+    "au_bytes_mean": 1168.99625,
+    "au_same_stamp_fraction": 0.0,
+    "fresh_ratio": null,
+    "fresh_frames": null,
+    "fresh_total_pairs": 0,
+    "repeat_frames": null,
+    "repeats_runs": null,
+    "repeats_max": null,
+    "enc_ms_p50": null,
+    "enc_ms_p90": null,
+    "enc_ms_p99": null,
+    "enc_ms_max": null,
+    "enc_ms_mean": null,
+    "enc_ms_count": null,
+    "native_perf_windows": 4,
+    "native_perf_fps_mean": 120.0,
+    "native_perf_fps_median": 120.0,
+    "native_perf_mbps_mean": 1.1,
+    "native_perf_enc_p50_ms_median": 2.31,
+    "native_perf_enc_p50_ms_mean": 2.2925,
+    "native_perf_enc_p90_ms_median": 2.8,
+    "native_perf_enc_max_ms_max": 4.5,
+    "native_perf_enc_max_ms_median": 3.93,
+    "native_perf_acq_gap_p50_ms_median": 8.36,
+    "acq_gap_p50_ms": 8.36,
+    "native_perf_repeats_run_last": 0,
+    "native_perf_repeats_max": 1.0,
+    "native_perf_dropped_last": 0,
+    "native_perf_dropped_max": 0.0,
+    "dropped": 0,
+    "dropped_max": 0.0,
+    "startup_ms": 5426.709,
+    "first_frame_ms": 5431.419,
+    "stop_ms": 49.387,
+    "wall_ms": 30519.151,
+    "duration_ms": 30519.151,
+    "exit_code": 1,
+    "phone_perf_windows": 6,
+    "latency_p50_ms": 15.0,
+    "latency_p90_ms": 18.0,
+    "latency_max_ms": 51.0,
+    "latency_max_ms_median": 49.0,
+    "latency_max_ms_max": 51.0,
+    "net_ms_median": 2.0,
+    "iq_ms_median": 2.0,
+    "codec_ms_median": 10.0,
+    "dec_ms_median": 14.0,
+    "net_ms_mean": 2.0,
+    "iq_ms_mean": 2.0,
+    "codec_ms_mean": 9.666666666666666,
+    "dec_ms_mean": 13.333333333333334,
+    "phone_fps_mean": 120.0,
+    "phone_fps_median": 120.0,
+    "phone_mbps_mean": 1.1066666666666667,
+    "recv_fps_mean": 120.0,
+    "recv_fps_median": 120.0,
+    "shown_fps_mean": 120.0,
+    "shown_fps_median": 120.0,
+    "dropped_out": 6,
+    "skipped": 0,
+    "dropped_out_last": 8,
+    "skipped_last": 17,
+    "phone_dropped_flag_windows": 5,
+    "clock_resync_count": 9,
+    "clock_fix_count": 2,
+    "phone_na_field_count": 0,
+    "event_total": 19,
+    "hard_event_count": 3,
+    "invalid_event_count": 3,
+    "soft_event_count": 9,
+    "warning_event_count": 1,
+    "event_total_window": 9,
+    "hard_event_count_window": 0,
+    "invalid_event_count_window": 0,
+    "soft_event_count_window": 9,
+    "warning_event_count_window": 0,
+    "clock_resync_count_window": 9,
+    "clock_fix_count_window": 0,
+    "behind_count_window": 0,
+    "behind_count": 1,
+    "gpu_samples": 39,
+    "gpu_util_mean": 15.435897435897436,
+    "gpu_util_p90": 16.0,
+    "gpu_util_max": 17.0,
+    "gpu_mem_used_mean_mb": 1747.2564102564102,
+    "gpu_mem_used_max_mb": 1829.0,
+    "gpu_mem_util_mean_pct": 6.6923076923076925,
+    "gpu_power_mean_w": 21.932564102564104,
+    "gpu_power_max_w": 22.55,
+    "gpu_temp_mean_c": 53.0,
+    "gpu_temp_max_c": 53.0,
+    "gpu_clock_graphics_mean_mhz": 1862.4358974358975,
+    "cpu_samples": 39,
+    "cpu_total_mean_pct": 11.280578012706027,
+    "cpu_total_p90_pct": 15.319976209715932,
+    "cpu_targets_mean_pct": 7.677281507605194,
+    "cpu_targets_p90_pct": 12.251250607600479,
+    "cpu_host_mean_pct": 3.603296505100832,
+    "rss_total_mean_mb": 94.76091746794872,
+    "rss_total_max_mb": 95.90234375,
+    "rss_targets_mean_mb": 59.26612580128205,
+    "rss_targets_max_mb": 59.625,
+    "rss_host_mean_mb": 35.494791666666664,
+    "rss_host_max_mb": 36.27734375,
+    "system_cpu_mean_pct": 7.018321893373299,
+    "cpu_droidcapture_mean_pct": 7.677281507605194,
+    "cpu_droidcapture_p90_pct": 12.251250607600479,
+    "rss_droidcapture_mean_mb": 59.26612580128205,
+    "rss_droidcapture_max_mb": 59.625,
+    "cpu_host_p90_pct": 6.1247740938278605
+  },
+  "validity": {
+    "ok": true,
+    "reasons": [],
+    "warnings": [
+      "startup_transient_events_outside_window:{'behind': 1, 'clock_fix': 1, 'clock_fix_early': 1}",
+      "events_outside_measurement_window:10",
+      "soft_events:{'clock_resync': 9}",
+      "old-session: access-unit arrival uses host clock.now_us() (shared per read chunk); per-AU fresh and enc_ms are unavailable in the old Capture.",
+      "dxu1 (shown fps/client latency) from old Session's server.client_stats (last uplink snapshot, n=1), not a window mean"
+    ]
+  },
+  "summary": {
+    "backend": "native",
+    "frames_seen": 3006,
+    "bytes_seen": 4218963,
+    "capture_instances": 1,
+    "ever_client": true,
+    "stream_fps": 120,
+    "capture_stats": {
+      "frames": 3006,
+      "bytes": 4218963,
+      "dropped": 0,
+      "t": 1797602112.5949469
+    },
+    "server_stats": {
+      "sent": 3006,
+      "dropped": 0,
+      "bytes": 4218963,
+      "clients": 1,
+      "slow": 0,
+      "send_ms": 189.9508000460628
+    },
+    "client_stats": {
+      "recv_fps": 120,
+      "shown_fps": 120,
+      "kbps": 1156,
+      "latency_ms": 14
+    },
+    "session_stats": {
+      "fps": 120.11493572110345,
+      "mbps": 1.0389545956570874,
+      "dropped": 0,
+      "sent": 2996
+    },
+    "frame_counts_by_instance": [
+      3006
+    ],
+    "err_tail": "600\r\nsource origin: 0,0 (absolute cursor coordinates are offset by this)\r\nnvEncodeAPI.dll supports API 13.0\r\nrc cfg: mode=1 avg=20000000 max=20000000 vbv=666666 initDelay=666666 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1\r\nnvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=20 Mbps gop=infinite vbv=666666 bits zeroReorder=1 lowDelay\r\nvideo processor: inputs=5 alpha_stream=yes -> pointer not drawn\r\nwin32 cursor: flags=0x1 pos=2367,887\r\nidr on request (frame 27)\r\nperf fps=96.9 mbps=2.13 enc_p50=2.30 enc_p90=2.85 enc_max=4.53 acq_gap_p50=8.36 repeats=0(1) dropped=0(0)\r\nperf fps=120.0 mbps=1.06 enc_p50=2.23 enc_p90=2.83 enc_max=3.93 acq_gap_p50=8.36 repeats=0(1) dropped=0(0)\r\nperf fps=120.0 mbps=1.12 enc_p50=2.31 enc_p90=2.80 enc_max=4.50 acq_gap_p50=8.34 repeats=0(1) dropped=0(0)\r\nperf fps=120.0 mbps=1.10 enc_p50=2.36 enc_p90=2.66 enc_max=3.25 acq_gap_p50=8.35 repeats=0(0) dropped=0(0)\r\nperf fps=120.0 mbps=1.12 enc_p50=2.27 enc_p90=2.74 enc_max=3.62 acq_gap_p50=8.36 repeats=0(1) dropped=0(0)\r\n"
+  },
+  "stderr_tail": "adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU\r\noutput 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600\r\nduplication 2560x1600 -> encode 2560x1600\r\nsource origin: 0,0 (absolute cursor coordinates are offset by this)\r\nnvEncodeAPI.dll supports API 13.0\r\nrc cfg: mode=1 avg=20000000 max=20000000 vbv=666666 initDelay=666666 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1\r\nnvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=20 Mbps gop=infinite vbv=666666 bits zeroReorder=1 lowDelay\r\nvideo processor: inputs=5 alpha_stream=yes -> pointer not drawn\r\nwin32 cursor: flags=0x1 pos=2367,887\r\nidr on request (frame 27)\r\nperf fps=96.9 mbps=2.13 enc_p50=2.30 enc_p90=2.85 enc_max=4.53 acq_gap_p50=8.36 repeats=0(1) dropped=0(0)\r\nperf fps=120.0 mbps=1.06 enc_p50=2.23 enc_p90=2.83 enc_max=3.93 acq_gap_p50=8.36 repeats=0(1) dropped=0(0)\r\nperf fps=120.0 mbps=1.12 enc_p50=2.31 enc_p90=2.80 enc_max=4.50 acq_gap_p50=8.34 repeats=0(1) dropped=0(0)\r\nperf fps=120.0 mbps=1.10 enc_p50=2.36 enc_p90=2.66 enc_max=3.25 acq_gap_p50=8.35 repeats=0(0) dropped=0(0)\r\nperf fps=120.0 mbps=1.12 enc_p50=2.27 enc_p90=2.74 enc_max=3.62 acq_gap_p50=8.36 repeats=0(1) dropped=0(0)\r\n",
+  "traceback": null,
+  "device_actions": [
+    {
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "am",
+        "force-stop",
+        "com.droidextend"
+      ],
+      "returncode": 0,
+      "ok": true,
+      "stdout": "",
+      "stderr": "",
+      "ms": 1485.7,
+      "role": "force_stop",
+      "t_rel_ms": null
+    },
+    {
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "input",
+        "keyevent",
+        "KEYCODE_WAKEUP"
+      ],
+      "returncode": 0,
+      "ok": true,
+      "stdout": "",
+      "stderr": "",
+      "ms": 118.8,
+      "role": "wakeup",
+      "t_rel_ms": 1619.1
+    },
+    {
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "wm",
+        "dismiss-keyguard"
+      ],
+      "returncode": 0,
+      "ok": true,
+      "stdout": "",
+      "stderr": "",
+      "ms": 132.1,
+      "role": "dismiss_keyguard",
+      "t_rel_ms": 1751.2
+    },
+    {
+      "argv": [
+        "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "com.droidextend/com.droidextend.MainActivity"
+      ],
+      "returncode": 0,
+      "ok": true,
+      "stdout": "Starting: Intent { cmp=com.droidextend/.MainActivity }",
+      "stderr": "",
+      "ms": 165.0,
+      "role": "start_activity",
+      "t_rel_ms": 1916.3
+    }
+  ],
+  "display": {
+    "before": [
+      {
+        "device": "\\\\.\\DISPLAY1",
+        "left": 0,
+        "top": 0,
+        "right": 2048,
+        "bottom": 1280,
+        "width": 2048,
+        "height": 1280,
+        "primary": true,
+        "work": [
+          0,
+          0,
+          2048,
+          1232
+        ],
+        "physical_width": 2560,
+        "physical_height": 1600,
+        "bpp": 32,
+        "frequency_hz": 300
+      }
+    ],
+    "after": [
+      {
+        "device": "\\\\.\\DISPLAY1",
+        "left": 0,
+        "top": 0,
+        "right": 2560,
+        "bottom": 1600,
+        "width": 2560,
+        "height": 1600,
+        "primary": true,
+        "work": [
+          0,
+          0,
+          2560,
+          1540
+        ],
+        "physical_width": 2560,
+        "physical_height": 1600,
+        "bpp": 32,
+        "frequency_hz": 300
+      }
+    ],
+    "changed": false,
+    "dpi_virtualization_only": true,
+    "note": "width/height are the DPI-virtualised monitor bounds seen by this non-DPI-aware python process (e.g. 2048x1280 at 125% scaling); physical_width/physical_height are the real current mode. dpi_virtualization_only=true means only these logical bounds changed (the python process became DPI aware), while device set and physical mode were identical"
+  }
+}

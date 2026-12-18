@@ -1,0 +1,29 @@
+12-18 22:29:00.281 22040 22126 I DroidExtend: handshake 1280x720@30 skew=2430328783754us note=NVENC VBR Q20 · 20Mbps
+12-18 22:29:00.286 22040 22040 I DroidExtend: display 30fps -> mode 7@30 requested, panel now 50Hz
+12-18 22:29:03.493 22302 22302 I DroidExtend: main  启动 v2.4.9  fill=true hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false
+12-18 22:29:03.548 22302 22302 I DroidExtend: surface created frame=3797x2136 valid=true
+12-18 22:29:03.548 22302 22302 I DroidExtend: surface created frame=3797x2136 valid=true
+12-18 22:29:03.550 22302 22302 I DroidExtend: client started
+12-18 22:29:03.550 22302 22302 I DroidExtend: surface changed to 3797x2136 frame=3797x2136 valid=true
+12-18 22:29:03.550 22302 22302 I DroidExtend: surface changed to 3797x2136 frame=3797x2136 valid=true
+12-18 22:29:03.558 22302 22344 I DroidExtend: input channel connected to 127.0.0.1:27184
+12-18 22:29:05.597 22302 22345 I DroidExtend: handshake 1280x720@30 skew=2430329216681us note=NVENC VBR Q20 · 20Mbps
+12-18 22:29:05.598 22302 22345 I DroidExtend: first access unit has no SPS/PPS yet, asking for a keyframe
+12-18 22:29:05.602 22302 22302 I DroidExtend: display 30fps -> mode 7@30 requested, panel now 120Hz
+12-18 22:29:05.697 22302 22345 I DroidExtend: behind (decoder busy), asking the host for a keyframe
+12-18 22:29:06.440 22302 22345 I DroidExtend: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-18 22:29:06.481 22302 22345 I DroidExtend: decoder uses hardware codec c2.qti.avc.decoder
+12-18 22:29:06.521 22302 22345 I DroidExtend: decoder configured video/avc 1280x720 lowLatency=true csd=48
+12-18 22:29:06.526 22302 22345 I DroidExtend: clock fix (early): frames arrived -5.305 ms before they were sent, offset corrected
+12-18 22:29:06.527 22302 22390 W DroidExtend: dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-18 22:29:06.533 22302 22345 I DroidExtend: behind (behind by 601 ms), asking the host for a keyframe
+12-18 22:29:06.544 22302 22413 I DroidExtend: decoder output format: {crop-right=1279, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=1, feature-secure-playback=0, color-transfer=3, sar-height=1, crop-bottom=719, max-width=7680, crop-left=0, width=1280, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=30, height=720}
+12-18 22:29:06.548 22302 22413 I DroidExtend: first frame rendered to the surface
+12-18 22:29:08.534 22302 22345 I DroidExtend: clock fix: frames arrived -429.398 ms before they were sent, offset corrected
+12-18 22:29:10.580 22302 22345 I DroidExtend: perf fps=30 mbps=0.67 latency_p50_ms=14 latency_p90_ms=19 latency_max_ms=23 dropped_out=1 skipped=30 net_ms=2 dec_ms=10 iq_ms=3 codec_ms=7 samples=61 (dropped decoded frames)
+12-18 22:29:12.602 22302 22345 I DroidExtend: clock resync: the two clocks drifted 0.164 ms, offset corrected
+12-18 22:29:14.612 22302 22345 I DroidExtend: clock resync: the two clocks drifted -0.113 ms, offset corrected
+12-18 22:29:18.666 22302 22345 I DroidExtend: perf fps=30 mbps=0.67 latency_p50_ms=13 latency_p90_ms=15 latency_max_ms=22 dropped_out=1 skipped=30 net_ms=1 dec_ms=11 iq_ms=3 codec_ms=7 samples=61
+12-18 22:29:22.673 22302 22345 I DroidExtend: clock resync: the two clocks drifted -0.051 ms, offset corrected
+12-18 22:29:24.681 22302 22345 I DroidExtend: clock resync: the two clocks drifted 0.258 ms, offset corrected
+12-18 22:29:26.055 22302 22345 W DroidExtend: stream ended: java.io.IOException: eof

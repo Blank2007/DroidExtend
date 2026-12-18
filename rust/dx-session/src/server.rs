@@ -38,7 +38,7 @@ use std::fmt;
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -51,6 +51,7 @@ use dx_protocol::uplink::{
     HelloParse, UplinkEvent, UplinkReader, UplinkStats,
 };
 use dx_protocol::video::VideoHeader;
+use dx_protocol::FRAME_HEADER_SIZE;
 use dx_protocol::{HELLO_LATE_MS, HELLO_MAX, HELLO_TIMEOUT_MS, MAX_UNIT, UPLINK_POLL_MS};
 
 use crate::AccessUnit;
@@ -157,6 +158,38 @@ pub struct PutOutcome {
     pub dropped_connection: bool,
 }
 
+/// One socket write attempt observed by [`StreamServer::put`] (stage 5 trace).
+///
+/// A record is emitted for every frame the writer actually attempts to send,
+/// whether it completes (`ok == true`) or fails (`ok == false`, with `error`).
+/// `t_send_us` is the host monotonic microsecond timestamp taken when the write
+/// attempt finished; `send_us` is the write duration in microseconds, so the
+/// attempt started at `t_send_us - send_us`. `wire_bytes` counts the 12-byte
+/// frame header plus the payload for complete writes and is `0` on failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SendRecord {
+    /// Monotonic attempt sequence number (starts at 0 for each server).
+    pub seq: u64,
+    /// Frame timestamp carried in the 12-byte `<IQ>` header.
+    pub stamp_us: u64,
+    /// Annex-B payload bytes of the access unit.
+    pub payload_bytes: usize,
+    /// Bytes handed to the socket (header + payload) on a complete write.
+    pub wire_bytes: usize,
+    /// Host monotonic microseconds when the write attempt finished.
+    pub t_send_us: u64,
+    /// Write duration in microseconds.
+    pub send_us: u64,
+    /// Whether the whole frame (header + payload) was written.
+    pub ok: bool,
+    /// Failure label (`abandoned`, `stalled`, `io: ...`) when `ok == false`.
+    pub error: Option<String>,
+}
+
+/// Observer invoked after every attempted frame write (never while holding the
+/// connection writer lock; handlers should be cheap and non-blocking).
+pub type SendObserver = Arc<dyn Fn(&SendRecord) + Send + Sync>;
+
 /// One connected phone and its writer lock.
 struct Conn {
     id: u64,
@@ -209,6 +242,9 @@ struct ServerShared {
     stop: AtomicBool,
     inner: Mutex<Inner>,
     uplink: Mutex<Vec<JoinHandle<()>>>,
+    send_seq: AtomicU64,
+    wire_bytes: AtomicU64,
+    send_observer: Mutex<Option<SendObserver>>,
 }
 
 impl ServerShared {
@@ -359,6 +395,9 @@ impl StreamServer {
             stop: AtomicBool::new(false),
             inner: Mutex::new(Inner::new()),
             uplink: Mutex::new(Vec::new()),
+            send_seq: AtomicU64::new(0),
+            wire_bytes: AtomicU64::new(0),
+            send_observer: Mutex::new(None),
         });
         let accept_shared = Arc::clone(&shared);
         let handle = thread::Builder::new()
@@ -425,6 +464,19 @@ impl StreamServer {
         lock_inner(&self.shared.inner).stats.clone()
     }
 
+    /// Cumulative wire bytes (12-byte frame header + payload) of complete frames.
+    pub fn wire_bytes(&self) -> u64 {
+        self.shared.wire_bytes.load(Ordering::SeqCst)
+    }
+
+    /// Installs (or clears) the per-frame send observer used by stage 5 traces.
+    ///
+    /// The observer runs on the writer thread after each attempted frame write,
+    /// outside the connection writer lock. Passing `None` disables it.
+    pub fn set_send_observer(&self, observer: Option<SendObserver>) {
+        *lock_inner(&self.shared.send_observer) = observer;
+    }
+
     /// Writes access units as `<IQ>`-prefixed frames to the current phone.
     ///
     /// Empty input or no current connection is a silent no-op. Payloads outside
@@ -451,6 +503,7 @@ impl StreamServer {
             return outcome;
         }
         let max_unit = self.shared.config.max_unit.min(u32::MAX as usize);
+        let observer = lock_inner(&self.shared.send_observer).clone();
         for (index, unit) in units.iter().enumerate() {
             let len = unit.data.len();
             if len == 0 || len > max_unit {
@@ -466,10 +519,41 @@ impl StreamServer {
                 &mut writer.stream,
                 &[&header, &unit.data],
             );
-            let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+            let elapsed = started.elapsed();
+            let elapsed_ms = elapsed.as_secs_f64() * 1000.0;
+            let send_us = u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX);
+            let t_send_us = self.shared.clock.now_monotonic_us();
+            let seq = self.shared.send_seq.fetch_add(1, Ordering::SeqCst);
+            let failure_label = match &result {
+                Ok(()) => None,
+                Err(WriteFail::Abandoned) => Some("abandoned".to_string()),
+                Err(WriteFail::Stalled) => Some("stalled".to_string()),
+                Err(WriteFail::Io(error)) => Some(format!("io: {error}")),
+            };
+            let wire_bytes = if result.is_ok() {
+                FRAME_HEADER_SIZE + len
+            } else {
+                0
+            };
+            if let Some(observer) = &observer {
+                let record = SendRecord {
+                    seq,
+                    stamp_us: unit.stamp_us,
+                    payload_bytes: len,
+                    wire_bytes,
+                    t_send_us,
+                    send_us,
+                    ok: result.is_ok(),
+                    error: failure_label,
+                };
+                let _ = catch_unwind(AssertUnwindSafe(|| observer(&record)));
+            }
             match result {
                 Ok(()) => {
                     outcome.sent += 1;
+                    self.shared
+                        .wire_bytes
+                        .fetch_add(wire_bytes as u64, Ordering::SeqCst);
                     let mut inner = lock_inner(&self.shared.inner);
                     inner.stats.sent = inner.stats.sent.saturating_add(1);
                     inner.stats.bytes = inner.stats.bytes.saturating_add(len as u64);

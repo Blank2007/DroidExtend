@@ -1,0 +1,48 @@
+{
+  "major1-session": {
+    "rc": 1,
+    "ok": false,
+    "error": "采集启动失败：所有采集后端都没能启动（native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出）",
+    "user_message": null,
+    "attempts": [
+      {
+        "backend": "native",
+        "ok": false,
+        "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+      }
+    ],
+    "trace_kinds": [
+      [
+        "backend_start",
+        false
+      ],
+      [
+        "summary",
+        false
+      ]
+    ],
+    "stderr_len": 0,
+    "stdout_len": 2998
+  },
+  "major1-media": {
+    "rc": 1,
+    "ok": false,
+    "error": "native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+    "user_message": "采集启动失败：native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出 / capture failed to start: native: DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出",
+    "attempts": [
+      {
+        "backend": "native",
+        "ok": false,
+        "reason": "DroidCapture.exe --list 失败（退出码 1）: 没有 stderr 输出"
+      }
+    ],
+    "trace_kinds": [
+      [
+        "backend_start",
+        false
+      ]
+    ],
+    "stderr_len": 171,
+    "stdout_len": 826
+  }
+}

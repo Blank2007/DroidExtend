@@ -1,0 +1,8 @@
+{"attempt":0,"backend":"native","kind":"backend_start","ok":true,"reason":null,"v":1}
+{"v":1,"kind":"session_start","t_us":7280193,"backend":"native","width":2560,"height":1600,"fps":120,"note":"NVENC VBR Q20 · 40Mbps"}
+{"backend":"native","bytes":4580239,"dropped":0,"frames":2363,"kind":"backend_stop","v":1}
+{"attempt":0,"backend":"native","kind":"backend_start","ok":true,"reason":null,"v":1}
+{"backend":"native","bytes":1040658,"dropped":0,"frames":314,"kind":"backend_stop","v":1}
+{"attempt":0,"backend":"native","kind":"backend_start","ok":true,"reason":null,"v":1}
+{"backend":"native","bytes":1731271,"dropped":0,"frames":834,"kind":"backend_stop","v":1}
+{"v":1,"kind":"summary","ok":true,"backend":"native","frames":3511,"bytes":7352168,"sent":0,"dropped":0,"wire_bytes":0,"elapsed_ms":42066}

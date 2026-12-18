@@ -23,8 +23,17 @@ use crate::note::wanted_stream_fps;
 use crate::server::{ClientInfo, ServerCallbacks, ServerConfig, ServerStats, StreamServer};
 use crate::state::{SessionMachine, SessionState, SessionTrigger};
 use crate::stats::StatsTracker;
+use crate::trace::{session_start_line, TraceWriter};
 use crate::watchdog::{Watchdog, WatchdogDecision};
 use crate::LogSink;
+
+/// Render a capture-start failure for the session log without repeating the
+/// "采集启动失败: " prefix that `MediaCapture::start` already adds.
+fn capture_failure_log(err: &DxError) -> String {
+    let text = err.to_string();
+    let detail = text.strip_prefix("采集启动失败: ").unwrap_or(&text);
+    format!("采集启动失败: {detail}")
+}
 
 /// Supervisor tick interval (well under the 100 ms budget).
 const TICK_INTERVAL: Duration = Duration::from_millis(50);
@@ -326,6 +335,8 @@ pub struct SessionSnapshot {
     pub events: Vec<SessionEvent>,
     /// Report of the last stop call, if any.
     pub stop: Option<StopReport>,
+    /// Total socket bytes written by the server (frame header + payload).
+    pub wire_bytes: u64,
 }
 
 enum Command {
@@ -354,11 +365,21 @@ pub struct SessionHandle {
 impl SessionHandle {
     /// Spawn the supervisor thread; the session starts in `Idle` and does not block.
     pub fn spawn(config: SessionConfig, deps: SessionDeps) -> dx_core::Result<Self> {
+        Self::spawn_with_trace(config, deps, None)
+    }
+
+    /// Spawn the supervisor thread and optionally append session events
+    /// (`send`, `session_start`) to a shared JSONL trace file.
+    pub fn spawn_with_trace(
+        config: SessionConfig,
+        deps: SessionDeps,
+        trace: Option<Arc<TraceWriter>>,
+    ) -> dx_core::Result<Self> {
         let (sender, receiver) = mpsc::channel::<Command>();
         let shared = Arc::new(Mutex::new(sender.clone()));
         let thread = std::thread::Builder::new()
             .name("dx-session-supervisor".to_string())
-            .spawn(move || supervisor_main(config, deps, receiver, shared))
+            .spawn(move || supervisor_main(config, deps, trace, receiver, shared))
             .map_err(|err| DxError::io("spawn session supervisor thread", err))?;
         Ok(Self {
             sender: Mutex::new(sender),
@@ -534,10 +555,11 @@ fn spawn_pump(
 fn supervisor_main(
     config: SessionConfig,
     deps: SessionDeps,
+    trace: Option<Arc<TraceWriter>>,
     receiver: mpsc::Receiver<Command>,
     command_sender: Arc<Mutex<mpsc::Sender<Command>>>,
 ) {
-    let mut supervisor = Supervisor::new(config, deps, command_sender);
+    let mut supervisor = Supervisor::new(config, deps, trace, command_sender);
     let mut next_tick = Instant::now();
     loop {
         if Instant::now() >= next_tick {
@@ -595,6 +617,8 @@ struct Supervisor {
     capture_backend: Option<String>,
     capture_size: Option<(u32, u32)>,
     capture_fps: u32,
+    /// Capture counters from backend instances that have already stopped in this session.
+    capture_done: CaptureStats,
     last_capture_fail_ms: Option<u64>,
     started_ms: Option<u64>,
     port: u16,
@@ -605,18 +629,23 @@ struct Supervisor {
     last_stats_line: Option<String>,
     recoveries: u64,
     keyframe_requests: u64,
+    /// When the last forwarded keyframe request was logged/emitted as an event;
+    /// the encoder is still asked for every request, only the log is throttled.
     last_keyframe_ms: Option<u64>,
     keep_link: KeepLink,
     orientation_hinted: Option<bool>,
     connected_prev: bool,
     stop_report: Option<StopReport>,
     watchdog: Watchdog,
+    trace: Option<Arc<TraceWriter>>,
+    trace_session_started: bool,
 }
 
 impl Supervisor {
     fn new(
         config: SessionConfig,
         deps: SessionDeps,
+        trace: Option<Arc<TraceWriter>>,
         command_sender: Arc<Mutex<mpsc::Sender<Command>>>,
     ) -> Self {
         let now = deps.clock.now_monotonic_ms();
@@ -639,6 +668,7 @@ impl Supervisor {
         let stream_fps = config.fps;
         Self {
             capture_fps: config.fps,
+            capture_done: CaptureStats::default(),
             stream_fps,
             stats,
             watchdog,
@@ -664,6 +694,8 @@ impl Supervisor {
             orientation_hinted: None,
             connected_prev: false,
             stop_report: None,
+            trace,
+            trace_session_started: false,
             config,
             capture: deps.capture,
             link: deps.link,
@@ -744,8 +776,10 @@ impl Supervisor {
         self.capture_running.store(false, Ordering::SeqCst);
         self.capture_backend = None;
         self.capture_size = None;
+        self.capture_done = CaptureStats::default();
         self.capture_fps = self.config.fps;
         self.stream_fps = self.config.fps;
+        self.trace_session_started = false;
         self.last_capture_fail_ms = None;
         self.ever_client = false;
         self.emit_state_changed(from, SessionState::Starting);
@@ -772,7 +806,7 @@ impl Supervisor {
                 // The handshake timestamp must share its clock with frame stamps
                 // (the phone subtracts its own clock offset from both), and the
                 // legacy host sends the monotonic microsecond clock in both places.
-                let host_now_us = clock.now_monotonic_ms().saturating_mul(1000);
+                let host_now_us = clock.now_monotonic_us();
                 VideoHeader::new(width, height, fps, host_now_us, &note)
             });
         let on_connected: Arc<dyn Fn(ClientInfo) + Send + Sync> = {
@@ -806,6 +840,12 @@ impl Supervisor {
             }
         };
         self.server = Some(Arc::clone(&server));
+        if let Some(trace) = &self.trace {
+            let writer = Arc::clone(trace);
+            server.set_send_observer(Some(Arc::new(move |record| {
+                writer.write_line(&crate::trace::send_line(record));
+            })));
+        }
         self.port = server.port();
         self.started_ms = Some(now);
         self.stats = StatsTracker::with_timings(
@@ -869,6 +909,7 @@ impl Supervisor {
         let capture_started = Instant::now();
         self.capture.stop();
         let capture_stop_ms = elapsed_ms(capture_started);
+        self.fold_capture_stats();
         self.capture_active = false;
         self.stop_pump();
         self.connected_prev = false;
@@ -904,10 +945,41 @@ impl Supervisor {
     fn stop_capture_source(&mut self) {
         self.capture_running.store(false, Ordering::SeqCst);
         self.capture.stop();
+        self.fold_capture_stats();
         self.capture_active = false;
     }
 
+    /// Fold the current backend instance's counters into the session totals.
+    ///
+    /// `CaptureSource::stats` keeps reporting the last instance's counters after
+    /// `stop()`, so this must run exactly once per stopped instance while
+    /// `capture_active` is still true; `MediaCapture` and `ReplayCapture` reset
+    /// their counters when the next instance starts.
+    fn fold_capture_stats(&mut self) {
+        if !self.capture_active {
+            return;
+        }
+        let live = self.capture.stats();
+        self.capture_done.frames = self.capture_done.frames.saturating_add(live.frames);
+        self.capture_done.bytes = self.capture_done.bytes.saturating_add(live.bytes);
+        self.capture_done.dropped = self.capture_done.dropped.saturating_add(live.dropped);
+    }
+
+    /// Capture counters accumulated over every backend instance in this session
+    /// (previous stopped instances plus the live one, if any).
+    fn capture_totals(&self) -> CaptureStats {
+        let mut totals = self.capture_done;
+        if self.capture_active {
+            let live = self.capture.stats();
+            totals.frames = totals.frames.saturating_add(live.frames);
+            totals.bytes = totals.bytes.saturating_add(live.bytes);
+            totals.dropped = totals.dropped.saturating_add(live.dropped);
+        }
+        totals
+    }
+
     fn start_capture_raw(&mut self, fps: u32) -> dx_core::Result<CaptureStarted> {
+        self.capture.set_target_fps(fps);
         let started = self.capture.start()?;
         self.capture_active = true;
         self.capture_running.store(true, Ordering::SeqCst);
@@ -915,6 +987,24 @@ impl Supervisor {
         self.stream_fps = fps;
         self.capture_backend = Some(started.backend.clone());
         self.capture_size = Some((started.width, started.height));
+        if !self.trace_session_started {
+            if let Some(trace) = &self.trace {
+                let note = if self.config.note.is_empty() {
+                    None
+                } else {
+                    Some(self.config.note.as_str())
+                };
+                trace.write_line(&session_start_line(
+                    self.clock.now_monotonic_us(),
+                    &started.backend,
+                    started.width,
+                    started.height,
+                    fps,
+                    note,
+                ));
+            }
+            self.trace_session_started = true;
+        }
         Ok(started)
     }
 
@@ -952,7 +1042,7 @@ impl Supervisor {
             }
             Err(err) => {
                 self.last_capture_fail_ms = Some(now);
-                (self.log)(&format!("采集启动失败: {err}"));
+                (self.log)(&capture_failure_log(&err));
             }
         }
     }
@@ -979,7 +1069,7 @@ impl Supervisor {
             }
             Err(err) => {
                 self.last_capture_fail_ms = Some(now);
-                (self.log)(&format!("采集启动失败: {err}"));
+                (self.log)(&capture_failure_log(&err));
                 self.push_event(SessionEventKind::CaptureRestartFailed {
                     error: err.to_string(),
                 });
@@ -1035,16 +1125,22 @@ impl Supervisor {
         if !self.machine.state().is_active() || !self.capture_active {
             return;
         }
+        // Every DXK1 reaches the encoder: the old APK asks once when its
+        // decoder falls behind and never retries, so dropping a request that
+        // lands inside the log-throttle window can freeze the picture until
+        // the next natural keyframe (which an infinite GOP never sends).
+        if !self.capture.request_idr() {
+            return;
+        }
+        self.keyframe_requests = self.keyframe_requests.saturating_add(1);
         let now = self.clock.now_monotonic_ms();
         let interval = dur_ms(self.config.keyframe_min_interval);
-        if let Some(last) = self.last_keyframe_ms {
-            if now.saturating_sub(last) < interval {
-                return;
-            }
-        }
-        if self.capture.request_idr() {
+        let log_due = match self.last_keyframe_ms {
+            Some(last) => now.saturating_sub(last) >= interval,
+            None => true,
+        };
+        if log_due {
             self.last_keyframe_ms = Some(now);
-            self.keyframe_requests = self.keyframe_requests.saturating_add(1);
             (self.log)("手机请求关键帧，已让编码器补一帧");
             self.push_event(SessionEventKind::KeyframeRequested);
         }
@@ -1186,7 +1282,7 @@ impl Supervisor {
         }
         if connected {
             let uplink = self.uplink_state();
-            let capture_stats = self.capture.stats();
+            let capture_stats = self.capture_totals();
             let server_stats = server.stats();
             let sample = self.stats.sample(
                 now,
@@ -1201,7 +1297,7 @@ impl Supervisor {
                 self.push_event(SessionEventKind::Stats { line: sample.line });
             }
         } else {
-            let capture_stats = self.capture.stats();
+            let capture_stats = self.capture_totals();
             self.stats.record(now, Some(capture_stats));
         }
         let connected = server.connected();
@@ -1303,7 +1399,7 @@ impl Supervisor {
             .as_ref()
             .and_then(|server| server.client_stats_at_ms());
         let stats_age_ms = client_stats_at.map(|at| now.saturating_sub(at));
-        let capture_stats = self.capture.stats();
+        let capture_stats = self.capture_totals();
         let capture_backend = if self.capture_active {
             self.capture
                 .backend_used()
@@ -1315,6 +1411,11 @@ impl Supervisor {
             .capture_size
             .unwrap_or((self.config.width, self.config.height));
         let uptime_ms = self.started_ms.map(|started| now.saturating_sub(started));
+        let wire_bytes = self
+            .server
+            .as_ref()
+            .map(|server| server.wire_bytes())
+            .unwrap_or(0);
         SessionSnapshot {
             state: self.machine.state(),
             port: self.port,
@@ -1357,6 +1458,7 @@ impl Supervisor {
             last_stats_line: self.last_stats_line.clone(),
             events: self.events.clone(),
             stop: self.stop_report.clone(),
+            wire_bytes,
         }
     }
 }
