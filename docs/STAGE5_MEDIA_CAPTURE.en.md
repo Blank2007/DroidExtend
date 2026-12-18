@@ -1,10 +1,10 @@
 # DroidExtend Stage 5 Acceptance Report (Media Capture: dx-media Orchestration, Measurement Chain and Benchmarks)
 
-> **Date:** 2026-12-18 (Asia/Shanghai) · **Baseline:** Stage 4 close HEAD `2abebe8`; Stage 5 working tree on `rust-rewrite` · **Stage prerelease:** v3.0.0-beta.6 · **Status:** Accepted within the verification boundary stated in this report; publication facts to be back-filled (see §10)
+> **Date:** 2026-12-18 (Asia/Shanghai) · **Baseline:** Stage 4 close HEAD `2abebe8`; Stage 5 working tree on `rust-rewrite` · **Stage prerelease:** v3.0.0-beta.6 · **Status:** Accepted within the verification boundary stated in this report; published: commit `0754ab5`, tag `v3.0.0-beta.6`; release facts in §10
 >
 > **Chinese original:** [阶段5-采集与媒体编排.md](阶段5-采集与媒体编排.md) (Chinese companion, written in parallel from the same evidence)
 > **Related documents:** [Stage 5 contract](../tools/tmp/stage5-contract.md) · [Independent verifier report](evidence/stage5/verifier-report.md) · [Bench README](evidence/stage5/bench/README.md) · [ADR-003](ADR.en.md) · [Audit §9.1/§10.7](RUST_AUDIT.en.md) · [Protocol freeze](PROTOCOL_FREEZE.en.md) · [Stage 4 report](STAGE4_DISPLAY_CONTROL.en.md)
-> **Evidence:** [docs/evidence/stage5/](evidence/stage5/) — 181 files / 20,953,258 bytes before publication (2026-12-18 23:11 count, including the 28,321 B index); 180 files / 20,924,937 bytes excluding the index itself. File list with SHA-256: [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md) (regenerated at 23:10; it will be regenerated once more after publication to archive the two post-release files — see §4.5/§5.3).
+> **Evidence:** [docs/evidence/stage5/](evidence/stage5/) — 183 files / 20,956,688 bytes after publication (2026-12-18 23:30 count, including the 28,570 B index and the 3 archived files under `release/`); 182 files / 20,928,118 bytes excluding the index itself (before publication: 181 files / 20,953,258 bytes). File list with SHA-256: [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md) (regenerated at 23:30; see §4.5/§10).
 
 ## 1. Conclusion
 
@@ -47,7 +47,7 @@
 | CLI | `rust/dx-app/src/cli/media.rs` (`media list`, `media capture`), `rust/dx-app/src/cli/session.rs` (`session run --capture/--trace`, failure semantics, H-08 wait) | 95 lib tests + 9 `stage3_cli` + 10 `stage4_cli` + 15 `stage5_gap03_cli` |
 | Benchmark harness | `tools/bench/stage5*.py` + `tools/bench/stage5-README{,.en}.md` (+ existing `env.py`, `scene.py`, `stats.py`) | 58 valid rounds; per-round JSON, reports and compares committed; raw round tree (59.28 MB) not committed |
 | Stage 4 leftovers | `tools/vdd_install_cmd.bat`; `rust/dx-app/src/main.rs`; `rust/dx-app/tests/stage5_gap03_cli.rs`; `tests/test_vdd_install_cmd.py`; `tests/test_bench_stage5.py` | MINOR-01/02, GAP-03; new Python tests 20 + 38 (+ 68 pre-existing `test_bench_stats.py` unchanged) |
-| Evidence | `docs/evidence/stage5/` (181 files, 20,953,258 B before publication; 180 files / 20,924,937 B excluding the index) | [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md), [verifier-report.md](evidence/stage5/verifier-report.md), `bench/`, `e2e/`, `crash/`, `keyframe-recovery/`, `deviceloss/`, `fallback/`, `probes/`, `release/`, `gates-*-final.txt`, `evidence-stats.json`, `logcat-key-lines.json` |
+| Evidence | `docs/evidence/stage5/` (183 files, 20,956,688 B after publication; 182 files / 20,928,118 B excluding the index) | [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md), [verifier-report.md](evidence/stage5/verifier-report.md), `bench/`, `e2e/`, `crash/`, `keyframe-recovery/`, `deviceloss/`, `fallback/`, `probes/`, `release/`, `gates-*-final.txt`, `evidence-stats.json`, `logcat-key-lines.json` |
 | Version and release prep | Version bump to 3.0.0-beta.6; `STAGE = 5`, `STAGE_NAME = "media-capture"`; rebuilt dx-app, installer and APK | [release/build-facts.json](evidence/stage5/release/build-facts.json); publication facts in §10 |
 | Documentation | This English report + Chinese companion [阶段5-采集与媒体编排.md](阶段5-采集与媒体编排.md) | Written from the same evidence |
 
@@ -553,7 +553,7 @@ From [verifier-report.md](evidence/stage5/verifier-report.md) §7 (final, wave3)
 - **Phone:** Xiaomi Pad 24091RPADC (`d1de99c4`, 2136x3200, 120 Hz panel); app 2.4.9 (versionCode 65); `adb reverse tcp:27183/27184`; adb 8,273,560 B.
 - **Frozen inputs:** `tools/native/DroidCapture.exe` 221,696 B, SHA-256 `4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db`; `tools/ffmpeg/bin/ffmpeg.exe` 81,114,624 B (6.0-essentials); both unchanged by Stage 5.
 - **Test objects:** final debug `rust/target/debug/dx-app.exe` `5F7894D4…` 4,587,008 B (22:26:56); bench debug `64B6AF97…` 4,587,008 B (21:34:03); release `dx-app-3.0.0-beta.6.exe` `51602A11…` 2,819,072 B (22:41:25); Setup `6867C0AF…` 41,528,546 B; APK `508E803D…` 153,891 B.
-- **Evidence volume:** `docs/evidence/stage5/` — 181 files / 20,953,258 B before publication (23:11 count, including the 28,321 B index); the index lists 180 files / 20,924,937 B excluding `EVIDENCE-INDEX.md` itself. Main components: `bench/rounds/` 58 files (2,092,461 B), `bench/reports/` 12 files (2,887,823 B), `bench/compare/` 18 files (1,115,587 B), `bench/invalid/` 1 file (43,856 B), `keyframe-recovery/run9/logcat.txt` 1,873,248 B, `crash/run6/trace.jsonl` 1,540,141 B (+ `.gz`), `e2e/run4/trace.jsonl` 945,679 B (+ `.gz`), `deviceloss/trace.jsonl` 899,354 B (+ `.gz`), `verifier-report.md` (384 lines), `gates-rust-final.txt` 80,117 B, `gates-python-final.txt` 948 B, `probes/release/` 14 files (38,661 B), `release/build-facts.json` 1,157 B.
+- **Evidence volume:** `docs/evidence/stage5/` — 183 files / 20,956,688 B after publication (23:30 count, including the 28,570 B index and `release/` 3 files; before publication 181 files / 20,953,258 B); the index lists 182 files / 20,928,118 B excluding `EVIDENCE-INDEX.md` itself. Main components: `bench/rounds/` 58 files (2,092,461 B), `bench/reports/` 12 files (2,887,823 B), `bench/compare/` 18 files (1,115,587 B), `bench/invalid/` 1 file (43,856 B), `keyframe-recovery/run9/logcat.txt` 1,873,248 B, `crash/run6/trace.jsonl` 1,540,141 B (+ `.gz`), `e2e/run4/trace.jsonl` 945,679 B (+ `.gz`), `deviceloss/trace.jsonl` 899,354 B (+ `.gz`), `verifier-report.md` (384 lines), `gates-rust-final.txt` 80,117 B, `gates-python-final.txt` 948 B, `probes/release/` 14 files (38,661 B), `release/build-facts.json` 1,157 B.
 - **Snapshot files:** `evidence-stats.json` (44,261 B) and `logcat-key-lines.json` (52,477 B) were generated around 22:10 from the then-available real-device evidence; they do not include the later fallback directories or the benchmark. The authoritative raw sources remain the per-run `trace.jsonl`, `out.json`, `rc.txt`, `err.txt` and `logcat.txt` files, and the verifier recomputed from those.
 
 ## 4. Deviations, observations and unverified boundaries
@@ -655,7 +655,7 @@ Aligned with the audit §9.3 generic rollback rules:
 
 ### 6.1 Evidence index
 
-`docs/evidence/stage5/` holds 181 files / 20,953,258 bytes before publication (23:11 count including the 28,321 B index; 180 files / 20,924,937 bytes excluding the index itself). The index was regenerated at 23:10 and will be regenerated once more after publication to include the two archived post-release files; every file with size and SHA-256 is listed in [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md). Representative evidence:
+`docs/evidence/stage5/` holds 183 files / 20,956,688 bytes after publication (23:30 count including the 28,570 B index and the two newly archived files under `release/`; before publication 181 files / 20,953,258 bytes; excluding the index itself 182 files / 20,928,118 bytes). The index was regenerated at 23:30 (covering 182 files / 20,928,118 B) and every file with size and SHA-256 is listed in [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md). Representative evidence:
 
 | Category | Representative evidence | Content |
 |---|---|---|
@@ -674,7 +674,7 @@ Aligned with the audit §9.3 generic rollback rules:
 From the repository root `D:\dsh projects\droid-extend` (PowerShell):
 
 ```powershell
-# 1) Gates (write TEMP/TMP under the repository)
+#1) Gates (write TEMP/TMP under the repository)
 $env:TEMP = $env:TMP = 'D:\dsh projects\droid-extend\rust\target\tmp'
 Set-Location 'D:\dsh projects\droid-extend\rust'
 cargo fmt --all --check
@@ -683,17 +683,17 @@ cargo test --workspace --all-targets --offline
 Set-Location 'D:\dsh projects\droid-extend'
 python -m unittest discover -s tests -p 'test_*.py'
 
-# 2) Independent verification scripts (in tools/tmp/stage5-verify-3/, not committed)
+#2) Independent verification scripts (in tools/tmp/stage5-verify-3/, not committed)
 $out = 'D:\dsh projects\droid-extend\tools\tmp\stage5-verify-3'
 & 'C:\Python314\python.exe' ($out + '\probe_major1.py')        # wave1 8 fake-root probes
 & 'C:\Python314\python.exe' ($out + '\recompute_evidence.py')   # real-device trace/out.json recomputation
 & 'C:\Python314\python.exe' ($out + '\bench_meta_audit.py')     # 60 round.json metadata audit
 & 'C:\Python314\python.exe' ($out + '\wave3\verify_wave3.py')   # release artifacts / final gates / report revisions
 
-# 3) Synthetic fake-root CLI probe (no phone, no real capture; fake root = rust/target/tmp/stage5-e2e/fake-root)
+#3) Synthetic fake-root CLI probe (no phone, no real capture; fake root = rust/target/tmp/stage5-e2e/fake-root)
 .\rust\target\debug\dx-app.exe session run --capture native --width 1280 --height 720 --fps 30 --duration 8 --port 0 --root 'rust\target\tmp\stage5-e2e\fake-root' --trace 'trace.jsonl' --json --quiet --no-log
 
-# 4) Benchmark round (requires the test display, phone and the frozen debug exe; do not run on a frozen-evidence machine)
+#4) Benchmark round (requires the test display, phone and the frozen debug exe; do not run on a frozen-evidence machine)
 python tools/bench/stage5.py run --arm rust-session --round-index 1 --tag paired20 --out tools/tmp/stage5-bench-final/p2 --dx-app rust/target/debug/dx-app.exe --rect 0,0,2560,1600 --size 2560x1600 --fps 120 --duration 20 --warmup 5 --force-stop --no-session-launch --wake-after 1.5
 ```
 
@@ -701,7 +701,7 @@ Benchmark reports and comparisons are regenerated from the round tree by `_build
 
 ### 6.3 Old version and repository integrity
 
-- **Baseline and working tree.** Stage 4 close HEAD `2abebe8`; Stage 5 changes were delivered as a working-tree patch on branch `rust-rewrite`; the documentation and verification agents made no commits and changed no source code (writes were limited to `docs/STAGE5_MEDIA_CAPTURE.en.md`, `docs/阶段5-采集与媒体编排.md`, `docs/evidence/stage5/verifier-report.md`, `docs/evidence/stage5/EVIDENCE-INDEX.md`, evidence/bench files and `tools/tmp/` scripts outside git).
+- **Baseline and working tree.** Stage 4 close HEAD `2abebe8`; Stage 5 changes were committed and pushed as release commit `0754ab54f5d93973eae2650adfd86a6d7b34d84e` on branch `rust-rewrite`; the documentation and verification agents made no commits and changed no source code (writes were limited to `docs/STAGE5_MEDIA_CAPTURE.en.md`, `docs/阶段5-采集与媒体编排.md`, `docs/evidence/stage5/verifier-report.md`, `docs/evidence/stage5/EVIDENCE-INDEX.md`, evidence/bench files and `tools/tmp/` scripts outside git).
 - **Old implementation kept.** `host/` Python host (including `host/capture.py` and `host/session.py`), legacy entry points, legacy APK sources and build tooling remain in the repository for rollback; no display driver, VDD XML or registry modification was made by Stage 5 (MINOR-01 changed only the `.bat` detection logic).
 - **Sidecar and third-party integrity.** `DroidCapture.exe` SHA-256 `4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db` and `ffmpeg.exe` (6.0-essentials) are unchanged; the release bundles them unchanged.
 - **Frozen evidence integrity.** `frozen-identity.txt`, `wave2/identity.txt` and `check_identity_drift.py` (36 same / 2 changed) pin the exe and 38 files; `gates-rust-final.txt` matches wave2 totals; the invalid bench round is preserved under `bench/invalid/`; the raw 59.28 MB bench tree is deliberately not committed and README says so.
@@ -744,28 +744,32 @@ Benchmark reports and comparisons are regenerated from the round tree by `_build
 | Test matrix and actual effective cfg | §3.1 (26 test targets, 1114 tests; Python 318), §3.2 (probes), §2.7 (arms, windows, n per arm, pinning for ddagrab), §3.7 tables (n=5 or n=3) |
 | Results table (P-native/R-host/P-ffmpeg/R-full; metric median [IQR]; pooled percentiles; difference [CI]) | §3.7.2 P2 (R-full vs legacy session), §3.7.3 P3 nd (bare sidecar lower bound vs R-host), §3.7.4 P3 on (R-host vs legacy host on the same sidecar), §3.7.5 P3 dd (ffmpeg ddagrab), §3.7.6 P3 gd (ffmpeg gdigrab). Format note: tables report per-arm mean ± SD over rounds, `diff` = median of paired differences (A−B) with 95% bootstrap CI, MDE, Wilcoxon p and HL estimate in the compare JSON; per-round percentile metrics (enc p50/p90/p99/max, AU gap p50/p90/p99/max, phone latency p50/p90/max) are in the group reports. IQR/pooled-percentile aggregation is not the reporting format of this stage's bench; all numbers trace to `round.json` and compare JSON |
 | Latency split and tails/abnormal events | §2.3 (capture → t_stamp → queue → t_send → phone chain; legacy vs new definitions), §3.3 (run4 `stamp_to_send` p50 89 / p90 142 / p99 269 / max 3,209 µs; `send_us` p50 53 / p90 86 / p99 153.8 / max 327 µs; phone p50 12–15 / p90 14–19 / max 40–48 ms), §3.5 (run9 stalled send, slow/dropped 1), §3.7.2 (phone latency/net/iq/codec/dec splits), §4.3 (O2, O7, O11) |
-| Raw data list/hashes | §6.1, §3.2, [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md) (181 files / 20,953,258 B before publication; 180 listed in the index with sizes and SHA-256); bench raw tree not committed (README states) |
+| Raw data list/hashes | §6.1, §3.2, [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md) (183 files / 20,956,688 B after publication; 182 listed in the index with sizes and SHA-256); bench raw tree not committed (README states) |
 | Deviations / limits / unverified items | §4.1 (H issues), §4.2 (M items), §4.3 (O1–O13), §4.4 (G1–G3, U1–U3, other boundaries), §4.5 (corrections/supersession), §5.2 (next steps) |
 
 All numbers in this report are traceable to the files listed in §6.1 and in [EVIDENCE-INDEX.md](evidence/stage5/EVIDENCE-INDEX.md); no value was fabricated.
 
-## 10. Release facts (to be recorded after release)
+## 10. Release facts (back-filled after publication)
 
-> **Status: pending publication.** This section is a clearly marked placeholder. The pre-publication facts below were verified on 2026-12-18; the fields marked **TBD** must be filled in by lead after `tools/release.py` / `tools/auto_release.py` publishes v3.0.0-beta.6. If the published artifacts differ from the hashes below, the release must be re-verified.
+> **Status: published.** The facts in this section were back-filled by lead after publication from `dist/auto-release-3.0.0-beta.6.json`, the GitHub API and the CI archive. The pre-publication block is kept for provenance; the table records what was actually published and API-verified.
 
-**Already recorded before publication** (verified by lead and the verifier's wave3 review): built 2026-12-18 22:41–22:42 (+08:00) from wave2 source; `dx-app-3.0.0-beta.6.exe` 2,819,072 B SHA-256 `51602A11D25ABA110C7EDECA78FD6121AF0936E938EB0E67F5D0EC8CE48BE127`; `DroidExtend-Setup-3.0.0-beta.6.exe` 41,528,546 B SHA-256 `6867C0AF818DCDA2489E3029BB861D6138C7F80F8CAE54AEE48219176C305BEA`; `DroidExtend.apk` 153,891 B SHA-256 `508E803DE400E87348E61757E64D8F9CB8716691B35FD6EAEFFFC0644D2DAAE2` (versionCode 71 / versionName 3.0.0-beta.6); `release/build-facts.json`; lead fake-root probes in `probes/release/` passed; verifier independently re-ran release `--version --json` and `major1` and read-only audited `auto` (U1 limited).
+**Recorded before publication** (verified by lead and the verifier's wave3 review): built 2026-12-18 22:41–22:42 (+08:00) from wave2 source; `dx-app-3.0.0-beta.6.exe` 2,819,072 B SHA-256 `51602A11D25ABA110C7EDECA78FD6121AF0936E938EB0E67F5D0EC8CE48BE127`; `DroidExtend-Setup-3.0.0-beta.6.exe` 41,528,546 B SHA-256 `6867C0AF818DCDA2489E3029BB861D6138C7F80F8CAE54AEE48219176C305BEA`; `DroidExtend.apk` 153,891 B SHA-256 `508E803DE400E87348E61757E64D8F9CB8716691B35FD6EAEFFFC0644D2DAAE2` (versionCode 71 / versionName 3.0.0-beta.6); `release/build-facts.json`; lead fake-root probes in `probes/release/` passed; verifier independently re-ran release `--version --json` and `major1` and read-only audited `auto` (U1 limited).
 
-| Release fact | Value (to be filled after release) |
+| Release fact | Value (verified) |
 |---|---|
 | Version | 3.0.0-beta.6 (prerelease) |
-| Git commit (`git rev-parse HEAD`) | **TBD — to be recorded after release** |
-| Git tag | **TBD — expected `v3.0.0-beta.6`; to be recorded after release** |
-| GitHub release URL | **TBD — to be recorded after release** |
-| Published asset: `dx-app-3.0.0-beta.6.exe` (size / SHA-256) | **TBD — confirm after upload** (pre-publication: 2,819,072 B / `51602A11…E48BE127`) |
-| Published asset: `DroidExtend-Setup-3.0.0-beta.6.exe` (size / SHA-256) | **TBD — confirm after upload** (pre-publication: 41,528,546 B / `6867C0AF…C305BEA`) |
-| Published asset: `DroidExtend.apk` (size / SHA-256) | **TBD — confirm after upload** (pre-publication: 153,891 B / `508E803D…D2DAAE2`) |
-| Release body beta warning (three identical warning lines) | **TBD — confirm after release** |
-| CI / auto_release result (`release/auto-release-3.0.0-beta.6.json`, `release/github-actions-rust-ci-*.json` if archived) | **TBD — to be recorded after release** |
-| Post-publication verification (API checks: prerelease flag, warning lines, asset sizes/SHA-256, `latest` not the new tag) | **TBD — to be recorded after release** |
+| Git commit (`git rev-parse HEAD`) | `0754ab54f5d93973eae2650adfd86a6d7b34d84e` ("3.0.0-beta.6 —— 阶段 5 云端备份（预发布）"; Stage 5 implementation, evidence, docs and the beta.6 version bump landed as this single release commit via `tools/release.py`; baseline Stage 4 close `2abebe8`). The post-release housekeeping commit only back-fills docs, changelogs, ADR and the evidence index. |
+| Git tag | annotated tag `v3.0.0-beta.6` — tag object `ce0840dad1aacfd9ca6d1cbcf24fe30a71b5fd07`, peeled to `0754ab54f5d93973eae2650adfd86a6d7b34d84e` (created through the GitHub API by `tools/release.py`); `rust-rewrite` pushed `2abebe8..0754ab5` |
+| GitHub release URL | https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6 — release id `488089482`; `created_at` 2026-12-18T15:24:54Z, `published_at` 2026-12-18T15:24:59Z (23:24:54–59 +08); `prerelease=true`, `draft=false` |
+| Published asset: `dx-app-3.0.0-beta.6.exe` (size / SHA-256) | 2,819,072 B / `51602a11d25aba110c7edeca78fd6121af0936e938eb0e67f5d0ec8ce48be127` (matches the pre-publication build) |
+| Published asset: `DroidExtend-Setup-3.0.0-beta.6.exe` (size / SHA-256) | 41,528,546 B / `6867c0af818dcda2489e3029bb861d6138c7f80f8cae54aee48219176c305bea` (matches) |
+| Published asset: `DroidExtend.apk` (size / SHA-256) | 153,891 B / `508e803de400e87348e61757e64d8f9cb8716691b35fd6eaefffc0644d2daae2` (matches; versionCode 71 / versionName 3.0.0-beta.6) |
+| Published asset: `Stage5-AcceptanceReport-zh.md` (size / SHA-256) | 125,887 B / `48b9c0261c5c15211a9e9ecaf88115d2a2d6e9d5f6ba780f720901035567abfa` (pre-publication copy; the repository report now includes the back-filled §5.3 facts, so its bytes differ) |
+| Published asset: `Stage5-AcceptanceReport-en.md` (size / SHA-256) | 121,947 B / `43d851467da58e2e8bc40a6b7c41a84f992f808570f5298c0bb0aa01dad76eb0` (pre-publication copy; this section is back-filled after publication, so repository bytes differ) |
+| Published asset: `Stage5-Evidence-and-Rust-Media.zip` (size / SHA-256) | 5,881,563 B / `6c55da60b8caca3cf0e9626626dcebc0e3a1b25a8a4586024467cb60a44f1592` (333 entries; MANIFEST covers 332 files) |
+| Release body beta warning (three identical warning lines) | Confirmed: body starts with three `⚠️极度不建议更新该beta版` lines (`warning_lines=3`); `latest=v2.4.9` |
+| CI / auto_release result | `Rust CI` run `50326151361` on `head_sha=0754ab54…` (`event=push`, created 2026-12-18T15:24:53Z, updated 15:27:05Z): **success**; job `Rust baseline (fmt, clippy, test, xtask)` all steps success; https://github.com/Blank2007/DroidExtend/actions/runs/50326151361 ; archived `release/github-actions-rust-ci-0754ab5.json` (1,864 B, SHA-256 `20c7f1e51a03…`). `auto_release` summary `release/auto-release-3.0.0-beta.6.json` (1,317 B, SHA-256 `7d56ab0a0f74…`): `checked_at` 2026-12-18T23:26:46+08:00, `prerelease=true`, `warning_lines=3`, 6 assets, `latest=v2.4.9`, `target_commitish=0754ab54…`. |
+| Post-publication verification (API checks) | `prerelease=true`, `draft=false`, three warning lines, all 6 assets `uploaded` with matching sizes/SHA-256, `releases/latest` still [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9), `rust-rewrite` = `0754ab54…d84e`. `docs/evidence/stage5/release/` now holds 3 files (`build-facts.json` plus the two post-release archives); `EVIDENCE-INDEX.md` regenerated at 23:30 (28,570 B, 182 files / 20,928,118 B excluding itself); evidence tree after publication: 183 files / 20,956,688 B. |
+| Verifier-certified hashes vs published assets | Binaries match: published `51602a11…` / `6867c0af…` / `508e803d…` equal §3.9, `release/build-facts.json`, and the verifier's independent release `--version` / `major1` probes. The verifier's final certified debug exe is wave2 `5f7894d4…` (22:26:56); bench and run4/deviceloss/run9 ran on wave1 `64b6af…` (O12). The two report assets are pre-publication copies (with placeholders); after this section is back-filled their repository SHA-256 differs from the uploaded assets — use this section and the repository evidence. |
 
-*Report compiled by `stage5-reporter-en` from the repository evidence; it does not modify code, git state, the phone, the virtual display or any XML/registry state. All figures were cross-checked against the evidence files and the independent verifier report as of 2026-12-18 22:53 +08:00.*
+*Report compiled by `stage5-reporter-en` from the repository evidence; it does not modify code, git state, the phone, the virtual display or any XML/registry state. All figures were cross-checked against the evidence files and the independent verifier report as of 2026-12-18 22:53 +08:00; §10 release facts were back-filled by lead on 2026-12-18 23:35 +08:00.*

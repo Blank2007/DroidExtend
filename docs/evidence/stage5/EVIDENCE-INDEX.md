@@ -1,8 +1,8 @@
 # 阶段 5 证据索引（dx-media 采集编排、测量链与基准）
 
-- 生成时间：2026-12-18 23:11:07 +0800（Asia/Shanghai）；本文件由 `tools/tmp/stage5-release/build_evidence_index.py` 生成，所有 SHA256 为生成时实测。
+- 生成时间：2026-12-18 23:30:11 +0800（Asia/Shanghai）；本文件由 `tools/tmp/stage5-release/build_evidence_index.py` 生成，所有 SHA256 为生成时实测。
 - 仓库：`D:\dsh projects\droid-extend`，分支 `rust-rewrite`，阶段4收尾 HEAD `2abebe8`；阶段5改动随 3.0.0-beta.6 发布提交。
-- 文件数：180（不含本索引）；总大小：20,924,937 字节。
+- 文件数：182（不含本索引）；总大小：20,928,118 字节。
 - 验收报告：[阶段5-采集与媒体编排.md](../../阶段5-采集与媒体编排.md) / [STAGE5_MEDIA_CAPTURE.en.md](../../STAGE5_MEDIA_CAPTURE.en.md)；独立验证报告：[verifier-report.md](verifier-report.md)。
 
 ## 1. 身份与结论
@@ -56,7 +56,7 @@
 - `release/build-facts.json`：最终产物大小/哈希/版本输出。
 - 发布后归档：`release/auto-release-3.0.0-beta.6.json`、`release/github-actions-rust-ci-*.json`（若存在见文件清单）。
 
-## 7. 完整文件清单（180 个，按路径排序）
+## 7. 完整文件清单（182 个，按路径排序）
 
 | 路径 | 字节 | SHA256 |
 |---|---:|---|
@@ -238,5 +238,7 @@
 | `probes/release/version-out.txt` | 543 | `1edc755d1a0cd7cd7bcfcc32705d347558255818e0c3dfd88eb9dd3d8e5d9243` |
 | `probes/release/version-rc.txt` | 3 | `13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354` |
 | `probes/release/version-run.cmd` | 166 | `e7131f231c407780c569510f25bed776228ea46c4ce9b695f51fcee02a126986` |
+| `release/auto-release-3.0.0-beta.6.json` | 1,317 | `7d56ab0a0f7493e91a05593296af8b7445c5837b5877ef0d37d5bd414b4aadcf` |
 | `release/build-facts.json` | 1,157 | `6d07167bed7832cce79151b85a63bacda3b0391bf659d50499382e42585f076b` |
+| `release/github-actions-rust-ci-0754ab5.json` | 1,864 | `20c7f1e51a037806fc617af78b588d82363aa716e4a40b2d5f316c0d946b9c47` |
 | `verifier-report.md` | 105,430 | `ec085e8d4b09dee962685c6f3d91d5b753a9aa09f742aa707758ef8ed277f21e` |
