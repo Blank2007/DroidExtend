@@ -54,5 +54,6 @@
 
 1. 发布后回填仅修改 docs 版本文件：`docs/阶段10-3.0.0正式版与Python移除.md`（发布后回填终版 83,522 B / 517 行 / SHA-256 `B3832D3E02CE9F59D5C05FF31FC59AE891F547FD8002FF1A06211F59183B14B2`，0 占位符）与本文件；**未改写** 已发布的 `dist` 报告副本、ZIP、`docs/evidence/stage10/` 其他归档文件，**未重建** `EVIDENCE-INDEX.md` 与 ZIP。
 2. 英文报告 `docs/STAGE10_3_0_0_RELEASE.en.md` 的发布事实对应回填由英文报告维护者处理；已发布的 `dist/Stage10-AcceptanceReport-en.md` 保留发布时副本（77,542 B `C258C763…52E92`）。
-3. `EVIDENCE-INDEX.md` 为发布时归档快照（包含发布时 `release/README.md` 与 `release/` 占位说明的哈希）；如需发布后完整索引，可在后续按新文件名另出，不覆盖已上传 ZIP。
-4. 后续跟进：CI run `50413151114` 的 3 个 `stage7_cli` 测试失败（F8）、MINOR-1（`sync_autostart` 全局副作用）、UNVERIFIED-1/2/3 与 GUI 5 个未实现 act（验收报告 §6、§9）。
+3. 发布记录明细另见同目录 `release-record.md`（英文报告维护者 07:54 归档，包含发布 API 响应与 CI 明细）；本 README 为其摘要与中文口径，两者内容以 GitHub API 实测为准。
+4. `EVIDENCE-INDEX.md` 为发布时归档快照（包含发布时 `release/README.md` 与 `release/` 占位说明的哈希）；如需发布后完整索引，可在后续按新文件名另出，不覆盖已上传 ZIP。
+5. 后续跟进：CI run `50413151114` 的 3 个 `stage7_cli` 测试失败（F8）、MINOR-1（`sync_autostart` 全局副作用）、UNVERIFIED-1/2/3 与 GUI 5 个未实现 act（验收报告 §6、§9）。
