@@ -787,6 +787,9 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
             return display::fix_display_usage_error(&error);
         }
     }
+    if let Some(tokens) = gui::implicit_gui_tokens_os(args) {
+        return gui::run_gui_cli_real(&tokens);
+    }
     if let Some(tokens) = device::dispatch_tokens_os(args) {
         return device::run_device_cli_real(&tokens);
     }

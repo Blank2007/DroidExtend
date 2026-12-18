@@ -9,8 +9,8 @@ on:
       - 'host/version.py'
       - 'android/AndroidManifest.xml'
       - 'tools/installer/DroidExtend.iss'
-      - 'tests/test_rust_settings_interop.py'
-      - 'tests/test_rust_device_interop.py'
+      - 'rust/dx-app/src/cli/gui.rs'
+      - 'rust/dx-shell/src/assets.rs'
       - 'tests/test_stage9_packaging.py'
       - 'tools/toolchain.lock.json'
   pull_request:
@@ -20,8 +20,8 @@ on:
       - 'host/version.py'
       - 'android/AndroidManifest.xml'
       - 'tools/installer/DroidExtend.iss'
-      - 'tests/test_rust_settings_interop.py'
-      - 'tests/test_rust_device_interop.py'
+      - 'rust/dx-app/src/cli/gui.rs'
+      - 'rust/dx-shell/src/assets.rs'
       - 'tests/test_stage9_packaging.py'
       - 'tools/toolchain.lock.json'
   workflow_dispatch:

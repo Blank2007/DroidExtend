@@ -143,7 +143,7 @@ class RustWorkflowStage9(unittest.TestCase):
 
     def test_paths_trigger_on_version_sources(self):
         for p in ("host/version.py", "android/AndroidManifest.xml",
-                  "tools/installer/DroidExtend.iss", "tests/test_rust_settings_interop.py"):
+                  "tools/installer/DroidExtend.iss", "rust/dx-app/src/cli/gui.rs"):
             self.assertGreaterEqual(self.yml.count(p), 2, p)
 
 

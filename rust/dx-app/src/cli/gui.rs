@@ -803,13 +803,9 @@ impl GuiBackend {
         let exe = std::env::current_exe()
             .map(|p| p.display().to_string())
             .unwrap_or_else(|_| "DroidExtend.exe".to_string());
-        let cmd = if key.is_empty() {
-            format!("\"{exe}\"")
-        } else {
-            format!("\"{exe}\" {key}")
-        };
+        let cmd = autostart_command(&exe, &key);
         if want {
-            if self.settings.auto_extra != key {
+            if self.settings.auto_extra != key || autostart_needs_rewrite(&cmd) {
                 let created = Command::new("schtasks")
                     .args([
                         "/Create",
@@ -1497,6 +1493,54 @@ impl GuiBackend {
         self.log("ok", "设置已重置为默认值。");
         true
     }
+}
+
+/// Stage 10: the auto-start command now carries the explicit `gui` subcommand so
+/// the installed `DroidExtend.exe` starts the native window host instead of the
+/// stage 1 startup path (which only writes a log and exits without a window).
+fn autostart_command(exe: &str, key: &str) -> String {
+    if key.is_empty() {
+        format!("\"{exe}\" gui")
+    } else {
+        format!("\"{exe}\" gui {key}")
+    }
+}
+
+/// True when `text` (schtasks / reg query output) already mentions the `gui`
+/// subcommand. ASCII-only on purpose: the console output is in the OEM code
+/// page on Chinese systems.
+fn autostart_output_has_gui(text: &str) -> bool {
+    text.to_ascii_lowercase().contains(" gui")
+}
+
+/// True when the existing auto-start entry is missing or still points at the
+/// pre-3.0 command (no `gui` subcommand), so the task/registry value must be
+/// rewritten even if `auto_extra` matches the current key.
+fn autostart_needs_rewrite(expected_cmd: &str) -> bool {
+    if let Ok(out) = Command::new("schtasks")
+        .args(["/Query", "/TN", "DroidExtend", "/FO", "LIST", "/V"])
+        .output()
+    {
+        if out.status.success() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            return !(text.contains(expected_cmd) || autostart_output_has_gui(&text));
+        }
+    }
+    if let Ok(out) = Command::new("reg")
+        .args([
+            "query",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+            "/v",
+            "DroidExtend",
+        ])
+        .output()
+    {
+        if out.status.success() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            return !(text.contains(expected_cmd) || autostart_output_has_gui(&text));
+        }
+    }
+    true
 }
 
 fn set_bool(value: &Value, slot: &mut bool) -> bool {
@@ -2845,6 +2889,10 @@ pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
     );
     backend.settings_path = settings_path;
     backend.start_background();
+    // Stage 10: re-check the auto-start entry on every start so tasks left by
+    // 2.4.9/beta builds (no `gui` subcommand) are rewritten even when
+    // `auto_extra` already matches.
+    backend.sync_autostart();
     let gui_options = GuiOptions {
         minimized: options.minimized,
         stream: options.stream,
@@ -2879,6 +2927,53 @@ pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
 
 fn root_dir() -> PathBuf {
     PathResolver::from_process().root().to_path_buf()
+}
+
+/// Stage 10: installed default entry. When the executable is named
+/// `DroidExtend.exe` (case-insensitive) and the command line holds nothing but
+/// top-level GUI options (`--minimized`, `--stream`, `--data-dir`, `--config`)
+/// or is empty, it behaves as `DroidExtend.exe gui ...`. This covers double
+/// clicking the installed exe and auto-start entries written by 2.4.9/beta
+/// builds (which omitted the `gui` subcommand). Any other exe name (dx-app.exe,
+/// test binaries) or any other token keeps the original CLI behaviour.
+pub(crate) fn implicit_gui_tokens_os(args: &[OsString]) -> Option<Vec<OsString>> {
+    let exe = std::env::current_exe().ok()?;
+    let name = exe.file_name()?.to_string_lossy().into_owned();
+    implicit_gui_tokens_for_exe(&name, args)
+}
+
+/// Pure part of [`implicit_gui_tokens_os`] for unit tests.
+pub(crate) fn implicit_gui_tokens_for_exe(
+    exe_name: &str,
+    args: &[OsString],
+) -> Option<Vec<OsString>> {
+    if !exe_name.eq_ignore_ascii_case("DroidExtend.exe") {
+        return None;
+    }
+    let mut tokens: Vec<OsString> = Vec::new();
+    let mut index = 0usize;
+    while index < args.len() {
+        let raw = args[index].to_string_lossy();
+        let token: &str = raw.as_ref();
+        match token {
+            "--minimized" | "--stream" => tokens.push(args[index].clone()),
+            "--data-dir" | "--config" => {
+                let value = args.get(index + 1)?;
+                if value.is_empty() {
+                    return None;
+                }
+                tokens.push(args[index].clone());
+                tokens.push(value.clone());
+                index += 1;
+            }
+            other if other.starts_with("--data-dir=") || other.starts_with("--config=") => {
+                tokens.push(args[index].clone());
+            }
+            _ => return None,
+        }
+        index += 1;
+    }
+    Some(tokens)
 }
 
 /// Finds the gui subcommand in full program arguments and returns its tokens.
@@ -3011,5 +3106,78 @@ mod tests {
         assert_eq!(parse_res("1920x1080"), Some((1920, 1080)));
         assert_eq!(parse_res("1600X900"), Some((1600, 900)));
         assert_eq!(parse_res("bogus"), None);
+    }
+
+    #[test]
+    fn autostart_command_carries_gui_subcommand() {
+        assert_eq!(
+            autostart_command("C:\\Program Files\\DroidExtend\\DroidExtend.exe", ""),
+            "\"C:\\Program Files\\DroidExtend\\DroidExtend.exe\" gui"
+        );
+        assert_eq!(
+            autostart_command("C:\\x\\DroidExtend.exe", "--minimized --stream"),
+            "\"C:\\x\\DroidExtend.exe\" gui --minimized --stream"
+        );
+    }
+
+    #[test]
+    fn autostart_output_detects_missing_gui() {
+        assert!(!autostart_output_has_gui(
+            "Task To Run: \"C:\\x\\DroidExtend.exe\" --minimized --stream"
+        ));
+        assert!(autostart_output_has_gui(
+            "Task To Run: \"C:\\x\\DroidExtend.exe\" gui --minimized --stream"
+        ));
+        assert!(autostart_output_has_gui(
+            "    DroidExtend    REG_SZ    \"C:\\x\\DroidExtend.exe\" GUI"
+        ));
+    }
+
+    #[test]
+    fn implicit_gui_only_for_installed_exe_name_and_gui_options() {
+        let args = |items: &[&str]| -> Vec<OsString> { items.iter().map(OsString::from).collect() };
+        // installed exe, plain double click
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&[])),
+            Some(Vec::new())
+        );
+        // installed exe, legacy auto-start flags
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--minimized", "--stream"])),
+            Some(args(&["--minimized", "--stream"]))
+        );
+        assert_eq!(
+            implicit_gui_tokens_for_exe("droidextend.EXE", &args(&["--data-dir", "D:\\d"])),
+            Some(args(&["--data-dir", "D:\\d"]))
+        );
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--data-dir=D:\\d"])),
+            Some(args(&["--data-dir=D:\\d"]))
+        );
+        // other names keep the stage 1 behaviour
+        assert_eq!(implicit_gui_tokens_for_exe("dx-app.exe", &[]), None);
+        assert_eq!(implicit_gui_tokens_for_exe("dx_app-1234.exe", &[]), None);
+        // explicit subcommands/flags are never captured
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["gui"])),
+            None
+        );
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--fix-display"])),
+            None
+        );
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--help"])),
+            None
+        );
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--version"])),
+            None
+        );
+        // missing option value is not treated as gui
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--data-dir"])),
+            None
+        );
     }
 }

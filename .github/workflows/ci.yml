@@ -13,21 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: 语法检查（host + tools + tests） / Syntax check (host + tools + tests)
-        run: python -m compileall -q host tools tests
-
-      - name: Python 行为测试 / Python behaviour tests
-        # 只检查语法证明不了东西会按预期动：这一条真的把触摸通道的协议解析、
-        # 位置合并、断线释放、双击吸附和更新器的版本比较跑一遍。
-        # English: a syntax check proves nothing about behaviour; this step actually
-        # runs the touch channel (wire format, position merging, release on
-        # disconnect, double-click snap) and the updater's version/asset rules.
-        run: python -m unittest discover -s tests -t . -v
-
       - name: 版本号一致性 / Version consistency
         shell: pwsh
         run: |

@@ -1,20 +1,19 @@
 //! Embedded frontend resources served through the `dx://localhost` scheme.
 //!
-//! The files are compiled from `host/webui/web` (the same bytes the Python
-//! host serves). Tests assert the embedded copies match the source files.
+//! The files are compiled from `rust/dx-shell/web` (stage 10 moved them out of
+//! `host/webui/web` when the Python runtime was removed; the bytes are the same
+//! frozen frontend SHA set recorded in ADR-010).
 
 /// Embedded `index.html`.
-pub const INDEX_HTML: &str = include_str!("../../../host/webui/web/index.html");
+pub const INDEX_HTML: &str = include_str!("../web/index.html");
 /// Embedded `app.js`.
-pub const APP_JS: &str = include_str!("../../../host/webui/web/app.js");
+pub const APP_JS: &str = include_str!("../web/app.js");
 /// Embedded `style.css`.
-pub const STYLE_CSS: &str = include_str!("../../../host/webui/web/style.css");
+pub const STYLE_CSS: &str = include_str!("../web/style.css");
 /// Embedded donation QR code (WeChat Pay).
-pub const DONATE_WECHAT_PNG: &[u8] =
-    include_bytes!("../../../host/webui/web/assets/donate-wechat.png");
+pub const DONATE_WECHAT_PNG: &[u8] = include_bytes!("../web/assets/donate-wechat.png");
 /// Embedded donation QR code (Alipay).
-pub const DONATE_ALIPAY_PNG: &[u8] =
-    include_bytes!("../../../host/webui/web/assets/donate-alipay.png");
+pub const DONATE_ALIPAY_PNG: &[u8] = include_bytes!("../web/assets/donate-alipay.png");
 /// Compatibility shim injected before page scripts run.
 pub const SHIM_JS: &str = include_str!("shim.js");
 
