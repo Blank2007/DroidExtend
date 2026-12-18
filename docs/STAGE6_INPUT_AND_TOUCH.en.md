@@ -1,11 +1,11 @@
 > **Date**: 2026-12-19
 > **Baseline version and commit**: `v3.0.0-beta.6` (Stage 5 release); baseline HEAD `16943ff` (`16943ffea2a7da98182475d05e0c19c2ff7839c6`, branch `rust-rewrite`, Stage 6 changes uncommitted)
-> **Prerelease**: `v3.0.0-beta.7` (target; `dx-core` `STAGE=6`, `STAGE_NAME="input-touch"`; **not yet published**; release facts in §5.3, to be backfilled after publication)
-> **Branch and working tree**: `rust-rewrite`; 10 modified files + 8 untracked items ([`gates/git_status_branch.txt`](evidence/stage6/gates/git_status_branch.txt), [`gates/git_diff_stat.txt`](evidence/stage6/gates/git_diff_stat.txt)); this report adds only this document
+> **Prerelease**: `v3.0.0-beta.7` (**published** as a prerelease; API verification passed at 2026-12-19 03:50:46 +08:00; `dx-core` `STAGE=6`, `STAGE_NAME="input-touch"`; release commit `ed2ea3f`, tag `v3.0.0-beta.7`; release facts in §5.3)
+> **Branch and implementation**: `rust-rewrite`; Stage 6 implementation = 10 modified files + 8 untracked items ([`gates/git_status_branch.txt`](evidence/stage6/gates/git_status_branch.txt), [`gates/git_diff_stat.txt`](evidence/stage6/gates/git_diff_stat.txt)), landed in release commit `ed2ea3f`; post-release work is limited to two test-only fixes and docs/evidence backfill (§5.3)
 > **Acceptance status**: **PASS (Stage 6 frozen boundary)** — independent verifier `stage6-verifier` (task-51) report [verifier-report.md](evidence/stage6/verifier-report.md) (62,641 B, SHA-256 `e1d92d40f764616589cb80406dc9932a9e0e970ab2fda7b57b81ff0610d45e5c`) returns PASS, no open BLOCKER/MAJOR; 2 MINOR + 8 OBS + 1 GAP + 5 UNVERIFIED (§4)
-> **Chinese version**: [阶段6-输入与触摸.md](阶段6-输入与触摸.md) (44,891 B, SHA-256 `8fadf439625c04f5217019f16d5eeb13a92bf6027ac0680a078cd7ed29a2aea8`; if the two differ, the Chinese version and repository evidence prevail)
+> **Chinese version**: [阶段6-输入与触摸.md](阶段6-输入与触摸.md) (backfilled repository copy: 48,583 B, SHA-256 `d4811ca0a075968b06a5e126ed0dab17a8e37507ad04f0a948b2e5828f181690`; uploaded copy at release: 44,891 B, SHA-256 `8fadf439625c04f5217019f16d5eeb13a92bf6027ac0680a078cd7ed29a2aea8`; if the two differ, the Chinese version and repository evidence prevail)
 > **Related documents**: [阶段5-采集与媒体编排.md](阶段5-采集与媒体编排.md) / [STAGE5_MEDIA_CAPTURE.en.md](STAGE5_MEDIA_CAPTURE.en.md), [Rust迁移深度审计报告.md](Rust迁移深度审计报告.md), [ADR.md](ADR.md) / [ADR.en.md](ADR.en.md), [功能兼容冻结矩阵.md](功能兼容冻结矩阵.md), [协议冻结清单.md](协议冻结清单.md), [stage6-contract.md](../tools/tmp/stage6-contract.md)
-> **Evidence**: `docs/evidence/stage6/` (`verifier-report.md`, `audit/`, `e2e/`, `gates/`, `probes/`, `evidence-stats.json`); `release/` and `EVIDENCE-INDEX.md` to be backfilled after publication (§6.1)
+> **Evidence**: `docs/evidence/stage6/` (`verifier-report.md`, `audit/`, `e2e/`, `gates/`, `probes/`, `evidence-stats.json`, `EVIDENCE-INDEX.md`, and `release/` with release verification, CI and post-release independent verification); see §6.1
 
 # DroidExtend Stage 6 Acceptance Report: Input and Touch Port
 
@@ -19,7 +19,7 @@
 - **Issue closure**: **no open BLOCKER/MAJOR**; historical BLOCKER **B-1** closed at 02:39:24 by changing only the test assertion to `6`/`input-touch` (exe not rebuilt; 02:43 rerun all green, §4.1). Remaining: 2 MINOR, 8 OBS, GAP-1, 5 UNVERIFIED (§4).
 - **Gates/tests** (02:43:02–02:43:47, [`gates/summary.txt`](evidence/stage6/gates/summary.txt)): fmt 839 ms, clippy 314 ms, test 21,813 ms (36 sections, **1,174 passed / 0 failed / 0 ignored**), xtask 21,554 ms, all exit 0; `test_touch_stage6.py` **27 OK** (25.582 s); `old_reference.py` **45/45** (OBS-4); loopback **8/8**; probes `probe_input.py` **140/140**, `probe_session.py` **80/80** (§3.2–§3.4).
 - **Real device** (harness on the same host; verifier reviewed files and recomputed, did not replay the phone — UNVERIFIED-1): `loopback_check` 8/8, `run1-record` 12/12, `run2-win32` 13/13, `run3-strict` 12/12, `run4-toggle` 15/15, `run5-disconnect` 14/14; every `report.json` has `dx_app_info.sha256` = `exec_sha256` = final candidate, `script_sha` = `5326758f…d66c` (§3.5).
-- **Boundary/publication**: covers only dx-input, dx-session touch integration, dx-app input CLI and old-APK compat; host GUI/tray unchanged (Stage 7), Android Java unchanged (Stage 8), old `host/touch.py` not replaced. Verified object = frozen exe + source/script hashes; any rebuild/change needs re-verification (§4.5). `v3.0.0-beta.7` (prerelease, on Stage 5 `v3.0.0-beta.6`) not yet published; §5.3 marked "to be backfilled after publication", no commit/hash pre-filled.
+- **Boundary/publication**: covers only dx-input, dx-session touch integration, dx-app input CLI and old-APK compat; host GUI/tray unchanged (Stage 7), Android Java unchanged (Stage 8), old `host/touch.py` not replaced. Verified object = frozen exe + source/script hashes; any rebuild/change needs re-verification (§4.5). `v3.0.0-beta.7` (prerelease, on Stage 5 `v3.0.0-beta.6`) was published as release commit `ed2ea3f` / tag `v3.0.0-beta.7` with 6 verified assets; CI failure on `ed2ea3f` and its test-only fix-forward are recorded in §5.3.
 
 ### 1.2 DoD comparison
 | Audit / contract requirement | Delivery and status |
@@ -49,7 +49,7 @@
 - Stage 7 host GUI/tray/WebView2 integration: `host/webui/` and pywebview path unchanged; `release_input` has no GUI/tray caller (GAP-1).
 - Stage 8 Android client handshake: no Java changed under `android/`; the `v3.0.0-beta.7` APK is still the old client, allowed as legacy under default `Compat`. Future handshake only in contract §1 (read 9 bytes ~300 ms; if `action==7 && x==0xA001` send the proof before touch, else proceed as old host).
 - Stage 9 minimal elevated-helper evaluation: out of scope; 27184 is mitigated by auth + rate limit; bridge/CSP hardening is Stages 7/8 (ADR-011 L333).
-- No replacement of old `host/touch.py`; real-device evidence not rerun/modified (MINOR-1 recorded only); no commit/push/tag/upload/CI; §5.3 release facts to be backfilled.
+- No replacement of old `host/touch.py`; real-device evidence not rerun/modified (MINOR-1 recorded only); the stage implementation/verification evidence itself contains no commit/push/tag/upload/CI; publication and wrap-up are handled by `tools/auto_release.py` and the fix-forward commits (§5.3).
 
 ## 2. Architecture and implementation
 
@@ -208,22 +208,28 @@ This acceptance covers only the Stage 6 frozen boundary and frozen objects (exe 
 
 Target version `3.0.0-beta.7` (prerelease), based on Stage 5 `v3.0.0-beta.6`; `dx-core` `STAGE=6`, `STAGE_NAME="input-touch"`; old `2.4.9` stays `latest`, old Python path not replaced. `tools/auto_release.py`: `release.set_version` updates `host/version.py`, `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml` (versionCode 72 / versionName 3.0.0-beta.7), `rust/Cargo.toml` + `Cargo.lock`, `dx-core` version and `STAGE`, and syncs version-pinning tests (`dx-core/tests/stage1_contract.rs`, `dx-device/tests/stage2_contract.rs`, `dx-device/src/apk/tests.rs`, `tests/test_rust_settings_interop.py`, `tests/test_rust_device_interop.py`); then gates, release `dx-app`, three product builds, Python suite; then `tools/release.py --prerelease` alone commits/pushes/tags/GitHub-releases/uploads assets; a final API check verifies prerelease flag, three warning lines, asset sizes/SHA-256 and `latest != tag`.
 
-**Release facts have not yet been produced; the placeholders below are to be backfilled after publication (no commit/hash is pre-filled):**
+**Release facts (API verification passed at 2026-12-19 03:50:46 +08:00):**
 
-[[RELEASE_FACTS]]
+- Release commit `ed2ea3f314dbbb98aafdecfbf13263257826ce6e` (branch `rust-rewrite`, parent `16943ff`); annotated tag `v3.0.0-beta.7` -> `ed2ea3f`; release URL [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7); `prerelease=true`, body starts with the three `⚠️极度不建议更新该beta版` lines, `latest` stays [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9); verification summary `docs/evidence/stage6/release/auto-release-3.0.0-beta.7.json` (1,315 B).
+- Publication-run gates and builds: `fmt --check`, `clippy -D warnings`, `cargo test --workspace --all-targets` (36 groups, 1,174 passed), `xtask check`, release `dx-app` build and the APK / Setup / exe product builds all passed; full Python suite **345 tests OK** (110.174 s).
+- Assets (API size and SHA-256 verified; independent audit in `release/post-release-verification.md`):
 
-| Release fact | Status |
-| --- | --- |
-| Release commit / tag `v3.0.0-beta.7` | To be backfilled after publication |
-| GitHub release URL, prerelease flag and three-line warning check | To be backfilled after publication |
-| Asset (APK / exe / installer) sizes and SHA-256, CI/auto_release results | To be backfilled after publication |
-| `docs/evidence/stage6/release/` and `EVIDENCE-INDEX.md` | To be backfilled after publication |
+| Asset | Size (B) | SHA-256 |
+| --- | --- | --- |
+| `DroidExtend-Setup-3.0.0-beta.7.exe` | 41,529,373 | `fb501d9508a47559061c97a7c35f72fc907b3b018671fc62ecd1b704cb27a80d` |
+| `DroidExtend.apk` (versionCode 72) | 153,891 | `7152853c80d400d5c81c8014cec7d14222cf449682cf36efe8ee935f5c823074` |
+| `dx-app-3.0.0-beta.7.exe` | 3,251,712 | `e2ad969f2467649c3f11e8df44a94f4cd102b2b81eb69f42263404cd3097d6e3` |
+| `Stage6-AcceptanceReport-zh.md` (uploaded) | 44,891 | `8fadf439625c04f5217019f16d5eeb13a92bf6027ac0680a078cd7ed29a2aea8` |
+| `Stage6-AcceptanceReport-en.md` (uploaded) | 47,543 | `30dce366b0a6f51c55b5af18645299838bb61c572223ba24de2995fa1d72efed` |
+| `Stage6-Evidence-and-Rust-Input.zip` | 3,691,230 | `548ab83822bfba7bfdcf95597bb589fc6b2fb7e1eb4f340247ad6811027f8fed` |
+
+- **CI and fix-forward**: `Rust CI` run `50375507171` on release commit `ed2ea3f` was **failure** — `fmt`/`clippy` passed; the only failure was `dx-input`'s `injector::tests::null_injector_logs_release_and_recording_injector_records`: the test constructed the injector without an explicit `rect`, so mapping read the real virtual desktop (2560x1600 dev machine yields 65535; GitHub runner 1024x768 yields 34936). This is a **test-only environment dependency**, not a product defect. Fix-forward: the tag and published assets are untouched; the wrap-up commit contains only two test-only fixes (`injector.rs` test adds `set_rect(Some(desktop))`; `dx-session/tests/stage3_contract.rs` folds the second-connection count assertion into `wait_until` to remove a timing race) plus documentation/evidence backfill, and pushes `rust-rewrite` to trigger a new CI run; the new CI result, archive `release/github-actions-rust-ci-*.json` and independent post-release audit `release/post-release-verification.md` land in the following docs commit. The uploaded reports keep the publication-time `[[RELEASE_FACTS]]` placeholder (as in Stage 5; repository copies are backfilled without altering uploaded assets).
 
 ## 6. Evidence, reproduction and integrity
 
 ### 6.1 Evidence index and status
 
-Planned: `docs/evidence/stage6/{e2e/{loopback_check,run1-record,run2-win32,run3-strict,run4-toggle,run5-disconnect},probes/,gates/,release/,verifier-report.md,EVIDENCE-INDEX.md}`. Present: `verifier-report.md` (62,641 B, 319 lines, `e1d92d40…d45e5c`), `audit/` (`final_checks.txt`, `evidence_final_*`, audit scripts), `gates/` (`summary.txt`, `test.log`, `git_*`, `py_*.log`, `run_gates.ps1`), `probes/` (`probe_input.py`, `probe_session.py`, `out/`), `e2e/` (six formal dirs, `extra-loopback-024452/`, `failed_attempts/run2-win32-0231/`), `evidence-stats.json`; `tools/tmp/stage6-verify/` = working copy. **`release/` and `EVIDENCE-INDEX.md` to be backfilled after publication.**
+Planned: `docs/evidence/stage6/{e2e/{loopback_check,run1-record,run2-win32,run3-strict,run4-toggle,run5-disconnect},probes/,gates/,release/,verifier-report.md,EVIDENCE-INDEX.md}`. Present before release: 170 files / 7,290,159 B — `verifier-report.md` (62,641 B, 319 lines, `e1d92d40…d45e5c`), `audit/` (`final_checks.txt`, `evidence_final_*`, audit scripts), `gates/` (`summary.txt`, `test.log`, `git_*`, `py_*.log`, `run_gates.ps1`), `probes/` (`probe_input.py`, `probe_session.py`, `out/`), `e2e/` (six formal dirs, `extra-loopback-024452/`, `failed_attempts/run2-win32-0231/`), `evidence-stats.json`; `tools/tmp/stage6-verify/` = working copy. `release/` archives `build-facts.json`, `auto-release-3.0.0-beta.7.json`, `github-actions-rust-ci-ed2ea3f.json`, the wrap-up CI archive and `post-release-verification.md`; `EVIDENCE-INDEX.md` and `evidence-stats.json` give the full manifest. Backfilling this report does not alter evidence originals.
 
 ### 6.2 Reproduction commands
 
@@ -249,7 +255,8 @@ python -B tools/tmp/stage6-touch/e2e_touch.py --loopback-only --dx-app $env:DX_A
 - **Candidate and evidence chain**: `dx-app.exe` `D9875156FA8F3A642EA14B33D56E880BF4E82F8DF8B5822E7869E63D916C9FB3` (5,221,888 B); verifier report `e1d92d40f764616589cb80406dc9932a9e0e970ab2fda7b57b81ff0610d45e5c` (62,641 B, 319 lines); `e2e_touch.py` `5326758f…d66c`; `test_touch_stage6.py` `581ae7c6…4f3e`; `old_reference.py` `b5949b31…e71a`.
 - **Source**: `rust/dx-input/src/` lib.rs `87dea29f…4883`, types.rs `d7f74a58…bcd7`, auth.rs `a452ab10…5dfd`, server.rs `f714b48f…9882`, injector.rs `74b17bac…8a5f`, win32.rs `0db5fd5a…160e`, `tests/loopback.rs` `1a9d93fd…8b21`, `Cargo.toml` `41b88f4a…dc88` (unchanged); `session.rs` `055890a3…b3ff`, `cli/input.rs` `026875be…c2da`, `cli/session.rs` `869a4522…553f`, `cli.rs` `86e00564…3737`, `dx-app/Cargo.toml` `2d28c1d0…964c`, `Cargo.lock` `18efdf3b…5c8f`, `dx-core/src/lib.rs` `05ccfbb8…eb59`, `stage1_contract.rs` `46e44ddc…cb66`; full values in `audit/final_checks.txt`.
 - **Verifier report history**: before the `v3.0.0-beta.7` version bump the independent verifier report was 47,280 B (SHA-256 `23cce19c42dfd07fa75e69a9e7c0668cd196e777c6f3d0ff4d69ce742832bf77`); after the bump it appended §12 "Release version bump audit (3.0.0-beta.7)" and is now 62,641 B / 319 lines (SHA-256 `e1d92d40f764616589cb80406dc9932a9e0e970ab2fda7b57b81ff0610d45e5c`); the Stage 6 verdict is unchanged.
-- **Repository**: HEAD `16943ff`, `git diff --stat` 10 files changed, 1,082 insertions(+), 20 deletions(-), plus 8 untracked new files; no accidental deletion, no new external dependency; originals under `docs/evidence/stage6/` unmodified; the verifier stayed read-only throughout.
+- **Implementation base**: HEAD `16943ff`; release commit `ed2ea3f` (all Stage 6 code, docs and evidence; `git diff --stat` vs 16943ff = 10 modified files plus new files); release build `dx-app-3.0.0-beta.7.exe` `e2ad969f…d6e3` (3,251,712 B, `--version` `DroidExtend 3.0.0-beta.7 (stage 6: input-touch)`); `verifier-report.md` stays 62,641 B / `e1d92d40…d45e5c`; no new external dependency; the frozen candidate exe was not rebuilt. Post-release wrap-up is limited to two test-only fixes and docs/evidence (§5.3).
+- **Repository after release**: on `rust-rewrite`, the release commit and the following wrap-up commits; tag `v3.0.0-beta.7` is not moved; originals under `docs/evidence/stage6/` unmodified; the verifier stayed read-only throughout.
 
 ## 7. Audit and ADR mapping
 
@@ -267,8 +274,8 @@ python -B tools/tmp/stage6-touch/e2e_touch.py --loopback-only --dx-app $env:DX_A
 1. **Stage 6 acceptance verdict: PASS** (limited to the Stage 6 frozen boundary) — independent verifier report (SHA-256 `e1d92d40…d45e5c`) gives PASS, no open BLOCKER/MAJOR.
 2. **Frozen object**: debug `dx-app.exe` SHA-256 `D9875156FA8F3A642EA14B33D56E880BF4E82F8DF8B5822E7869E63D916C9FB3`, 5,221,888 B, mtime `2026-12-19 02:36:16`, `--version` `DroidExtend 3.0.0-beta.6 (stage 6: input-touch)`; HEAD `16943ff`, changes uncommitted.
 3. **Evidence**: fmt/clippy/test/xtask all exit 0, 1,174 passed; 27 Python tests OK; old_reference 45/45; loopback 8/8; probes 140/140 and 80/80; run1–run5 and loopback_check all `ok=true`, hashes match.
-4. **Remaining**: 2 MINOR (non-blocking), 8 OBS, GAP-1 (Stage 7), 5 UNVERIFIED; release facts to be backfilled after `v3.0.0-beta.7` publication (§5.3/§6.1, `[[RELEASE_FACTS]]`).
-5. **Follow-up**: Stage 7 wires GUI/tray to close GAP-1; Stage 8 completes the Android handshake and compat matrix; publish `v3.0.0-beta.7` per AGENTS (prerelease, three warning lines, latest stays old 2.4.9).
+4. **Remaining**: 2 MINOR (non-blocking), 8 OBS, GAP-1 (Stage 7), 5 UNVERIFIED; release facts are backfilled in §5.3/§6.1 (`v3.0.0-beta.7`, release commit `ed2ea3f`, 6 assets verified); CI on `ed2ea3f` failed on a test-only environment dependency and was fixed forward — see `release/post-release-verification.md` for the follow-up result and independent audit.
+5. **Follow-up**: per user m64164/m64180, continue through the remaining stages: Stage 7 wires GUI/tray to close GAP-1; Stage 8 completes the Android handshake and compat matrix; Stage 9 distribution/update/helper; Stage 10 wrap-up and Python removal.
 
 ## 9. Audit §10.7 report template mapping
 

@@ -1,0 +1,42 @@
+{
+  "assets": [
+    {
+      "name": "DroidExtend-Setup-3.0.0-beta.7.exe",
+      "sha256": "fb501d9508a47559061c97a7c35f72fc907b3b018671fc62ecd1b704cb27a80d",
+      "size": 41529373
+    },
+    {
+      "name": "DroidExtend.apk",
+      "sha256": "7152853c80d400d5c81c8014cec7d14222cf449682cf36efe8ee935f5c823074",
+      "size": 153891
+    },
+    {
+      "name": "Stage6-AcceptanceReport-zh.md",
+      "sha256": "8fadf439625c04f5217019f16d5eeb13a92bf6027ac0680a078cd7ed29a2aea8",
+      "size": 44891
+    },
+    {
+      "name": "Stage6-AcceptanceReport-en.md",
+      "sha256": "30dce366b0a6f51c55b5af18645299838bb61c572223ba24de2995fa1d72efed",
+      "size": 47543
+    },
+    {
+      "name": "Stage6-Evidence-and-Rust-Input.zip",
+      "sha256": "548ab83822bfba7bfdcf95597bb589fc6b2fb7e1eb4f340247ad6811027f8fed",
+      "size": 3691230
+    },
+    {
+      "name": "dx-app-3.0.0-beta.7.exe",
+      "sha256": "e2ad969f2467649c3f11e8df44a94f4cd102b2b81eb69f42263404cd3097d6e3",
+      "size": 3251712
+    }
+  ],
+  "checked_at": "2026-12-19T03:50:46+08:00",
+  "latest": "v2.4.9",
+  "prerelease": true,
+  "tag": "v3.0.0-beta.7",
+  "target_commitish": "ed2ea3f314dbbb98aafdecfbf13263257826ce6e",
+  "url": "https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7",
+  "version": "3.0.0-beta.7",
+  "warning_lines": 3
+}

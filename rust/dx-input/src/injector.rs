@@ -1026,6 +1026,10 @@ mod tests {
         );
 
         let (mut recording, records) = recording_injector(log, 500, Some(desktop));
+        // Pin the mapping rectangle to the fake desktop so the expected
+        // absolute ticks do not depend on the real machine's virtual desktop
+        // (CI runners are typically 1024x768).
+        recording.set_rect(Some(desktop));
         recording.down(0, 0);
         recording.up(65535, 65535);
         let recorded = records.lock().expect("lock").clone();

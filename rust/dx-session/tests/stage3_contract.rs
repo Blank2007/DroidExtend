@@ -578,7 +578,7 @@ fn server_new_connection_replaces_old_and_resets_phone_state() {
     assert_eq!(header2.fps, 60);
     assert_eq!(fx.server.stats().clients, 2);
     assert!(wait_until(Duration::from_secs(2), || {
-        fx.logs.has("上一路连接已断开，接受新连接")
+        fx.logs.has("上一路连接已断开，接受新连接") && fx.connected.lock().unwrap().len() == 2
     }));
     assert_eq!(fx.connected.lock().unwrap().len(), 2);
     assert_eq!(fx.connected.lock().unwrap()[1].hz, 90);
