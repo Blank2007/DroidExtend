@@ -173,19 +173,23 @@ def bump_versions(current, target, root=ROOT, rust_dir=RUST):
 
     tests_dir = os.path.join(root, "tests")
     interop_settings = os.path.join(tests_dir, "test_rust_settings_interop.py")
-    text = read_text(interop_settings)
-    fallback = re.compile(r'return "[^"]+", \d+, "[^"]+"')
-    if len(fallback.findall(text)) != 1:
-        raise RuntimeError("expected one fallback identity in tests/test_rust_settings_interop.py")
-    write_text(interop_settings, fallback.sub(
-        'return "%s", %d, "%s"' % (target, stage, stage_name), text, count=1))
-    edited.append("tests/test_rust_settings_interop.py")
+    # Stage 10: the legacy Python host and its interop oracles were removed, so
+    # these two test files no longer exist; only patch them when present.
+    if os.path.isfile(interop_settings):
+        text = read_text(interop_settings)
+        fallback = re.compile(r'return "[^"]+", \d+, "[^"]+"')
+        if len(fallback.findall(text)) != 1:
+            raise RuntimeError("expected one fallback identity in tests/test_rust_settings_interop.py")
+        write_text(interop_settings, fallback.sub(
+            'return "%s", %d, "%s"' % (target, stage, stage_name), text, count=1))
+        edited.append("tests/test_rust_settings_interop.py")
 
     interop_device = os.path.join(tests_dir, "test_rust_device_interop.py")
-    _replace(interop_device,
-             '(host_apkver.read_apk_version(DIST_APKS[0]), (%d, "%s"))' % (old_code, current),
-             '(host_apkver.read_apk_version(DIST_APKS[0]), (%d, "%s"))' % (new_code, target))
-    edited.append("tests/test_rust_device_interop.py")
+    if os.path.isfile(interop_device):
+        _replace(interop_device,
+                 '(host_apkver.read_apk_version(DIST_APKS[0]), (%d, "%s"))' % (old_code, current),
+                 '(host_apkver.read_apk_version(DIST_APKS[0]), (%d, "%s"))' % (new_code, target))
+        edited.append("tests/test_rust_device_interop.py")
 
     return edited
 
@@ -266,15 +270,11 @@ def verify_products():
     apk = os.path.join(DIST, "DroidExtend.apk")
     if not os.path.isfile(apk):
         die("missing APK: %s (run without --no-build)" % apk)
-    host = os.path.join(ROOT, "host")
-    if host not in sys.path:
-        sys.path.insert(0, host)
-    import apkver  # noqa: E402
-    got = apkver.read_apk_version(apk)
-    if got[1] != ver:
-        die("dist APK versionName is %r, expected %s" % (got[1], ver))
-    if not os.path.isfile(os.path.join(ROOT, "DroidExtend.exe")):
-        die("missing DroidExtend.exe (run without --no-build)")
+    # Stage 10: the host Python package is gone; the Rust GUI is staged as
+    # dist/dx-app-<ver>.exe and the installer renames it to DroidExtend.exe.
+    dxapp = os.path.join(DIST, "dx-app-%s.exe" % ver)
+    if not os.path.isfile(dxapp):
+        die("missing %s (run without --no-build)" % dxapp)
 
 
 def run_python_suite():

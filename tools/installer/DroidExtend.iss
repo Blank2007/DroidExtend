@@ -160,7 +160,8 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; Languages: cn; Fla
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Languages: en; Flags: checkedonce
 
 [Files]
-Source: "{#P}\DroidExtend.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Stage 10 / ADR-009: the Rust GUI entry point (dx-app.exe built with WebView2, no Python runtime).
+Source: "{#P}\dist\dx-app-{#AppVer}.exe"; DestDir: "{app}"; DestName: "DroidExtend.exe"; Flags: ignoreversion
 Source: "{#P}\DroidExtend.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#P}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; MIT (VDD, nefcon) / Apache-2.0 (adb) / BSD-3 (R8) all require the notice to
@@ -169,7 +170,6 @@ Source: "{#P}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; Help -> Third-party component licences menu item.
 Source: "{#P}\第三方组件许可.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#P}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#P}\_internal\*"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#P}\tools\ffmpeg\bin\ffmpeg.exe"; DestDir: "{app}\tools\ffmpeg\bin"; Flags: ignoreversion
 ; 2.0.0 原生低延迟采集（DDA -> D3D11 视频处理器 -> NVENC，一帧都不离开显卡）；没有它自动回落到 ffmpeg / 2.0.0 native low-latency capture (DDA -> D3D11 video processor -> NVENC, no frame ever leaves the GPU); falls back to ffmpeg when absent.
 Source: "{#P}\tools\native\DroidCapture.exe"; DestDir: "{app}\tools\native"; Flags: ignoreversion
@@ -197,19 +197,19 @@ Source: "{#P}\assets\donate\wechat.png"; DestDir: "{app}\assets\donate"; Flags: 
 Source: "{#P}\assets\donate\alipay.png"; DestDir: "{app}\assets\donate"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; IconFilename: "{app}\DroidExtend.ico"; Comment: "用数据线把安卓手机变成拓展屏"; Languages: cn
-Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; IconFilename: "{app}\DroidExtend.ico"; Comment: "Turn an Android phone into an extended display over USB"; Languages: en
+Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; IconFilename: "{app}\DroidExtend.ico"; Comment: "用数据线把安卓手机变成拓展屏"; Languages: cn
+Name: "{group}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; IconFilename: "{app}\DroidExtend.ico"; Comment: "Turn an Android phone into an extended display over USB"; Languages: en
 ; 2.4.8: the way back when the machine comes up stuck in extend mode (issue #6) /
 ; 「没退出就关机」之后电脑开机卡在扩展模式时，双击这个就能恢复单屏。
 Name: "{group}\{#AppName} 修复：回到单屏"; Filename: "{app}\DroidExtend.exe"; Parameters: "--fix-display"; IconFilename: "{app}\DroidExtend.ico"; Comment: "投屏没有正常退出、开机后卡在扩展模式时用这个"; Languages: cn
 Name: "{group}\{#AppName} repair: back to one screen"; Filename: "{app}\DroidExtend.exe"; Parameters: "--fix-display"; IconFilename: "{app}\DroidExtend.ico"; Comment: "Use this when the PC comes back up stuck in extend mode"; Languages: en
 Name: "{group}\卸载 {#AppName}"; Filename: "{uninstallexe}"; Languages: cn
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"; Languages: en
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; IconFilename: "{app}\DroidExtend.ico"; Tasks: desktopicon
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; IconFilename: "{app}\DroidExtend.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\DroidExtend.exe"; Description: "立即启动 {#AppName}"; Languages: cn; Flags: nowait postinstall skipifsilent shellexec
-Filename: "{app}\DroidExtend.exe"; Description: "Start {#AppName} now"; Languages: en; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; Description: "立即启动 {#AppName}"; Languages: cn; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; Description: "Start {#AppName} now"; Languages: en; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallDelete]
 ; Stage 9 / ADR-005 / ADR-013: uninstall keeps user data by default.
@@ -250,6 +250,8 @@ Filename: "{sys}\cmd.exe"; Parameters: "/c if exist ""{app}\uninstall-cleanup.tx
 //    because the close button only hides the window to the tray.
 var
   DeleteUserDataRequested: Boolean;
+  SettingsBackupPath: String;
+  SettingsBackupAvailable: Boolean;
 
 function WantsDeleteUserData(): Boolean;
 var
@@ -285,10 +287,20 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
+  SettingsPath: String;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // Stage 10: an old 2.4.9 / beta uninstaller (Run by Inno before [Files] on
+  // upgrade) wipes {app}\* and with it settings.json. Back the file up in
+  // {tmp} and restore it after the new files are in place.
+  SettingsBackupAvailable := False;
+  SettingsPath := ExpandConstant('{app}\settings.json');
+  SettingsBackupPath := ExpandConstant('{tmp}\DroidExtend-settings-backup.json');
+  if FileExists(SettingsPath) then
+    SettingsBackupAvailable := CopyFile(SettingsPath, SettingsBackupPath, False);
   Result := '';
 end;
+
 
 procedure RemoveAutostartEntries();
 var
@@ -296,6 +308,22 @@ var
 begin
   RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'DroidExtend');
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /F /TN "DroidExtend"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  SettingsPath: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    SettingsPath := ExpandConstant('{app}\settings.json');
+    if SettingsBackupAvailable and (not FileExists(SettingsPath)) then
+      CopyFile(SettingsBackupPath, SettingsPath, False);
+    // Old autostart entries point at DroidExtend.exe without the `gui`
+    // subcommand (and at the removed Python host); drop them so the first
+    // dx-app start recreates them correctly when autostart is enabled.
+    RemoveAutostartEntries();
+  end;
 end;
 
 procedure RemoveDirTreeIfExists(const Path: String);

@@ -2,10 +2,10 @@ DroidExtend 第三方组件与许可说明
 DroidExtend third-party components and licence notices
 ================================================================
 
-DroidExtend 本身（host/ 下的 Python 代码、android/src/ 下的 Java 代码、
+DroidExtend 本身（rust/ 下的 Rust 代码、android/src/ 下的 Java 代码、
 tools/ 下的脚本、图标与文档）由 AI 编码代理编写，以 MIT 许可发布，
 见同目录的 LICENSE。
-DroidExtend itself (the Python code under host/, the Java code under android/src/,
+DroidExtend itself (the Rust code under rust/, the Java code under android/src/,
 the scripts under tools/, the icons and the documentation) was written by an AI
 coding agent and is released under the MIT licence; see the LICENSE file in the
 same directory.
@@ -192,8 +192,6 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------
-6. Python
-----------------------------------------------------------------
 出处： https://www.python.org/
 Source: https://www.python.org/
 许可： PSF License Agreement（Python Software Foundation License）
@@ -203,8 +201,6 @@ Licence: PSF License Agreement (Python Software Foundation License)
 Purpose: DroidExtend's Windows side is exactly this program's Python code, and it
    is packaged with python.org's official 3.14 runtime (python314.dll and so on).
 
-----------------------------------------------------------------
-7. Tcl/Tk（tkinter）
 ----------------------------------------------------------------
 出处： https://www.tcl.tk/
 Source: https://www.tcl.tk/
@@ -217,9 +213,6 @@ Purpose: the interface up to 2.4.2 was drawn with tkinter. The current one is a 
    page, but the old interface code under host/ still ships inside the exe, so PyInstaller
    brings tkinter's runtime (_tkinter.pyd, tcl9tk90.dll) into _internal\.
 
-----------------------------------------------------------------
-8. pywebview —— 界面外壳（把网页装进一个 Windows 窗口）
-8. pywebview — the window shell that hosts the page
 ----------------------------------------------------------------
 出处： https://pywebview.flowrl.com/  、 https://github.com/r0x0r/pywebview
 Source: https://pywebview.flowrl.com/ and https://github.com/r0x0r/pywebview
@@ -266,9 +259,6 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------
-9. pythonnet / clr-loader —— Python 与 .NET 之间的桥
-9. pythonnet / clr-loader — the bridge between Python and .NET
-----------------------------------------------------------------
 出处： https://github.com/pythonnet/pythonnet  、 https://github.com/pythonnet/clr-loader
 Source: https://github.com/pythonnet/pythonnet and https://github.com/pythonnet/clr-loader
 版本： pythonnet 3.2.1 / clr_loader 0.3.1
@@ -306,27 +296,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------
-10. Microsoft Edge WebView2 与 .NET Framework（用的是系统里的那一份）
-10. Microsoft Edge WebView2 and .NET Framework (the copy already on the machine)
+6. Microsoft Edge WebView2（用的是系统里的那一份）
+6. Microsoft Edge WebView2 (the copy already on the machine)
 ----------------------------------------------------------------
 出处： https://learn.microsoft.com/microsoft-edge/webview2/
 Source: https://learn.microsoft.com/microsoft-edge/webview2/
-许可： 微软为 Edge WebView2 SDK / Runtime 与 .NET Framework 各自规定的条款
-Licence: Microsoft's own terms for the Edge WebView2 SDK / Runtime and for .NET Framework
-分发内容： _internal\webview\lib\ 下的 Microsoft.Web.WebView2.Core.dll、
-   Microsoft.Web.WebView2.WinForms.dll、WebBrowserInterop.x64.dll / x86.dll 是
-   pywebview 随附的 .NET 辅助库，按 Edge WebView2 SDK 的再分发条款随程序分发。
-   真正的渲染引擎 —— WebView2 Runtime（Evergreen）—— 不随本程序分发，用的是
-   电脑上已经装好的那一份。.NET Framework 是 Windows 自带组件，同样不分发。
-Distributed content: the .dll files above under _internal\webview\lib\ are the .NET helpers
-   pywebview ships, redistributed under the Edge WebView2 SDK terms. The renderer itself --
-   the Evergreen WebView2 Runtime -- is not distributed here; the copy installed on the
-   machine is used. .NET Framework is a Windows component and is not distributed either.
+许可： 微软为 Edge WebView2 SDK / Runtime 规定的条款
+Licence: Microsoft's own terms for the Edge WebView2 SDK / Runtime
+分发内容： 程序通过 wry / webview2-com 调用 WebView2，WebView2LoaderStatic 静态链接进
+   DroidExtend.exe（遵循 Edge WebView2 SDK 的再分发条款）。真正的渲染引擎
+   —— WebView2 Runtime（Evergreen）—— 不随本程序分发，用的是电脑上已经装好的
+   那一份。
+Distributed content: the app calls WebView2 through wry / webview2-com and statically links
+   WebView2LoaderStatic into DroidExtend.exe (under the Edge WebView2 SDK redistribution
+   terms). The renderer itself -- the Evergreen WebView2 Runtime -- is not distributed
+   here; the copy installed on the machine is used.
 用途： 界面就在这个浏览器控件里跑。
 Purpose: the interface runs inside that browser control.
 
-----------------------------------------------------------------
-11. PyInstaller
 ----------------------------------------------------------------
 出处： https://pyinstaller.org/
 Source: https://pyinstaller.org/
@@ -338,7 +325,7 @@ Licence: GPL 2.0 with a special exception (the bootloader exception);
 Purpose: packages the Python code under host/ into a single-directory DroidExtend.exe.
 
 ----------------------------------------------------------------
-12. Inno Setup
+7. Inno Setup
 ----------------------------------------------------------------
 出处： https://jrsoftware.org/isinfo.php
 Source: https://jrsoftware.org/isinfo.php
@@ -350,14 +337,14 @@ Purpose: generates the DroidExtend-Setup-*.exe installer. The compile script is
    tools/installer/DroidExtend.iss.
 
 ----------------------------------------------------------------
-13. 没有用到的
-13. Not used
+8. 没有用到的
+8. Not used
 ----------------------------------------------------------------
-· 图标由 tools/make_icon.py 用 Pillow 现画：根目录的 DroidExtend.ico，以及手机端
+· 图标（根目录的 DroidExtend.ico，以及手机端
   那套自适应图标（五档 mipmap + 前景/背景两层）。那个 D 用的是系统自带的
   微软雅黑粗体，字体文件本身不随程序分发。android/make_icon.py 是 2.4.3 之前
   的旧脚本，只画手机端那一套。两者都没有用任何现成素材。
-· The icons are drawn on the spot by tools/make_icon.py with Pillow: the root
+· The icons (the root
   DroidExtend.ico and the phone's adaptive icon (five mipmap densities plus the
   foreground/background layers). The D inside is set in the system's Microsoft
   YaHei Bold -- the font file itself is not distributed. android/make_icon.py is the

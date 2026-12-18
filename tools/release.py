@@ -346,47 +346,32 @@ def build_apk():
     say("  -> %s (%d bytes)" % (apk, os.path.getsize(apk)))
 
 
-def build_exe():
-    say("  building DroidExtend.exe (PyInstaller) ...")
-    pb = os.path.join(HERE, "pybuild")
-    webui = os.path.join(HOST, "webui")
-    cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
-           "--onedir", "--windowed", "--name", "DroidExtend",
-           # 1.6.9: the exe asks for administrator on every start.  Touch
-           # injection is refused by Windows when a lower-integrity process
-           # targets a higher-integrity window (UIPI), and enabling/disabling the
-           # virtual display's device node needs admin anyway -- running elevated
-           # turns both problems into zero prompts after the one at launch.
-           "--uac-admin",
-           "--icon", os.path.join(ROOT, "DroidExtend.ico"),
-           "--paths", HOST,
-           "--paths", webui,
-           # 2.4.2: the interface is a WebView2 page now, so the page has to
-           # travel with the exe, and pywebview ships .NET helpers of its own.
-           "--add-data", os.path.join(webui, "web") + os.pathsep + "web",
-           "--collect-all", "webview",
-           "--hidden-import", "clr",
-           "--distpath", os.path.join(pb, "out"),
-           "--workpath", os.path.join(pb, "work"),
-           "--specpath", pb,
-           os.path.join(webui, "main.py")]
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True)
+def build_exe(ver=None):
+    """Stage 10 / ADR-009: build the Rust GUI (dx-app.exe) with cargo --release
+    and stage it as dist/dx-app-<ver>.exe (the installer renames it to
+    DroidExtend.exe).  PyInstaller and the Python host are gone."""
+    say("  building dx-app.exe (cargo --release, Rust GUI) ...")
+    ver = ver or current_version()
+    cargo = os.environ.get("CARGO")
+    if not cargo:
+        cand = os.path.join(os.environ.get("USERPROFILE", ""), ".cargo", "bin", "cargo.exe")
+        cargo = cand if os.path.isfile(cand) else (shutil.which("cargo") or "cargo")
+    rust_dir = os.path.join(ROOT, "rust")
+    p = subprocess.run([cargo, "build", "-p", "dx-app", "--release", "--offline"],
+                       cwd=rust_dir, capture_output=True)
     out = (p.stdout + p.stderr).decode("utf-8", "replace")
-    if "Build complete!" not in out:
+    if p.returncode != 0:
         say(out[-3000:])
-        die("PyInstaller 构建失败")
-    src = os.path.join(pb, "out", "DroidExtend")
-    for item in os.listdir(src):
-        s = os.path.join(src, item)
-        d = os.path.join(ROOT, item)
-        if os.path.isdir(s):
-            if os.path.isdir(d):
-                shutil.rmtree(d)
-            shutil.copytree(s, d)
-        else:
-            shutil.copy2(s, d)
-    say("  -> %s (%d bytes)" % (os.path.join(ROOT, "DroidExtend.exe"),
-                                os.path.getsize(os.path.join(ROOT, "DroidExtend.exe"))))
+        die("cargo build -p dx-app --release 失败")
+    target_dir = os.environ.get("CARGO_TARGET_DIR") or os.path.join(rust_dir, "target")
+    src = os.path.join(target_dir, "release", "dx-app.exe")
+    if not os.path.isfile(src):
+        die("缺少 cargo 产物: %s" % src)
+    if not os.path.isdir(DIST):
+        os.makedirs(DIST)
+    dst = os.path.join(DIST, "dx-app-%s.exe" % ver)
+    shutil.copy2(src, dst)
+    say("  -> %s (%d bytes)" % (dst, os.path.getsize(dst)))
 
 
 def build_installer(ver):

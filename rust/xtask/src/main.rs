@@ -717,6 +717,7 @@ fn extract_apk_tests(text: &str) -> Option<(u32, &str)> {
     Some((code, &rest[..end]))
 }
 
+#[allow(dead_code)]
 fn extract_device_interop(text: &str) -> Option<(u32, &str)> {
     let prefix = "host_apkver.read_apk_version(DIST_APKS[0]), (";
     let start = text.find(prefix)? + prefix.len();
@@ -1016,45 +1017,6 @@ fn check_versions(root: &Path) -> VersionReport {
                 report.checked += 1;
                 report.issues.push(
                     "rust/dx-device/src/apk/tests.rs: read_apk_version(&apk) oracle not found"
-                        .to_string(),
-                );
-            }
-        }
-    }
-
-    if let Some(text) = read_repo_file(root, "tests/test_rust_settings_interop.py", &mut report) {
-        let actual = extract_after(&text, "return \"", "\"");
-        expect_str(
-            &mut report,
-            "tests/test_rust_settings_interop.py",
-            "fallback version",
-            &master,
-            actual,
-        );
-    }
-
-    if let Some(text) = read_repo_file(root, "tests/test_rust_device_interop.py", &mut report) {
-        match extract_device_interop(&text) {
-            Some((code, name)) => {
-                expect_code_against(
-                    &mut report,
-                    version_code,
-                    "tests/test_rust_device_interop.py",
-                    "DIST_APKS[0] versionCode",
-                    Some(code),
-                );
-                expect_str(
-                    &mut report,
-                    "tests/test_rust_device_interop.py",
-                    "DIST_APKS[0] versionName",
-                    &master,
-                    Some(name),
-                );
-            }
-            None => {
-                report.checked += 1;
-                report.issues.push(
-                    "tests/test_rust_device_interop.py: DIST_APKS[0] version assertion not found"
                         .to_string(),
                 );
             }
@@ -1457,22 +1419,22 @@ const APK_INPUTS: [&str; 9] = [
     "tools/sdk/platforms/android-34/android.jar",
 ];
 
-const EXE_INPUTS: [&str; 4] = [
+const EXE_INPUTS: [&str; 5] = [
     "tools/release.py",
-    "host/webui/main.py",
-    "host/webui/web",
+    "rust/Cargo.toml",
+    "rust/dx-app",
+    "rust/dx-shell",
     "DroidExtend.ico",
 ];
 
-const INSTALLER_INPUTS: [&str; 23] = [
+const INSTALLER_INPUTS: [&str; 22] = [
     "tools/installer/DroidExtend.iss",
     "tools/installer/ChineseSimplified.isl",
-    "DroidExtend.exe",
+    "dist",
     "DroidExtend.ico",
     "README.md",
     "第三方组件许可.txt",
     "LICENSE",
-    "_internal",
     "tools/ffmpeg/bin/ffmpeg.exe",
     "tools/native/DroidCapture.exe",
     "tools/platform-tools/adb.exe",
@@ -1590,7 +1552,7 @@ fn build_steps(target: &str) -> Option<Vec<BuildStep>> {
                     .to_string(),
             ],
             inputs: EXE_INPUTS.to_vec(),
-            note: "PyInstaller onedir build via tools/release.py -> DroidExtend.exe and _internal/",
+            note: "cargo --release build via tools/release.py -> dist/dx-app-<version>.exe (installed as DroidExtend.exe)",
         },
         BuildStep {
             target: "installer",
@@ -2331,11 +2293,11 @@ version = "3.0.0-beta.1"
         let root = version_fixture("version-pass", 999);
         let report = check_versions(&root);
         assert!(report.is_ok(), "issues: {:?}", report.issues);
-        assert_eq!(report.checked, 28);
+        assert_eq!(report.checked, 25);
         assert_eq!(report.version_code, Some(999));
         let text = render_version_report(&report);
         assert!(text.starts_with("version check: PASS"));
-        assert!(text.contains("28 literals checked"));
+        assert!(text.contains("25 literals checked"));
     }
 
     #[test]
@@ -2536,7 +2498,8 @@ version = "3.0.0-beta.1"
     fn build_dry_run_has_zero_side_effects() {
         let root = fixture_root("build-dry-run");
         write_fixture_file(&root, "android/build.py", "");
-        write_fixture_file(&root, "host/webui/main.py", "");
+        write_fixture_file(&root, "rust/dx-app/Cargo.toml", "");
+        write_fixture_file(&root, "rust/Cargo.toml", "");
         let before = snapshot_dir(&root);
         let code = run_build_args(&root, &["all".to_string(), "--dry-run".to_string()]);
         assert_eq!(code, 1);
