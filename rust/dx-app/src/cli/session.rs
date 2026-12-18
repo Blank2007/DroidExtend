@@ -1,4 +1,4 @@
-//! `dx-app session` - streaming session runner (stage 3 replay + stage 5 capture).
+//! `dx-app session` - streaming session runner (stage 3 replay, stage 5 capture, stage 6 touch).
 //!
 //! `session run` either replays an Annex-B file (`--replay`) or runs a real
 //! capture backend through `dx-media` (`--capture`), starts a real `dx-session`
@@ -8,6 +8,10 @@
 //! summary). With `--json` stdout carries only the final JSON summary; log
 //! lines go to stderr, to the optional `--log` file, and always into
 //! `summary.logs` for evidence.
+//!
+//! `--touch on` additionally starts the stage-6 touch input server (`dx-input`),
+//! either from the beginning or toggled at runtime with `--touch-toggle-at`; the
+//! summary gains a `touch` snapshot object.
 //!
 //! Log lines are formatted as `HH:MM:SS [INFO] text` (warnings use `[WARN]`).
 //! `--quiet` silences stderr; `--no-log` silences both stderr and the log
@@ -33,7 +37,10 @@ use dx_device::messages::NoopSink;
 use dx_device::reverse::{ensure_reverse, DEFAULT_REVERSE_MAPPINGS};
 use dx_device::transport::CancelToken;
 use dx_device::{DEFAULT_COMPONENT, DEFAULT_PACKAGE};
+use dx_input::auth::AuthMode;
+use dx_input::InjectMode;
 use dx_media::{BackendPreference, Codec, MediaCapture, MediaConfig, RateControl, TraceEvent};
+use dx_protocol::touch::ScreenRect;
 use dx_session::capture::CaptureSource;
 use dx_session::keep_link::{AdbLinkManager, LinkManager};
 use dx_session::media_source::MediaCaptureSource;
@@ -251,7 +258,7 @@ fn pretty(value: &Value) -> String {
 
 /// Human-readable usage text for `dx-app session`.
 fn usage_text() -> &'static str {
-    r#"DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5)
+    r#"DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)
 
 USAGE:
     dx-app session run --replay FILE [OPTIONS]
@@ -286,6 +293,15 @@ OPTIONS:
     --dda-adapter <A>        ddagrab DXGI adapter index for --capture
     --dda-output-idx <I>     ddagrab output index for --capture
     --trace <FILE>           Write JSONL trace (capture/native_perf/send/session_start/summary)
+    --touch <on|off>         Start the loopback touch reverse-control server (default: off)
+    --touch-port <N>         Touch listen port (default: 27184; 0 picks a free port)
+    --touch-rect <X,Y,W,H>   Screen rectangle touch coordinates map onto
+    --touch-device <NAME>    Display device whose live rectangle touch coordinates follow
+    --touch-auth <MODE>      Touch auth extension: off, compat or strict (default: compat)
+    --touch-secret <HEX>     Fixed 32-byte touch auth secret in hex (default: random per server)
+    --touch-toggle-at <SEC>  Diagnostic: toggle touch on/off once at SEC seconds
+    --touch-inject <MODE>    Touch injection: win32, null or record (default: win32)
+    --touch-record <FILE>    JSONL record file for --touch-inject record
     --note <TEXT>            Override the generated quality note
     --match-phone / --no-match-phone
                              Cap the stream rate by the phone panel rate (default: on)
@@ -317,6 +333,11 @@ dx-media, session_start once capture starts, one send record per socket write
 attempt (t_stamp_us / t_send_us on the host monotonic microsecond clock), and a
 final summary record.
 
+--touch starts the dx-input touch server on 127.0.0.1 (9-byte records, single
+active connection, compatible auth challenge/response extension; legacy phone
+clients are accepted in the default compat mode, strict rejects them). Log lines follow the D6
+compatibility matrix, and the summary carries a `touch` snapshot object.
+
 Exit codes: 0 success, 1 runtime error, 2 usage error.
 "#
 }
@@ -336,6 +357,15 @@ struct RunOptions {
     dda_adapter: Option<u32>,
     dda_output_idx: Option<u32>,
     trace: Option<PathBuf>,
+    touch: bool,
+    touch_port: u16,
+    touch_rect: Option<String>,
+    touch_device: Option<String>,
+    touch_auth: String,
+    touch_secret: Option<String>,
+    touch_toggle_at: Option<f64>,
+    touch_inject: String,
+    touch_record: Option<PathBuf>,
     fps: u32,
     width: u32,
     height: u32,
@@ -379,6 +409,15 @@ fn default_run_options() -> RunOptions {
         dda_adapter: None,
         dda_output_idx: None,
         trace: None,
+        touch: false,
+        touch_port: dx_input::INPUT_PORT,
+        touch_rect: None,
+        touch_device: None,
+        touch_auth: "compat".to_string(),
+        touch_secret: None,
+        touch_toggle_at: None,
+        touch_inject: "win32".to_string(),
+        touch_record: None,
         fps: 60,
         width: 1920,
         height: 1080,
@@ -501,6 +540,38 @@ fn parse_rect_option(value: &str) -> Result<dx_media::CaptureRect, String> {
     Ok(dx_media::CaptureRect::new(left, top, width, height))
 }
 
+fn parse_screen_rect_option(value: &str) -> Result<ScreenRect, String> {
+    let parts: Vec<&str> = value.split(',').map(str::trim).collect();
+    if parts.len() != 4 {
+        return Err(format!(
+            "invalid value '{value}' for --touch-rect: expected X,Y,W,H"
+        ));
+    }
+    let left = parts[0]
+        .parse::<i32>()
+        .map_err(|_| format!("invalid value '{value}' for --touch-rect: X must be an integer"))?;
+    let top = parts[1]
+        .parse::<i32>()
+        .map_err(|_| format!("invalid value '{value}' for --touch-rect: Y must be an integer"))?;
+    let width = parts[2].parse::<i32>().map_err(|_| {
+        format!("invalid value '{value}' for --touch-rect: W must be a positive integer")
+    })?;
+    let height = parts[3].parse::<i32>().map_err(|_| {
+        format!("invalid value '{value}' for --touch-rect: H must be a positive integer")
+    })?;
+    if width <= 0 || height <= 0 {
+        return Err(format!(
+            "invalid value '{value}' for --touch-rect: W and H must be greater than 0"
+        ));
+    }
+    Ok(ScreenRect {
+        left,
+        top,
+        width,
+        height,
+    })
+}
+
 fn parse_run_options(tokens: &[String]) -> Result<RunOptions, String> {
     let mut options = default_run_options();
     let mut replay: Option<String> = None;
@@ -578,6 +649,77 @@ fn parse_run_options(tokens: &[String]) -> Result<RunOptions, String> {
                     return Err("option --trace requires a non-empty path".to_string());
                 }
                 options.trace = Some(PathBuf::from(value));
+            }
+            "--touch" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                options.touch = match value.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    other => {
+                        return Err(format!(
+                            "invalid value '{other}' for --touch: expected on or off"
+                        ));
+                    }
+                };
+            }
+            "--touch-port" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                options.touch_port = parse_u16_option(&value, name)?;
+            }
+            "--touch-rect" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                let rect = parse_screen_rect_option(&value)?;
+                options.touch_rect = Some(format!(
+                    "{},{},{},{}",
+                    rect.left, rect.top, rect.width, rect.height
+                ));
+            }
+            "--touch-device" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                if value.is_empty() {
+                    return Err("option --touch-device requires a non-empty value".to_string());
+                }
+                options.touch_device = Some(value);
+            }
+            "--touch-auth" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                if AuthMode::parse(&value).is_none() {
+                    return Err(format!(
+                        "invalid value {value:?} for --touch-auth: expected off, compat or strict"
+                    ));
+                }
+                options.touch_auth = value;
+            }
+            "--touch-secret" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                let bytes = parse_touch_secret(&value)?;
+                if bytes.len() != 32 {
+                    return Err(format!(
+                        "invalid value for --touch-secret: expected 32 bytes (64 hex digits), got {}",
+                        bytes.len()
+                    ));
+                }
+                options.touch_secret = Some(value);
+            }
+            "--touch-toggle-at" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                options.touch_toggle_at = Some(parse_seconds_option(&value, name)?);
+            }
+            "--touch-inject" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                if !matches!(value.as_str(), "win32" | "null" | "record") {
+                    return Err(format!(
+                        "invalid value '{value}' for --touch-inject: expected win32, null or record"
+                    ));
+                }
+                options.touch_inject = value;
+            }
+            "--touch-record" => {
+                let value = take_option_value(tokens, &mut index, inline, name)?;
+                if value.is_empty() {
+                    return Err("option --touch-record requires a non-empty path".to_string());
+                }
+                options.touch_record = Some(PathBuf::from(value));
             }
             "--fps" => {
                 let value = take_option_value(tokens, &mut index, inline, name)?;
@@ -721,6 +863,12 @@ fn parse_run_options(tokens: &[String]) -> Result<RunOptions, String> {
         index += 1;
     }
     let capture_used = options.capture.is_some();
+    if options.touch_inject == "record" && options.touch_record.is_none() {
+        return Err("option --touch-inject record requires --touch-record <FILE>".to_string());
+    }
+    if options.touch_record.is_some() && options.touch_inject != "record" {
+        return Err("option --touch-record requires --touch-inject record".to_string());
+    }
     if replay.is_some() && capture_used {
         return Err("options --replay and --capture are mutually exclusive".to_string());
     }
@@ -947,6 +1095,52 @@ fn wait_for_run_deadline(
     }
 }
 
+/// Wait loop variant used by `--touch-toggle-at`: once the configured offset has
+/// elapsed, switch touch control to `toggle_target` exactly once and keep
+/// polling snapshots until `deadline`.
+fn wait_with_touch_toggle(
+    handle: &SessionHandle,
+    deadline: Instant,
+    poll: Duration,
+    run_started_ms: u64,
+    toggle_at_ms: u64,
+    toggle_target: bool,
+    log: &SessionLog,
+) -> Option<String> {
+    let mut fired = false;
+    loop {
+        let now = Instant::now();
+        if now >= deadline {
+            return None;
+        }
+        if !fired && monotonic_ms().saturating_sub(run_started_ms) >= toggle_at_ms {
+            fired = true;
+            match handle.set_touch(toggle_target) {
+                Ok(enabled) => log.info(&format!(
+                    "touch toggle at {:.3}s: touch {}",
+                    toggle_at_ms as f64 / 1000.0,
+                    if enabled { "on" } else { "off" }
+                )),
+                Err(err) => log.warn(&format!(
+                    "touch toggle at {:.3}s failed: {err}",
+                    toggle_at_ms as f64 / 1000.0
+                )),
+            }
+        }
+        let remaining = deadline.saturating_duration_since(now);
+        std::thread::sleep(remaining.min(poll));
+        match handle.snapshot() {
+            Ok(snapshot) => {
+                if snapshot.state == SessionState::Failed {
+                    return Some("session entered the failed state".to_string());
+                }
+            }
+            Err(dx_core::DxError::Timeout { .. }) => {}
+            Err(err) => return Some(format!("session snapshot failed: {err}")),
+        }
+    }
+}
+
 /// Decides whether a `--capture` session must be reported as failed even
 /// though the supervisor stopped cleanly.
 ///
@@ -999,6 +1193,59 @@ fn capture_session_failure(
         return Some("采集中断后没有在会话结束前恢复".to_string());
     }
     None
+}
+
+/// Maps the CLI's `--touch-inject` / `--touch-record` pair to a [`InjectMode`].
+fn touch_inject_mode(options: &RunOptions) -> Result<InjectMode, String> {
+    match options.touch_inject.as_str() {
+        "win32" => Ok(InjectMode::Win32),
+        "null" => Ok(InjectMode::Null),
+        "record" => {
+            let path = options.touch_record.clone().ok_or_else(|| {
+                "option --touch-inject record requires --touch-record <FILE>".to_string()
+            })?;
+            Ok(InjectMode::Record { path })
+        }
+        other => Err(format!(
+            "invalid --touch-inject '{other}': expected win32, null or record"
+        )),
+    }
+}
+
+/// Maps the CLI's `--touch-auth` string to an [`AuthMode`].
+fn touch_auth_mode(options: &RunOptions) -> Result<AuthMode, String> {
+    AuthMode::parse(&options.touch_auth).ok_or_else(|| {
+        format!(
+            "invalid --touch-auth '{}': expected off, compat or strict",
+            options.touch_auth
+        )
+    })
+}
+
+/// Decodes `--touch-secret` hex into raw bytes.
+fn parse_touch_secret(raw: &str) -> Result<Vec<u8>, String> {
+    let text = raw.trim();
+    if text.is_empty() {
+        return Err("option --touch-secret requires a non-empty hex value".to_string());
+    }
+    if text.len() % 2 != 0 {
+        return Err(
+            "invalid value for --touch-secret: hex string must have an even number of digits"
+                .to_string(),
+        );
+    }
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    let mut index = 0usize;
+    while index < bytes.len() {
+        let pair = std::str::from_utf8(&bytes[index..index + 2])
+            .map_err(|_| "invalid value for --touch-secret: non-ASCII hex".to_string())?;
+        let value = u8::from_str_radix(pair, 16)
+            .map_err(|_| format!("invalid value for --touch-secret: bad hex digits {pair}"))?;
+        out.push(value);
+        index += 2;
+    }
+    Ok(out)
 }
 
 fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, String> {
@@ -1163,6 +1410,20 @@ fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, Str
         encoder: options.encoder.clone(),
         note,
         match_phone: options.match_phone,
+        touch: options.touch,
+        touch_port: options.touch_port,
+        touch_rect: match &options.touch_rect {
+            Some(text) => Some(parse_screen_rect_option(text)?),
+            None => None,
+        },
+        touch_device: options.touch_device.clone(),
+        touch_auth: touch_auth_mode(options)?,
+        touch_secret: options
+            .touch_secret
+            .as_deref()
+            .map(parse_touch_secret)
+            .transpose()?,
+        touch_inject: touch_inject_mode(options)?,
         ..SessionConfig::default()
     };
     if options.capture.is_none() {
@@ -1243,7 +1504,18 @@ fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, Str
 
     let duration = Duration::from_secs_f64(options.duration);
     let deadline = Instant::now() + duration;
-    let mut failure = wait_for_run_deadline(&handle, deadline, RUN_POLL);
+    let mut failure = match options.touch_toggle_at {
+        Some(seconds) => wait_with_touch_toggle(
+            &handle,
+            deadline,
+            RUN_POLL,
+            run_started,
+            (seconds * 1000.0).round() as u64,
+            !options.touch,
+            log.as_ref(),
+        ),
+        None => wait_for_run_deadline(&handle, deadline, RUN_POLL),
+    };
 
     let stop_report = match handle.stop(STOP_TIMEOUT) {
         Ok(report) => report,
@@ -1357,6 +1629,7 @@ fn build_summary(parts: &SummaryParts<'_>) -> Value {
     let client = &snapshot.client;
     let capture = &snapshot.capture;
     let link = &snapshot.link;
+    let touch = &snapshot.touch;
     let port = if parts.started.port != 0 {
         parts.started.port
     } else {
@@ -1433,6 +1706,24 @@ fn build_summary(parts: &SummaryParts<'_>) -> Value {
             "repairs": link.repairs,
             "attempts": link.attempts,
         },
+        "touch": {
+            // `enabled` records whether touch was enabled at any point in this run;
+            // the snapshot is taken after stop, when `active` is already false.
+            "enabled": touch.enabled,
+            "active": touch.active,
+            "port": touch.port,
+            "auth": touch.auth,
+            "active_client": touch.active_client.clone().map_or(Value::Null, Value::String),
+            "events": touch.events,
+            "clients": touch.clients,
+            "notices": touch.notices,
+            "received": touch.received,
+            "merged": touch.merged,
+            "double_clicks": touch.double_clicks,
+            "rejected_auth": touch.rejected_auth,
+            "legacy_clients": touch.legacy_clients,
+            "authenticated_clients": touch.authenticated_clients,
+        },
         "recoveries": snapshot.recoveries,
         "last_stats_line": snapshot.last_stats_line.clone().map_or(Value::Null, Value::String),
         "events": events,
@@ -1497,6 +1788,14 @@ fn event_json(event: &SessionEvent) -> Value {
             "link_repair",
             format!("ok={ok} serial={}", serial.as_deref().unwrap_or("-")),
         ),
+        SessionEventKind::TouchChanged { enabled } => {
+            ("touch_changed", format!("enabled={enabled}"))
+        }
+        SessionEventKind::PhoneNotice {
+            code,
+            kind,
+            message,
+        } => ("phone_notice", format!("code={code} kind={kind} {message}")),
         SessionEventKind::OrientationHint { text } => ("orientation_hint", text.clone()),
         SessionEventKind::Stats { line } => ("stats", line.clone()),
         SessionEventKind::Stopping => ("stopping", String::new()),
@@ -1581,6 +1880,30 @@ fn human_summary(summary: &Value) -> String {
         nested_text("link", "repairs"),
         nested_text("link", "attempts")
     ));
+    if summary
+        .get("touch")
+        .and_then(|touch| touch.get("enabled"))
+        .and_then(Value::as_bool)
+        == Some(true)
+    {
+        lines.push(format!(
+            "touch: enabled={} active={} port={} auth={} active_client={} events={} clients={} notices={} received={} merged={} double_clicks={} rejected_auth={} legacy_clients={} authenticated_clients={}",
+            nested_text("touch", "enabled"),
+            nested_text("touch", "active"),
+            nested_text("touch", "port"),
+            nested_text("touch", "auth"),
+            nested_text("touch", "active_client"),
+            nested_text("touch", "events"),
+            nested_text("touch", "clients"),
+            nested_text("touch", "notices"),
+            nested_text("touch", "received"),
+            nested_text("touch", "merged"),
+            nested_text("touch", "double_clicks"),
+            nested_text("touch", "rejected_auth"),
+            nested_text("touch", "legacy_clients"),
+            nested_text("touch", "authenticated_clients")
+        ));
+    }
     lines.push(format!("recoveries: {}", value_text("recoveries")));
     lines.push(format!(
         "last_stats_line: {}",
@@ -1923,6 +2246,388 @@ mod tests {
         assert_eq!(native.capture.as_deref(), Some("native"));
         assert_eq!(native.draw_mouse, Some(false));
         assert!(native.trace.is_none());
+    }
+
+    #[test]
+    fn parses_touch_options_and_validates() {
+        let options = parse_run_options(&strings(&[
+            "--replay",
+            "clip.h264",
+            "--touch",
+            "on",
+            "--touch-port",
+            "0",
+            "--touch-rect",
+            "10,20,1280,720",
+            "--touch-device",
+            "\\\\.\\DISPLAY5",
+            "--touch-auth",
+            "strict",
+            "--touch-secret",
+            "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+            "--touch-toggle-at",
+            "1.5",
+            "--touch-inject",
+            "record",
+            "--touch-record",
+            "touch.jsonl",
+        ]))
+        .unwrap();
+        assert!(options.touch);
+        assert_eq!(options.touch_port, 0);
+        assert_eq!(options.touch_rect.as_deref(), Some("10,20,1280,720"));
+        assert_eq!(options.touch_device.as_deref(), Some("\\\\.\\DISPLAY5"));
+        assert_eq!(options.touch_auth, "strict");
+        assert_eq!(touch_auth_mode(&options).unwrap(), AuthMode::Strict);
+        assert_eq!(
+            parse_touch_secret(options.touch_secret.as_deref().unwrap())
+                .unwrap()
+                .len(),
+            32
+        );
+        assert_eq!(options.touch_toggle_at, Some(1.5));
+        assert!(matches!(
+            touch_inject_mode(&options).unwrap(),
+            InjectMode::Record { .. }
+        ));
+
+        let defaults = parse_run_options(&strings(&["--replay", "clip.h264"])).unwrap();
+        assert!(!defaults.touch);
+        assert_eq!(defaults.touch_port, dx_input::INPUT_PORT);
+        assert_eq!(defaults.touch_inject, "win32");
+        assert_eq!(defaults.touch_auth, "compat");
+        assert!(defaults.touch_secret.is_none());
+        assert_eq!(touch_auth_mode(&defaults).unwrap(), AuthMode::Compat);
+        assert!(matches!(
+            touch_inject_mode(&defaults).unwrap(),
+            InjectMode::Win32
+        ));
+        let null = parse_run_options(&strings(&[
+            "--replay",
+            "clip.h264",
+            "--touch-inject",
+            "null",
+        ]))
+        .unwrap();
+        assert!(matches!(
+            touch_inject_mode(&null).unwrap(),
+            InjectMode::Null
+        ));
+        assert!(parse_run_options(&strings(&[
+            "--replay",
+            "clip.h264",
+            "--touch-toggle-at",
+            "0",
+        ]))
+        .is_ok());
+
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch", "maybe"]))
+                .unwrap_err()
+                .contains("--touch")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-port", "70000"]))
+                .unwrap_err()
+                .contains("--touch-port")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-rect", "0,0,0,0"]))
+                .unwrap_err()
+                .contains("--touch-rect")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-inject", "record"]))
+                .unwrap_err()
+                .contains("--touch-record")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-record", "r.jsonl"]))
+                .unwrap_err()
+                .contains("--touch-inject record")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-inject", "bogus"]))
+                .unwrap_err()
+                .contains("--touch-inject")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-toggle-at", "-1"]))
+                .unwrap_err()
+                .contains("--touch-toggle-at")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-device", ""]))
+                .unwrap_err()
+                .contains("--touch-device")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-auth", "bogus"]))
+                .unwrap_err()
+                .contains("--touch-auth")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-secret", "abc"]))
+                .unwrap_err()
+                .contains("--touch-secret")
+        );
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-secret", "00"]))
+                .unwrap_err()
+                .contains("--touch-secret")
+        );
+        assert!(parse_run_options(&strings(&[
+            "--replay",
+            "a",
+            "--touch-secret",
+            &"zz".repeat(32)
+        ]))
+        .unwrap_err()
+        .contains("--touch-secret"));
+        assert!(
+            parse_run_options(&strings(&["--replay", "a", "--touch-auth", "off"]))
+                .map(|opts| touch_auth_mode(&opts).unwrap() == AuthMode::Off)
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn replay_run_with_touch_reports_snapshot_and_toggle_events() {
+        let dir =
+            std::env::temp_dir().join(format!("dx-session-touch-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let replay = dir.join("clip.h264");
+        let stream: Vec<u8> = vec![
+            0, 0, 0, 1, 0x67, 0x42, 0x00, 0x1e, 0, 0, 0, 1, 0x68, 0xce, 0x3c, 0x80, 0, 0, 0, 1,
+            0x65, 0x88, 0x84, 0x00, 0, 0, 0, 1, 0x41, 0x9a, 0x22, 0x00,
+        ];
+        std::fs::write(&replay, &stream).unwrap();
+        let run = run_session_cli_real(&[
+            OsString::from("run"),
+            OsString::from("--replay"),
+            replay.clone().into_os_string(),
+            OsString::from("--port"),
+            OsString::from("0"),
+            OsString::from("--duration"),
+            OsString::from("0.6"),
+            OsString::from("--touch"),
+            OsString::from("on"),
+            OsString::from("--touch-port"),
+            OsString::from("0"),
+            OsString::from("--touch-inject"),
+            OsString::from("null"),
+            OsString::from("--touch-toggle-at"),
+            OsString::from("0.15"),
+            OsString::from("--json"),
+            OsString::from("--quiet"),
+            OsString::from("--no-log"),
+        ]);
+        assert_eq!(run.code, 0, "stderr: {} stdout: {}", run.stderr, run.stdout);
+        let value: Value = dx_core::serde_json::from_str(&run.stdout).unwrap();
+        assert_eq!(value["ok"], json!(true));
+        assert_eq!(value["touch"]["enabled"], json!(true));
+        assert_eq!(value["touch"]["active"], json!(false));
+        assert_eq!(value["touch"]["auth"], json!("compat"));
+        assert_ne!(value["touch"]["port"], json!(0));
+        assert_eq!(value["touch"]["clients"], json!(0));
+        let logs = value["logs"].as_array().unwrap();
+        let joined = logs
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(joined.contains("触摸通道监听 127.0.0.1:"), "logs: {joined}");
+        assert!(joined.contains("触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）"));
+        assert!(joined.contains("触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）"));
+        assert!(
+            joined.contains("touch toggle at 0.150s: touch off"),
+            "logs: {joined}"
+        );
+        let events = value["events"].as_array().unwrap();
+        assert!(
+            events.iter().any(|event| {
+                event["kind"] == json!("touch_changed") && event["detail"] == json!("enabled=false")
+            }),
+            "events: {events:?}"
+        );
+
+        let human = run_session_cli_real(&[
+            OsString::from("run"),
+            OsString::from("--replay"),
+            replay.into_os_string(),
+            OsString::from("--port"),
+            OsString::from("0"),
+            OsString::from("--duration"),
+            OsString::from("0.2"),
+            OsString::from("--touch"),
+            OsString::from("on"),
+            OsString::from("--touch-port"),
+            OsString::from("0"),
+            OsString::from("--touch-inject"),
+            OsString::from("null"),
+            OsString::from("--quiet"),
+            OsString::from("--no-log"),
+        ]);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            human.code, 0,
+            "stderr: {} stdout: {}",
+            human.stderr, human.stdout
+        );
+        assert!(
+            human
+                .stdout
+                .contains("touch: enabled=true active=false port="),
+            "stdout: {}",
+            human.stdout
+        );
+    }
+
+    #[test]
+    fn replay_run_with_touch_bind_failure_reports_disabled() {
+        let dir =
+            std::env::temp_dir().join(format!("dx-session-touch-bind-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let replay = dir.join("clip.h264");
+        let stream: Vec<u8> = vec![
+            0, 0, 0, 1, 0x67, 0x42, 0x00, 0x1e, 0, 0, 0, 1, 0x68, 0xce, 0x3c, 0x80, 0, 0, 0, 1,
+            0x65, 0x88, 0x84, 0x00, 0, 0, 0, 1, 0x41, 0x9a, 0x22, 0x00,
+        ];
+        std::fs::write(&replay, &stream).unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let busy_port = listener.local_addr().unwrap().port().to_string();
+        let run = run_session_cli_real(&[
+            OsString::from("run"),
+            OsString::from("--replay"),
+            replay.into_os_string(),
+            OsString::from("--port"),
+            OsString::from("0"),
+            OsString::from("--duration"),
+            OsString::from("0.3"),
+            OsString::from("--touch"),
+            OsString::from("on"),
+            OsString::from("--touch-port"),
+            OsString::from(busy_port),
+            OsString::from("--touch-inject"),
+            OsString::from("null"),
+            OsString::from("--json"),
+            OsString::from("--quiet"),
+            OsString::from("--no-log"),
+        ]);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(run.code, 0, "stderr: {} stdout: {}", run.stderr, run.stdout);
+        let value: Value = dx_core::serde_json::from_str(&run.stdout).unwrap();
+        assert_eq!(value["ok"], json!(true));
+        assert_eq!(value["touch"]["enabled"], json!(false));
+        assert_eq!(value["touch"]["active"], json!(false));
+        assert_eq!(value["touch"]["port"], json!(0));
+        let joined = value["logs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(joined.contains("触摸通道启动失败"), "logs: {joined}");
+        assert!(
+            !joined.contains("触摸通道监听 127.0.0.1:"),
+            "logs: {joined}"
+        );
+        drop(listener);
+    }
+
+    #[test]
+    fn replay_run_with_touch_off_then_toggled_on_reports_enabled() {
+        let dir = std::env::temp_dir().join(format!(
+            "dx-session-touch-toggled-on-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let replay = dir.join("clip.h264");
+        let stream: Vec<u8> = vec![
+            0, 0, 0, 1, 0x67, 0x42, 0x00, 0x1e, 0, 0, 0, 1, 0x68, 0xce, 0x3c, 0x80, 0, 0, 0, 1,
+            0x65, 0x88, 0x84, 0x00, 0, 0, 0, 1, 0x41, 0x9a, 0x22, 0x00,
+        ];
+        std::fs::write(&replay, &stream).unwrap();
+        let run = run_session_cli_real(&[
+            OsString::from("run"),
+            OsString::from("--replay"),
+            replay.clone().into_os_string(),
+            OsString::from("--port"),
+            OsString::from("0"),
+            OsString::from("--duration"),
+            OsString::from("0.5"),
+            OsString::from("--touch"),
+            OsString::from("off"),
+            OsString::from("--touch-port"),
+            OsString::from("0"),
+            OsString::from("--touch-inject"),
+            OsString::from("null"),
+            OsString::from("--touch-toggle-at"),
+            OsString::from("0.15"),
+            OsString::from("--json"),
+            OsString::from("--quiet"),
+            OsString::from("--no-log"),
+        ]);
+        assert_eq!(run.code, 0, "stderr: {} stdout: {}", run.stderr, run.stdout);
+        let value: Value = dx_core::serde_json::from_str(&run.stdout).unwrap();
+        assert_eq!(value["ok"], json!(true));
+        assert_eq!(value["touch"]["enabled"], json!(true));
+        assert_eq!(value["touch"]["active"], json!(false));
+        assert_ne!(value["touch"]["port"], json!(0));
+        let joined = value["logs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(joined.contains("触摸通道监听 127.0.0.1:"), "logs: {joined}");
+        assert!(joined.contains("触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）"));
+        assert!(
+            joined.contains("touch toggle at 0.150s: touch on"),
+            "logs: {joined}"
+        );
+        let events = value["events"].as_array().unwrap();
+        assert!(
+            events.iter().any(|event| {
+                event["kind"] == json!("touch_changed") && event["detail"] == json!("enabled=true")
+            }),
+            "events: {events:?}"
+        );
+
+        let human = run_session_cli_real(&[
+            OsString::from("run"),
+            OsString::from("--replay"),
+            replay.into_os_string(),
+            OsString::from("--port"),
+            OsString::from("0"),
+            OsString::from("--duration"),
+            OsString::from("0.5"),
+            OsString::from("--touch"),
+            OsString::from("off"),
+            OsString::from("--touch-port"),
+            OsString::from("0"),
+            OsString::from("--touch-inject"),
+            OsString::from("null"),
+            OsString::from("--touch-toggle-at"),
+            OsString::from("0.15"),
+            OsString::from("--quiet"),
+            OsString::from("--no-log"),
+        ]);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            human.code, 0,
+            "stderr: {} stdout: {}",
+            human.stderr, human.stdout
+        );
+        assert!(
+            human
+                .stdout
+                .contains("touch: enabled=true active=false port="),
+            "stdout: {}",
+            human.stdout
+        );
     }
 
     #[test]

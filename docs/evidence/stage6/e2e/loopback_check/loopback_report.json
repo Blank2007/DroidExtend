@@ -1,0 +1,271 @@
+{
+  "ok": true,
+  "argv": [
+    "D:\\dsh projects\\droid-extend\\rust\\target\\debug\\dx-app.exe",
+    "input",
+    "serve",
+    "--port",
+    "0",
+    "--auth",
+    "off",
+    "--inject",
+    "record",
+    "--record",
+    "D:\\dsh projects\\droid-extend\\tools\\tmp\\stage6-touch\\evidence\\loopback_check\\loopback_record.jsonl",
+    "--desktop",
+    "0,0,2560,1600",
+    "--rect",
+    "300,200,900,500",
+    "--double-click-ms",
+    "500",
+    "--stuck-after",
+    "0.2",
+    "--watchdog-ms",
+    "60000",
+    "--duration",
+    "2.6",
+    "--json"
+  ],
+  "port": 56343,
+  "rc": 0,
+  "summary": {
+    "auth": "off",
+    "command": "serve",
+    "desktop": {
+      "height": 1600,
+      "left": 0,
+      "top": 0,
+      "width": 2560
+    },
+    "duration_ms": 2600,
+    "inject": "record",
+    "notices": [
+      {
+        "code": 2,
+        "kind": "screen_on",
+        "message": "手机亮屏了"
+      }
+    ],
+    "ok": true,
+    "port": 56343,
+    "rect": {
+      "height": 500,
+      "left": 300,
+      "top": 200,
+      "width": 900
+    },
+    "stats": {
+      "active_client": null,
+      "auth_mode": "off",
+      "authenticated_clients": 0,
+      "clients": 1,
+      "double_clicks": 0,
+      "events": 8,
+      "legacy_clients": 0,
+      "merged": 0,
+      "notices": 1,
+      "received": 8,
+      "rejected_auth": 0
+    }
+  },
+  "record_count": 12,
+  "oracle_count": 12,
+  "diffs": [],
+  "checks": [
+    {
+      "name": "loopback_rc0",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "loopback_summary_ok",
+      "ok": true,
+      "detail": "keys=['auth', 'command', 'desktop', 'duration_ms', 'inject', 'notices', 'ok', 'port', 'rect', 'stats']"
+    },
+    {
+      "name": "loopback_records_match_old",
+      "ok": true,
+      "detail": "got=12 want=12 diffs=[]"
+    },
+    {
+      "name": "loopback_stats_events",
+      "ok": true,
+      "detail": "got=8 want=8"
+    },
+    {
+      "name": "loopback_stats_received",
+      "ok": true,
+      "detail": "got=8 want=8"
+    },
+    {
+      "name": "loopback_stats_merged",
+      "ok": true,
+      "detail": "got=0 want=0"
+    },
+    {
+      "name": "loopback_stats_double_clicks",
+      "ok": true,
+      "detail": "got=0 want=0"
+    },
+    {
+      "name": "loopback_stats_notices",
+      "ok": true,
+      "detail": "got=1 want=1"
+    }
+  ],
+  "send_errors": [],
+  "oracle_records": [
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 4096,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 4294967176
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 4294967176
+    },
+    {
+      "flags": 2048,
+      "dx": 0,
+      "dy": 0,
+      "data": 120
+    },
+    {
+      "flags": 49153,
+      "dx": 18222,
+      "dy": 17559,
+      "data": 0
+    },
+    {
+      "flags": 8,
+      "dx": 0,
+      "dy": 0,
+      "data": 0
+    },
+    {
+      "flags": 16,
+      "dx": 0,
+      "dy": 0,
+      "data": 0
+    }
+  ],
+  "got_records": [
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 4096
+    },
+    {
+      "data": 4294967176,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 4294967176,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 120,
+      "dx": 0,
+      "dy": 0,
+      "flags": 2048
+    },
+    {
+      "data": 0,
+      "dx": 18222,
+      "dy": 17559,
+      "flags": 49153
+    },
+    {
+      "data": 0,
+      "dx": 0,
+      "dy": 0,
+      "flags": 8
+    },
+    {
+      "data": 0,
+      "dx": 0,
+      "dy": 0,
+      "flags": 16
+    }
+  ],
+  "multi_finger_real_device": "UNVERIFIED (adb shell input has no multi-touch)",
+  "script_path": "D:\\dsh projects\\droid-extend\\tools\\tmp\\stage6-touch\\e2e_touch.py",
+  "script_sha256": "5326758f776b63da347a92b384189d6df9b9b9fc3b0fa14310ae83105e25d66c",
+  "script_bytes": 74670,
+  "script_frozen_at": "2026-12-19T02:29:59",
+  "script_mtime": 1797618599.4272838
+}

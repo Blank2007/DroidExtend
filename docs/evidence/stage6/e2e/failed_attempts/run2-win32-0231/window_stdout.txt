@@ -1,0 +1,1 @@
+READY {"requested": {"left": 300, "top": 200, "width": 900, "height": 500}, "actual": {"left": 300, "top": 200, "width": 900, "height": 500}, "screen": {"width": 2560, "height": 1600}, "hwnd": 4917236, "pid": 36196}

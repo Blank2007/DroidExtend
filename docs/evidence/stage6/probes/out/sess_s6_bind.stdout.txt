@@ -1,0 +1,131 @@
+{
+  "backend_used": "replay",
+  "bytes_sent": 0,
+  "capture": {
+    "active": false,
+    "backend": "replay",
+    "bytes": 1247,
+    "capture_fps": 0.0,
+    "capture_mbps": 0.0,
+    "fps": 60,
+    "frames": 43,
+    "height": 1080,
+    "width": 1920
+  },
+  "client": {
+    "connected": false,
+    "hz": 0,
+    "keyframe_requests": 0,
+    "last_stats": null,
+    "portrait": null,
+    "stats_age_ms": null
+  },
+  "clients_total": 0,
+  "dropped": 0,
+  "duration_requested_ms": 700,
+  "elapsed_ms": 708,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 1,
+      "detail": "replay 1920x1080@60",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 703,
+      "detail": "listening->stopping",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 703,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 5
+    },
+    {
+      "at_ms": 708,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 6
+    },
+    {
+      "at_ms": 708,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 7
+    }
+  ],
+  "ever_client": false,
+  "frames_sent": 0,
+  "keyframe_requests": 0,
+  "last_stats_line": null,
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "18:39:15 [INFO] 监听 127.0.0.1:52513，等待手机连接…",
+    "18:39:15 [INFO] 编码器 h264_nvenc / 采集 replay",
+    "18:39:15 [INFO] 触摸通道启动失败: cannot bind touch listener on 127.0.0.1:52506: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048)",
+    "18:39:16 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 52513,
+  "reconnects": 0,
+  "recoveries": 0,
+  "server": {
+    "bytes": 0,
+    "clients": 0,
+    "dropped": 0,
+    "send_ms": 0.0,
+    "sent": 0,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 6,
+  "stage_name": "input-touch",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 0,
+    "elapsed_ms": 5,
+    "server_stop_ms": 5,
+    "state": "stopped"
+  },
+  "touch": {
+    "active": false,
+    "active_client": null,
+    "auth": "off",
+    "authenticated_clients": 0,
+    "clients": 0,
+    "double_clicks": 0,
+    "enabled": false,
+    "events": 0,
+    "legacy_clients": 0,
+    "merged": 0,
+    "notices": 0,
+    "port": 0,
+    "received": 0,
+    "rejected_auth": 0
+  },
+  "trace_path": null,
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 0
+}

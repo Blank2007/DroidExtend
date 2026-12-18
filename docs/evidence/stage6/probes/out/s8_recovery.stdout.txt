@@ -1,0 +1,29 @@
+{
+  "auth": "strict",
+  "command": "serve",
+  "desktop": {
+    "height": 1600,
+    "left": 0,
+    "top": 0,
+    "width": 2560
+  },
+  "duration_ms": 4200,
+  "inject": "null",
+  "notices": [],
+  "ok": true,
+  "port": 59274,
+  "rect": null,
+  "stats": {
+    "active_client": null,
+    "auth_mode": "strict",
+    "authenticated_clients": 1,
+    "clients": 6,
+    "double_clicks": 0,
+    "events": 2,
+    "legacy_clients": 0,
+    "merged": 0,
+    "notices": 0,
+    "received": 2,
+    "rejected_auth": 5
+  }
+}

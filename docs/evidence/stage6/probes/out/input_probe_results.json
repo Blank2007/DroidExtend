@@ -1,0 +1,707 @@
+{
+  "exe": "D:\\dsh projects\\droid-extend\\rust\\target\\debug\\dx-app.exe",
+  "passed": 140,
+  "failed": 0,
+  "results": [
+    {
+      "name": "help: input --help rc=0 and lists all options",
+      "ok": true,
+      "detail": "rc=0 missing=[]"
+    },
+    {
+      "name": "help: hidden compatibility options not advertised",
+      "ok": true,
+      "detail": "hidden listed=[]"
+    },
+    {
+      "name": "hidden compatibility options accepted",
+      "ok": true,
+      "detail": "rc=0 err=''"
+    },
+    {
+      "name": "help: input help serve rc=0",
+      "ok": true,
+      "detail": "rc=0 err=''"
+    },
+    {
+      "name": "help: input help map rc=0",
+      "ok": true,
+      "detail": "rc=0 err=''"
+    },
+    {
+      "name": "help: input help desktop rc=0",
+      "ok": true,
+      "detail": "rc=0 err=''"
+    },
+    {
+      "name": "help: input help auth-vector rc=0",
+      "ok": true,
+      "detail": "rc=0 err=''"
+    },
+    {
+      "name": "help: serve mentions listen line",
+      "ok": true,
+      "detail": "USAGE:\n    dx-app input serve --port N [--duration SEC] [OPTIONS]\n\nRun the touch listener. The listen line 触摸通道监听 127.0.0.1:<port> is written\nto stderr as soon as the socket is bound (also with --json"
+    },
+    {
+      "name": "help --json shape",
+      "ok": true,
+      "detail": "{\n  \"command\": \"help\",\n  \"help\": \"DroidExtend input CLI (stage 6: touch reverse control with compatible auth)\\n\\nUSAGE:\\n    dx-app input serve --port N [OPTIONS]\\n    dx-app input map --nx N --ny N ["
+    },
+    {
+      "name": "bare input prints help rc=0",
+      "ok": true,
+      "detail": "rc=0 out='DroidExtend input CLI (stage 6: touch reverse control with compatible auth)\\n\\nUSAGE:\\n    dx-app input serve --port N [OPT'"
+    },
+    {
+      "name": "unknown subcommand exit 2 stderr",
+      "ok": true,
+      "detail": "rc=2 err='dx-app input: unknown subcommand bogus\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "unknown option exit 2 stderr exact",
+      "ok": true,
+      "detail": "rc=2 err='dx-app input: unknown option --bogus\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error --json emits ok:false object",
+      "ok": true,
+      "detail": "rc=2 keys=['error', 'ok', 'user_message'] out='{\\n  \"error\": \"unknown option --bogus\",\\n  \"ok\": false,\\n  \"user_message\": \"用法错误：unknown option --bogus / usage error: unknown option --bogus\"\\n}\\n' err=''"
+    },
+    {
+      "name": "map missing --nx message",
+      "ok": true,
+      "detail": "rc=2 err='dx-app input: missing required option --nx <0..=65535>\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['map', '--nx', '70000']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --nx value 70000 (expected an integer in 0..=65535)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['map', '--nx', '1']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --ny value abc (expected an integer in 0..=65535)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--auth', 'bogus']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --auth value bogus (expected off|compat|strict)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--inject', 'bogus']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --inject value bogus (expected win32|null|record)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--inject', 'record']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: --inject record requires --record FILE\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--record', 'x.jsonl']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: --record FILE is only valid with --inject record\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--port', '70000']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --port value 70000 (expected 0..=65535)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--duration', '0']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --duration value 0 (expected a number > 0)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--rect', '1,2,0,4']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --rect value 1,2,0,4 (width and height must be positive)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--secret', 'zz']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --secret: invalid hex digits zz\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['auth-vector', '--secret=']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: option --secret requires a non-empty value\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['auth-vector', '--nonce', 'nope']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: invalid --nonce value nope (expected a u32, decimal or 0x hex)\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['serve', '--nx', '1']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: --nx/--ny are only valid for input map\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['desktop', '--port', '1']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: input desktop takes no serve options\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "usage error ['help', 'bogus']",
+      "ok": true,
+      "detail": "rc=2 out='' err='dx-app input: unknown subcommand bogus\\n\\nRun dx-app input --help for usage.\\n'"
+    },
+    {
+      "name": "desktop --json keys",
+      "ok": true,
+      "detail": "{\n  \"command\": \"desktop\",\n  \"ok\": true,\n  \"physical\": {\n    \"height\": 1600,\n    \"left\": 0,\n    \"top\": 0,\n    \"width\": 2560\n  },\n  \"virtual\": {\n    \"height\": 1600,\n    \"left\": 0,\n    \"top\": 0,\n    \"width\": 2560\n  }\n}\n"
+    },
+    {
+      "name": "desktop non-json two lines",
+      "ok": true,
+      "detail": "'physical=0,0 2560x1600\\nvirtual=0,0 2560x1600\\n'"
+    },
+    {
+      "name": "map --json keys",
+      "ok": true,
+      "detail": "['command', 'desktop', 'dx', 'dy', 'nx', 'ny', 'ok', 'rect', 'screen_x', 'screen_y', 'x', 'y']"
+    },
+    {
+      "name": "map default rect/desktop = virtual/physical",
+      "ok": true,
+      "detail": "desktop={'height': 1600, 'left': 0, 'top': 0, 'width': 2560} phys={'height': 1600, 'left': 0, 'top': 0, 'width': 2560} rect={'height': 1600, 'left': 0, 'top': 0, 'width': 2560}"
+    },
+    {
+      "name": "map non-json exact format",
+      "ok": true,
+      "detail": "'nx=0 ny=0 -> screen=(0.000, 0.000) abs=(0, 0) rect=0,0 2560x1600 desktop=0,0 2560x1600\\n'"
+    },
+    {
+      "name": "map formula rect=[-1920, 0, 1920, 1080] desk=[-1920, 0, 3840, 1080] nx=0 ny=0",
+      "ok": true,
+      "detail": "got=(0, 0, -1920.0, 0.0) want=(0, 0, -1920.0, 0.0)"
+    },
+    {
+      "name": "map formula rect=[-1920, 0, 1920, 1080] desk=[-1920, 0, 3840, 1080] nx=65535 ny=65535",
+      "ok": true,
+      "detail": "got=(32759, 65535, -1.0, 1079.0) want=(32759, 65535, -1.0, 1079.0)"
+    },
+    {
+      "name": "map formula rect=[100, 200, 800, 600] desk=[0, 0, 1920, 1080] nx=32768 ny=16384",
+      "ok": true,
+      "detail": "got=(17058, 21243, 499.50609597924773, 349.75228503852907) want=(17058, 21243, 499.50609597924773, 349.75228503852907)"
+    },
+    {
+      "name": "map formula rect=[0, 0, 3840, 2160] desk=[0, 0, 3840, 2160] nx=1234 ny=54321",
+      "ok": true,
+      "detail": "got=(1234, 54321, 72.28696116578926, 1789.5634241245136) want=(1234, 54321, 72.28696116578926, 1789.5634241245136)"
+    },
+    {
+      "name": "map formula rect=[-2560, -180, 2560, 1440] desk=[-2560, -180, 4480, 1620] nx=43210 ny=7777",
+      "ok": true,
+      "detail": "got=(24687, 6912, -872.7429617761502, -9.23471427481499) want=(24687, 6912, -872.7429617761502, -9.23471427481499)"
+    },
+    {
+      "name": "map CLI 60-point sweep matches formula",
+      "ok": true,
+      "detail": "mismatches=0"
+    },
+    {
+      "name": "600-point banker-round comparison vs old_reference.map_point",
+      "ok": true,
+      "detail": "mismatch=0 exact_diff=0"
+    },
+    {
+      "name": "map --device DISPLAY1 ok",
+      "ok": true,
+      "detail": "{\n  \"command\": \"map\",\n  \"desktop\": {\n    \"height\": 1600,\n    \"left\": 0,\n    \"top\": 0,\n    \"width\": 2560\n  },\n  \"dx\": 100,\n  \"dy\": 100,\n  \"nx\": 100,\n  \"ny\": 100,\n  \"ok\": true,\n  \"rect\": {\n    \"height\":"
+    },
+    {
+      "name": "map unknown --device falls back to virtual desktop",
+      "ok": true,
+      "detail": "{\n  \"command\": \"map\",\n  \"desktop\": {\n    \"height\": 1600,\n    \"left\": 0,\n    \"top\": 0,\n    \"width\": 2560\n  },\n  \"dx\": 100,\n  \"dy\": 100,\n  \"nx\": 100,\n  \"ny\": 100,\n  \"ok\": true,\n  \"rect\": {\n    \"height\":"
+    },
+    {
+      "name": "auth-vector --json keys",
+      "ok": true,
+      "detail": "['challenge_hex', 'command', 'hmac_hex', 'message_hex', 'nonce', 'nonce_hex', 'ok', 'proof_hex', 'response_hex', 'secret_hex']"
+    },
+    {
+      "name": "auth-vector default challenge hex",
+      "ok": true,
+      "detail": "0701a0010044332211"
+    },
+    {
+      "name": "auth-vector default proof hex",
+      "ok": true,
+      "detail": "f1025801822045d2e282f36783648e02"
+    },
+    {
+      "name": "auth-vector default message hex",
+      "ok": true,
+      "detail": "44726f6964457874656e6420746f756368206175746820763144332211"
+    },
+    {
+      "name": "auth-vector default hmac hex",
+      "ok": true,
+      "detail": "f1025801822045d2e282f36783648e02b996c33ae82e92ef8d58d3dacc8d234f"
+    },
+    {
+      "name": "auth-vector default responses",
+      "ok": true,
+      "detail": "['0701a10100f1025801', '0702a10100822045d2', '0703a10100e282f367', '0704a1010083648e02']"
+    },
+    {
+      "name": "auth-vector default secret/nonce fields",
+      "ok": true,
+      "detail": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f 287454020"
+    },
+    {
+      "name": "auth-vector non-json format",
+      "ok": true,
+      "detail": "'secret=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f nonce=0x11223344\\nchallenge=0701a0010044332211\\nmessage=44726f6964457874656e6420746f756368206175746820763144332211\\nhmac=f102580182'"
+    },
+    {
+      "name": "auth-vector custom secret/nonce matches Python HMAC",
+      "ok": true,
+      "detail": "0d0229ffc1904772b18d44a63005593a vs 0d0229ffc1904772b18d44a63005593a"
+    },
+    {
+      "name": "source literal server.rs :: 触摸服务已停止",
+      "ok": true,
+      "detail": "触摸服务已停止"
+    },
+    {
+      "name": "source literal server.rs :: 新连接接管",
+      "ok": true,
+      "detail": "新连接接管"
+    },
+    {
+      "name": "source literal server.rs :: 手机长时间没有动作",
+      "ok": true,
+      "detail": "手机长时间没有动作"
+    },
+    {
+      "name": "source literal server.rs :: 旧版手机客户端（未认证）已连接: ",
+      "ok": true,
+      "detail": "旧版手机客户端（未认证）已连接: "
+    },
+    {
+      "name": "source literal server.rs :: （兼容模式放行）",
+      "ok": true,
+      "detail": "（兼容模式放行）"
+    },
+    {
+      "name": "source literal injector.rs :: 系统拒绝了触摸注入（SendInput 返回 0",
+      "ok": true,
+      "detail": "系统拒绝了触摸注入（SendInput 返回 0）：前台窗口的权限比本程序高。用管理员身份启动本程序就能解决，否则这个窗口上的触摸会一直没反应"
+    },
+    {
+      "name": "source literal injector.rs :: 触摸被系统吞掉了（SendInput 说成功，光",
+      "ok": true,
+      "detail": "触摸被系统吞掉了（SendInput 说成功，光标不动）：Windows 可能卡在拖动状态，先松开左键再重试"
+    },
+    {
+      "name": "source literal injector.rs :: 输入被系统吞掉，可能卡在拖动状态",
+      "ok": true,
+      "detail": "输入被系统吞掉，可能卡在拖动状态"
+    },
+    {
+      "name": "source literal injector.rs :: 触摸坐标已跟随显示器移动到 ",
+      "ok": true,
+      "detail": "触摸坐标已跟随显示器移动到 "
+    },
+    {
+      "name": "source literal injector.rs :: 触摸手势已被重置（{reason}）",
+      "ok": true,
+      "detail": "触摸手势已被重置（{reason}）"
+    },
+    {
+      "name": "source literal session.rs :: 触摸控制已开启（点按/拖动/双指滚动/双指轻点=",
+      "ok": true,
+      "detail": "触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）"
+    },
+    {
+      "name": "source literal session.rs :: 触摸控制已关闭（画面照旧，手机上的触摸不再控制电",
+      "ok": true,
+      "detail": "触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）"
+    },
+    {
+      "name": "source literal session.rs :: 触摸通道已停止",
+      "ok": true,
+      "detail": "触摸通道已停止"
+    },
+    {
+      "name": "source literal session.rs :: 触摸通道启动失败: ",
+      "ok": true,
+      "detail": "触摸通道启动失败: "
+    },
+    {
+      "name": "source literal touch.rs :: 手机熄屏了 —— 画面会停在最后一帧，点亮手机即",
+      "ok": true,
+      "detail": "手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复"
+    },
+    {
+      "name": "source literal touch.rs :: 手机亮屏了",
+      "ok": true,
+      "detail": "手机亮屏了"
+    },
+    {
+      "name": "source literal touch.rs :: 手机上的 DroidExtend 被系统关闭了 ",
+      "ok": true,
+      "detail": "手机上的 DroidExtend 被系统关闭了 —— 投屏已中断"
+    },
+    {
+      "name": "source literal touch.rs :: 手机发来通知 ",
+      "ok": true,
+      "detail": "手机发来通知 "
+    },
+    {
+      "name": "source literal touch.rs :: 触摸通道已断开",
+      "ok": true,
+      "detail": "触摸通道已断开"
+    },
+    {
+      "name": "source literal touch.rs :: 手机断开",
+      "ok": true,
+      "detail": "手机断开"
+    },
+    {
+      "name": "serve listening line prefixes",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59194']"
+    },
+    {
+      "name": "s1 exit 0 json summary",
+      "ok": true,
+      "detail": "{\n  \"auth\": \"off\",\n  \"command\": \"serve\",\n  \"desktop\": {\n    \"height\": 1600,\n    \"left\": 0,\n    \"top\": 0,\n    \"width\": 2560\n  },\n  \"duration_ms\": 1300,\n  \"inject\": \"record\",\n  \"notices\": [],\n  \"ok\": true,\n  \"port\": 59194,\n  \"rect\": null,\n  \"stats\": {\n    \"active_client\": null,\n    \"auth_mode\": \"off\","
+    },
+    {
+      "name": "s1 stats clients/received/merged/events",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'events': 3, 'legacy_clients': 0, 'merged': 2, 'notices': 0, 'received': 5, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s1 record sequence MOVE/LD/MOVE/LU/MOVE",
+      "ok": true,
+      "detail": "[{'data': 0, 'dx': 32768, 'dy': 32768, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 32768, 'dy': 32768, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}, {'data': 0, 'dx': 30000, 'dy': 30000, 'flags': 49153}]"
+    },
+    {
+      "name": "s1 record coords match formula",
+      "ok": true,
+      "detail": "[{'data': 0, 'dx': 32768, 'dy': 32768, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 32768, 'dy': 32768, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}, {'data': 0, 'dx': 30000, 'dy': 30000, 'flags': 49153}] want 32768,32768 30000,30000"
+    },
+    {
+      "name": "s1 stderr connected/disconnected lines",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s1 connected log prefix+addr",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59194', '触摸通道已连接: 127.0.0.1:59195', '触摸通道已断开']"
+    },
+    {
+      "name": "s1 disconnected log literal",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59194', '触摸通道已连接: 127.0.0.1:59195', '触摸通道已断开']"
+    },
+    {
+      "name": "s1 no reset log when not held",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59194', '触摸通道已连接: 127.0.0.1:59195', '触摸通道已断开']"
+    },
+    {
+      "name": "s1 port refused after exit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s1b non-json stdout line",
+      "ok": true,
+      "detail": "'touch listener stopped: port=59197 duration_ms=600 auth=off inject=null'"
+    },
+    {
+      "name": "s2 notices JSON strong typing 1/2/3/other",
+      "ok": true,
+      "detail": "[(1, 'screen_off', '手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复'), (2, 'screen_on', '手机亮屏了'), (3, 'app_gone', '手机上的 DroidExtend 被系统关闭了 —— 投屏已中断'), (99, 'other', '手机发来通知 99')]"
+    },
+    {
+      "name": "s2 stats notices=4 events=4",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'events': 4, 'legacy_clients': 0, 'merged': 0, 'notices': 4, 'received': 4, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s2 all notice texts logged verbatim",
+      "ok": true,
+      "detail": "missing=[] stderr=['触摸通道监听 127.0.0.1:59200', '触摸通道已连接: 127.0.0.1:59201', '手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复', '手机亮屏了', '手机上的 DroidExtend 被系统关闭了 —— 投屏已中断', '手机发来通知 99', '触摸通道已断开']"
+    },
+    {
+      "name": "s2 notice not written to record",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "s3 double_clicks=1",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 1, 'events': 4, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 4, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s3 second tap snapped to first coordinates",
+      "ok": true,
+      "detail": "[{'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+    },
+    {
+      "name": "s4 strict auth success stats",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'strict', 'authenticated_clients': 2, 'clients': 2, 'double_clicks': 0, 'events': 4, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 4, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s4 challenge format action=7 x=0xA001 y=1",
+      "ok": true,
+      "detail": "0701a00100c544756b"
+    },
+    {
+      "name": "s4 challenge nonces differ per connection",
+      "ok": true,
+      "detail": "[2872971948, 1802847429]"
+    },
+    {
+      "name": "s4 no auth failure logs",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59205', '触摸通道已连接: 127.0.0.1:59206', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59218', '触摸通道已断开']"
+    },
+    {
+      "name": "s4 taps recorded after auth",
+      "ok": true,
+      "detail": "[{'data': 0, 'dx': 40000, 'dy': 40000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 40000, 'dy': 40000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}, {'data': 0, 'dx': 40000, 'dy': 40000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 40000, 'dy': 40000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+    },
+    {
+      "name": "s5 bad proof rejected",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'strict', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'events': 0, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 0, 'rejected_auth': 1} closed=True"
+    },
+    {
+      "name": "s5 auth failed log literal+addr",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59231', '触摸通道已连接: 127.0.0.1:59232', '触摸认证失败: 127.0.0.1:59232', '触摸通道已断开']"
+    },
+    {
+      "name": "s5 no pause log below threshold",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59231', '触摸通道已连接: 127.0.0.1:59232', '触摸认证失败: 127.0.0.1:59232', '触摸通道已断开']"
+    },
+    {
+      "name": "s6 strict legacy+out-of-order rejected",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'strict', 'authenticated_clients': 0, 'clients': 2, 'double_clicks': 0, 'events': 0, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 0, 'rejected_auth': 2} closed=True,True"
+    },
+    {
+      "name": "s6 two auth failure logs",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59241', '触摸通道已连接: 127.0.0.1:59242', '触摸认证失败: 127.0.0.1:59242', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59243', '触摸认证失败: 127.0.0.1:59243', '触摸通道已断开']"
+    },
+    {
+      "name": "s6 no events recorded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s7 pause log after 5 failures exact literal",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59265', '触摸通道已连接: 127.0.0.1:59266', '触摸认证失败: 127.0.0.1:59266', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59268', '触摸认证失败: 127.0.0.1:59268', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59270', '触摸认证失败: 127.0.0.1:59270', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59271', '触摸认证失败: 127.0.0.1:59271', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59272', '触摸认证失败: 127.0.0.1:59272', '触摸认证失败次数过多，暂停接受连接 10 秒', '触摸通道已断开']"
+    },
+    {
+      "name": "s7 cooldown connection closed without challenge",
+      "ok": true,
+      "detail": "got=b'' closed=True"
+    },
+    {
+      "name": "s7 stats rejected_auth=6 clients=6 (cooldown accept counted)",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'strict', 'authenticated_clients': 0, 'clients': 6, 'double_clicks': 0, 'events': 0, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 0, 'rejected_auth': 6}"
+    },
+    {
+      "name": "s7 only 5 auth-failed logs (cooldown silent)",
+      "ok": true,
+      "detail": "5 :: ['触摸通道监听 127.0.0.1:59265', '触摸通道已连接: 127.0.0.1:59266', '触摸认证失败: 127.0.0.1:59266', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59268', '触摸认证失败: 127.0.0.1:59268', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59270', '触摸认证失败: 127.0.0.1:59270', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59271', '触摸认证失败: 127.0.0.1:59271', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59272', '触摸认证失败: 127.0.0.1:59272', '触摸认证失败次数过多，暂停接受连接 10 秒', '触摸通道已断开']"
+    },
+    {
+      "name": "s8 threshold=2 triggers pause",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59274', '触摸通道已连接: 127.0.0.1:59275', '触摸认证失败: 127.0.0.1:59275', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59276', '触摸认证失败: 127.0.0.1:59276', '触摸认证失败次数过多，暂停接受连接 10 秒', '触摸通道已断开']"
+    },
+    {
+      "name": "s8 cooldown denies",
+      "ok": true,
+      "detail": "got=b''"
+    },
+    {
+      "name": "s8 auth-window slides (old failure expires)",
+      "ok": true,
+      "detail": "pause_count 1 -> 1 err=['触摸通道监听 127.0.0.1:59274', '触摸通道已连接: 127.0.0.1:59275', '触摸认证失败: 127.0.0.1:59275', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59276', '触摸认证失败: 127.0.0.1:59276', '触摸认证失败次数过多，暂停接受连接 10 秒', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59282', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59283', '触摸认证失败: 127.0.0.1:59283', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59293', '触摸认证失败: 127.0.0.1:59293', '触摸通道已断开']"
+    },
+    {
+      "name": "s8 recovery stats",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'strict', 'authenticated_clients': 1, 'clients': 6, 'double_clicks': 0, 'events': 2, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 2, 'rejected_auth': 5}"
+    },
+    {
+      "name": "s9 compat legacy log once per server",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59294', '触摸通道已连接: 127.0.0.1:59295', '旧版手机客户端（未认证）已连接: 127.0.0.1:59295（兼容模式放行）', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59296', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59297', '触摸通道已断开']"
+    },
+    {
+      "name": "s9 compat stats",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'compat', 'authenticated_clients': 1, 'clients': 3, 'double_clicks': 0, 'events': 6, 'legacy_clients': 1, 'merged': 0, 'notices': 0, 'received': 6, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s9 compat legacy taps recorded",
+      "ok": true,
+      "detail": "12"
+    },
+    {
+      "name": "s10 takeover recorded LEFTUP then new tap",
+      "ok": true,
+      "detail": "[{'data': 0, 'dx': 20000, 'dy': 20000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+    },
+    {
+      "name": "s10 stats",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 2, 'double_clicks': 0, 'events': 3, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 3, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s10 reset takeover log exact",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59300', '触摸通道已连接: 127.0.0.1:59301', '触摸手势已被重置（新连接接管）', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59302', '触摸通道已断开']"
+    },
+    {
+      "name": "s10 log order reset < disconnect < connected(B)",
+      "ok": true,
+      "detail": "2,3,4 :: ['触摸通道监听 127.0.0.1:59300', '触摸通道已连接: 127.0.0.1:59301', '触摸手势已被重置（新连接接管）', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59302', '触摸通道已断开']"
+    },
+    {
+      "name": "s10 disconnect lines: takeover + B EOF = 2",
+      "ok": true,
+      "detail": "disc_count=2 :: ['触摸通道监听 127.0.0.1:59300', '触摸通道已连接: 127.0.0.1:59301', '触摸手势已被重置（新连接接管）', '触摸通道已断开', '触摸通道已连接: 127.0.0.1:59302', '触摸通道已断开']"
+    },
+    {
+      "name": "s10 old connection was closed by takeover",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s10 B tap maps to 10000 coords (not affected by old EOF)",
+      "ok": true,
+      "detail": "{'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153} {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153} want 10000,10000"
+    },
+    {
+      "name": "s11 watchdog reset log exact",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59305', '触摸通道已连接: 127.0.0.1:59306', '触摸手势已被重置（手机长时间没有动作）', '触摸通道已断开']"
+    },
+    {
+      "name": "s11 watchdog emitted LEFTUP while still connected",
+      "ok": true,
+      "detail": "mid=[{'data': 0, 'dx': 30000, 'dy': 30000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}] final=[{'data': 0, 'dx': 30000, 'dy': 30000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+    },
+    {
+      "name": "s11 stats events=1 active null",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'events': 1, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 1, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s11 no extra reset at stop after watchdog released",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:59305', '触摸通道已连接: 127.0.0.1:59306', '触摸手势已被重置（手机长时间没有动作）', '触摸通道已断开']"
+    },
+    {
+      "name": "s12 stop releases held press with STOP_REASON",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:57179', '触摸通道已连接: 127.0.0.1:57180', '触摸手势已被重置（触摸服务已停止）', '触摸通道已断开']"
+    },
+    {
+      "name": "s12 record has watchdog-less LEFTUP at stop",
+      "ok": true,
+      "detail": "[{'data': 0, 'dx': 40000, 'dy': 40000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+    },
+    {
+      "name": "s12 stop within 1.2s after deadline",
+      "ok": true,
+      "detail": "rc=0 dt=0.81"
+    },
+    {
+      "name": "s12 stop disconnects active client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s12 stop logs disconnected",
+      "ok": true,
+      "detail": "['触摸通道监听 127.0.0.1:57179', '触摸通道已连接: 127.0.0.1:57180', '触摸手势已被重置（触摸服务已停止）', '触摸通道已断开']"
+    },
+    {
+      "name": "s12 port closed after stop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s12 summary stats sampled after stop: active_client is null",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'events': 1, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 1, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s13 scroll/rightclick record flags",
+      "ok": true,
+      "detail": "[{'data': 120, 'dx': 0, 'dy': 0, 'flags': 2048}, {'data': 120, 'dx': 0, 'dy': 0, 'flags': 4096}, {'data': 4294967176, 'dx': 0, 'dy': 0, 'flags': 2048}, {'data': 4294967176, 'dx': 0, 'dy': 0, 'flags': 4096}, {'data': 0, 'dx': 32768, 'dy': 32768, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 8}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 16}]"
+    },
+    {
+      "name": "s13 wheel/hwheel deltas +120/-120",
+      "ok": true,
+      "detail": "[{'data': 120, 'dx': 0, 'dy': 0, 'flags': 2048}, {'data': 120, 'dx': 0, 'dy': 0, 'flags': 4096}, {'data': 4294967176, 'dx': 0, 'dy': 0, 'flags': 2048}, {'data': 4294967176, 'dx': 0, 'dy': 0, 'flags': 4096}]"
+    },
+    {
+      "name": "s13 events=3 received=3",
+      "ok": true,
+      "detail": "{'active_client': None, 'auth_mode': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'events': 3, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'received': 3, 'rejected_auth': 0}"
+    },
+    {
+      "name": "s14 bind failure exit 1 user_message",
+      "ok": true,
+      "detail": "rc=1 err='触摸操作失败：cannot bind touch listener on 127.0.0.1:57192: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048) / touch operation failed: cannot bind touch listener on 127.0.0.1:57192: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048)\\n'"
+    },
+    {
+      "name": "s14 bind failure --json ok:false exit 1",
+      "ok": true,
+      "detail": "rc=1 out='{\\n  \"command\": \"serve\",\\n  \"error\": \"cannot bind touch listener on 127.0.0.1:57192: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048)\",\\n  \"ok\": false,\\n  \"user_message\": \"触摸操作失败：cannot bind touch listener on 127.0.0.1:57192: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048) / touch operation failed: cannot '"
+    },
+    {
+      "name": "s14 record file create failure runtime error",
+      "ok": true,
+      "detail": "rc=1 err='触摸操作失败：cannot create touch record file D:\\\\dsh projects\\\\droid-extend\\\\tools\\\\tmp\\\\stage6-verify\\\\probes_out\\\\no_such_dir\\\\x.jsonl: 系统找不到指定的路径。 (os error 3) / touch operation failed: cannot create touch record file D:\\\\dsh projects\\\\droid-extend\\\\tools\\\\tmp\\\\stage6-verify\\\\probes_out\\\\no_such_dir\\\\x.jsonl: 系统找不到指定的路径。 (os error 3)\\n'"
+    },
+    {
+      "name": "s15 short --secret rejected (32-byte enforced)",
+      "ok": true,
+      "detail": "rc=2 out='{\\n  \"error\": \"--secret must be exactly 32 bytes (64 hex characters), got 1 bytes\",\\n  \"ok\": false,\\n  \"user_message\": \"用法错误：--secret must be exactly 32 bytes (64 ' err=''"
+    },
+    {
+      "name": "s15 63-hex --secret rejected",
+      "ok": true,
+      "detail": "rc=2 out='{\\n  \"error\": \"invalid --secret: hex string must have an even number of digits\",\\n  \"ok\": false,\\n  \"user_message\": \"用法错误：invalid --secret: hex string must have an' err=''"
+    },
+    {
+      "name": "s15 66-hex --secret rejected (33 bytes)",
+      "ok": true,
+      "detail": "rc=2 out='{\\n  \"error\": \"--secret must be exactly 32 bytes (64 hex characters), got 33 bytes\",\\n  \"ok\": false,\\n  \"user_message\": \"用法错误：--secret must be exactly 32 bytes (64' err=''"
+    },
+    {
+      "name": "s15 64-hex --secret accepted",
+      "ok": true,
+      "detail": "rc=0 out='{\\n  \"auth\": \"strict\",\\n  \"command\": \"serve\",\\n  \"desktop\": {\\n    \"height\": 1600,\\n    \"left\": 0,\\n    \"top\": 0,\\n    \"width\": 2560\\n  },\\n  \"duration_ms\": 250,\\n  \"inje' err='触摸通道监听 127.0.0.1:57193\\n'"
+    },
+    {
+      "name": "s15 inline empty --secret rejected",
+      "ok": true,
+      "detail": "rc=2 out='{\\n  \"error\": \"option --secret requires a non-empty value\",\\n  \"ok\": false,\\n  \"user_message\": \"用法错误：option --secret requir' err=''"
+    }
+  ]
+}

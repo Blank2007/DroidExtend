@@ -1,0 +1,81 @@
+DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)
+
+USAGE:
+    dx-app session run --replay FILE [OPTIONS]
+    dx-app session run --capture auto|native|ddagrab|gdigrab [OPTIONS]
+    dx-app session help
+
+SOURCE (exactly one is required):
+    --replay <FILE>          Replay capture file to stream (stage 3 path)
+    --capture <MODE>         Live capture backend: auto, native, ddagrab or gdigrab
+                             (mutually exclusive with --replay)
+
+OPTIONS:
+    --fps <N>                Stream frame rate (default: 60)
+    --width <N>              Frame width in pixels (default: 1920)
+    --height <N>             Frame height in pixels (default: 1080)
+    --port <N>               TCP listen port (default: 27183; 0 picks a free port)
+    --duration <SEC>         How long to run before stopping (default: 20; > 0)
+    --loop / --no-loop       Loop the replay file (default: --loop; --replay only)
+    --stall-after <SEC>      Make the replay capture stall after SEC seconds (--replay only)
+    --die-after <SEC>        Make the replay capture die after SEC seconds (--replay only)
+    --encoder <NAME>         Encoder name (capture: default h264_nvenc; replay: quality note)
+    --rate-control <NAME>    Rate control: vbr or cbr (default: vbr)
+    --quality <N>            Quality value 1..=51 (default: 20)
+    --bitrate <N>            Bitrate in Mbps 1..=1000 (default: 40; capture mode default 40)
+    --gop <N>                GOP length for --capture (0 = infinite; omitted = encoder default)
+    --preset <NAME>          Encoder preset for --capture (e.g. p1, p4)
+    --codec <h264|hevc>      Codec for --capture (default: h264)
+    --draw-mouse <0|1>       Capture cursor for --capture (default: 0)
+    --rect <X,Y,W,H>         Capture rectangle for --capture
+    --adapter <A>            Native capture adapter index for --capture
+    --output <O>             Native capture output index for --capture
+    --dda-adapter <A>        ddagrab DXGI adapter index for --capture
+    --dda-output-idx <I>     ddagrab output index for --capture
+    --trace <FILE>           Write JSONL trace (capture/native_perf/send/session_start/summary)
+    --touch <on|off>         Start the loopback touch reverse-control server (default: off)
+    --touch-port <N>         Touch listen port (default: 27184; 0 picks a free port)
+    --touch-rect <X,Y,W,H>   Screen rectangle touch coordinates map onto
+    --touch-device <NAME>    Display device whose live rectangle touch coordinates follow
+    --touch-auth <MODE>      Touch auth extension: off, compat or strict (default: compat)
+    --touch-secret <HEX>     Fixed 32-byte touch auth secret in hex (default: random per server)
+    --touch-toggle-at <SEC>  Diagnostic: toggle touch on/off once at SEC seconds
+    --touch-inject <MODE>    Touch injection: win32, null or record (default: win32)
+    --touch-record <FILE>    JSONL record file for --touch-inject record
+    --note <TEXT>            Override the generated quality note
+    --match-phone / --no-match-phone
+                             Cap the stream rate by the phone panel rate (default: on)
+    --keep-link              Keep the adb reverse tunnel alive via AdbLinkManager
+    --no-keep-link           Do not run the keep-link manager (default)
+    --ensure-reverse         Run 'adb reverse' for the stream ports before starting
+    --launch                 Force-stop, then start the phone app once listening
+    --keep-app               Do not force-stop the phone app on exit
+    --component <NAME>       Activity component for --launch (default: com.droidextend/.MainActivity)
+    --serial <SERIAL>        Target device serial (default: pick the only ready device)
+    --adb <PATH>             Path to adb (default: auto-detect)
+    --root <DIR>             Installation root used to locate bundled tools
+    --force-stop-on-exit     Force-stop the phone app when the session ends
+                             (--launch implies this unless --keep-app is given)
+    --log <PATH>             Append log lines (HH:MM:SS [INFO] text) to PATH
+    --json                   Print only the final JSON summary on stdout
+    --quiet                  Do not print log lines to stderr
+    --no-log                 Disable stderr and log-file output; summary.logs still records lines
+    --help, -h               Show this help, then exit
+
+The session starts a loopback stream server, starts either the replay source or
+the live capture backend (DroidCapture.exe / ffmpeg), and runs for --duration
+seconds (or until the session enters the failed state). With --json, stdout
+carries only the summary object; log lines go to stderr and to --log, and are
+always collected in summary.logs.
+
+--trace writes one JSON object per line: capture and native_perf events from
+dx-media, session_start once capture starts, one send record per socket write
+attempt (t_stamp_us / t_send_us on the host monotonic microsecond clock), and a
+final summary record.
+
+--touch starts the dx-input touch server on 127.0.0.1 (9-byte records, single
+active connection, compatible auth challenge/response extension; legacy phone
+clients are accepted in the default compat mode, strict rejects them). Log lines follow the D6
+compatibility matrix, and the summary carries a `touch` snapshot object.
+
+Exit codes: 0 success, 1 runtime error, 2 usage error.

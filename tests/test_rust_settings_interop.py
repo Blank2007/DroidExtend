@@ -69,7 +69,7 @@ def _expected_identity(binary):
     suite fail after a version bump.  The binary is the single source of truth.
     """
     if not binary:
-        return "3.0.0-beta.6", 5, "media-capture"
+        return "3.0.0-beta.7", 6, "input-touch"
     proc = subprocess.run(
         [binary, "--version"],
         capture_output=True,

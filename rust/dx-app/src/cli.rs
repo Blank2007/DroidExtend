@@ -1,13 +1,13 @@
-//! Command-line entry point for dx-app (stage 5: media-capture).
+//! Command-line entry point for dx-app (stage 6: touch-input).
 //!
 //! Plain invocations run the stage 1 dx-core startup path: resolve paths, run
 //! old data-directory and legacy settings migrations, load schema v1 settings
 //! (quarantining corrupt files), optionally save, and write a startup log.
 //! The `device` (stage 2), `proto` and `session` (stage 3), `display`
-//! (stage 4) and `media` (stage 5) subcommands (and `help device` / `help proto`
-//! / `help session` / `help display` / `help media`) are dispatched before
+//! (stage 4), `media` (stage 5) and `input` (stage 6) subcommands (and `help device` / `help proto`
+//! / `help session` / `help display` / `help media` / `help input`) are dispatched before
 //! stage 1 parsing to their own CLIs in [`device`], [`proto`], [`session`],
-//! [`display`] and [`media`]. Those subcommands never read or write settings,
+//! [`display`], [`media`] and [`input`]. Those subcommands never read or write settings,
 //! logs or data files. The top-level `--fix-display`
 //! shortcut is scanned before everything else and runs the screen repair
 //! without touching settings, logs or migrations either. The full GUI and
@@ -28,6 +28,7 @@ use dx_core::{STAGE, STAGE_NAME, STAGE_SUMMARY, VERSION};
 
 pub mod device;
 pub mod display;
+pub mod input;
 pub mod media;
 pub mod proto;
 pub mod session;
@@ -48,8 +49,9 @@ USAGE:
     dx-app session run --capture MODE [OPTIONS]
     dx-app display <SUBCOMMAND> [OPTIONS]
     dx-app media <SUBCOMMAND> [OPTIONS]
+    dx-app input <SUBCOMMAND> [OPTIONS]
     dx-app --fix-display [--no-box] [--json] [--root DIR] [--data-dir DIR] [--settings-dir DIR]
-    dx-app help device | proto | session | display | media
+    dx-app help device | proto | session | display | media | input
 
 OPTIONS:
     --version, -V              Print the version and stage, then exit
@@ -59,6 +61,7 @@ OPTIONS:
     session <SUBCOMMAND>       Run a streaming session from a replay or live capture (stage 3/5; see 'dx-app session --help')
     display <SUBCOMMAND>       Control the virtual display and VDD driver (stage 4; see 'dx-app display --help')
     media <SUBCOMMAND>         List capture outputs or run a media capture (stage 5; see 'dx-app media --help')
+    input <SUBCOMMAND>         Touch reverse control: serve, map, desktop, auth-vector (stage 6; see 'dx-app input --help')
     --fix-display              Run the screen repair shortcut before any settings/log/migration work
                                (accepts --no-box, --json, --root, --data-dir, --settings-dir)
     --json                     Print a machine-readable JSON report
@@ -97,6 +100,13 @@ outputs reported by DroidCapture.exe and `capture` runs a real capture backend
 (native / ddagrab / gdigrab) for a fixed duration, optionally writing the JSONL
 trace consumed by the stage 5 bench runner. `dx-app session run --capture MODE`
 streams a live capture through the same loopback session server.
+
+Touch reverse control (stage 6) lives under `dx-app input`: `serve` runs the
+loopback touch listener (27184 by default, single active connection, 9-byte
+records, compatible auth extension), `map` prints coordinate mapping without
+injecting, `desktop` reports the physical/virtual desktop rectangles and
+`auth-vector` prints the deterministic auth test vector. `dx-app session run`
+gains `--touch on|off` and related options for live touch control.
 
 Exit codes: 0 success, 1 runtime error, 2 usage error.
 "#;
@@ -694,6 +704,9 @@ pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
     if let Some(tokens) = session::dispatch_tokens(args) {
         return session::run_session_cli_real(&tokens);
     }
+    if let Some(tokens) = input::dispatch_tokens(args) {
+        return input::run_input_cli(&tokens);
+    }
     if let Some(tokens) = media::dispatch_tokens(args) {
         return media::run_media_cli_real(&tokens);
     }
@@ -776,6 +789,9 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
     }
     if let Some(tokens) = session::dispatch_tokens_os(args) {
         return session::run_session_cli_real(&tokens);
+    }
+    if let Some(tokens) = input::dispatch_tokens_os(args) {
+        return input::run_input_cli(&tokens);
     }
     if let Some(tokens) = media::dispatch_tokens_os(args) {
         return media::run_media_cli_real(&tokens);

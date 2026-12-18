@@ -1,0 +1,50 @@
+{
+  "auth": "off",
+  "command": "serve",
+  "desktop": {
+    "height": 1600,
+    "left": 0,
+    "top": 0,
+    "width": 2560
+  },
+  "duration_ms": 1200,
+  "inject": "record",
+  "notices": [
+    {
+      "code": 1,
+      "kind": "screen_off",
+      "message": "手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复"
+    },
+    {
+      "code": 2,
+      "kind": "screen_on",
+      "message": "手机亮屏了"
+    },
+    {
+      "code": 3,
+      "kind": "app_gone",
+      "message": "手机上的 DroidExtend 被系统关闭了 —— 投屏已中断"
+    },
+    {
+      "code": 99,
+      "kind": "other",
+      "message": "手机发来通知 99"
+    }
+  ],
+  "ok": true,
+  "port": 59200,
+  "rect": null,
+  "stats": {
+    "active_client": null,
+    "auth_mode": "off",
+    "authenticated_clients": 0,
+    "clients": 1,
+    "double_clicks": 0,
+    "events": 4,
+    "legacy_clients": 0,
+    "merged": 0,
+    "notices": 4,
+    "received": 4,
+    "rejected_auth": 0
+  }
+}

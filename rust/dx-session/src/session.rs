@@ -14,6 +14,10 @@ use std::time::{Duration, Instant};
 
 use dx_core::clock::Clock;
 use dx_core::DxError;
+use dx_input::{
+    AuthMode, InjectMode, NoticeHook, PhoneNotice, TouchConfig, TouchServer, TouchServerStats,
+};
+use dx_protocol::touch::ScreenRect;
 use dx_protocol::uplink::{UplinkState, UplinkStats};
 use dx_protocol::video::VideoHeader;
 
@@ -49,6 +53,12 @@ const SNAPSHOT_TIMEOUT: Duration = Duration::from_millis(2000);
 const DROP_SHUTDOWN_WAIT: Duration = Duration::from_millis(1200);
 /// Bounded wait for the supervisor thread during drop.
 const DROP_JOIN_WAIT: Duration = Duration::from_millis(2000);
+/// Timeout used by the touch control commands (`set_touch`, `release_input`).
+const TOUCH_COMMAND_TIMEOUT: Duration = Duration::from_millis(4000);
+/// Log line emitted when the touch channel is switched on (D6-10).
+const TOUCH_ENABLED_LOG: &str = "触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）";
+/// Log line emitted when the touch channel is switched off (D6-10).
+const TOUCH_DISABLED_LOG: &str = "触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）";
 
 /// Configuration for one session supervisor.
 #[derive(Debug, Clone)]
@@ -89,6 +99,20 @@ pub struct SessionConfig {
     pub link_retry_back: Duration,
     /// Minimum interval between encoder keyframe requests.
     pub keyframe_min_interval: Duration,
+    /// Whether the touch input server is enabled when the session starts.
+    pub touch: bool,
+    /// Touch input listen port (`0` picks a free port; default `27184`).
+    pub touch_port: u16,
+    /// Virtual-screen rectangle mapped by touch input (`None` = physical desktop).
+    pub touch_rect: Option<ScreenRect>,
+    /// Display device followed by touch coordinate mapping.
+    pub touch_device: Option<String>,
+    /// Touch authentication mode (default `Compat`).
+    pub touch_auth: AuthMode,
+    /// Fixed 32-byte auth secret for tests (`None` = random per server).
+    pub touch_secret: Option<Vec<u8>>,
+    /// How touch events are injected (default `Win32`; tests use `Null`/`Record`).
+    pub touch_inject: InjectMode,
 }
 
 impl Default for SessionConfig {
@@ -112,6 +136,13 @@ impl Default for SessionConfig {
             link_retry: crate::LINK_RETRY,
             link_retry_back: crate::LINK_RETRY_BACK,
             keyframe_min_interval: crate::KEYFRAME_MIN_INTERVAL,
+            touch: false,
+            touch_port: crate::INPUT_PORT,
+            touch_rect: None,
+            touch_device: None,
+            touch_auth: AuthMode::Compat,
+            touch_secret: None,
+            touch_inject: InjectMode::Win32,
         }
     }
 }
@@ -192,6 +223,20 @@ pub enum SessionEventKind {
     OrientationHint {
         /// Full hint text.
         text: String,
+    },
+    /// Touch input was switched on or off at runtime.
+    TouchChanged {
+        /// Whether touch input is enabled after the change.
+        enabled: bool,
+    },
+    /// The phone sent a NOTICE record over the touch channel.
+    PhoneNotice {
+        /// Raw notice code.
+        code: u16,
+        /// Strongly typed notice kind (`screen_off`, `screen_on`, `app_gone`, `other`).
+        kind: String,
+        /// Human-readable notice text.
+        message: String,
     },
     /// Periodic statistics line.
     Stats {
@@ -294,6 +339,39 @@ pub struct LinkSnapshot {
     pub attempts: u64,
 }
 
+/// Snapshot of the touch input server.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TouchSnapshot {
+    /// Whether the touch channel is currently running.
+    pub enabled: bool,
+    /// Reserved for symmetry with `enabled` (the listener is either up or down).
+    pub active: bool,
+    /// Actual listen port (`0` when never started).
+    pub port: u16,
+    /// Authentication mode name (`off`, `compat` or `strict`).
+    pub auth: String,
+    /// Currently active connection address, if any.
+    pub active_client: Option<String>,
+    /// Records applied by the gesture processor.
+    pub events: u64,
+    /// Connections accepted.
+    pub clients: u64,
+    /// NOTICE records received.
+    pub notices: u64,
+    /// Records unpacked from the stream.
+    pub received: u64,
+    /// Consecutive MOVE records collapsed.
+    pub merged: u64,
+    /// Double clicks snapped to the previous tap position.
+    pub double_clicks: u64,
+    /// Connections rejected because of failed authentication.
+    pub rejected_auth: u64,
+    /// Legacy (unauthenticated) clients accepted in compat mode.
+    pub legacy_clients: u64,
+    /// Clients that completed the auth handshake.
+    pub authenticated_clients: u64,
+}
+
 /// Consistent snapshot of the whole session state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionSnapshot {
@@ -337,6 +415,8 @@ pub struct SessionSnapshot {
     pub stop: Option<StopReport>,
     /// Total socket bytes written by the server (frame header + payload).
     pub wire_bytes: u64,
+    /// Touch input snapshot.
+    pub touch: TouchSnapshot,
 }
 
 enum Command {
@@ -351,6 +431,14 @@ enum Command {
     },
     ClientConnected(ClientInfo),
     KeyframeRequested,
+    SetTouch {
+        enabled: bool,
+        reply: mpsc::Sender<bool>,
+    },
+    ReleaseInput {
+        reply: mpsc::Sender<bool>,
+    },
+    PhoneNotice(PhoneNotice),
     Shutdown {
         reply: mpsc::Sender<()>,
     },
@@ -470,6 +558,43 @@ impl SessionHandle {
             let _ = handle.join();
         }
         Ok(report)
+    }
+
+    /// Switch the touch input channel on or off at runtime.
+    ///
+    /// Returns whether touch input is enabled after the call. Logs the
+    /// compatibility messages (`触摸控制已开启…` / `触摸控制已关闭…`) and emits a
+    /// [`SessionEventKind::TouchChanged`] event when the state changes.
+    pub fn set_touch(&self, enabled: bool) -> dx_core::Result<bool> {
+        let (reply, receiver) = mpsc::channel();
+        self.send_command(Command::SetTouch { enabled, reply })?;
+        match receiver.recv_timeout(TOUCH_COMMAND_TIMEOUT) {
+            Ok(result) => Ok(result),
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(DxError::timeout(
+                "session set_touch",
+                dur_ms(TOUCH_COMMAND_TIMEOUT),
+            )),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(DxError::other(
+                "session supervisor stopped before replying to set_touch",
+            )),
+        }
+    }
+
+    /// Release any held touch press (for example when the control window is
+    /// hidden or closed). Returns whether a press was held and released.
+    pub fn release_input(&self) -> dx_core::Result<bool> {
+        let (reply, receiver) = mpsc::channel();
+        self.send_command(Command::ReleaseInput { reply })?;
+        match receiver.recv_timeout(TOUCH_COMMAND_TIMEOUT) {
+            Ok(result) => Ok(result),
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(DxError::timeout(
+                "session release_input",
+                dur_ms(TOUCH_COMMAND_TIMEOUT),
+            )),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(DxError::other(
+                "session supervisor stopped before replying to release_input",
+            )),
+        }
     }
 
     fn send_command(&self, command: Command) -> dx_core::Result<()> {
@@ -639,6 +764,13 @@ struct Supervisor {
     watchdog: Watchdog,
     trace: Option<Arc<TraceWriter>>,
     trace_session_started: bool,
+    touch: Option<TouchServer>,
+    touch_running: bool,
+    /// Whether touch was ever enabled during this session (survives stop so the
+    /// final snapshot can report that touch ran even after it was toggled off).
+    touch_ever_enabled: bool,
+    touch_port: u16,
+    last_touch_stats: TouchServerStats,
 }
 
 impl Supervisor {
@@ -696,6 +828,11 @@ impl Supervisor {
             stop_report: None,
             trace,
             trace_session_started: false,
+            touch: None,
+            touch_running: false,
+            touch_ever_enabled: false,
+            touch_port: 0,
+            last_touch_stats: TouchServerStats::default(),
             config,
             capture: deps.capture,
             link: deps.link,
@@ -727,6 +864,24 @@ impl Supervisor {
             }
             Command::KeyframeRequested => {
                 self.handle_keyframe_request();
+                false
+            }
+            Command::SetTouch { enabled, reply } => {
+                let result = self.set_touch_enabled(enabled);
+                let _ = reply.send(result);
+                false
+            }
+            Command::ReleaseInput { reply } => {
+                let result = self.release_touch("控制窗口已关闭");
+                let _ = reply.send(result);
+                false
+            }
+            Command::PhoneNotice(notice) => {
+                self.push_event(SessionEventKind::PhoneNotice {
+                    code: notice.code,
+                    kind: notice.kind.as_str().to_string(),
+                    message: notice.message,
+                });
                 false
             }
             Command::Shutdown { reply } => {
@@ -782,6 +937,13 @@ impl Supervisor {
         self.trace_session_started = false;
         self.last_capture_fail_ms = None;
         self.ever_client = false;
+        if self.touch_running || self.touch.is_some() {
+            self.stop_touch_server(false);
+        }
+        self.touch_running = false;
+        self.touch_ever_enabled = false;
+        self.touch_port = 0;
+        self.last_touch_stats = TouchServerStats::default();
         self.emit_state_changed(from, SessionState::Starting);
         let initial_serial = self
             .link
@@ -874,6 +1036,11 @@ impl Supervisor {
             let now = self.clock.now_monotonic_ms();
             self.start_capture_attempt(now);
         }
+        if self.config.touch {
+            if let Err(err) = self.start_touch_server() {
+                (self.log)(&format!("触摸通道启动失败: {err}"));
+            }
+        }
         Ok(StartReport {
             state: started_state,
             port: self.port,
@@ -900,6 +1067,7 @@ impl Supervisor {
         let _ = self.machine.transition(SessionTrigger::Stop)?;
         self.emit_state_changed(state, SessionState::Stopping);
         self.push_event(SessionEventKind::Stopping);
+        self.stop_touch_server(false);
         let server_started = Instant::now();
         if let Some(server) = &self.server {
             server.stop();
@@ -1004,6 +1172,12 @@ impl Supervisor {
                 ));
             }
             self.trace_session_started = true;
+        }
+        if self.touch_running {
+            if let Some(server) = &self.touch {
+                server.set_rect(self.config.touch_rect);
+                server.set_device(self.config.touch_device.clone());
+            }
         }
         Ok(started)
     }
@@ -1358,6 +1532,109 @@ impl Supervisor {
         self.start_capture_attempt(now);
     }
 
+    fn touch_config(&self) -> TouchConfig {
+        let command_sender = Arc::clone(&self.command_sender);
+        let on_notice: NoticeHook = Arc::new(move |notice: PhoneNotice| {
+            send_from_callback(&command_sender, Command::PhoneNotice(notice));
+        });
+        TouchConfig {
+            port: self.config.touch_port,
+            rect: self.config.touch_rect,
+            device: self.config.touch_device.clone(),
+            auth: self.config.touch_auth,
+            auth_secret: self.config.touch_secret.clone(),
+            inject: self.config.touch_inject.clone(),
+            log: Arc::clone(&self.log),
+            on_notice,
+            ..TouchConfig::default()
+        }
+    }
+
+    fn start_touch_server(&mut self) -> dx_core::Result<u16> {
+        if self.touch_running {
+            return Ok(self.touch_port);
+        }
+        let mut server = TouchServer::new(self.touch_config())?;
+        let port = server.start()?;
+        self.touch_port = port;
+        self.touch_running = true;
+        self.touch_ever_enabled = true;
+        self.last_touch_stats = TouchServerStats::default();
+        self.touch = Some(server);
+        (self.log)(TOUCH_ENABLED_LOG);
+        Ok(port)
+    }
+
+    fn stop_touch_server(&mut self, log_disabled: bool) {
+        let Some(mut server) = self.touch.take() else {
+            return;
+        };
+        if self.touch_running {
+            server.stop();
+            self.touch_running = false;
+            (self.log)("触摸通道已停止");
+        }
+        self.last_touch_stats = server.stats();
+        if log_disabled {
+            (self.log)(TOUCH_DISABLED_LOG);
+        }
+    }
+
+    fn set_touch_enabled(&mut self, enabled: bool) -> bool {
+        if enabled {
+            if self.touch_running {
+                return true;
+            }
+            match self.start_touch_server() {
+                Ok(_) => {
+                    self.push_event(SessionEventKind::TouchChanged { enabled: true });
+                    true
+                }
+                Err(err) => {
+                    (self.log)(&format!("触摸通道启动失败: {err}"));
+                    false
+                }
+            }
+        } else {
+            if !self.touch_running {
+                return false;
+            }
+            self.stop_touch_server(true);
+            self.push_event(SessionEventKind::TouchChanged { enabled: false });
+            false
+        }
+    }
+
+    fn release_touch(&mut self, why: &str) -> bool {
+        match &self.touch {
+            Some(server) if self.touch_running => server.release(why),
+            _ => false,
+        }
+    }
+
+    fn touch_snapshot(&self) -> TouchSnapshot {
+        let live = self.touch.as_ref().map(|server| server.stats());
+        let stats = live
+            .clone()
+            .unwrap_or_else(|| self.last_touch_stats.clone());
+        TouchSnapshot {
+            enabled: self.touch_ever_enabled,
+            active: self.touch_running,
+            port: self.touch_port,
+            auth: self.config.touch_auth.as_str().to_string(),
+            active_client: stats.active_client.clone(),
+            events: stats.events,
+            clients: stats.clients,
+            notices: stats.notices,
+            received: stats.received,
+            merged: stats.merged,
+            double_clicks: stats.double_clicks,
+            rejected_auth: stats.rejected_auth,
+            legacy_clients: stats.legacy_clients,
+            authenticated_clients: stats.authenticated_clients,
+        }
+    }
+
     fn snapshot(&self) -> SessionSnapshot {
         let now = self.clock.now_monotonic_ms();
         let server_stats = self
@@ -1459,6 +1736,7 @@ impl Supervisor {
             events: self.events.clone(),
             stop: self.stop_report.clone(),
             wire_bytes,
+            touch: self.touch_snapshot(),
         }
     }
 }

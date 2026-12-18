@@ -513,6 +513,7 @@ fn test_config() -> SessionConfig {
         link_retry: Duration::from_millis(50),
         link_retry_back: Duration::from_secs(10),
         keyframe_min_interval: Duration::from_millis(100),
+        ..SessionConfig::default()
     }
 }
 

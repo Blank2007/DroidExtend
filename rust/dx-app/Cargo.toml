@@ -11,6 +11,7 @@ publish.workspace = true
 dx-shell = { path = "../dx-shell" }
 dx-session = { path = "../dx-session" }
 dx-media = { path = "../dx-media" }
+dx-input = { path = "../dx-input" }
 dx-update = { path = "../dx-update" }
 dx-display = { path = "../dx-display" }
 dx-device = { path = "../dx-device" }

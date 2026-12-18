@@ -2178,6 +2178,7 @@ fn session_config(port: u16) -> SessionConfig {
         link_retry: Duration::from_millis(60),
         link_retry_back: Duration::from_millis(120),
         keyframe_min_interval: Duration::from_millis(150),
+        ..SessionConfig::default()
     }
 }
 

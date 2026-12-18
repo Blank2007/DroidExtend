@@ -1,0 +1,52 @@
+DroidExtend input CLI (stage 6: touch reverse control with compatible auth)
+
+USAGE:
+    dx-app input serve --port N [OPTIONS]
+    dx-app input map --nx N --ny N [OPTIONS]
+    dx-app input desktop [--json]
+    dx-app input auth-vector [--secret HEX] [--nonce N] [--json]
+    dx-app input help [serve|map|desktop|auth-vector]
+
+SUBCOMMANDS:
+    serve        Run the loopback touch listener (9-byte records, single active
+                 connection, MOVE folding, gestures, double-click, watchdog).
+    map          Map normalized phone coordinates to screen pixels and SendInput
+                 absolute ticks without injecting anything.
+    desktop      Print the physical and virtual desktop rectangles.
+    auth-vector  Print the deterministic auth extension vector (challenge/proof).
+    help         Show this help or a subcommand help.
+
+OPTIONS (serve):
+    --port N                  Listen port on 127.0.0.1; 0 picks a free port (default 27184)
+    --duration SEC            Run for SEC seconds (default: run until killed)
+    --rect X,Y,W,H            Target rectangle mapped by touch (default: virtual desktop)
+    --device NAME             Display device to follow (e.g. \.\DISPLAY31)
+    --desktop L,T,W,H         Override the physical desktop rectangle (tests)
+    --auth off|compat|strict  Auth extension mode (default compat)
+    --secret HEX              Fixed 32-byte auth secret (hex; default random per server)
+    --inject win32|null|record  Injection backend (default win32)
+    --record FILE             JSONL injection log (required when --inject record)
+    --double-click-ms N       Double-click window override in ms (default: system value, clamped 100..=1000)
+    --watchdog-ms N           Watchdog period in ms (default 2000)
+    --stuck-after SEC         Release a held press after SEC seconds (default 30)
+    --sync-ttl-ms N           Display mapping refresh interval in ms (default 1000)
+    --auth-window-ms N        Auth failure sliding window in ms (default 10000)
+    --auth-cooldown-ms N      Auth failure cooldown in ms (default 10000)
+    --auth-fail-threshold N   Failures in window before cooldown (default 5)
+    --json                    Print only the final summary as JSON on stdout
+
+OPTIONS (map):
+    --nx N --ny N             Normalized coordinates 0..=65535
+    --rect X,Y,W,H            Target rectangle (default: device rect or virtual desktop)
+    --device NAME             Follow this display device when --rect is omitted
+    --desktop L,T,W,H         Override the physical desktop rectangle
+
+OPTIONS (auth-vector):
+    --secret HEX              Secret bytes (default 000102...1f)
+    --nonce N                 Challenge nonce u32, decimal or 0x hex (default 0x11223344)
+
+Logs and the listen line are written to stderr immediately; JSON mode writes
+only the final summary to stdout. Exit codes: 0 success, 1 runtime error,
+2 usage error.
+
+=== stderr ===

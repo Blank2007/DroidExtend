@@ -132,7 +132,7 @@ SUMMARY_KEYS = {
     "keyframe_requests", "frames_sent", "bytes_sent", "dropped", "slow",
     "server", "capture", "client", "link", "recoveries", "last_stats_line",
     "events", "logs", "stop", "warnings",
-    "wire_bytes", "backend_used", "trace_path",
+    "wire_bytes", "backend_used", "trace_path", "touch",
 }
 LOG_LINE_RE = re.compile(r"^\d{2}:\d{2}:\d{2} \[(INFO|WARN)\] .+$")
 
@@ -342,8 +342,20 @@ class Phone:
             pass
 
 
+TOUCH_KEYS = {
+    "enabled", "active", "port", "auth", "active_client", "events", "clients",
+    "notices", "received", "merged", "double_clicks", "rejected_auth",
+    "legacy_clients", "authenticated_clients",
+}
+
+
 def assert_summary_shape(testcase, summary):
     testcase.assertEqual(set(summary.keys()), SUMMARY_KEYS)
+    testcase.assertEqual(set(summary["touch"].keys()), TOUCH_KEYS)
+    testcase.assertEqual(summary["touch"]["enabled"], False)
+    testcase.assertEqual(summary["touch"]["active"], False)
+    testcase.assertEqual(summary["touch"]["port"], 0)
+    testcase.assertEqual(summary["touch"]["auth"], "compat")
     testcase.assertEqual(
         set(summary["server"].keys()),
         {"sent", "dropped", "bytes", "clients", "slow", "send_ms"},

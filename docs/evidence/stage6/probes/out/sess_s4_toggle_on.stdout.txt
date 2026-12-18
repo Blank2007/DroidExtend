@@ -1,0 +1,142 @@
+{
+  "backend_used": "replay",
+  "bytes_sent": 0,
+  "capture": {
+    "active": false,
+    "backend": "replay",
+    "bytes": 4060,
+    "capture_fps": 59.445178335535005,
+    "capture_mbps": 0.013791281373844121,
+    "fps": 60,
+    "frames": 140,
+    "height": 1080,
+    "width": 1920
+  },
+  "client": {
+    "connected": false,
+    "hz": 0,
+    "keyframe_requests": 0,
+    "last_stats": null,
+    "portrait": null,
+    "stats_age_ms": null
+  },
+  "clients_total": 0,
+  "dropped": 0,
+  "duration_requested_ms": 2300,
+  "elapsed_ms": 2323,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 2,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 2,
+      "detail": "replay 1920x1080@60",
+      "kind": "capture_started",
+      "seq": 3
+    },
+    {
+      "at_ms": 809,
+      "detail": "enabled=true",
+      "kind": "touch_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 2303,
+      "detail": "listening->stopping",
+      "kind": "state_changed",
+      "seq": 5
+    },
+    {
+      "at_ms": 2303,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 6
+    },
+    {
+      "at_ms": 2323,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 7
+    },
+    {
+      "at_ms": 2323,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 8
+    }
+  ],
+  "ever_client": false,
+  "frames_sent": 0,
+  "keyframe_requests": 0,
+  "last_stats_line": null,
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "18:39:10 [INFO] 监听 127.0.0.1:52492，等待手机连接…",
+    "18:39:10 [INFO] 编码器 h264_nvenc / 采集 replay",
+    "18:39:11 [INFO] 触摸通道监听 127.0.0.1:52496",
+    "18:39:11 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+    "18:39:11 [INFO] touch toggle at 0.800s: touch on",
+    "18:39:11 [INFO] 触摸通道已连接: 127.0.0.1:52497",
+    "18:39:11 [INFO] 触摸通道已断开",
+    "18:39:12 [INFO] 触摸通道已停止",
+    "18:39:12 [INFO] 会话已停止"
+  ],
+  "ok": true,
+  "port": 52492,
+  "reconnects": 0,
+  "recoveries": 0,
+  "server": {
+    "bytes": 0,
+    "clients": 0,
+    "dropped": 0,
+    "send_ms": 0.0,
+    "sent": 0,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 6,
+  "stage_name": "input-touch",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 0,
+    "elapsed_ms": 20,
+    "server_stop_ms": 2,
+    "state": "stopped"
+  },
+  "touch": {
+    "active": false,
+    "active_client": null,
+    "auth": "off",
+    "authenticated_clients": 0,
+    "clients": 1,
+    "double_clicks": 0,
+    "enabled": true,
+    "events": 2,
+    "legacy_clients": 0,
+    "merged": 0,
+    "notices": 0,
+    "port": 52496,
+    "received": 2,
+    "rejected_auth": 0
+  },
+  "trace_path": null,
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 0
+}

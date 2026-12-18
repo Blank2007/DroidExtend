@@ -1,0 +1,111 @@
+     Running unittests src\lib.rs (target\debug\build\dx-app/8f4963e1e6aeeea6\out\dx_app-8f4963e1e6aeeea6.exe)
+running 107 tests
+test result: ok. 107 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.03s
+     Running unittests src\main.rs (target\debug\build\dx-app/1a6d6037396997f9\out\dx_app-1a6d6037396997f9.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\stage3_cli.rs (target\debug\build\dx-app/67296f078ad2044f\out\stage3_cli-67296f078ad2044f.exe)
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+     Running tests\stage4_cli.rs (target\debug\build\dx-app/e5eb5d7fa8bc386c\out\stage4_cli-e5eb5d7fa8bc386c.exe)
+running 10 tests
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+     Running tests\stage5_gap03_cli.rs (target\debug\build\dx-app/03449ce06aa9a6b3\out\stage5_gap03_cli-03449ce06aa9a6b
+running 15 tests
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running unittests src\lib.rs (target\debug\build\dx-core/872c4e0aacf55769\out\dx_core-872c4e0aacf55769.exe)
+running 132 tests
+test result: ok. 132 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests\stage1_contract.rs (target\debug\build\dx-core/6e57866884417f6b\out\stage1_contract-6e57866884417f6b
+running 48 tests
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running unittests src\lib.rs (target\debug\build\dx-device/eebf2291eb058939\out\dx_device-eebf2291eb058939.exe)
+running 252 tests
+test adb::tests::run_rejects_empty_and_blank_serial_before_running ... ok
+test result: ok. 252 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+     Running tests\stage2_contract.rs (target\debug\build\dx-device/aaaf2e94e243e64d\out\stage2_contract-aaaf2e94e243e6
+running 74 tests
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+     Running unittests src\lib.rs (target\debug\build\dx-display/36da7b4088449b3f\out\dx_display-36da7b4088449b3f.exe)
+running 66 tests
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src\lib.rs (target\debug\build\dx-input/d8ea35f7f1a464d5\out\dx_input-d8ea35f7f1a464d5.exe)
+running 35 tests
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\loopback.rs (target\debug\build\dx-input/4785dd62deb74069\out\loopback-4785dd62deb74069.exe)
+running 16 tests
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.04s
+     Running unittests src\lib.rs (target\debug\build\dx-media/0c6a0cc8dafd6ebe\out\dx_media-0c6a0cc8dafd6ebe.exe)
+running 115 tests
+test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+     Running unittests src\lib.rs (target\debug\build\dx-protocol/1759325fb42ab2ba\out\dx_protocol-1759325fb42ab2ba.exe
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\stage3_contract.rs (target\debug\build\dx-protocol/40078f22f87442b7\out\stage3_contract-40078f22f874
+running 53 tests
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests\vectors_clock.rs (target\debug\build\dx-protocol/9262b44dd62591c3\out\vectors_clock-9262b44dd62591c3
+running 18 tests
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests\vectors_touch.rs (target\debug\build\dx-protocol/fe09005339eb60cb\out\vectors_touch-fe09005339eb60cb
+running 20 tests
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests\vectors_uplink.rs (target\debug\build\dx-protocol/052404c9907edec2\out\vectors_uplink-052404c9907ede
+running 8 tests
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\vectors_video.rs (target\debug\build\dx-protocol/055cd4bf405705d9\out\vectors_video-055cd4bf405705d9
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src\lib.rs (target\debug\build\dx-session/810b5d2d9f1a7293\out\dx_session-810b5d2d9f1a7293.exe)
+running 80 tests
+test state::tests::start_while_active_is_rejected_with_already_or_running ... ok
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests\server_loopback.rs (target\debug\build\dx-session/46cf7d77f3754608\out\server_loopback-46cf7d77f3754
+running 17 tests
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+     Running tests\session_behavior.rs (target\debug\build\dx-session/d4531f9ae500fad3\out\session_behavior-d4531f9ae50
+running 6 tests
+test client_connects_streams_and_reconnects_while_capture_keeps_running ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+     Running tests\stage3_contract.rs (target\debug\build\dx-session/0d1f4ad77a4b002a\out\stage3_contract-0d1f4ad77a4b0
+running 59 tests
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+     Running unittests src\lib.rs (target\debug\build\dx-shell/d374acb914547eaf\out\dx_shell-d374acb914547eaf.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\dx-update/7cc07a352882fd8e\out\dx_update-7cc07a352882fd8e.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\main.rs (target\debug\build\xtask/fe75746b30809074\out\xtask-fe75746b30809074.exe)
+running 16 tests
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_app
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_core
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_device
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_display
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_input
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_media
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_protocol
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_session
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_shell
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests dx_update
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

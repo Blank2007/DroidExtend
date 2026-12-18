@@ -1,0 +1,217 @@
+{
+  "backend_used": "native",
+  "bytes_sent": 6615461,
+  "capture": {
+    "active": false,
+    "backend": "native",
+    "bytes": 6616583,
+    "capture_fps": 120.2113606340819,
+    "capture_mbps": 1.3373104359313077,
+    "fps": 120,
+    "frames": 4157,
+    "height": 1600,
+    "width": 2560
+  },
+  "capture_attempts": [
+    {
+      "backend": "native",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "client": {
+    "connected": false,
+    "hz": 120,
+    "keyframe_requests": 0,
+    "last_stats": {
+      "kbps": 1237,
+      "latency_ms": 14,
+      "recv_fps": 120,
+      "shown_fps": 120
+    },
+    "portrait": false,
+    "stats_age_ms": 1221
+  },
+  "clients_total": 2,
+  "dropped": 0,
+  "duration_requested_ms": 35360,
+  "elapsed_ms": 35992,
+  "events": [
+    {
+      "at_ms": 0,
+      "detail": "idle->starting",
+      "kind": "state_changed",
+      "seq": 1
+    },
+    {
+      "at_ms": 1,
+      "detail": "starting->listening",
+      "kind": "state_changed",
+      "seq": 2
+    },
+    {
+      "at_ms": 40,
+      "detail": "127.0.0.1:65070 hz=120",
+      "kind": "client_connected",
+      "seq": 3
+    },
+    {
+      "at_ms": 40,
+      "detail": "listening->streaming",
+      "kind": "state_changed",
+      "seq": 4
+    },
+    {
+      "at_ms": 1288,
+      "detail": "native 2560x1600@120",
+      "kind": "capture_started",
+      "seq": 5
+    },
+    {
+      "at_ms": 1288,
+      "detail": "127.0.0.1:65077 hz=120",
+      "kind": "client_connected",
+      "seq": 6
+    },
+    {
+      "at_ms": 12657,
+      "detail": "采集 120 fps · 发送 1.2 Mbps · 手机 收 120 fps / 显示 119 fps · 12 ms",
+      "kind": "stats",
+      "seq": 7
+    },
+    {
+      "at_ms": 35892,
+      "detail": "streaming->stopping",
+      "kind": "state_changed",
+      "seq": 8
+    },
+    {
+      "at_ms": 35892,
+      "detail": "",
+      "kind": "stopping",
+      "seq": 9
+    },
+    {
+      "at_ms": 35992,
+      "detail": "stopping->stopped",
+      "kind": "state_changed",
+      "seq": 10
+    },
+    {
+      "at_ms": 35992,
+      "detail": "",
+      "kind": "stopped",
+      "seq": 11
+    }
+  ],
+  "ever_client": true,
+  "frames_sent": 4156,
+  "keyframe_requests": 0,
+  "last_stats_line": "采集 120 fps · 发送 1.2 Mbps · 手机 收 120 fps / 显示 119 fps · 12 ms",
+  "link": {
+    "attempts": 0,
+    "enabled": false,
+    "link_back": false,
+    "repairs": 0,
+    "serial": null
+  },
+  "logs": [
+    "18:38:07 [INFO] ensure-reverse: ok (serial d1de99c4)",
+    "18:38:07 [INFO] 监听 127.0.0.1:27183，等待手机连接…",
+    "18:38:07 [INFO] 触摸通道监听 127.0.0.1:27184",
+    "18:38:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+    "18:38:07 [INFO] 触摸通道已连接: 127.0.0.1:65067",
+    "18:38:07 [INFO] 手机面板刷新率 120Hz",
+    "18:38:07 [INFO] 手机已连接: 127.0.0.1:65070",
+    "18:38:07 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+    "18:38:07 [INFO] 手机方向: 横屏",
+    "18:38:07 [INFO] 触摸通道已断开",
+    "18:38:07 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+    "18:38:07 [INFO]   [native] adapter 0: NVIDIA GeForce RTX 5070 Laptop GPU",
+    "18:38:07 [INFO]   [native] output 0: \\\\.\\DISPLAY1 desktop rect 0,0 2560x1600",
+    "18:38:07 [INFO] launch: force-stop com.droidextend",
+    "18:38:08 [INFO]   [native] duplication 2560x1600 -> encode 2560x1600",
+    "18:38:08 [INFO]   [native] source origin: 0,0 (absolute cursor coordinates are offset by this)",
+    "18:38:08 [INFO]   [native] nvEncodeAPI.dll supports API 13.0",
+    "18:38:08 [INFO]   [native] rc cfg: mode=1 avg=40000000 max=40000000 vbv=1333333 initDelay=1333333 tq=20 la=0 reorder=1 lazy=0 pass=0 fr=120/1",
+    "18:38:08 [INFO]   [native] nvenc h264 2560x1600 @120 fps p1 vbr cq=20 cap=40 Mbps gop=infinite vbv=1333333 bits zeroReorder=1 lowDelay",
+    "18:38:08 [INFO]   [native] video processor: inputs=5 alpha_stream=yes -> pointer not drawn",
+    "18:38:08 [INFO]   [native] win32 cursor: flags=0x1 pos=2557,1303",
+    "18:38:08 [INFO] launch: started com.droidextend/.MainActivity",
+    "18:38:08 [INFO] 手机面板刷新率 120Hz",
+    "18:38:08 [INFO] 手机已连接: 127.0.0.1:65077",
+    "18:38:08 [INFO] 触摸通道已连接: 127.0.0.1:65076",
+    "18:38:08 [INFO] 已发送握手 2560x1600@120  NVENC VBR Q20 · 40Mbps",
+    "18:38:08 [INFO] 手机方向: 横屏",
+    "18:38:09 [INFO]   native 采集已开始 2560x1600@120",
+    "18:38:09 [INFO] 编码器 h264_nvenc / 采集 native",
+    "18:38:09 [INFO] 手机: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency",
+    "18:38:09 [INFO] 手机: decoder uses hardware codec c2.qti.avc.decoder",
+    "18:38:09 [INFO] 手机: decoder configured video/avc 2560x1600 lowLatency=true csd=35",
+    "18:38:09 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+    "18:38:09 [INFO] 手机: first frame rendered to the surface",
+    "18:38:12 [INFO] 触摸认证失败: 127.0.0.1:65076",
+    "18:38:12 [INFO] 触摸通道已断开",
+    "18:38:14 [INFO] 触摸通道已连接: 127.0.0.1:52522",
+    "18:38:14 [INFO] 触摸认证失败: 127.0.0.1:52522",
+    "18:38:14 [INFO] 触摸通道已断开",
+    "18:38:15 [INFO] 触摸通道已连接: 127.0.0.1:52527",
+    "18:38:15 [INFO] 触摸认证失败: 127.0.0.1:52527",
+    "18:38:15 [INFO] 触摸通道已断开",
+    "18:38:18 [INFO] 触摸通道已连接: 127.0.0.1:52886",
+    "18:38:20 [INFO] 采集 120 fps · 发送 1.2 Mbps · 手机 收 120 fps / 显示 119 fps · 12 ms",
+    "18:38:21 [INFO] 触摸认证失败: 127.0.0.1:52886",
+    "18:38:21 [INFO] 触摸通道已断开",
+    "18:38:22 [INFO] 触摸通道已连接: 127.0.0.1:52896",
+    "18:38:22 [INFO] 触摸认证失败: 127.0.0.1:52896",
+    "18:38:22 [INFO] 触摸认证失败次数过多，暂停接受连接 10 秒",
+    "18:38:22 [INFO] 触摸通道已断开",
+    "18:38:43 [INFO] 触摸通道已停止",
+    "18:38:43 [INFO]   native 采集已停止: 帧 4157，字节 6616583，dropped 0",
+    "18:38:43 [INFO] 会话已停止",
+    "18:38:43 [INFO] exit: force-stop com.droidextend"
+  ],
+  "ok": true,
+  "port": 27183,
+  "reconnects": 1,
+  "recoveries": 0,
+  "server": {
+    "bytes": 6615461,
+    "clients": 2,
+    "dropped": 0,
+    "send_ms": 238.1646999999998,
+    "sent": 4156,
+    "slow": 0
+  },
+  "slow": 0,
+  "stage": 6,
+  "stage_name": "input-touch",
+  "state": "stopped",
+  "stop": {
+    "already_stopped": false,
+    "capture_stop_ms": 58,
+    "elapsed_ms": 100,
+    "server_stop_ms": 7,
+    "state": "stopped"
+  },
+  "touch": {
+    "active": false,
+    "active_client": null,
+    "auth": "strict",
+    "authenticated_clients": 0,
+    "clients": 7,
+    "double_clicks": 0,
+    "enabled": true,
+    "events": 0,
+    "legacy_clients": 0,
+    "merged": 0,
+    "notices": 0,
+    "port": 27184,
+    "received": 0,
+    "rejected_auth": 6
+  },
+  "trace_path": "D:\\dsh projects\\droid-extend\\tools\\tmp\\stage6-touch\\evidence\\run3-strict\\trace.jsonl",
+  "version": "3.0.0-beta.6",
+  "warnings": [],
+  "wire_bytes": 6665333
+}

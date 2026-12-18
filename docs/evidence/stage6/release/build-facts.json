@@ -1,0 +1,32 @@
+{
+  "built_at": "2026-12-19 03:23:48 +0800",
+  "files": {
+    "DroidExtend-Setup-3.0.0-beta.7.exe": {
+      "size": 41529373,
+      "sha256": "FB501D9508A47559061C97A7C35F72FC907B3B018671FC62ECD1B704CB27A80D",
+      "mtime": "2026-12-19 03:16:01"
+    },
+    "DroidExtend.apk": {
+      "size": 153891,
+      "sha256": "7152853C80D400D5C81C8014CEC7D14222CF449682CF36EFE8EE935F5C823074",
+      "mtime": "2026-12-19 03:15:23"
+    },
+    "dx-app-3.0.0-beta.7.exe": {
+      "size": 3251712,
+      "sha256": "E2AD969F2467649C3F11E8DF44A94F4CD102B2B81EB69F42263404CD3097D6E3",
+      "mtime": "2026-12-19 03:15:18"
+    }
+  },
+  "debug_dx_app": {
+    "size": 5221888,
+    "sha256": "D9875156FA8F3A642EA14B33D56E880BF4E82F8DF8B5822E7869E63D916C9FB3",
+    "mtime": "2026-12-19 02:36:16"
+  },
+  "dx_app_version_output": "DroidExtend 3.0.0-beta.7 (stage 6: input-touch)",
+  "debug_dx_app_version_output": "DroidExtend 3.0.0-beta.6 (stage 6: input-touch)",
+  "cargo_lock": {
+    "size": 4206,
+    "sha256": "4715018f7da9a2e3c153cf37cc08d9c364b3b5388cd49d32c4abcd6b0b53dc90"
+  },
+  "release_sha256": "E2AD969F2467649C3F11E8DF44A94F4CD102B2B81EB69F42263404CD3097D6E3"
+}

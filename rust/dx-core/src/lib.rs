@@ -38,14 +38,14 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Current stage of the Rust rewrite (`5` = media capture and measurement).
-pub const STAGE: u32 = 5;
+/// Current stage of the Rust rewrite (`6` = touch input and coordinate mapping).
+pub const STAGE: u32 = 6;
 
 /// Short, machine-readable name of the current stage.
-pub const STAGE_NAME: &str = "media-capture";
+pub const STAGE_NAME: &str = "input-touch";
 
 /// One-sentence summary of what the current stage covers.
-pub const STAGE_SUMMARY: &str = "Stage 5: media capture and measurement; dx-media orchestrates the frozen DroidCapture.exe and ffmpeg backends (Annex-B access units, bounded queue with backpressure, per-AU timestamps, IDR requests, crash/access-lost recovery, native perf and fallback), the measurement chain records t_stamp/t_send/wire bytes and the bench tools compare native/ffmpeg and old/Rust arms with A/A noise checks; the release pipeline is untouched.";
+pub const STAGE_SUMMARY: &str = "Stage 6: touch input and coordinate mapping; dx-input provides the 27184 touch listener, Win32/Null/Record injection, the 9-byte gesture/double-click/watchdog state machine, single active connection ownership and compatible/strict authentication; dx-session and dx-app integrate runtime switching, release-on-close and loopback/real-device validation without changing the existing 9-byte protocol or the release pipeline.";
 
 /// Returns the workspace version shared by every crate.
 #[must_use]
@@ -73,9 +73,9 @@ mod tests {
     }
 
     #[test]
-    fn stage_constants_describe_stage_five() {
-        assert_eq!(STAGE, 5);
-        assert_eq!(STAGE_NAME, "media-capture");
+    fn stage_constants_describe_stage_six() {
+        assert_eq!(STAGE, 6);
+        assert_eq!(STAGE_NAME, "input-touch");
         assert!(!STAGE_SUMMARY.trim().is_empty());
     }
 

@@ -17,7 +17,7 @@
 
 | ADR | 决策主题 | 状态 | 主要验证 / 复核阶段 |
 |---|---|---|---|
-| ADR-001 | 无线程运行时：OS 线程 + crossbeam/parking_lot | 已接受（阶段 1/2/3/5 复核实现） | 阶段 1、3、5、6、7 |
+| ADR-001 | 无线程运行时：OS 线程 + crossbeam/parking_lot | 已接受（阶段 1/2/3/5/6 复核实现） | 阶段 1、3、5、6、7 |
 | ADR-002 | 保留 HTML/CSS/JS 前端与宿主桥接迁移 | 阶段 0 接受 | 阶段 0、7 |
 | ADR-003 | DroidCapture.exe 冻结为 sidecar | 已接受（阶段 5 决策门结论：保留冻结 sidecar） | 阶段 5 决策门 |
 | ADR-004 | 协议冻结与兼容认证 / 能力协商 | 已接受 | 阶段 0、3、6、8 |
@@ -27,13 +27,13 @@
 | ADR-008 | 更新签名与安装回执 | 阶段 0 接受 | 阶段 9 |
 | ADR-009 | 最终移除 Python 与保留清单 | 已接受 | 阶段 8、9、10 |
 | ADR-010 | 标题栏方案：先验证 hybrid，必要时全 HTML | 阶段 0 接受 | 阶段 0、7 |
-| ADR-011 | 27184 触摸认证与最小提权 helper 评估 | 阶段 0 接受 | 阶段 6、8、9 |
-| ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3/4/5 沿用） | 阶段 0、1、9 |
+| ADR-011 | 27184 触摸认证与最小提权 helper 评估 | 阶段 0 接受（阶段 6 已实施兼容认证） | 阶段 6、8、9 |
+| ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3/4/5/6 沿用） | 阶段 0、1、9 |
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受 | 阶段 0、9 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
-**状态**：已接受（阶段 0 冻结；阶段 1/2/3/5 复核实现）。
+**状态**：已接受（阶段 0 冻结；阶段 1/2/3/5/6 复核实现）。
 
 **背景**：主机端的工作负载是 Win32 消息循环与 WebView2 STA、阻塞式子进程与管道读写、adb 调用、本机 TCP 监听、COM 与托盘；同时只服务一台手机、至多一个视频客户端与一个触摸连接。审计显示现有问题集中在共享 socket 超时、启停无守卫、`Event` 竞态与清理超时（H2、H4、H8），而非缺少异步 I/O 框架。
 
@@ -63,6 +63,8 @@
 **阶段 3 实施记录（2026-12-16）**：`dx-protocol` 为纯同步编解码/解析模型；`dx-session` 仍为 OS 线程 + `std::sync::mpsc::sync_channel` + `Mutex`/`Condvar` + 阻塞 `TcpListener`（每连接非阻塞 socket + 逻辑截止时间），未引入 Tokio/async、线程池、`crossbeam` 或 `parking_lot`，阶段 3 **未新增任何外部依赖**。`StreamServer` 单写者、独立读写截止时间与慢客户端隔离；会话监督线程串行处理命令并以 50 ms tick 驱动 pump/watchdog/stats；Replay 采集源为阶段 3 验证替身，真实采集留阶段 5。结果见 `阶段3-协议与会话.md` §2/§3。
 
 **阶段 5 实施记录（2026-12-18）**：`dx-media` 仍为 OS 线程 + `std::sync::mpsc::sync_channel`（采集线程 → 有界队列，默认容量 6）+ `Mutex`/`Condvar` 背压，队列满时阻塞采集读取线程而非丢帧；`DroidCapture.exe` / ffmpeg 子进程各由独立线程读取 stdout/stderr，H-01 后 stdout reader 延迟到启动稳定窗结束（默认 1200 ms）再开始读帧；`dx-session` 在原有监督线程 + 50 ms tick 上串行接入采集源、发送观察者与 trace 写盘，仍无 Tokio/async 运行时、线程池、`crossbeam` 或 `parking_lot`，阶段 5 未新增任何外部依赖。采样口径变化：采集侧逐 AU 改用 host 单调 µs 时间戳（`t_stamp_us`）+ native 时钟对齐（`offset = min(t_stamp − t_out)`、`t_enc_done_est = min(t_out + offset, t_stamp)`、`t_enc_start_est = done − enc`），发送侧记录 `t_send_us` 与真实 wire 字节（帧头 12 B + payload），握手改为 µs；`wire_bytes` 文档口径由旧 4 B 修正为 12 B（H-05）。结果见 `阶段5-采集与媒体编排.md` §2/§3 与 `docs/evidence/stage5/`。
+
+**阶段 6 实施记录（2026-12-19）**：`dx-input` 仍为 OS 线程 + `mpsc` 频道 + `Mutex`：监听线程 `accept_loop`（非阻塞 `TcpListener`，5 ms 轮询）；单一触摸 worker 线程通过 `mpsc::channel` 接收 `Command` 串行处理连接、手势状态与注入，同步查询（stats / release / accept 挑战）经每命令 `sync_channel(1)` 应答；每连接一个 `touch-reader-{conn_id}` 读线程（阻塞 socket + 写超时 1 s，EOF 时只释放本连接持有的状态）；看门狗线程按配置周期（默认 2 s）发 `WatchdogTick`，以 50 ms 唤醒片响应停止；`stop()` 幂等并 `join_bounded` 回收线程。`dx-session` 在原有监督线程 + 50 ms tick 上串行调用 `TouchServer` 启停、`set_touch`/`set_rect`/`set_device` 与 `release_input`。阶段 6 **未新增任何外部依赖**（`dx-input` 仅依赖 `dx-protocol` + `dx-core`；HMAC-SHA256 为 `auth.rs` 纯 Rust 无依赖实现），未引入 Tokio/async、线程池、`crossbeam` 或 `parking_lot`。结果见 `阶段6-输入与触摸.md` §2/§3、`docs/evidence/stage6/` 与 `tools/tmp/stage6-contract.md`。
 
 ## ADR-002 保留 HTML/CSS/JS 前端与宿主桥接迁移
 
@@ -321,7 +323,7 @@
 
 ## ADR-011 27184 触摸认证与最小提权 helper 评估
 
-**状态**：阶段 0 接受（阶段 0 记录；阶段 6/8 加兼容认证；阶段 9 评估拆 helper）。
+**状态**：阶段 0 接受（阶段 0 记录；阶段 6 已实施兼容认证（`AUTH=7`）；阶段 8 配套 Android 客户端握手；阶段 9 评估拆 helper）。
 
 **背景**：当前整个主机以管理员运行，`TouchServer` 绑定 `127.0.0.1:27184` 且无握手、认证或来源校验；本机非提权进程可连接并向提权进程注入鼠标事件，在 UIPI 下可能跨越完整性边界（H6）。触摸侧还叠加多连接、共享无锁注入、托盘不释放按键、NOTICE 类型不匹配等问题（H5）；桥接 `open_url`/`open_dir` 无白名单且页面无 CSP（H6）。已接受默认第 6 项要求阶段 0 记录 ADR、阶段 6/8 先加兼容认证、阶段 9 再评估拆最小提权 helper，不阻塞核心迁移。
 
@@ -346,9 +348,18 @@
 
 **验证 / 回滚**：loopback 单测覆盖溢出、旧连接、重连、多指、认证失败与旧 APK 兼容；真机手测点/拖/双击/右键/滚轮/长按/双指；验证运行中开关、托盘、断连释放、认证拒绝/限流与旧 APK 连接矩阵；做一次安全评审。回滚时认证可配置关闭/回退旧 `touch.py` 与旧 APK；helper 拆分失败则维持原架构并记录风险。
 
+**阶段 6 实施记录（2026-12-19）**：兼容认证已在 `dx-input` 实施，遵守 ADR-004 的兼容扩展约束，未改 9 字节 `<BHHI>` 记录格式与动作 1..6，`dx-protocol` 未改（AUTH 常量与纯 Rust HMAC 位于 `dx-input::auth`，`dx-protocol` 的通用记录编解码可直接承载未知动作）：
+
+- 动作码 `AUTH = 7`（`AUTH_VERSION`）；主机在 `auth != off` 时于 accept 后立即发送 9 字节挑战 `action=7, x=0xA001, y=1, z=nonce`（每连接随机 32 位；`AUTH_CHALLENGE_X`）；客户端回 4 条 9 字节响应 `action=7, x=0xA101+i, y=1, z=proof 第 i 个 u32 LE`（`AUTH_RESPONSE_RECORDS=4`、`AUTH_RESPONSE_X_BASE=0xA101`）；`proof = HMAC-SHA256(key=secret, msg = b"DroidExtend touch auth v1" || nonce_le)[0..16]`（`auth.rs` 纯 Rust 无依赖 SHA-256/HMAC，带 SHA-256 与 RFC 4231 HMAC 测试向量；比较为常量时间）。
+- 模式：`off`（不挑战、忽略 AUTH 记录、全部放行）/ `compat`（**默认**：放行未认证旧客户端，仅记一次 `旧版手机客户端（未认证）已连接: {addr}（兼容模式放行）`）/ `strict`（未认证或 proof 错误即拒绝并记 `触摸认证失败: {addr}`）；默认 secret 为每 `TouchServer` 实例 32 随机字节；CLI `--touch-secret` / `--secret` 强制 32 字节 hex。
+- 限流：10 s 滑动窗口内 ≥5 次认证失败进入 10 s 冷却：立即关闭新连接、不发挑战不写失败日志，仅记一次 `触摸认证失败次数过多，暂停接受连接 10 秒`；冷却结束后恢复（窗口/冷却时长/阈值可由 `input serve` 的 `--auth-window-ms`/`--auth-cooldown-ms`/`--auth-fail-threshold` 调整）。
+- 单活跃连接与注入状态：新连接接管前先释放旧注入状态并重置手势；旧连接 EOF 只释放本连接持有的状态（H5 修复）；看门狗默认 2 s 周期、30 s 无动作释放；`release_input`（`控制窗口已关闭`）、断连/接管/停止/长时间无动作均记 `触摸手势已被重置（…）`；NOTICE 强类型（`ScreenOff`/`ScreenOn`/`AppGone`/`Other`）；`stop()` 幂等关闭监听与全部在途连接。
+- 默认测试向量：secret `00 01 … 1f`、nonce `0x11223344` → challenge `0701a0010044332211`、proof `f1025801822045d2e282f36783648e02`；`dx-app input auth-vector` 可离线复算；Rust 与 Python 测试双向断言。
+- 验证：`cargo test --workspace --offline` 36 个 test result、**1174 passed / 0 failed / 0 ignored**（其中 `dx-input` 单测 35 + `tests/loopback.rs` 16）；`tests/test_touch_stage6.py` **27 tests OK**、`old_reference.py` 45/45、`e2e_touch.py --loopback-only` 8/8；独立探针 `probe_input.py` 140/140、`probe_session.py` 80/80；真机 6 run 全过（`run3-strict`：旧 2.4.9 APK 被拒 6 次并触发冷却日志；`run5-disconnect`：force-stop 后 154.5 ms 释放）；独立验证员最终报告 **PASS（限阶段 6 冻结边界）**，保留项 MINOR-1/2、OBS-1..8、GAP-1（Rust CLI 无 GUI/托盘调用方，阶段 7 补 `release_input` 端到端）、UNVERIFIED-1..5 见 `docs/evidence/stage6/verifier-report.md`。阶段 6 未做：Android 客户端认证握手（阶段 8，本次未改 Java/APK）、桥接 `open_url`/`open_dir` 白名单与 CSP、拆最小提权 helper（阶段 9 评估）。回滚：`--touch-auth off` / `compat`，或重装 2.4.9 回退旧 `host/touch.py`。
+
 ## ADR-012 Rust 工具链、CI 与发布工具链固定校验
 
-**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 2/3/4/5 沿用；阶段 9 扩展到完整构建）。
+**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 2/3/4/5/6 沿用；阶段 9 扩展到完整构建）。
 
 **背景**：本机没有 rustc/cargo/rustup，也没有 `g++`/`gcc`，但已有 MSVC 2022（`D:\msvc2022`）、WebView2 158 与 Inno Setup 6；§2 曾建议 GNU 工具链，审计修订建议 MSVC。发布侧可复现性不足：`tools/sdk` 被忽略且无校验和，`sdk_manifest` 与 `provision2.py`/CI 的扩展版本漂移，keystore 缺失时自动随机生成且密码硬编码，CI 不构建签名 APK，Inno 路径硬编码、无依赖锁定，`.spec` 过期且硬编码开发机路径，`release.py` 使用 `git add -A` 并跳过同名资产，notes 校验缺失（M9）。已接受默认第 1 项与第 13 项确认 rustup + MSVC + CI 及 Windows 10 2004+/11 x64 支持范围。
 
@@ -383,6 +394,8 @@
 **阶段 4 实施记录（2026-12-18）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 4 未新增依赖，`Cargo.lock` 仅随工作区版本 bump 更新。`xtask` 报告阶段 4（`display-control`）；实现提交 `c23e8a2`（tag `stage4-display-control`）；独立验证与本地门禁为 34 套件 963 测试全过（0 failed / 0 ignored），fmt/clippy `-D warnings` 通过，详见 `docs/evidence/stage4/gates-rust-frozen-verifier.txt` 与 `verifier-report.md`。按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.5：发布提交 `045e069565a5d0619175a2fc934d9dbd7155b3ee`（tag `v3.0.0-beta.5` → `045e069`），发布校验摘要 `docs/evidence/stage4/auto-release-3.0.0-beta.5.json`（1,319 B，6 资产、`latest` 仍为 `v2.4.9`）；GitHub Actions `Rust CI` run `50112920633` 在 `045e069` 上 success（归档 `docs/evidence/stage4/github-actions-rust-ci-045e069.json`，1,864 B）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
 
 **阶段 5 实施记录（2026-12-18）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 5 **未新增外部依赖**，`Cargo.lock` 因工作区版本 bump 更新为 4193 B（SHA-256 `bd5c133031fbc093d977c7bd18aecd5289a5eca435901059a16d1828e43caf56`），仅新增 `dx-session`/`dx-app` 对本地 `dx-media` 的路径依赖，外部依赖树未增删。`xtask` 报告阶段 5（`media-capture`）；本地全量门禁 **26 个 test result、1114 passed / 0 failed / 0 ignored**，`fmt --check`、`clippy --workspace --all-targets -- -D warnings`、`xtask check` 全过（`docs/evidence/stage5/gates-rust-final.txt`，独立验证员 wave1 1113 + H-08 新增 1 单测）；Python **318 tests OK**（`gates-python-final.txt`）。阶段 5 实现与发布合为发布提交 `0754ab54f5d93973eae2650adfd86a6d7b34d84e`（阶段 tag `v3.0.0-beta.6`，对象 `ce0840dad1aacfd9ca6d1cbcf24fe30a71b5fd07`，指向该提交）；按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.6，发布校验摘要 `docs/evidence/stage5/release/auto-release-3.0.0-beta.6.json`、CI 归档 `docs/evidence/stage5/release/github-actions-rust-ci-0754ab5.json`（run `50326151361` success）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
+
+**阶段 6 实施记录（2026-12-19）**：继续固定 `1.100.1` 与 `rust.yml`（未改）；阶段 6 **未新增外部依赖**，`Cargo.lock` 因工作区版本 bump 更新（bump 前 4206 B，仅新增 `dx-app` 对本地 `dx-input` 的路径依赖，外部依赖树未增删；bump 后哈希以发布提交为准）。`xtask` 报告阶段 6（`input-touch`）；本地全量门禁 **36 个 test result、1174 passed / 0 failed / 0 ignored**，`fmt --check`、`clippy --workspace --all-targets --offline -- -D warnings`、`xtask check` 全过（TEMP/TMP 指向工作区内 `rust\target\tmp\test-temp`，cargo `--offline`）；Python `tests/test_touch_stage6.py` **27 tests OK**、`old_reference.py` 45/45、`e2e_touch.py --loopback-only` 8/8。阶段 6 实现与发布合并：按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.7，发布提交 / tag `v3.0.0-beta.7` / CI run / 发布校验摘要待发布后回填（[[RELEASE_FACTS]]）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
 
 ## ADR-013 预发布 / 更新语义、回滚与安装回执
 

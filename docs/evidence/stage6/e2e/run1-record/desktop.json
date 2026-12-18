@@ -1,0 +1,16 @@
+{
+  "command": "desktop",
+  "ok": true,
+  "physical": {
+    "height": 1600,
+    "left": 0,
+    "top": 0,
+    "width": 2560
+  },
+  "virtual": {
+    "height": 1600,
+    "left": 0,
+    "top": 0,
+    "width": 2560
+  }
+}

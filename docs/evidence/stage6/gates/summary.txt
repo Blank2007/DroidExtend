@@ -1,0 +1,6 @@
+started 2026-12-19T02:43:02.0674623+08:00
+fmt exit=0 elapsed_ms=839
+clippy exit=0 elapsed_ms=314
+test exit=0 elapsed_ms=21813
+xtask exit=0 elapsed_ms=21554
+finished 2026-12-19T02:43:47.3208088+08:00

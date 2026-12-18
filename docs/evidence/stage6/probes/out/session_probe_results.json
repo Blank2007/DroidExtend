@@ -1,0 +1,407 @@
+{
+ "passed": 80,
+ "failed": 0,
+ "total": 80,
+ "results": [
+  {
+   "name": "s8 session help lists --touch <on|off>",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-port",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-rect",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-device",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-auth",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-secret",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-toggle-at",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-inject",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help lists --touch-record",
+   "ok": true,
+   "detail": "DroidExtend dx-app session -- replay or live-capture streaming session (stages 3/5/6)\n\nUSAGE:\n    dx-app session run --replay FILE [OPTIONS]\n    dx-app session run --capture auto|native|ddagrab|gdigra"
+  },
+  {
+   "name": "s8 session help documents default off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "s1 default off: rc 0 and ok true",
+   "ok": true,
+   "detail": "rc=0 ok=True"
+  },
+  {
+   "name": "s1 touch object keys exact",
+   "ok": true,
+   "detail": "['active', 'active_client', 'auth', 'authenticated_clients', 'clients', 'double_clicks', 'enabled', 'events', 'legacy_clients', 'merged', 'notices', 'port', 'received', 'rejected_auth']"
+  },
+  {
+   "name": "s1 touch snapshot off defaults",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'compat', 'authenticated_clients': 0, 'clients': 0, 'double_clicks': 0, 'enabled': False, 'events': 0, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 0, 'received': 0, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s1 no touch logs",
+   "ok": true,
+   "detail": "['18:39:04 [INFO] 监听 127.0.0.1:57194，等待手机连接…', '18:39:04 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s1 no touch_changed event",
+   "ok": true,
+   "detail": "['state_changed', 'state_changed', 'capture_started', 'state_changed', 'stopping', 'state_changed', 'stopped']"
+  },
+  {
+   "name": "s1 logs field mirrors stderr lines",
+   "ok": true,
+   "detail": "logs=3 stderr=3"
+  },
+  {
+   "name": "s2 rc 0 ok true",
+   "ok": true,
+   "detail": "rc=0 ok=True"
+  },
+  {
+   "name": "s2 touch snapshot after stop (OBS enabled mirrors --touch on)",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'enabled': True, 'events': 2, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 57200, 'received': 2, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s2 stats clients/events/received",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'enabled': True, 'events': 2, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 57200, 'received': 2, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s2 record flags [MOVE,LD,MOVE,LU]",
+   "ok": true,
+   "detail": "[{'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+  },
+  {
+   "name": "s2 record move dx/dy computed",
+   "ok": true,
+   "detail": "[{'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 10000, 'dy': 10000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+  },
+  {
+   "name": "s2 log ENABLED literal once",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 log listen literal",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 log connected literal",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 log disconnected literal",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 log stopped literal once",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 no disabled log at session stop",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 enabled and listen logs both present",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 OBS listen log precedes enabled log",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 stopped before session stopped",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s2 OBS no touch_changed event for startup enable",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "s2 port closed after exit",
+   "ok": true,
+   "detail": "57200"
+  },
+  {
+   "name": "s2 no reset log without held",
+   "ok": true,
+   "detail": "['18:39:05 [INFO] 监听 127.0.0.1:57199，等待手机连接…', '18:39:05 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:05 [INFO] 触摸通道监听 127.0.0.1:57200', '18:39:05 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:05 [INFO] 触摸通道已连接: 127.0.0.1:57201', '18:39:05 [INFO] 触摸通道已断开', '18:39:07 [INFO] 触摸通道已停止', '18:39:07 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 toggle log off",
+   "ok": true,
+   "detail": "(0.9, 'off')"
+  },
+  {
+   "name": "s3 client got EOF on toggle off",
+   "ok": true,
+   "detail": "eof=True"
+  },
+  {
+   "name": "s3 log DISABLED literal once",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 log stopped literal once",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 disabled after stopped",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 held released with LEFTUP",
+   "ok": true,
+   "detail": "[{'data': 0, 'dx': 20000, 'dy': 20000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+  },
+  {
+   "name": "s3 reset log reason touch service stopped",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 reset log before 触摸通道已停止 or around",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 enabled once disabled once",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s3 OBS touch_changed only enabled=false for runtime toggle",
+   "ok": true,
+   "detail": "[{'at_ms': 1039, 'detail': 'enabled=false', 'kind': 'touch_changed', 'seq': 4}]"
+  },
+  {
+   "name": "s3 summary touch after toggle off (OBS enabled stays true)",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'enabled': True, 'events': 1, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 57210, 'received': 1, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s3 port closed after toggle",
+   "ok": true,
+   "detail": "57210"
+  },
+  {
+   "name": "s3 no listen line at session stop",
+   "ok": true,
+   "detail": "['18:39:07 [INFO] 监听 127.0.0.1:57209，等待手机连接…', '18:39:07 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:07 [INFO] 触摸通道监听 127.0.0.1:57210', '18:39:07 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:07 [INFO] 触摸通道已连接: 127.0.0.1:57211', '18:39:08 [INFO] 触摸手势已被重置（触摸服务已停止）', '18:39:08 [INFO] 触摸通道已断开', '18:39:08 [INFO] 触摸通道已停止', '18:39:08 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）', '18:39:08 [INFO] touch toggle at 0.900s: touch off', '18:39:09 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s4 no touch listen before toggle",
+   "ok": true,
+   "detail": "ports=[52496]"
+  },
+  {
+   "name": "s4 toggle log on after 0.8",
+   "ok": true,
+   "detail": "(0.8, 'on')"
+  },
+  {
+   "name": "s4 enabled log + listen after toggle",
+   "ok": true,
+   "detail": "['18:39:10 [INFO] 监听 127.0.0.1:52492，等待手机连接…', '18:39:10 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:11 [INFO] 触摸通道监听 127.0.0.1:52496', '18:39:11 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:11 [INFO] touch toggle at 0.800s: touch on', '18:39:11 [INFO] 触摸通道已连接: 127.0.0.1:52497', '18:39:11 [INFO] 触摸通道已断开', '18:39:12 [INFO] 触摸通道已停止', '18:39:12 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s4 no disabled log at session stop",
+   "ok": true,
+   "detail": "['18:39:10 [INFO] 监听 127.0.0.1:52492，等待手机连接…', '18:39:10 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:11 [INFO] 触摸通道监听 127.0.0.1:52496', '18:39:11 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:11 [INFO] touch toggle at 0.800s: touch on', '18:39:11 [INFO] 触摸通道已连接: 127.0.0.1:52497', '18:39:11 [INFO] 触摸通道已断开', '18:39:12 [INFO] 触摸通道已停止', '18:39:12 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s4 stopped log once at session end",
+   "ok": true,
+   "detail": "['18:39:10 [INFO] 监听 127.0.0.1:52492，等待手机连接…', '18:39:10 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:11 [INFO] 触摸通道监听 127.0.0.1:52496', '18:39:11 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:11 [INFO] touch toggle at 0.800s: touch on', '18:39:11 [INFO] 触摸通道已连接: 127.0.0.1:52497', '18:39:11 [INFO] 触摸通道已断开', '18:39:12 [INFO] 触摸通道已停止', '18:39:12 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s4 record tap written after toggle on",
+   "ok": true,
+   "detail": "[{'data': 0, 'dx': 15000, 'dy': 15000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 15000, 'dy': 15000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+  },
+  {
+   "name": "s4 stats events/clients",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'enabled': True, 'events': 2, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 52496, 'received': 2, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s4 touch_changed event enabled=true",
+   "ok": true,
+   "detail": "[{'at_ms': 809, 'detail': 'enabled=true', 'kind': 'touch_changed', 'seq': 4}]"
+  },
+  {
+   "name": "s4 summary touch.enabled after off->on toggle = ever enabled (true)",
+   "ok": true,
+   "detail": "touch={'active': False, 'active_client': None, 'auth': 'off', 'authenticated_clients': 0, 'clients': 1, 'double_clicks': 0, 'enabled': True, 'events': 2, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 52496, 'received': 2, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s4 port closed after exit",
+   "ok": true,
+   "detail": "52496"
+  },
+  {
+   "name": "s5 strict legacy rejected: authenticated client records only",
+   "ok": true,
+   "detail": "[{'data': 0, 'dx': 30000, 'dy': 30000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 2}, {'data': 0, 'dx': 30000, 'dy': 30000, 'flags': 49153}, {'data': 0, 'dx': 0, 'dy': 0, 'flags': 4}]"
+  },
+  {
+   "name": "s5 legacy connection closed",
+   "ok": true,
+   "detail": "a_closed=True"
+  },
+  {
+   "name": "s5 challenge action=7 x=0xA001 y=1",
+   "ok": true,
+   "detail": "0701a0010033955749"
+  },
+  {
+   "name": "s5 stats strict",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'strict', 'authenticated_clients': 1, 'clients': 2, 'double_clicks': 0, 'enabled': True, 'events': 2, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 52502, 'received': 2, 'rejected_auth': 1}"
+  },
+  {
+   "name": "s5 failure log literal with peer addr",
+   "ok": true,
+   "detail": "['18:39:13 [INFO] 监听 127.0.0.1:52501，等待手机连接…', '18:39:13 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:13 [INFO] 触摸通道监听 127.0.0.1:52502', '18:39:13 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:13 [INFO] 触摸通道已连接: 127.0.0.1:52503', '18:39:13 [INFO] 触摸认证失败: 127.0.0.1:52503', '18:39:13 [INFO] 触摸通道已断开', '18:39:13 [INFO] 触摸通道已连接: 127.0.0.1:52504', '18:39:13 [INFO] 触摸通道已断开', '18:39:15 [INFO] 触摸通道已停止', '18:39:15 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s5 no pause log below threshold",
+   "ok": true,
+   "detail": "['18:39:13 [INFO] 监听 127.0.0.1:52501，等待手机连接…', '18:39:13 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:13 [INFO] 触摸通道监听 127.0.0.1:52502', '18:39:13 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:13 [INFO] 触摸通道已连接: 127.0.0.1:52503', '18:39:13 [INFO] 触摸认证失败: 127.0.0.1:52503', '18:39:13 [INFO] 触摸通道已断开', '18:39:13 [INFO] 触摸通道已连接: 127.0.0.1:52504', '18:39:13 [INFO] 触摸通道已断开', '18:39:15 [INFO] 触摸通道已停止', '18:39:15 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s5 no legacy compat log in strict",
+   "ok": true,
+   "detail": "['18:39:13 [INFO] 监听 127.0.0.1:52501，等待手机连接…', '18:39:13 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:13 [INFO] 触摸通道监听 127.0.0.1:52502', '18:39:13 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）', '18:39:13 [INFO] 触摸通道已连接: 127.0.0.1:52503', '18:39:13 [INFO] 触摸认证失败: 127.0.0.1:52503', '18:39:13 [INFO] 触摸通道已断开', '18:39:13 [INFO] 触摸通道已连接: 127.0.0.1:52504', '18:39:13 [INFO] 触摸通道已断开', '18:39:15 [INFO] 触摸通道已停止', '18:39:15 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s5 rc 0 ok true",
+   "ok": true,
+   "detail": "rc=0 ok=True"
+  },
+  {
+   "name": "s6 bind failure: session still rc 0 ok true",
+   "ok": true,
+   "detail": "rc=0 ok=True state=stopped err=18:39:15 [INFO] 监听 127.0.0.1:52513，等待手机连接…\n18:39:15 [INFO] 编码器 h264_nvenc / 采集 replay\n18:39:15 [INFO] 触摸通道启动失败: cannot bind touch listener on 127.0.0.1:52506: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048)\n18:39:16 [INFO] 会话已停止\n"
+  },
+  {
+   "name": "s6 bind failure log literal prefix",
+   "ok": true,
+   "detail": "['18:39:15 [INFO] 监听 127.0.0.1:52513，等待手机连接…', '18:39:15 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:15 [INFO] 触摸通道启动失败: cannot bind touch listener on 127.0.0.1:52506: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048)', '18:39:16 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s6 bind failure snapshot: touch never enabled, enabled=false port=0",
+   "ok": true,
+   "detail": "{'active': False, 'active_client': None, 'auth': 'off', 'authenticated_clients': 0, 'clients': 0, 'double_clicks': 0, 'enabled': False, 'events': 0, 'legacy_clients': 0, 'merged': 0, 'notices': 0, 'port': 0, 'received': 0, 'rejected_auth': 0}"
+  },
+  {
+   "name": "s6 no touch_changed event on failed start",
+   "ok": true,
+   "detail": "[{'at_ms': 0, 'detail': 'idle->starting', 'kind': 'state_changed', 'seq': 1}, {'at_ms': 1, 'detail': 'starting->listening', 'kind': 'state_changed', 'seq': 2}, {'at_ms': 1, 'detail': 'replay 1920x1080@60', 'kind': 'capture_started', 'seq': 3}, {'at_ms': 703, 'detail': 'listening->stopping', 'kind': 'state_changed', 'seq': 4}, {'at_ms': 703, 'detail': '', 'kind': 'stopping', 'seq': 5}, {'at_ms': 708, 'detail': 'stopping->stopped', 'kind': 'state_changed', 'seq': 6}, {'at_ms': 708, 'detail': '', 'kind': 'stopped', 'seq': 7}]"
+  },
+  {
+   "name": "s6 no enabled log on failed start",
+   "ok": true,
+   "detail": "['18:39:15 [INFO] 监听 127.0.0.1:52513，等待手机连接…', '18:39:15 [INFO] 编码器 h264_nvenc / 采集 replay', '18:39:15 [INFO] 触摸通道启动失败: cannot bind touch listener on 127.0.0.1:52506: 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。 (os error 10048)', '18:39:16 [INFO] 会话已停止']"
+  },
+  {
+   "name": "s6 no record file created",
+   "ok": true,
+   "detail": "True"
+  },
+  {
+   "name": "s7 usage error touch-secret short: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value for --touch-secret: expected 32 bytes (64 hex digits), got 1\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch-secret odd hex: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value for --touch-secret: hex string must have an even number of digits\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch-secret non-hex: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value for --touch-secret: bad hex digits zz\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error record without touch-record: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: option --touch-inject record requires --touch-record <FILE>\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch-record without record: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: option --touch-record requires --touch-inject record\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch-rect bad: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value '1,2,3' for --touch-rect: expected X,Y,W,H\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch-auth bad: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value \"bogus\" for --touch-auth: expected off, compat or strict\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch-inject bad: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value 'bogus' for --touch-inject: expected win32, null or record\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error touch on/off bad: rc 2 + message",
+   "ok": true,
+   "detail": "rc=2 out= err=dx-app session: invalid value 'maybe' for --touch: expected on or off\n\nRun 'dx-app session --help' for usage.\n"
+  },
+  {
+   "name": "s7 usage error --json ok:false rc 2",
+   "ok": true,
+   "detail": "rc=2 out={\n  \"error\": \"invalid value for --touch-secret: expected 32 bytes (64 hex digits), got 1\",\n  \"ok\": false,\n  \"user_message\": \"invalid value for --touch-secret: expected 32 bytes (64 hex digits), got 1\"\n}\n j={'error': 'invalid value for --touch-secret: expected 32 bytes (64 hex digits), got 1', 'ok': False, 'user_message': 'invalid value for --touch-secret: expected 32 bytes (64 hex digits), got 1'}"
+  }
+ ]
+}

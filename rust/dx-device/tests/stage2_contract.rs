@@ -3313,10 +3313,10 @@ fn apk_prepare_query_failures_and_default_lookup() {
     let main_apk = repo.join("dist/DroidExtend.apk");
     if main_apk.is_file() {
         let got = read_apk_version(&main_apk);
-        assert_eq!(got.code, Some(71), "dist/DroidExtend.apk versionCode");
+        assert_eq!(got.code, Some(72), "dist/DroidExtend.apk versionCode");
         assert_eq!(
             got.name.as_deref(),
-            Some("3.0.0-beta.6"),
+            Some("3.0.0-beta.7"),
             "dist/DroidExtend.apk versionName"
         );
     }

@@ -1,0 +1,144 @@
+EXE D:\dsh projects\droid-extend\rust\target\debug\dx-app.exe size 5221888 mtime 2026-12-19 02:36:16 sha256 d9875156fa8f3a642ea14b33d56e880bf4e82f8df8b5822e7869e63d916c9fb3
+VERSION rc 0 'DroidExtend 3.0.0-beta.6 (stage 6: input-touch)' ''
+VERSION_JSON rc 0 {   "ok": true,   "stage": 6,   "stage_name": "input-touch",   "stage_summary": "Stage 6: touch input and coordinate mapping; dx-input provides the 27184 touch listener, Win32/Null/Record injection, the 9-byte gesture/double-click/watchdog state machine, single active connection ownership and compatible/strict authentication; dx-session and dx-app integrate runtime switching, release-on-close and loopback/real-device validation without changing the existing 9-byte protocol or the release pipeline.",   "version": "3.0.0-beta.6" }
+SRC rust\dx-input\src\auth.rs 15488 2026-12-19 01:04:56 a452ab10def62dfe0ac08d44fddffbac3de523cf68729b6a53280eabd74d5dfd
+SRC rust\dx-input\src\injector.rs 40019 2026-12-19 01:05:46 74b17bac1e436910da7afa175722ed5de37a8115c4f23b91f459b1b457c88a5f
+SRC rust\dx-input\src\lib.rs 3969 2026-12-19 01:06:23 87dea29f767254859c8bfdfa5e1ead426ec25a4496ad163fb36a62ec04d74883
+SRC rust\dx-input\src\server.rs 37591 2026-12-19 01:04:56 f714b48f8218ee3b1ad259f37ca6f1bfd504ef7e4c4c9767ce6bb396423a9882
+SRC rust\dx-input\src\types.rs 12538 2026-12-19 01:06:00 d7f74a586fd54de385c78c0f4b3b488687393281c42df3911f4201592b7abcd7
+SRC rust\dx-input\src\win32.rs 12678 2026-12-19 02:03:05 0db5fd5aa3840104edaff5b7191f48a37eed0b46ea19985861726e4dd98e160e
+SRC rust\dx-input\tests\loopback.rs 39592 2026-12-19 01:04:56 1a9d93fd6bfcc036dae5e43b9c480e7664180de05fbf62a51613c77ba5ff8b21
+SRC rust\dx-input\Cargo.toml 399 2026-12-15 00:06:39 41b88f4a34df27a2b15f0b18f4282237fc02320cebd3f03d6ea4ba62cb4ddc88
+SRC rust\dx-session\src\session.rs 64230 2026-12-19 02:21:36 055890a385591c2106d33c0bfda7e78b3444a1d5f4b52f59dd8ff083822ab3ff
+SRC rust\dx-app\src\cli\input.rs 37937 2026-12-19 02:24:30 026875be859d1217a2f3737266a5ce6ec36df8de11c1d208e797d878b2e1c2da
+SRC rust\dx-app\src\cli\session.rs 113770 2026-12-19 02:24:31 869a452232b841a535ddb4dc30945b72367d1fc30b199ecf27ce812f6cdb553f
+SRC rust\dx-app\src\cli.rs 55867 2026-12-19 01:00:02 86e0056400d2d970360f628ce0586eb66b4021db994030b9fea1c20372fa3737
+SRC rust\dx-app\Cargo.toml 652 2026-12-19 01:07:42 2d28c1d05e8288401d7908ee3cf474aef9d7836942f1069cb044e5938e62964c
+SRC rust\Cargo.lock 4206 2026-12-19 01:11:43 18efdf3be6a2dbd26da31865701ebabf26de8816e6d5163b05054dfc1e575c8f
+SRC rust\dx-core\src\lib.rs 3388 2026-12-19 02:34:06 05ccfbb86ee92f858d6288e4b8810ce325f0f2f19f872cd487a0da86784deb59
+SRC rust\dx-core\tests\stage1_contract.rs 92699 2026-12-19 02:39:24 46e44ddc43bb92651be519d6ab992b72c5334626f560597a0d3ca0cf355ccb66
+SRC tests\test_touch_stage6.py 70674 2026-12-19 02:29:59 581ae7c68735e7728d6cfeff5f94c380af0509699a3dfdb63000413cdc9e4f3e
+SRC tools\tmp\stage6-touch\old_reference.py 30068 2026-12-19 00:56:39 b5949b31ed73d6b56282d6e9cd364e8ce8c93346c51e7c99099636616504e71a
+SRC tools\tmp\stage6-touch\e2e_touch.py 74670 2026-12-19 02:29:59 5326758f776b63da347a92b384189d6df9b9b9fc3b0fa14310ae83105e25d66c
+--- unsafe scan dx-input/src
+auth.rs unsafe_lines= 0
+injector.rs unsafe_lines= 0
+lib.rs unsafe_lines= 1
+  NON_WIN32 7 //! allowed to use `unsafe`).
+server.rs unsafe_lines= 0
+types.rs unsafe_lines= 0
+win32.rs unsafe_lines= 19
+--- Cargo.toml / lock diff
+GIT status --short rc 0
+M rust/Cargo.lock
+ M rust/dx-app/Cargo.toml
+ M rust/dx-app/src/cli.rs
+ M rust/dx-app/src/cli/session.rs
+ M rust/dx-core/src/lib.rs
+ M rust/dx-core/tests/stage1_contract.rs
+ M rust/dx-input/src/lib.rs
+ M rust/dx-session/src/session.rs
+ M rust/dx-session/tests/session_behavior.rs
+ M rust/dx-session/tests/stage3_contract.rs
+?? rust/dx-app/src/cli/input.rs
+?? rust/dx-input/src/auth.rs
+?? rust/dx-input/src/injector.rs
+?? rust/dx-input/src/server.rs
+?? rust/dx-input/src/types.rs
+?? rust/dx-input/src/win32.rs
+?? rust/dx-input/tests/
+?? tests/test_touch_stage6.py
+GIT diff --stat rc 0
+rust/Cargo.lock                           |   1 +
+ rust/dx-app/Cargo.toml                    |   1 +
+ rust/dx-app/src/cli.rs                    |  26 +-
+ rust/dx-app/src/cli/session.rs            | 711 +++++++++++++++++++++++++++++-
+ rust/dx-core/src/lib.rs                   |  14 +-
+ rust/dx-core/tests/stage1_contract.rs     |   4 +-
+ rust/dx-input/src/lib.rs                  |  65 ++-
+ rust/dx-session/src/session.rs            | 278 ++++++++++++
+ rust/dx-session/tests/session_behavior.rs |   1 +
+ rust/dx-session/tests/stage3_contract.rs  |   1 +
+ 10 files changed, 1082 insertions(+), 20 deletions(-)
+GIT diff -- rust/dx-app/Cargo.toml rust/Cargo.lock rust/dx-input/Cargo.toml rc 0
+diff --git a/rust/Cargo.lock b/rust/Cargo.lock
+index 88019a0..a24884e 100644
+--- a/rust/Cargo.lock
++++ b/rust/Cargo.lock
+@@ -15,6 +15,7 @@ dependencies = [
+  "dx-core",
+  "dx-device",
+  "dx-display",
++ "dx-input",
+  "dx-media",
+  "dx-protocol",
+  "dx-session",
+diff --git a/rust/dx-app/Cargo.toml b/rust/dx-app/Cargo.toml
+index 13a00e2..593b0f2 100644
+--- a/rust/dx-app/Cargo.toml
++++ b/rust/dx-app/Cargo.toml
+@@ -11,6 +11,7 @@ publish.workspace = true
+ dx-shell = { path = "../dx-shell" }
+ dx-session = { path = "../dx-session" }
+ dx-media = { path = "../dx-media" }
++dx-input = { path = "../dx-input" }
+ dx-update = { path = "../dx-update" }
+ dx-display = { path = "../dx-display" }
+ dx-device = { path = "../dx-device" }
+--- dx-input Cargo.toml
+[package]
+name = "dx-input"
+description = "Touch reverse-control listener, 9-byte framing, gesture state machine, mouse injection and desktop mapping"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dx-protocol = { path = "../dx-protocol" }
+dx-core = { path = "../dx-core" }
+
+[lints]
+workspace = true
+--- contract log literal scan
+LIT OK '触摸通道监听 127.0.0.1:' :: rust\dx-app\src\cli\input.rs,rust\dx-app\src\cli\session.rs,rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '触摸通道已连接: ' :: rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '触摸通道已断开' :: rust\dx-input\tests\loopback.rs,rust\dx-protocol\src\touch.rs
+LIT OK '触摸手势已被重置（' :: rust\dx-input\src\injector.rs,rust\dx-input\tests\loopback.rs
+LIT OK '连接结束' :: rust\dx-input\src\injector.rs
+LIT OK '控制窗口已关闭' :: rust\dx-input\src\injector.rs,rust\dx-input\tests\loopback.rs,rust\dx-session\src\session.rs
+LIT OK '手机长时间没有动作' :: rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '触摸服务已停止' :: rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '新连接接管' :: rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '手机断开' :: rust\dx-device\src\messages.rs,rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs,rust\dx-protocol\src\touch.rs,rust\dx-session\src\keep_link.rs
+LIT OK '输入被系统吞掉，可能卡在拖动状态' :: rust\dx-input\src\injector.rs
+LIT OK '按住超过 ' :: rust\dx-input\src\injector.rs,rust\dx-input\tests\loopback.rs
+LIT OK '触摸坐标已跟随显示器移动到 ' :: rust\dx-input\src\injector.rs
+LIT OK '触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）' :: rust\dx-app\src\cli\session.rs,rust\dx-session\src\session.rs
+LIT OK '触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）' :: rust\dx-app\src\cli\session.rs,rust\dx-session\src\session.rs
+LIT OK '系统拒绝了触摸注入（SendInput 返回 0）：前台窗口的权限比本程序高。用管理员身份启动本程序就能解决，否则这个窗口上的触摸会一直没反应' :: rust\dx-input\src\injector.rs
+LIT OK '触摸被系统吞掉了（SendInput 说成功，光标不动）：Windows 可能卡在拖动状态，先松开左键再重试' :: rust\dx-input\src\injector.rs
+LIT OK '触摸认证失败: ' :: rust\dx-input\src\lib.rs,rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '触摸认证失败次数过多，暂停接受连接 10 秒' :: rust\dx-input\src\lib.rs,rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '旧版手机客户端（未认证）已连接: ' :: rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '（兼容模式放行）' :: rust\dx-input\src\server.rs,rust\dx-input\tests\loopback.rs
+LIT OK '手机熄屏了 —— 画面会停在最后一帧，点亮手机即可恢复' :: rust\dx-protocol\src\touch.rs
+LIT OK '手机亮屏了' :: rust\dx-protocol\src\touch.rs
+LIT OK '手机上的 DroidExtend 被系统关闭了 —— 投屏已中断' :: rust\dx-protocol\src\touch.rs
+LIT OK '手机发来通知 ' :: rust\dx-protocol\src\touch.rs,rust\dx-protocol\tests\stage3_contract.rs
+--- evidence files
+EVID loopback_check loopback_report ok= True script_sha= 5326758f776b63da347a92b384189d6df9b9b9fc3b0fa14310ae83105e25d66c checks= 8 files= 5
+EVID run1-record ok= True sha= d9875156fa8f3a642ea14b33d56e880bf4e82f8df8b5822e7869e63d916c9fb3 script_sha= None checks= 12 report_mtime= 02:38:04 files= 11
+EVID run2-win32 ok= True sha= d9875156fa8f3a642ea14b33d56e880bf4e82f8df8b5822e7869e63d916c9fb3 script_sha= None checks= 13 report_mtime= 02:40:49 files= 10
+EVID run3-strict ok= True sha= d9875156fa8f3a642ea14b33d56e880bf4e82f8df8b5822e7869e63d916c9fb3 script_sha= None checks= 12 report_mtime= 02:38:44 files= 11
+EVID run4-toggle ok= True sha= d9875156fa8f3a642ea14b33d56e880bf4e82f8df8b5822e7869e63d916c9fb3 script_sha= None checks= 15 report_mtime= 02:39:18 files= 11
+EVID run5-disconnect ok= True sha= d9875156fa8f3a642ea14b33d56e880bf4e82f8df8b5822e7869e63d916c9fb3 script_sha= None checks= 14 report_mtime= 02:39:53 files= 11
+EVID touch_20261219_024452 loopback_report ok= True script_sha= 5326758f776b63da347a92b384189d6df9b9b9fc3b0fa14310ae83105e25d66c checks= 8 files= 5
+HAS_D6 failed_attempts False
+--- probe outputs
+LOG tools\tmp\stage6-verify\probes_out\probe_input_final.log mtime 02:39:04 tail=   |  F A I L E D :   [ ]  |   |  
+LOG tools\tmp\stage6-verify\probes_out\session_probe_final.log mtime 02:39:16 tail=   |  S U M M A R Y   p a s s e d = 8 0   f a i l e d = 0   t o t a l = 8 0  |   |  
+LOG tools\tmp\stage6-verify\gates_final\py_test_touch_stage6.log mtime 02:44:52 tail=   |  O K  |   |  
+LOG tools\tmp\stage6-verify\gates_final\py_old_reference.log mtime 02:44:52 tail=   |  o l d _ r e f e r e n c e   b a s e l i n e :   4 5   p a s s e d ,   0   f a i l e d  |   |  
+LOG tools\tmp\stage6-verify\gates_final\py_e2e_loopback.log mtime 02:44:55 tail=   |  }  |   |  
