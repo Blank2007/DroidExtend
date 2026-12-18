@@ -3,7 +3,7 @@
 > 报告日期：2026-12-19（Asia/Shanghai）
 > 基线：主树 `D:\dsh projects\droid-extend`，分支 `rust-rewrite`，阶段 8 已通过 merge commit `14fe09d` 合入（源分支 `stage8-android`，实施提交 `26f228d`，基于 beta.8 提交 `e54ee78`）。
 > 版本事实：阶段 8 **未改动版本号**；APK 构建于 `versionCode 72` / `versionName 3.0.0-beta.7`（minSdk 21 / targetSdk 34），与合入时版本源一致。
-> 发布版本：`v3.0.0-beta.9`（预发布；阶段 8 客户端改动随 beta.9 的 APK 构建生效）。**已发布的 beta.8 APK 不包含阶段 8 改动**。旧 `2.4.9` 仍是默认宿主（Python 版）。
+> 发布版本：`v3.0.0-beta.9`（预发布，2026-12-19 已发布；阶段 8 客户端改动随 beta.9 的 APK 构建生效）。**beta.8 的 APK 不含阶段 8 改动**（beta.9 起包含）。旧 `2.4.9` 仍是默认宿主（Python 版）。
 > 验收状态：**客户端适配与真机兼容矩阵 PASS（功能通过；2 项设备限制 UNVERIFIED + 主机 GUI 透传缺口交接阶段 7/10）**。
 > 英文版：`STAGE8_ANDROID_CLIENT_AUTH.en.md`（同目录，并行翻译，尚未落盘）。
 > 关联文档：`docs/阶段6-输入与触摸.md`（AUTH=7 兼容扩展与线格式来源）、`docs/阶段7-GUI与应用集成.md`（GUI/宿主集成）、`docs/evidence/stage8/REPORT.md`、`PLAN.md`、`EVIDENCE-INDEX.md`、`docs/ADR.md`（ADR-011 触摸认证）。
@@ -206,7 +206,7 @@
 | UNVERIFIED-3 | 真实 GUI 主机密钥透传与严格模式端到端 | beta.7/beta.8 发布版 GUI 启动链路仍走旧 Python host（等价 auth off），不传 `--touch-auth`/`--touch-secret` | 阶段 7/10 在 GUI 配置与 session 启动中透传参数，并以 GUI 主机重跑矩阵 #3/#4/#7 |
 | UNVERIFIED-4 | 真机人工确认（双指滚动、解锁后点击、指纹显示与两端对照） | 需人工操作设备 | 纳入发布前人工检查清单 |
 | UNVERIFIED-5 | 主机 GUI 展示密钥指纹供手机端核对 | 尚未实现（仅手机端显示 `指纹 xxxxxxxx`） | 阶段 10 GUI 侧展示主机指纹 |
-| UNVERIFIED-6 | beta.9 真实 APK 构建与发布 | **已关闭**：合入后由 `auto_release` 在 bump（beta.9 → versionCode 74）后重建 APK / EXE / Setup / dx-app 并发布；证据构建为 vc72/3.0.0-beta.7 | 发布流程与 §7.3 记录 |
+| UNVERIFIED-6 | beta.9 真实 APK 构建与发布 | **已关闭**：2026-12-19 由 `auto_release` 在 bump（beta.9 → versionCode 74）后重建 APK / EXE / Setup / dx-app 并发布 `v3.0.0-beta.9`（release 提交 `4aeae85`；APK 162,083 B、SHA-256 `b253885d…3824`）；证据构建为 vc72/3.0.0-beta.7 | §7.3 发布事实；notes 校验表 |
 | UNVERIFIED-7 | 独立 verifier 复审 | **已关闭**：独立 verifier 报告 PASS（限冻结边界，无 BLOCKER/MAJOR，3 项 MINOR） | `docs/evidence/stage8/verifier-report.md`（27,538 B，SHA-256 `f9a81b47…a2f4`） |
 
 ### 6.2 观察项
@@ -229,7 +229,7 @@
 ### 7.2 缺口与交接
 
 - **GUI 透传**：`dx-shell`/`dx-app` GUI 尚无 `--touch-auth`/`--touch-secret` 透传到 Rust session 的配置入口，也无主机侧密钥指纹展示；beta.7/beta.8 GUI 走旧 Python host 等价 auth off。阶段 10 应把 `--touch-auth`/`--touch-secret` 接入 GUI 配置（或前端设置项），并显示主机指纹供手机端核对。
-- **发布节奏**：已发布的 beta.8 APK 不含阶段 8 改动；阶段 8 随 **beta.9** 构建。旧 2.4.9 仍是默认宿主与最新稳定版，不替换旧 Python 路径。
+- **发布节奏**：beta.8 的 APK 不含阶段 8 改动；阶段 8 已随 **beta.9**（2026-12-19 发布）的 APK 构建交付。旧 2.4.9 仍是默认宿主与最新稳定版，不替换旧 Python 路径。
 - **文档交接**：ADR-011 状态、审计报告 §9.1 与阶段 8 正式双语报告（本文件 + 英文版）随合入归档；`docs/evidence/stage8/` 为工作证据稿，已合入主树。
 - **证据脚本**：`tools/tmp/stage8-touch/{e2e_stage8.py,old_host_harness.py,old_reference.py,reanalyze_strict_pass.py,pack_evidence.py}` 为临时脚本，已归档到 `docs/evidence/stage8/scripts/`。
 
@@ -238,15 +238,15 @@
 - 合入时主树为已发布的 beta.8（`e54ee78`）；阶段 8 随 `v3.0.0-beta.9` 预发布（`versionCode 74`），真机证据构建为 vc72 / `3.0.0-beta.7`。
 - 按 `tools/auto_release.py` 机制，beta.9 对应 `versionCode 74`（`N + 65`）；发布时同步版本字面量（`host/version.py`、`tools/installer/DroidExtend.iss`、`android/AndroidManifest.xml`、`rust/Cargo.toml`+`Cargo.lock`、`dx-core` version 断言、阶段 1/2 契约测试、APK 测试与互操作测试）。
 - beta.9 的 APK/EXE/安装包由 `auto_release` 在 bump 后执行 `python android\build.py` 与 PyInstaller / Inno 重建；APK 签名证书哈希保持 `ab3adb43…0072`。
-- 发布事实：release 提交与 annotated tag `v3.0.0-beta.9` 由 `tools/release.py` 在发布时生成；资产大小与 SHA-256 以 GitHub Release 页与发布校验表为准；CI 结果见 GitHub Actions；发布摘要归档见 `docs/evidence/stage8/release/` 与开发日志 §71。
+- **发布事实（已发布）**：release 提交 `4aeae85641d11fb683f116199d26d3a20c406dec`（短 `4aeae85`），annotated tag `v3.0.0-beta.9`，发布页 https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9 ；`prerelease=true`、三行 beta 警告、`latest` 仍为 v2.4.9；API 核对时间 2026-12-19T06:11:41+08:00；6 资产：DroidExtend-Setup-3.0.0-beta.9.exe 41,536,718 B `f7cc9b4d…cd4a`、DroidExtend.apk 162,083 B `b253885d…3824`、dx-app-3.0.0-beta.9.exe 4,876,288 B `eab059f0…c3ec`、Stage8-AcceptanceReport-zh.md 37,923 B `50caee98…2bbe`、Stage8-AcceptanceReport-en.md 30,574 B `f6bf0f39…c8aa`、Stage8-Evidence-and-Android-Client.zip 4,475,374 B `70e835fb…74e5`；摘要归档见 `docs/evidence/stage8/release/` 与开发日志 §71；CI 结论未在此核对。
 
 | 字段 | 值 |
 | --- | --- |
-| 发布版本 | `v3.0.0-beta.9`（预发布，`latest` 保持 v2.4.9） |
+| 发布版本 | `v3.0.0-beta.9`（预发布，2026-12-19 已发布，`latest` 保持 v2.4.9） |
 | 版本标识 | APK versionCode 74 / versionName 3.0.0-beta.9 |
 | 构建方式 | `auto_release` bump 后重建 APK / EXE / Setup / dx-app，`tools/release.py` 发布 |
 | 证据 APK | vc72 证据副本 157,987 B / `41983970…c8ce`（真机矩阵使用） |
-| 发布资产校验 | 见 GitHub Release `v3.0.0-beta.9` 与本页/notes 校验表 |
+| 发布资产校验 | 6 个资产大小与 SHA-256 已核对一致（见 §7.3 与 notes 校验表） |
 
 ## 8. 证据、复现与完整性
 
@@ -313,9 +313,9 @@ Get-FileHash -Algorithm SHA256 "$ev\build\DroidExtend-stage8-vc72.apk"
 
 1. **阶段 8 客户端适配：PASS（功能）**——`TouchAuth`、`TouchMath`、`InputClient` 握手/退避、设置页密钥管理、`am start --touch-secret` 覆盖、`build.py`/`ci.yml` 接入全部交付；JVM 单测全过；真机矩阵 7 格 PASS + 1 格 PARTIAL（设备锁屏限制，非应用缺陷）。
 2. **协议兼容性：PASS**——9B 记录与 action 1..6 未变；AUTH=7 仅新增；旧 APK 在 compat 下 legacy 放行、strict 下拒绝并限流；新 APK 错密钥绝不降级；新 APK 对旧 host 2 s 超时后 legacy 继续。
-3. **构建与签名：PASS（vc72 证据副本）**——157,987 B、SHA `41983970…c8ce`、v1/v2/v3 签名、证书与 2.4.9 同；正式发布 APK 需在 beta.9 bump 后重建。
-4. **未验证与缺口**：双指滚动真机、锁屏解锁后点击、真实 GUI 主机密钥透传与主机指纹展示；独立 verifier 复审已 PASS（§6.1，限冻结边界，无 BLOCKER/MAJOR，3 项 MINOR）；阶段 8 随 beta.9 构建，已发布 beta.8 APK 不含本改动；旧 2.4.9 保持默认宿主。
-5. **建议**：阶段 10 完成 GUI 透传与主机指纹展示，并安排人工真机确认（双指滚动、解锁后点击）；发布 beta.9 后回填 §7.3 发布事实。
+3. **构建与签名：PASS（vc72 证据副本；beta.9 正式发布 APK 已于 2026-12-19 由 `auto_release` 重建，162,083 B）**——157,987 B、SHA `41983970…c8ce`、v1/v2/v3 签名、证书与 2.4.9 同。
+4. **未验证与缺口**：双指滚动真机、锁屏解锁后点击、真实 GUI 主机密钥透传与主机指纹展示；独立 verifier 复审已 PASS（§6.1，限冻结边界，无 BLOCKER/MAJOR，3 项 MINOR）；阶段 8 已随 beta.9（2026-12-19 发布）构建，beta.8 APK 不含本改动；旧 2.4.9 保持默认宿主。
+5. **建议**：阶段 10 完成 GUI 透传与主机指纹展示，并安排人工真机确认（双指滚动、解锁后点击）；§7.3 发布事实已回填（2026-12-19）。
 
 ## 11. 报告模板映射（审计 §10.7）
 

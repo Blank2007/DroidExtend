@@ -421,7 +421,7 @@ class ApkVersionOracleTests(_InteropCase):
         for path in DIST_APKS:
             self.assertTrue(os.path.isfile(path), "missing bundled APK %s" % path)
             self._check_apk(path, os.path.basename(path))
-        self.assertEqual(host_apkver.read_apk_version(DIST_APKS[0]), (74, "3.0.0-beta.9"))
+        self.assertEqual(host_apkver.read_apk_version(DIST_APKS[0]), (75, "3.0.0-beta.10"))
         self.assertEqual(host_apkver.read_apk_version(DIST_APKS[1]), (9, "1.5.1"))
 
     def test_axml_vectors_match_apkver_oracle(self):

@@ -151,7 +151,7 @@
 
 ## ADR-005 配置 schema v1、迁移、未知键与备份
 
-**状态**：阶段 0 接受（阶段 0 冻结 44 键清单；阶段 1 已实现 schema v1、迁移、备份与单测，见下方实施记录）。
+**状态**：阶段 0 接受（阶段 0 冻结 44 键清单；阶段 1 已实现 schema v1、迁移、备份与单测，见下方实施记录；阶段 9 安装器落地卸载数据保留与自启清理）。
 
 **背景**：现有配置为 44 键 JSON，但存在 `bool("false")` 被当作 True、坏文件静默回默认并在下次保存时覆盖、白名单丢弃未知键、无 schema 与备份等问题（M5）；`theme`、`auto_extra` 未落盘，`spatial_aq`/`gop`/`monitor`/`auto_launch` 永不落盘（M1）。更严重的是旧布局迁移只挂在废弃的 Tk 入口，新入口从不调用，卸载又会删除含 `github.token` 的应用数据（H7）。
 
@@ -178,6 +178,8 @@
 **验证 / 回滚**：阶段 1 用 44 键 fixture 做往返、坏值、损坏文件、未知键、空文件与并发保存测试；演练旧布局升级、迁移失败回退、`.bak` 恢复；卸载后核对 token 未删、自启已清。回滚依赖原文件与 `.bak`；旧 Python 主机忽略额外 `schema_version` 仍可读取，迁移失败时走只读/默认配置并提供恢复说明。
 
 **阶段 1 实施记录（2026-12-15）**：`dx-core::settings` 已实现 schema v1（44 冻结键 + `schema_version` + `theme` + `auto_extra` = 47 已知键，未知键经 `extra` 原样保留）、v1 严格解析 / legacy 容错迁移、`pointer_default` 迁移矩阵、高阶 schema 只读拒写、损坏隔离 `settings.json.corrupt-<时间戳>` 与 `.bak` 恢复/拒绝、保存前写 `.bak`、原子替换与进程内按路径互斥锁；`dx-core::paths` 实现数据目录解析、旧 `data_dir.txt` 迁移（失败保留指针）与旧 TEMP 清理；`dx-app` 提供可运行 CLI。真实 2.4.9 用户配置迁移后，旧 Python 主机仍可读出全部 44 键且值无差异（见 `阶段1-工作区与应用骨架.md` §3）。未含跨进程保存锁与 mtime 冲突检测、设置页恢复提示、卸载数据保留与自启清理：分别留待阶段 7（单实例与设置页）与阶段 9/10（安装卸载链），已在阶段 1 报告 §4 披露。
+
+**阶段 9 实施记录（2026-12-19）**：安装器 `tools/installer/DroidExtend.iss` 落地卸载默认保留用户数据与自启清理（阶段 1 留待阶段 9/10 的安装卸载链）：`[UninstallDelete]` 仅清 `_runtime`、`tmp`、`tools\tmp`，默认卸载保留设置、日志、updates、诊断、cursor-profile、`data_dir.txt` 与 `%LOCALAPPDATA%\DroidExtend`，移除旧 `{app}\*` 兜底；`[Code] RemoveAutostartEntries()`（HKCU Run `DroidExtend` + 计划任务 `DroidExtend`）仅在卸载 `usUninstall` 执行，升级 `PrepareToInstall` 只 `taskkill`、不清自启；`/DELETEUSERDATA` 才在 `usPostUninstall` 删除用户数据且绝不删 `github.token`、绝不动 `%USERPROFILE%\.config\droidextend` 与 `%DROIDEXTEND_HOME%`；`ConfirmUninstall` 文案中英同步；`tests/test_stage9_packaging.py` `IssUninstallPolicy` 6 tests 覆盖。真实 UAC 卸载运行时（保留与 `/DELETEUSERDATA`）未验证（UNVERIFIED）；OBS-1：`/DELETEUSERDATA` 的 `{app}\*` 通配可能删除用户手工放入 `{app}` 的 `github.token` 等文件。详见 `docs/阶段9-构建与升级链.md` 与 `docs/evidence/stage9/`。
 
 ## ADR-006 VDD 归属识别与显示操作后端
 
@@ -243,7 +245,7 @@
 
 ## ADR-008 更新签名与安装回执
 
-**状态**：阶段 0 接受（阶段 9 实施；证书可用性决定是否叠加 Authenticode）。
+**状态**：阶段 0 接受（阶段 9 仅完成构建/工具链基础；内嵌签名、安装回执与 `dx-update` 更新链未实施，留阶段 10；证书可用性决定是否叠加 Authenticode）。
 
 **背景**：现状只校验来源同为 GitHub 渠道的 SHA-256，`signature_status` 仅作信息展示、未参与安装；安装结果只在日志里，失败仍重启旧版，180 秒超时后仍继续安装；`update_dir` 可由用户配置又以 `-ExecutionPolicy Bypass` 启动脚本；当前 exe 与安装包均为 `NotSigned`（H3）。旧 2.4.9 客户端没有验签能力，只能靠 SHA-256 + HTTPS 过渡，且 README 的“两处校验”描述与实现不一致。
 
@@ -269,9 +271,11 @@
 
 **验证 / 回滚**：在干净虚拟机覆盖更新成功、失败、取消、篡改、断网、旧 2.4.9 升级与回执读取；验证失败不重启旧版且可重试/重装；`release --dry-run` 无副作用。回滚保留旧安装包与旧 exe，可重装 2.4.9；签名密钥泄露时按预案轮换公钥并发布新客户端。
 
+**阶段 9 实施记录（2026-12-19）**：本阶段**未实现**内嵌签名（Ed25519/minisign）、安装回执或 `dx-update` 更新链（`dx-update` 仍为脚手架、`update-receipt.json` 仅计划草案）；仅落地构建/校验基础（`xtask verify-version`/`hash`/`build-info`/`build`/`release --dry-run`、`tools/toolchain.lock.json`、`rust.yml` 版本/哈希步骤）与安装器卸载策略（`/DELETEUSERDATA`、确认文案、keystore 守卫）。ADR-008 的签名验签、安装回执、失败/取消/回滚端到端仍留阶段 10（见阶段 9 报告 §9，UNVERIFIED-4）。
+
 ## ADR-009 最终移除 Python 与保留清单
 
-**状态**：已接受（用户已确认方向；阶段 10 执行移除）。
+**状态**：已接受（用户已确认方向；阶段 9 已将版本校验/哈希/构建 dry-run 纳入 `xtask`，`xtask build` 非 dry-run 仍委托 Python 构建器；移除 Python 留阶段 10）。
 
 **背景**：用户已确认最终不保留 Python 运行时与 Python 开发工具；`release.py`、`android/build.py`、`provision2.py` 将由 Rust `xtask` 取代；同时 Android Java 客户端、MttVDD 驱动、FFmpeg/NVENC、Inno Setup、HTML/CSS/JS、PS/bat 驱动脚本与冻结的 `DroidCapture.exe` 继续保留。迁移期必须用旧 Python 主机作为行为 oracle 与回滚路径，且阶段 10 前不得删除旧实现（§8.1、§9.3）。
 
@@ -295,6 +299,8 @@
 **影响**：阶段 9/10 需把构建、发布、APK 打包与校验全部迁入 `xtask`；CI 与发布文档需重写；旧用户升级与数据迁移需演练；阶段 10 之后维护面显著缩小。
 
 **验证 / 回滚**：每阶段打 tag，阶段 10 前旧版始终可发布/可回退；阶段 10 执行全功能矩阵、性能与非劣阈值对照、40 分钟稳定、旧 2.4.9 升级/回退、无 Python 依赖检查；失败回退阶段 9 或 `main`/2.4.9，旧安装包保留可重装。
+
+**阶段 9 实施记录（2026-12-19）**：`xtask` 新增 5 个子命令（`verify-version`/`hash`/`build-info`/`build`/`release --dry-run`，零新依赖、可 `--offline`）；`xtask build` 非 dry-run 仍委托既有 Python 构建器（`tools/release.py`、`android/build.py`）与 ISCC，Rust 化构建入口与移除 Python 留阶段 10；`android/build.py` 删除 `keytool` 自动生成并加 keystore 守卫；`rust.yml` 新增版本/哈希与 Python 打包测试步骤。旧 `release.py`/`auto_release.py` 逻辑未改（beta.10 由 `auto_release` 执行）；Rust 化构建入口与 Python 移除仍按本 ADR 留阶段 10。
 
 ## ADR-010 标题栏方案：先运行时验证 hybrid，必要时全 HTML
 
@@ -327,7 +333,7 @@
 
 ## ADR-011 27184 触摸认证与最小提权 helper 评估
 
-**状态**：阶段 0 接受（阶段 0 记录；阶段 6 已实施兼容认证（`AUTH=7`）；阶段 8 已实施 Android 客户端握手与滚动归一化（严格/兼容/关闭模式与旧主机超时兼容）；阶段 9 评估拆 helper）。
+**状态**：阶段 0 接受（阶段 0 记录；阶段 6 已实施兼容认证（`AUTH=7`）；阶段 8 已实施 Android 客户端握手与滚动归一化（严格/兼容/关闭模式与旧主机超时兼容）；阶段 9 未开始最小提权 helper 评估，延后至阶段 10，见阶段 9 报告 §3/§9）。
 
 **背景**：当前整个主机以管理员运行，`TouchServer` 绑定 `127.0.0.1:27184` 且无握手、认证或来源校验；本机非提权进程可连接并向提权进程注入鼠标事件，在 UIPI 下可能跨越完整性边界（H6）。触摸侧还叠加多连接、共享无锁注入、托盘不释放按键、NOTICE 类型不匹配等问题（H5）；桥接 `open_url`/`open_dir` 无白名单且页面无 CSP（H6）。已接受默认第 6 项要求阶段 0 记录 ADR、阶段 6/8 先加兼容认证、阶段 9 再评估拆最小提权 helper，不阻塞核心迁移。
 
@@ -372,7 +378,7 @@
 
 ## ADR-012 Rust 工具链、CI 与发布工具链固定校验
 
-**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 2/3/4/5/6/7/8 沿用；阶段 9 扩展到完整构建）。
+**状态**：阶段 0 接受（阶段 0 准备；阶段 1 已生效：固定工具链、`Cargo.lock` 与 CI；阶段 2/3/4/5/6/7/8 沿用；阶段 9 扩展到版本校验/哈希/构建与发布 dry-run、工具链清单与 CI 步骤，真实构建仍委托既有构建器）。
 
 **背景**：本机没有 rustc/cargo/rustup，也没有 `g++`/`gcc`，但已有 MSVC 2022（`D:\msvc2022`）、WebView2 158 与 Inno Setup 6；§2 曾建议 GNU 工具链，审计修订建议 MSVC。发布侧可复现性不足：`tools/sdk` 被忽略且无校验和，`sdk_manifest` 与 `provision2.py`/CI 的扩展版本漂移，keystore 缺失时自动随机生成且密码硬编码，CI 不构建签名 APK，Inno 路径硬编码、无依赖锁定，`.spec` 过期且硬编码开发机路径，`release.py` 使用 `git add -A` 并跳过同名资产，notes 校验缺失（M9）。已接受默认第 1 项与第 13 项确认 rustup + MSVC + CI 及 Windows 10 2004+/11 x64 支持范围。
 
@@ -412,11 +418,11 @@
 
 **阶段 7 实施记录（2026-12-19）**：继续固定 `1.100.1` 与 `rust.yml`（未新增 CI 步骤）；阶段 7 **新增外部依赖** `tao 0.38` 与 `wry 0.58`（仅 Windows 目标，`dx-shell` 使用；`serde_json` 沿用），并新增工作区成员 `dx-shell` 与 `dx-app` → 本地 `dx-shell` 路径依赖，`Cargo.lock` 更新为 66,614 B（bump 后才含工作区版本 3.0.0-beta.8，bump 后哈希以发布提交为准）；`dx-shell` 另依赖 `dx-session` / `dx-update` / `dx-core`。合并门禁：`cargo fmt --all --check`、`cargo clippy --workspace --all-targets --offline -- -D warnings` 全过，`cargo test --workspace --all-targets --offline` **29 个 test result 段、1243 passed / 0 failed / 0 ignored**（dx-shell 45、dx-app 111 等），`tests/test_webui_stage7.py` 63 tests OK。冻结真窗候选 debug `dx-app.exe` 8,319,488 B、SHA-256 `86F667134504E79D0258CB495F0594A70B176E6A0558F6160C1C4300E4BBB56C`。阶段 7 改动经 worktree `droid-extend-s7merge` 合入并已发布：按用户 m54231 由 `tools/auto_release.py` 自动发布 3.0.0-beta.8，release 提交 `e54ee78a7276ac24752dff7ab61fde9c4ce737c4`、annotated tag `v3.0.0-beta.8`、发布页 https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8 ，`prerelease=true`、三行警告（`warning_lines=3`）、`latest` 仍 v2.4.9；6 个资产（Setup 41,532,312 B、APK 153,891 B、dx-app 4,876,288 B、中英验收报告、证据 zip 6,007,003 B）大小与 SHA-256 校验一致（API 核对 2026-12-19T05:51:26+08:00，校验摘要归档 `docs/evidence/stage7/release/auto-release-3.0.0-beta.8.json`，1,313 B；CI 结论未核对，本记录不写）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
 
-**阶段 8 实施记录（2026-12-19）**：继续固定 `1.100.1` 与 `rust.yml`（未新增 Rust CI 步骤）；阶段 8 **未改 `rust/**` 与 `host/**`、未新增 Rust 依赖**，`Cargo.lock` 保持 66,614 B。阶段 8 只改 Android 客户端与构建/CI：`TouchAuth.java`/`TouchMath.java`（新增）、`InputClient.java`/`MainActivity.java`/`Prefs.java`（修改）及 JVM 测试 `TouchAuthTest.java`/`TouchMathTest.java`（新增）、`android/build.py`（新增 `[0/7]` JVM 测试）、`.github/workflows/ci.yml`（新增「触摸认证与滚动归一化测试」步骤，+23 行）。基线 beta.8 `e54ee78`，实施提交 `26f228d`，merge commit `14fe09d` 合入主树；构建验证的 APK 基于 vc72/3.0.0-beta.7（阶段 8 未改版本号，vc73/3.0.0-beta.8 的 Manifest 保持合入时值），157,987 B、SHA-256 `419839700d2ae33b83fc51209e4fe3afebee036bdcd1dd511ee11ef2dea9c8ce`；JVM `InputQueueTest` 全过、`TouchAuthTest` 28/28、`TouchMathTest` 15/15；真机 7 格 PASS + lifecycle PARTIAL，证据 136 文件 8,841,072 B（`docs/evidence/stage8/`）；阶段 8 未做独立 verifier 复审。beta.9 由 `tools/auto_release.py` 发布（versionCode 73→74，APK 随 beta.9 重建，`rust/Cargo.lock` 仅随工作区版本 bump 更新；发布提交 / tag `v3.0.0-beta.9` / 资产校验 / CI 结论待发布后回填：[[RELEASE_FACTS]]）；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
+**阶段 8 实施记录（2026-12-19）**：继续固定 `1.100.1` 与 `rust.yml`（未新增 Rust CI 步骤）；阶段 8 **未改 `rust/**` 与 `host/**`、未新增 Rust 依赖**，`Cargo.lock` 保持 66,614 B。阶段 8 只改 Android 客户端与构建/CI：`TouchAuth.java`/`TouchMath.java`（新增）、`InputClient.java`/`MainActivity.java`/`Prefs.java`（修改）及 JVM 测试 `TouchAuthTest.java`/`TouchMathTest.java`（新增）、`android/build.py`（新增 `[0/7]` JVM 测试）、`.github/workflows/ci.yml`（新增「触摸认证与滚动归一化测试」步骤，+23 行）。基线 beta.8 `e54ee78`，实施提交 `26f228d`，merge commit `14fe09d` 合入主树；构建验证的 APK 基于 vc72/3.0.0-beta.7（阶段 8 未改版本号，vc73/3.0.0-beta.8 的 Manifest 保持合入时值），157,987 B、SHA-256 `419839700d2ae33b83fc51209e4fe3afebee036bdcd1dd511ee11ef2dea9c8ce`；JVM `InputQueueTest` 全过、`TouchAuthTest` 28/28、`TouchMathTest` 15/15；真机 7 格 PASS + lifecycle PARTIAL，证据 136 文件 8,841,072 B（`docs/evidence/stage8/`）；阶段 8 未做独立 verifier 复审。beta.9 已由 `tools/auto_release.py` 发布（versionCode 73→74，APK 随 beta.9 重建，`rust/Cargo.lock` 仅随工作区版本 bump 更新）：release 提交 `4aeae85641d11fb683f116199d26d3a20c406dec`（短 `4aeae85`），annotated tag `v3.0.0-beta.9`，发布页 https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9 ，`prerelease=true`、三行警告已校验、`latest` 仍为 v2.4.9，API 核对时间 2026-12-19T06:11:41+08:00；6 个资产大小与 SHA-256 全部一致（DroidExtend-Setup-3.0.0-beta.9.exe 41,536,718 B SHA-256 `f7cc9b4dab4a1cdf9e591375003988ea152205b5fbc976f7a577911016adcd4a`；DroidExtend.apk 162,083 B SHA-256 `b253885d4b1abe269ff99e86bf9d87a37e0340c6173e3cc548ea7b849ee23824`；dx-app-3.0.0-beta.9.exe 4,876,288 B SHA-256 `eab059f083050794059ce3bbd7ec145fdb45db624824153b2d79685661a3c3ec`；Stage8-AcceptanceReport-zh.md 37,923 B SHA-256 `50caee984c9bc152ac17f59834c99fcb0c4d3a463b491581a891ab5b806d2bbe`；Stage8-AcceptanceReport-en.md 30,574 B SHA-256 `f6bf0f396ec741070dafe532b3d604935ae1358de3ba99faf0b9ac16fa03c8aa`；Stage8-Evidence-and-Android-Client.zip 4,475,374 B SHA-256 `70e835fb05a069e4b810a6cdd9b45826e46da2249ec5b1e588d6e6e9099e74e5`），摘要归档 `docs/evidence/stage8/release/`；CI 结论未在此核对；`release.py` 与 `rust.yml` 未改；`xtask` 仍不校验依赖哈希或完整构建（阶段 9）。
 
-## ADR-013 预发布 / 更新语义、回滚与安装回执
+**阶段 9 实施记录（2026-12-19）**：阶段 9 落地构建与升级链工具链：`rust/xtask/src/main.rs` 2,666 行 87,804 B（`xtask` 35 tests），新增 `verify-version`（28 处版本字面量）、`hash`（自含 FIPS 180-4 SHA-256）、`build-info`（`repo_root()` 解析，修复 MAJOR-1 的 `rust/` cwd 下 `version_code=null`）、`build <apk|exe|installer|all> [--dry-run]` 与 `release --dry-run`（零副作用）；`xtask check` 先校验版本再跑测试，本地 **36 suites / 1193 passed / 0 failed / 0 ignored**；`tools/toolchain.lock.json` 新增 2,078 B，固定 Rust 1.100.1 MSVC、build-tools 34.0.0 / android-34 / R8 9.5.23、Inno Setup 6.7.3、Python 3.14.7，并记录 6 个产物 SHA-256（本地缺失、未自动强制校验，MINOR-2/GAP-1 开放）；`android/build.py` 删除 `keytool -genkeypair` 自动生成与硬编码密码，缺 keystore 在 `[7/7] sign` 报可操作错误，新增 `DX_KEYSTORE`/`DX_KS_PASS`/`DX_KS_ALIAS` 与 `--debug` 指引；`.github/workflows/rust.yml` 87 行 2,920 B（+38/-2）：paths 扩到 9 个版本源，新增必需步骤 `xtask version / verify-version / hash --json / build-info --json rust/Cargo.toml` 与 `python -m unittest tests.test_stage9_packaging -v`，build/release dry-run 为 `continue-on-error` 信息性步骤，末步 `xtask check`；`tests/test_stage9_packaging.py` 15 tests（ISS 6、keystore 守卫 2、xtask 3、rust.yml 4）。验证：`cargo test -p xtask --offline` 35 passed、clippy/fmt 通过、`xtask verify-version` PASS（`3.0.0-beta.7, versionCode 72, 28 literals checked`）、`xtask hash` exit 0、`build apk --dry-run` 9 项 7 缺（零写入）、`exe --dry-run` 4/4、`installer --dry-run` 9/23 缺、`release --dry-run` exit 0、Python 15 tests OK、ISCC 6.7.3 编译修改后 ISS PASS（17.438 s → 41,530,777 B，仅既有 warning）。独立 verifier（`stage9-verifier-2`）：首轮 FAIL 仅 MAJOR-1（`build-info` 用 `env::current_dir()`；已修复并复核关闭）+ MINOR-1（文档）；复验 **PASS（本地可验证边界，无未关闭 BLOCKER/MAJOR）**；开放 MINOR-2（`toolchain.lock` 6 个产物哈希无自动校验）、MINOR-3（文档数字，已由 `lead-addendum.md` 修正）、OBS-1..4/6/7/8、GAP-1/2；UNVERIFIED：真实 APK/EXE/安装器构建、真实 UAC 安装/升级/卸载、`dx-update` 端到端、GitHub Actions runner 实跑、`release.py`/`auto_release.py` 运行（beta.10 由 `auto_release` 执行）、旧 2.4.9 升级演练。证据 16 文件 233,031 B（`docs/evidence/stage9/`）。`release.py` 逻辑未改；真实构建与 `dx-update` 仍留阶段 10。 预发布 / 更新语义、回滚与安装回执
 
-**状态**：阶段 0 接受（阶段 0 冻结版本语义；阶段 9 实现）。
+**状态**：阶段 0 接受（阶段 0 冻结版本语义；阶段 9 卸载保留数据与自启清理在安装器落地、`xtask release --dry-run` 零副作用；`dx-update` 更新链与安装回执留阶段 10）。
 
 **背景**：预发布版本比较存在缺陷：`ver_key` 忽略 beta 计数，`newer` 对同号不同预发布后缀双向为 True；`check_prerelease` 列表包含正式版、只取 20 条且依赖 GitHub 默认排序；`test_update` 只断言单向；`release.py --prerelease` 只设 GitHub 标记而不改版本号/文件名（M4）。更新应用还存在失败静默重启、180 秒超时继续安装、`delete_installer` 设置被忽略、按钮禁用后无提示等死路（H3、M13）。已接受默认第 11 项要求保留“包含稳定版 + 正确排序预发布计数”、支持同号多 beta、20 条上限保留但需验证；第 7 项要求卸载默认保留数据、绝不删 token 并清理自启。
 
@@ -441,6 +447,8 @@
 **影响**：`dx-update` 需重写版本比较、筛选、回执与失败状态机；`xtask` 与发布脚本需同步渠道/资产/notes 行为；安装器需写回执并调整卸载策略；README/CHANGELOG 需说明更新安全与回滚；旧客户端兼容需回归。
 
 **验证 / 回滚**：阶段 9 跑 `test_update` 双向/同号多 beta/稳定+预发布混合与 `check_prerelease` 排序/上限测试；干净虚拟机覆盖更新成功、失败、取消、篡改、断网、旧 2.4.9 升级、旧版到新 beta、回执读取与失败重装旧版；`release --dry-run` 零副作用。失败回退上一阶段 tag 或旧 2.4.9 安装包；卸载/迁移失败保留原数据与 `.bak`。
+
+**阶段 9 实施记录（2026-12-19）**：卸载默认保留用户数据与清理自启在安装器落地（`tools/installer/DroidExtend.iss` +152/-33：仅清 `_runtime`/`tmp`/`tools\tmp`，`RemoveAutostartEntries()` 仅 `usUninstall` 执行，升级只 `taskkill`；`/DELETEUSERDATA` 才删数据且绝不删 `github.token`，见 ADR-005 阶段 9 记录）；`xtask release --dry-run` 只打印计划零副作用；版本 bump 与预发布仍由 `auto_release`/`release.py` 执行（beta.10 目标 `3.0.0-beta.10` / versionCode 75，发布事实见开发日志 §73）。**未实现**：`dx-update` 更新链（版本比较/Release JSON/下载/验签/回执/取消/回滚仍为脚手架）、`update-receipt.json`、`check_prerelease` 排序与 20 条上限验证、真实 VM 升级/卸载演练——均留阶段 10（UNVERIFIED-4）。
 
 ## 与 §11 十四项已接受默认的对应
 

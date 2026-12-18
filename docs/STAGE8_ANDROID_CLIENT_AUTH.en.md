@@ -49,7 +49,7 @@
 - Host-side auth was implemented in Stage 6 (`--touch-auth off|compat|strict`, `--touch-secret`); Stage 8 does not change it.
 - GUI/tray secret plumbing, host fingerprint display and generated-secret persistence are Stage 7/next GUI work (see §6.2).
 - No new Android permission, manifest permission, or network change: the key lives in the app-private SharedPreferences.
-- `3.0.0-beta.9` release (version bump, APK replacement, release notes) is not performed by this task; the beta.8 APK predates Stage 8.
+- The `3.0.0-beta.9` release was out of scope for this task; it was auto-published on 2026-12-19 and now carries Stage 8 (the beta.8 APK predates Stage 8).
 
 ## 2. Protocol and design
 
@@ -209,7 +209,7 @@
 
 ### 6.2 Gaps and handoff
 
-- **beta.8 APK predates Stage 8**: users on beta.8 do not have the auth UI; the Stage 8 APK ships with **beta.9**.
+- **beta.8 APK predates Stage 8**: users on beta.8 do not have the auth UI; Stage 8 shipped with **beta.9** (published 2026-12-19).
 - **GUI**: Stage 7 GUI lacks `--touch-auth` / `--touch-secret` passthrough and host fingerprint display; the host's default secret is random per `TouchServer` instance, which is not suitable for stable pairing. Stage 7/next GUI work needs to plumb the secret and show the fingerprint.
 - **ADR-011 audit and documentation**: acceptance report (this file and Chinese companion) added; ADR-011 status/Stage 8 row should be recorded with the release.
 - **Future**: once a GUI secret flow exists, add an end-to-end test that provisions from GUI and compares fingerprints; then human confirmation can be scripted around the fingerprint check.
@@ -262,7 +262,7 @@ python -B tools\tmp\stage8-touch\e2e_stage8.py --confirm-device --serial d1de99c
 
 - The APK certificate and public key hashes are in §3.2; the evidence APK hash matches `docs/evidence/stage8/build/build_info.txt`.
 - Independent verification: `docs/evidence/stage8/verifier-report.md` (27,538 B, SHA-256 `f9a81b47a7f735edafcf0a1b6efaab536b2c2155264e291cf41bd1faf392a2f4`; PASS within the frozen boundary, no BLOCKER/MAJOR, 3 MINOR).
-- Stage 8 ships in the `v3.0.0-beta.9` prerelease: `auto_release` rebuilds the APK (versionCode 74 / versionName 3.0.0-beta.9), EXE, installer and dx-app after bumping; `tools/release.py` publishes them. The release commit/tag and asset checksums are recorded on the GitHub Release page and in the checksum table of the release notes.
+- Stage 8 shipped in the `v3.0.0-beta.9` prerelease (published 2026-12-19): `auto_release` rebuilt the APK (versionCode 74 / versionName 3.0.0-beta.9; 162,083 B, SHA-256 `b253885d…3824`), EXE, installer and dx-app; release commit `4aeae85641d11fb683f116199d26d3a20c406dec` (short `4aeae85`), annotated tag `v3.0.0-beta.9`, release page https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9 , `prerelease=true`, three warning lines and `latest` still v2.4.9 verified via API at 2026-12-19T06:11:41+08:00; all six asset sizes and SHA-256s matched (Setup 41,536,718 B, zh report 37,923 B, en report 30,574 B, evidence zip 4,475,374 B, dx-app 4,876,288 B); summary in `docs/evidence/stage8/release/` and development log §71; CI conclusions were not checked.
 - Device state after testing: `d1de99c4` runs the Stage 8 vc72 APK; `adb reverse` removed; app force-stopped; device left on its secure lock screen (requires user unlock).
 
 ## 8. Acceptance conclusion
@@ -271,7 +271,7 @@ python -B tools\tmp\stage8-touch\e2e_stage8.py --confirm-device --serial d1de99c
 2. **Protocol and security**: AUTH=7 HMAC-SHA256 proof with host nonce, 4×9-byte responses, no wire change to actions 1–6; fixed test vector matches; secrets are 32-byte hex, memory-only override possible, fingerprint displayable; wrong keys are rejected without downgrade and with backoff 1→2→4→5 s.
 3. **Backward compatibility**: old 2.4.9 APK works against compat host (row 1), refused by strict host with rate-limit (row 2); new APK works against old Python host after the 2.0 s timeout (row 7, measured 2.06 s); unconfigured new APK behaves as 2.4.9 against compat (row 6).
 4. **Artifact**: 157,987 B APK, vc72 / 3.0.0-beta.7, v1+v2+v3 signed with the 2.4.9 certificate; three JVM test suites pass (InputQueueTest all, TouchAuthTest 28, TouchMathTest 15); build script and CI enforce them.
-5. **Follow-ups**: GUI secret passthrough and fingerprint (Stage 10), human unlock verification, two-finger hardware scroll test; the release facts are recorded in the release notes and development log §71 after `v3.0.0-beta.9` publication.
+5. **Follow-ups**: GUI secret passthrough and fingerprint (Stage 10), human unlock verification, two-finger hardware scroll test; the `v3.0.0-beta.9` publication facts have been back-filled in the release notes, acceptance report §7.3 and development log §71 (2026-12-19).
 
 ## 9. Audit and ADR mapping
 

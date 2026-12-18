@@ -43,7 +43,7 @@ members = [
 # Rust 重写的唯一版本源；Python 主机版本（host/version.py）当前为 3.0.0-beta.1
 # （阶段 0 预发布备份，前一个稳定版 2.4.9）；阶段 0 未修改主机版本，阶段 9 由
 # xtask 接管发布脚本时才统一。
-version = "3.0.0-beta.9"
+version = "3.0.0-beta.10"
 edition = "2021"
 # Cargo workspace lints ([workspace.lints]) require Rust 1.74.
 # workspace lints 需要 Rust 1.74，因此把最低支持版本定为 1.74。
