@@ -106,6 +106,18 @@ fn has_log(backend: &mut GuiBackend, needle: &str) -> bool {
     log_texts(backend).iter().any(|text| text.contains(needle))
 }
 
+/// Pins the UI language so assertions never depend on the host locale.
+fn set_language(backend: &mut GuiBackend, language: &str) {
+    assert_eq!(
+        act(
+            backend,
+            "set",
+            json!({"field": "language", "value": language})
+        ),
+        json!(true)
+    );
+}
+
 fn os(tokens: &[&str]) -> Vec<OsString> {
     tokens.iter().map(OsString::from).collect()
 }
@@ -927,6 +939,7 @@ fn unfinished_acts_report_e_unimplemented_objects() {
 fn doc_and_privacy_serve_embedded_assets() {
     let dir = TempDir::new("docs");
     let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
     for which in ["manual", "changelog", "about", "license"] {
         let reply = act(&mut backend, "doc", json!({"which": which}));
         assert!(reply.is_object(), "doc {which}: {reply}");
@@ -970,6 +983,7 @@ fn doc_and_privacy_serve_embedded_assets() {
 fn doc_bodies_report_the_running_version_and_date() {
     let dir = TempDir::new("doc-version");
     let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
     let version = format!("v{}", dx_core::VERSION);
     let date = format!("({APP_DATE})");
 
@@ -1257,6 +1271,7 @@ fn save_log_returns_report_object() {
 fn stop_when_idle_is_a_noop_and_quit_flag() {
     let dir = TempDir::new("stop-idle");
     let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
     assert_eq!(act(&mut backend, "stop", json!({})), json!(true));
     assert!(has_log(&mut backend, "当前没有在投屏"));
     let snap = backend.snapshot();

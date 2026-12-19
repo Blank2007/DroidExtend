@@ -268,6 +268,17 @@ fn failure_text(f: &DeviceFailure, lang: &str) -> String {
 
 /// Detects the Windows display language via the registry locale name.
 fn detect_system_language() -> SystemLanguage {
+    // Deterministic override for tests and localized-runner diagnostics:
+    // `DX_SYSTEM_LANG=en` / `DX_SYSTEM_LANG=zh` skips the registry lookup.
+    if let Ok(value) = std::env::var("DX_SYSTEM_LANG") {
+        let value = value.trim().to_ascii_lowercase();
+        if value.starts_with("en") {
+            return SystemLanguage::English;
+        }
+        if value.starts_with("zh") {
+            return SystemLanguage::Chinese;
+        }
+    }
     if let Ok(out) = Command::new("reg")
         .args([
             "query",
