@@ -5,7 +5,7 @@
 > - Acceptance status: **PASS (with boundaries)** — the user's three requirements (request UAC only once at startup, no more PowerShell/cmd windows, logs default back to the 2.x concise output with an opt-in verbose log) are all implemented and were verified on a real device with the final exe `a3d1daaf…`. Independent verifier report: [verifier-report.md](evidence/stage13/verifier-report.md) (conditional PASS: its MAJOR-1 gate-test fragility was fixed before release; MINOR-2 was checked by lead and confirmed a false positive, see §4.8); the 40-minute stability run was closed early at 21 minutes per the user's “立即发布、停下所有任务” (publish now, stop all tasks) request (§4.6).
 > - Chinese version: [阶段13-UAC自提权去窗口与日志两档.md (Chinese)](阶段13-UAC自提权去窗口与日志两档.md)
 > - Evidence index: [docs/evidence/stage13/EVIDENCE-INDEX.md](evidence/stage13/EVIDENCE-INDEX.md); archive `dist/Stage13-Evidence-and-Release.zip`
-> - Note: release facts are backfilled in §5.2 after publication; `dist/Stage13-AcceptanceReport-{zh,en}.md` and the ZIP are publish-time snapshots.
+> - Note: release facts have been backfilled in §5.2 (lead's read-only check against the GitHub API and local `git` after publication); `dist/Stage13-AcceptanceReport-{zh,en}.md` and the ZIP are publish-time snapshots and are not rewritten after publication.
 
 ## 1 Verdict and Scope
 
@@ -216,9 +216,14 @@ The `native_verbose` probe took 869 samples over two rounds (one every 250 ms): 
 - **Release command**: `cargo run --offline -p xtask -- release 3.1.0 --notes dist/notes-3.1.0.release.md --asset dist/dx-app-3.1.0.exe --asset dist/Stage13-AcceptanceReport-zh.md --asset dist/Stage13-AcceptanceReport-en.md --asset dist/Stage13-Evidence-and-Release.zip --branch rust-rewrite` (environment: `GIT_EXE=D:\probe_test\git\cmd\git.exe`, `DX_UPLOAD_PROXY=http://127.0.0.1:7897`; Setup/APK are default assets and must not be repeated via `--asset`).
 - **Retained**: installers, branches and tags for 2.4.9, 3.0.0, 3.0.1 and 3.0.2 remain for rollback.
 
-### 5.2 Release facts (backfilled after publication)
+### 5.2 Release facts (backfilled)
 
-- To be backfilled here after publication: release id, publication time, tag, release commit, 6 asset sizes and SHA-256, body length, CI run, backfill commit and documentation links.
+- **Release**: published as a stable release (not a prerelease, no beta warning) by `cargo xtask release` at 2026-12-20 03:10:16 +08: GitHub Release [`v3.1.0`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.1.0), release id `489368747`, name `DroidExtend 3.1.0`, `prerelease=false`, `draft=false`, `published_at` `2026-12-19T19:10:16Z` = 2026-12-20 03:10:16 +08; after publication `/releases/latest` was verified to be `v3.1.0` (`v3.0.2`, `v3.0.1`, `v3.0.0` and `v2.4.9` remain available for rollback and are no longer `latest`).
+- **Commit and tag**: release commit `87b20ae147df08eae9f9a8ce6c0405c81bfdc921` (short `87b20ae`, title “DroidExtend 3.1.0 — 阶段 13：启动一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档”, parent `a6d8b9d`), pushed to `rust-rewrite`; annotated tag `v3.1.0` (GitHub API tag object `72ae566923d5d7014a08d783cc6fcb816f5b3768`, message `DroidExtend 3.1.0`, tagger `Void_Blank`, 2026-12-20 03:09:57 +08 → `87b20ae`).
+- **6 assets** (sizes and sha256 digests returned by the GitHub API, matching the local SHA-256 values one by one): `DroidExtend-Setup-3.1.0.exe` 28,168,109 B / `4657defd17741122a18f9f7a17886013ac1088ac8a464f04a47298b508809b22`; `DroidExtend.apk` 157,987 B / `628d1270a7879ebcc307d23cf60a7c24dafa96df4fc315b0a18f8246e8fb8326`; `dx-app-3.1.0.exe` 4,901,888 B / `a3d1daaf39d98876c9d52a5a7ded5f784cc743b659742c94f4531640c316835a`; `Stage13-AcceptanceReport-zh.md` 36,469 B / `6c2a9ad501e20b3e072d219119e159ecf063e7f2b6a208b9a7ff88cabd48af3b`; `Stage13-AcceptanceReport-en.md` 40,879 B / `36a52b69946b6e0980f1c098469631bf6d21ee1db8916689fe6c1cc514f9f3fc`; `Stage13-Evidence-and-Release.zip` 21,580,469 B / `1712c9462fa01473005ecee804707992de23148afcfcbadbc1ad7116990af9a7`.
+- **Release body**: 18,481 characters; `release` automatically appended the Chinese `### 校验` table for the 6 assets, whose sizes and SHA-256 values match the local files and the GitHub API; no three-line beta warning.
+- **CI**: `Rust CI` run [`50527994026`](https://github.com/Blank2007/DroidExtend/actions/runs/50527994026) (2026-12-20 03:10:08–03:14:19 +08) on release commit `87b20ae` was **success** (the single job `Rust baseline (fmt, clippy, test, xtask)` passed every step; the release commit passed at the first attempt with no fix-forward).
+- **Backfill scope**: this section, the report header note and §8, `docs/evidence/stage13/release/release-record.md` and the `github-*.json` files beside it (added after release, not in the ZIP), README / README.en, ADR-015 (Chinese/English, including the index row and status), dev log §79.3 and CHANGELOG §79.3. The published `dist/` snapshots (`dist/Stage13-*`, the ZIP, `dist/notes-3.1.0.release.md`) are not rewritten; the pre-release ZIP and indexes remain as snapshots.
 
 ## 6 Remaining Items and Boundaries
 
@@ -291,5 +296,5 @@ The final hashes of the published assets are in §5.2 and the release-page check
 
 1. The user's three requirements (single UAC prompt at startup, no PowerShell/cmd windows, logs default to 2.x concise + optional full logging) are all implemented and backed by real-device/probe evidence on the final exe `a3d1daaf…`; verdict **PASS (with boundaries)**.
 2. Pre-release gates are all green; the MAJOR-1 test fragility is fixed; MINOR-1 (CLI logging) is accepted and recorded; MINOR-2 was a verifier false positive and is clarified.
-3. 3.1.0 will be published as a stable release (6 assets); release facts are in §5.2 and on the release page.
+3. 3.1.0 was published as a stable release on 2026-12-20 03:10:16 +08 ([v3.1.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.1.0), release id `489368747`, 6 assets; `Rust CI` run `50527994026` success); release facts are in §5.2 and on the release page.
 4. **Follow-up stages 14+ are paused**: per the user's “做好了直接发布吧 停下所有任务” (when done, just publish; stop all tasks), after publishing 3.1.0 no follow-up stage or background task is started automatically; the user's explicit instruction is awaited.

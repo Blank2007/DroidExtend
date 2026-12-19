@@ -5,7 +5,7 @@
 > - 验收状态：**PASS（带边界）**——用户提出的三项需求（启动时只请求一次 UAC、不再出现 PowerShell/cmd 窗口、日志默认恢复 2.x 简洁输出并可自行选择完整日志）均已实现，并用最终 exe `a3d1daaf…` 在真机上实测通过。独立 verifier 报告见 [verifier-report.md](evidence/stage13/verifier-report.md)（带条件 PASS：其 MAJOR-1 门禁测试脆弱性已在发布前修复，MINOR-2 经 lead 核对为误判，见 §4.8）；40 分钟稳定性按用户「立即发布、停下所有任务」的要求在 21 分钟时提前收束（§4.6）。
 > - 英文版：[STAGE13_UAC_ELEVATION_WINDOWLESS_LOGS.en.md](STAGE13_UAC_ELEVATION_WINDOWLESS_LOGS.en.md)
 > - 证据索引：[docs/evidence/stage13/EVIDENCE-INDEX.md](evidence/stage13/EVIDENCE-INDEX.md)；归档包 `dist/Stage13-Evidence-and-Release.zip`
-> - 说明：发布事实在 §5.2 于发布后回填；`dist/Stage13-AcceptanceReport-{zh,en}.md` 与 ZIP 为发布时快照。
+> - 说明：发布事实已回填于 §5.2（lead 发布后对 GitHub API 与本地 `git` 的只读核对）；`dist/Stage13-AcceptanceReport-{zh,en}.md` 与 ZIP 为发布时快照，发布后不改写。
 
 ## 1 结论与范围
 
@@ -212,9 +212,14 @@ lead 给出方案后，用户 m70017 澄清：
 - **发布命令**：`cargo run --offline -p xtask -- release 3.1.0 --notes dist/notes-3.1.0.release.md --asset dist/dx-app-3.1.0.exe --asset dist/Stage13-AcceptanceReport-zh.md --asset dist/Stage13-AcceptanceReport-en.md --asset dist/Stage13-Evidence-and-Release.zip --branch rust-rewrite`（环境：`GIT_EXE=D:\probe_test\git\cmd\git.exe`、`DX_UPLOAD_PROXY=http://127.0.0.1:7897`；Setup/APK 为默认资产，不重复传 `--asset`）。
 - **保留**：2.4.9、3.0.0、3.0.1、3.0.2 的安装包、分支与 tag 保留可回退。
 
-### 5.2 发布事实（发布后回填）
+### 5.2 发布事实（已回填）
 
-- 发布后在此回填：release id、发布时间、tag、发布提交、6 资产大小与 SHA-256、正文长度、CI run、回填提交与文档链接。
+- **发布**：2026-12-20 03:10:16 +08 由 `cargo xtask release` 发布正式版（非预发布，无 beta 警告）：GitHub Release [`v3.1.0`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.1.0)，release id `489368747`，名称 `DroidExtend 3.1.0`，`prerelease=false`、`draft=false`，`published_at` `2026-12-19T19:10:16Z` = 2026-12-20 03:10:16 +08；发布后 `/releases/latest` 实测为 `v3.1.0`（`v3.0.2`、`v3.0.1`、`v3.0.0`、`v2.4.9` 保留可回退，不再为 `latest`）。
+- **提交与 tag**：发布提交 `87b20ae147df08eae9f9a8ce6c0405c81bfdc921`（短 `87b20ae`，标题「DroidExtend 3.1.0 — 阶段 13：启动一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档」，父提交 `a6d8b9d`），已推送 `rust-rewrite`；annotated tag `v3.1.0`（GitHub API tag 对象 `72ae566923d5d7014a08d783cc6fcb816f5b3768`，message `DroidExtend 3.1.0`，tagger `Void_Blank`，2026-12-20 03:09:57 +08 → `87b20ae`）。
+- **6 个资产**（GitHub API 返回的 size 与 sha256 digest，与本地 SHA-256 逐一一致）：`DroidExtend-Setup-3.1.0.exe` 28,168,109 B / `4657defd17741122a18f9f7a17886013ac1088ac8a464f04a47298b508809b22`；`DroidExtend.apk` 157,987 B / `628d1270a7879ebcc307d23cf60a7c24dafa96df4fc315b0a18f8246e8fb8326`；`dx-app-3.1.0.exe` 4,901,888 B / `a3d1daaf39d98876c9d52a5a7ded5f784cc743b659742c94f4531640c316835a`；`Stage13-AcceptanceReport-zh.md` 36,469 B / `6c2a9ad501e20b3e072d219119e159ecf063e7f2b6a208b9a7ff88cabd48af3b`；`Stage13-AcceptanceReport-en.md` 40,879 B / `36a52b69946b6e0980f1c098469631bf6d21ee1db8916689fe6c1cc514f9f3fc`；`Stage13-Evidence-and-Release.zip` 21,580,469 B / `1712c9462fa01473005ecee804707992de23148afcfcbadbc1ad7116990af9a7`。
+- **发布正文**：18,481 字符，末尾由 `release` 自动追加 6 资产中文「### 校验」表，各行大小与 SHA-256 与本地、GitHub API 一致；无 beta 警告三行。
+- **CI**：`Rust CI` run [`50527994026`](https://github.com/Blank2007/DroidExtend/actions/runs/50527994026)（2026-12-20 03:10:08–03:14:19 +08）在发布提交 `87b20ae` 上 **success**（唯一 job `Rust baseline (fmt, clippy, test, xtask)` 全部步骤 success；发布提交一次通过，无需 fix-forward）。
+- **回填范围**：本节、报告顶部说明与 §8、`docs/evidence/stage13/release/release-record.md` 与同目录 `github-*.json`（发布后新增，不在 ZIP 内）、README / README.en、ADR-015（中英，含索引行与状态）、开发日志 §79.3 与 CHANGELOG §79.3。已发布的 `dist/` 快照（`dist/Stage13-*` 与 ZIP、`dist/notes-3.1.0.release.md`）不改写；发布前 ZIP 与索引保持快照。
 
 ## 6 遗留与边界
 
@@ -287,5 +292,5 @@ lead 给出方案后，用户 m70017 澄清：
 
 1. 用户三项需求（启动一次 UAC、无 PowerShell/cmd 窗口、日志默认 2.x 简洁 + 可选完整）均已实现并在最终 exe `a3d1daaf…` 上获得真机/探针证据，结论 **PASS（带边界）**。
 2. 发布前门禁全绿；MAJOR-1 测试脆弱性已修；MINOR-1（CLI 日志）接受并记录；MINOR-2 为 verifier 误判已澄清。
-3. 3.1.0 将作为正式版发布（6 资产）；发布事实见 §5.2 与发布页。
+3. 3.1.0 已于 2026-12-20 03:10:16 +08 作为正式版发布（[v3.1.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.1.0)，release id `489368747`，6 资产；`Rust CI` run `50527994026` success）；发布事实见 §5.2 与发布页。
 4. **后续阶段 14+ 暂停**：按用户「做好了直接发布吧 停下所有任务」，发布 3.1.0 后不再自动启动后续阶段或任何后台任务，等待用户明确指示。
