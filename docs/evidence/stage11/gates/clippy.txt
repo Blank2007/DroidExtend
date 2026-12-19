@@ -1,0 +1,3 @@
+    Checking dx-shell v3.0.1 (D:\dsh projects\droid-extend\rust\dx-shell)
+    Checking dx-app v3.0.1 (D:\dsh projects\droid-extend\rust\dx-app)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.69s

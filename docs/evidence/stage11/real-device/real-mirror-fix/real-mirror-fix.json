@@ -1,0 +1,271 @@
+{
+  "started_at": "2026-12-19T14:10:28+0800",
+  "checks": {
+    "device_unlocked_awake": false,
+    "apk_3_0_1_vc77_installed": false,
+    "window_appeared": true,
+    "stream_started": true,
+    "first_frame_rendered": true,
+    "mirror_native_capture_2560x1600": true,
+    "mirror_native_message": true,
+    "stream_header_2560x1600": true,
+    "gdigrab_2560x1600": true,
+    "handshake_2560x1600": true,
+    "host_stats_present": true,
+    "phone_fps_positive": true,
+    "display_fps_positive": true,
+    "phone_screenshot_captured": true,
+    "touch_channel_listening": true,
+    "touch_control_enabled": true,
+    "touch_taps_reached_safe_window": true,
+    "touch_mapping_accurate": true,
+    "stream_stopped": true,
+    "quit_exit_code0": true,
+    "no_leftover_processes": true,
+    "screenshots_nonblank": true
+  },
+  "screenshots": {
+    "01_main": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-mirror-fix\\screenshots\\01_main.png",
+      "bytes": 49989,
+      "sha256": "35cc683d90000e28a3af60ba0cec114bff1c386b3f8951fbc2966fd73dafe1a0",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "02_streaming": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-mirror-fix\\screenshots\\02_streaming.png",
+      "bytes": 124416,
+      "sha256": "0cf923126e04f589bd37661d2aa4ff370d3fbb7376e316296e00dff7955b023c",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "desktop_streaming": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-mirror-fix\\screenshots\\desktop_streaming.png",
+      "bytes": 439045,
+      "sha256": "7ae87c33135702d4e07c60557ce74a3fb5b3f842605729a5fb3ad5c608c7ea55",
+      "size": [
+        2560,
+        1600
+      ]
+    },
+    "03_after_touch": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-mirror-fix\\screenshots\\03_after_touch.png",
+      "bytes": 128815,
+      "sha256": "d4a4058f1645c7f255259c3a928bf21e61c5a994b7985f58e85530238efb49ab",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "04_after_stop": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-mirror-fix\\screenshots\\04_after_stop.png",
+      "bytes": 123402,
+      "sha256": "e3f5fdf69458cd9eca2c8032aadf2fbea567f32df48b3f30d3928563640768e9",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    }
+  },
+  "stage": {
+    "exe_src": "D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe",
+    "stage_dir": "D:\\probe_test\\stage11-e2e\\stage",
+    "copied_at": "2026-12-19T14:10:28+0800",
+    "exe_copied": false,
+    "exe_src_size": 4889088,
+    "exe_src_sha256": "acb5bc79619a990b7781c7f86dd5a21bf561c46d207e0d77b4867621862ef0e9",
+    "exe_stage_size": 4889088,
+    "exe_stage_sha256": "acb5bc79619a990b7781c7f86dd5a21bf561c46d207e0d77b4867621862ef0e9",
+    "exe_stage_mtime": "2026-12-19 13:58:55",
+    "adb_src": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+    "apk_src": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+    "apk_src_mtime": "2026-12-19 13:23:33",
+    "apk_size": 157987,
+    "apk_sha256": "16e12e676ea69b33a4c7f63c28ec443a7b12a7c25b4a67071ae605382900d969",
+    "ffmpeg_present": true,
+    "native_present": true,
+    "adb_present": true,
+    "files": {
+      "DroidExtend.exe": {
+        "size": 4889088,
+        "sha256": "acb5bc79619a990b7781c7f86dd5a21bf561c46d207e0d77b4867621862ef0e9"
+      },
+      "tools\\ffmpeg\\bin\\ffmpeg.exe": {
+        "size": 81114624,
+        "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+      },
+      "tools\\native\\DroidCapture.exe": {
+        "size": 221696,
+        "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+      },
+      "tools\\platform-tools\\adb.exe": {
+        "size": 8273560,
+        "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+      },
+      "dist\\DroidExtend.apk": {
+        "size": 157987,
+        "sha256": "16e12e676ea69b33a4c7f63c28ec443a7b12a7c25b4a67071ae605382900d969"
+      }
+    }
+  },
+  "user_state": [],
+  "wakefulness": [],
+  "apk_installed": [],
+  "wm_size": "* daemon not running; starting now at tcp:5037\r\n12-19 14:11:06.088 37380 20100 F adb     : main.cpp:54 cannot open D:\\probe_test\\stage11-e2e\\tmp\\adb.log: Permission denied\r\ncould not read ok from ADB Server\r\n* failed to start daemon\r\nadb.exe: cannot connect to daemon",
+  "safe_ready": "1700,180,760,1080",
+  "data_dir": "D:\\probe_test\\stage11-e2e\\staging\\data-mirrorfix",
+  "launch_to_window_s": 0.21,
+  "pid": 4256,
+  "hwnd": 22809254,
+  "phone_streaming": {
+    "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-mirror-fix\\screenshots\\phone_streaming.png",
+    "bytes": 1642333,
+    "sha256": "0acd1d7201f6e3131f59f209cdd1b49a5da9e31207f522c05be4d5a3f96957ca",
+    "size": [
+      3200,
+      2136
+    ],
+    "nonblank": true
+  },
+  "mirror_log_lines": [
+    "06:11:15 [INFO] 镜像模式：采集 \\\\.\\DISPLAY1 (NVIDIA GeForce RTX 5070 Laptop GPU) 2560x1600",
+    "06:11:15 [INFO] 镜像模式：按被镜像显示器原始分辨率 2560x1600 输出，平板自适应显示",
+    "06:11:18 [INFO] 触摸通道监听 127.0.0.1:27184",
+    "06:11:18 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）",
+    "06:11:18 [INFO] === 投屏已开始：mirror 2560x1600@60 \\\\.\\DISPLAY1 ===",
+    "06:11:19 [INFO] 手机面板刷新率 120Hz",
+    "06:11:19 [INFO] 手机已连接: 127.0.0.1:64164",
+    "06:11:19 [INFO] 已发送握手 2560x1600@60  x264 VBR Q20 · 40Mbps",
+    "06:11:20 [INFO]   gdigrab 采集已开始 2560x1600@60",
+    "06:11:20 [INFO] 手机: first frame rendered to the surface"
+  ],
+  "touch_taps": [
+    {
+      "norm": [
+        0.72,
+        0.3
+      ],
+      "tap_px": [
+        2304,
+        640
+      ],
+      "phone_size": [
+        3200,
+        2136
+      ],
+      "expected_desktop": [
+        1842.5,
+        457.3
+      ],
+      "cursor_before": [
+        1409,
+        601
+      ],
+      "cursor_after": [
+        1843,
+        457
+      ],
+      "adb_rc": 0,
+      "new_clicks": [
+        {
+          "t": 1797660687.9006207,
+          "client_x": 143,
+          "client_y": 277,
+          "screen_x": 1843,
+          "screen_y": 457
+        }
+      ]
+    },
+    {
+      "norm": [
+        0.86,
+        0.58
+      ],
+      "tap_px": [
+        2752,
+        1238
+      ],
+      "phone_size": [
+        3200,
+        2136
+      ],
+      "expected_desktop": [
+        2200.7,
+        935.4
+      ],
+      "cursor_before": [
+        1843,
+        457
+      ],
+      "cursor_after": [
+        2201,
+        935
+      ],
+      "adb_rc": 0,
+      "new_clicks": [
+        {
+          "t": 1797660689.5075307,
+          "client_x": 501,
+          "client_y": 755,
+          "screen_x": 2201,
+          "screen_y": 935
+        }
+      ]
+    }
+  ],
+  "host_stats": [
+    {
+      "fps": 59,
+      "mbps": 0.3,
+      "phone_fps": 60,
+      "phone_display_fps": 59,
+      "latency_ms": 22,
+      "line": "采集 59 fps · 发送 0.3 Mbps · 手机 收 60 fps / 显示 59 fps · 22 ms"
+    }
+  ],
+  "host_stats_lines": [
+    "采集 59 fps · 发送 0.3 Mbps · 手机 收 60 fps / 显示 59 fps · 22 ms"
+  ],
+  "phone_logcat_tail": [
+    "12-19 14:11:28.459 26566 26566 I DroidExtend: touch action=0 ptrs=1 at 2752.0,1170.0 view=3200x2000",
+    "12-19 14:11:28.462 26566 26566 I DroidExtend: touch action=1 ptrs=1 at 2752.0,1170.0 view=3200x2000",
+    "12-19 14:11:29.651 26566 26623 I DroidExtend: perf fps=60 mbps=2.28 latency_p50_ms=22 latency_p90_ms=38 latency_max_ms=48 dropped_out=3 skipped=0 net_ms=1 dec_ms=34 iq_ms=2 codec_ms=14 samples=120",
+    "12-19 14:11:31.672 26566 26623 I DroidExtend: clock resync: the two clocks drifted 0.255 ms, offset corrected"
+  ],
+  "stop_ok": true,
+  "stop_log_tail": "06:11:34 [INFO] 触摸通道已断开\n06:11:34 [INFO] 触摸通道已停止\n06:11:34 [INFO]   gdigrab 采集已停止: 帧 923，字节 4702203，dropped 0\n06:11:34 [INFO] 会话已停止\n06:11:34 [INFO] 已停止：虚拟屏从桌面摘下，驱动保持就绪\n",
+  "quit": {
+    "wm_close_sent": true,
+    "dialog_clicked": false,
+    "forced_kill": false,
+    "exit_code": 0,
+    "exit_elapsed_s": 0.4
+  },
+  "leftover_processes": [],
+  "safe_clicks": [
+    {
+      "t": 1797660687.9006207,
+      "client_x": 143,
+      "client_y": 277,
+      "screen_x": 1843,
+      "screen_y": 457
+    },
+    {
+      "t": 1797660689.5075307,
+      "client_x": 501,
+      "client_y": 755,
+      "screen_x": 2201,
+      "screen_y": 935
+    }
+  ],
+  "pass": false,
+  "finished_at": "2026-12-19T14:11:39+0800"
+}

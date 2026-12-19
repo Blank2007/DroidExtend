@@ -152,26 +152,39 @@ function addLogs(lines) {
 /* One poll at a time.  The 400 ms interval and the immediate pump() after a
    setting change used to overlap, and two logs(seq) answers arriving out of
    order skipped lines or replayed them.  The lock is released in finally so a
-   failed round-trip can never wedge the loop. */
-let pumpInFlight = false;
-async function pump() {
-  if (pumpInFlight) return;
-  pumpInFlight = true;
-  try {
-    const snap = await call("snapshot");
-    if (snap && !snap.error) { S.snap = snap; renderMain(snap); offerUpdate(snap.update); offerAsk(snap.ask); pumpUpd(snap); }
-    if (S.snap) {
-      const lines = await call("logs", S.seq);
-      if (lines && lines.length) {
-        S.seq = lines[lines.length - 1].n;
-        addLogs(lines);
-      }
+   failed round-trip can never wedge the loop.
+
+   pump() is awaitable and coalesces a request made while a poll is running
+   into one follow-up pass.  applySet() awaits it before redrawing the page
+   from S.snap: returning immediately while the old poll was still in flight
+   left S.snap at the pre-click state, so the page redrew the control with
+   its old value while the host had already saved the new one. */
+let pumpInFlight = null;
+let pumpAgain = false;
+async function pumpOnce() {
+  const snap = await call("snapshot");
+  if (snap && !snap.error) { S.snap = snap; renderMain(snap); offerUpdate(snap.update); offerAsk(snap.ask); pumpUpd(snap); }
+  if (S.snap) {
+    const lines = await call("logs", S.seq);
+    if (lines && lines.length) {
+      S.seq = lines[lines.length - 1].n;
+      addLogs(lines);
     }
-  } catch (e) {
-    console.error("pump", e);
-  } finally {
-    pumpInFlight = false;
   }
+}
+async function pump() {
+  if (pumpInFlight) { pumpAgain = true; return pumpInFlight; }
+  pumpInFlight = (async () => {
+    try {
+      do {
+        pumpAgain = false;
+        try { await pumpOnce(); } catch (e) { console.error("pump", e); }
+      } while (pumpAgain);
+    } finally {
+      pumpInFlight = null;
+    }
+  })();
+  return pumpInFlight;
 }
 
 /* ------------------------------------------------------------------ popups */

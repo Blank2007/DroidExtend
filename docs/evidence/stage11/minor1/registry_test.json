@@ -1,0 +1,373 @@
+{
+  "started_at": "2026-12-19T13:21:50+0800",
+  "exe": "D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe",
+  "exe_sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3",
+  "exe_bytes": 4886528,
+  "phases": {
+    "inject": {
+      "cmd": {
+        "args": [
+          "reg",
+          "add",
+          "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+          "/v",
+          "DroidExtend",
+          "/t",
+          "REG_SZ",
+          "/d",
+          "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized",
+          "/f"
+        ],
+        "rc": 0,
+        "out": "The operation completed successfully.\r\r\n",
+        "err": ""
+      },
+      "expected": "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized",
+      "actual": {
+        "type": "REG_SZ",
+        "data": "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized"
+      },
+      "match": true
+    },
+    "phase_b_startup_preserve": {
+      "data_dir": "D:\\probe_test\\stage11-e2e\\staging\\data-reg-b",
+      "checks": {
+        "foreign_run_unchanged_verbatim": true,
+        "no_schtasks_created": true,
+        "log_foreign_detected": true,
+        "log_foreign_kept": true,
+        "log_not_written_this_copy": false,
+        "settings_autostart_false": true,
+        "quit_exit0": true,
+        "no_leftover_processes": true
+      },
+      "screenshots": {
+        "b_after_startup": {
+          "path": "D:\\probe_test\\stage11-e2e\\evidence\\minor1\\b_01_after_startup.png",
+          "bytes": 58140,
+          "sha256": "acf99fdcd5db2a11611116977b4638a1d8f933b12b629447ee72db39a71b8fec",
+          "size": [
+            1322,
+            988
+          ],
+          "nonblank": true
+        },
+        "b_boot_page": {
+          "path": "D:\\probe_test\\stage11-e2e\\evidence\\minor1\\b_02_boot_page.png",
+          "bytes": 58140,
+          "sha256": "acf99fdcd5db2a11611116977b4638a1d8f933b12b629447ee72db39a71b8fec",
+          "size": [
+            1322,
+            988
+          ],
+          "nonblank": true
+        }
+      },
+      "startup_log": "\n=== 2026-12-19 05:21:50 gui ===\n05:21:50 [INFO] DroidExtend v3.0.1 启动\n05:21:50 [INFO] 检测到其它副本的开机自动启动项（\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized），已保留未改动。\n05:21:50 [INFO] dx-shell stage 7 starting\n05:21:50 [INFO] window created hwnd=0xc50bd0 dark=true dwm20=0 dwm19=0\n05:21:51 [INFO] webview built\n05:21:51 [INFO] tray icon ready\n",
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      },
+      "leftover_processes": [],
+      "after_state": {
+        "tag": "after_phase_b",
+        "at": "2026-12-19T13:22:10+0800",
+        "droid_run": {
+          "type": "REG_SZ",
+          "data": "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized"
+        },
+        "schtasks_exists": false,
+        "schtasks_out": "",
+        "schtasks_rc": 1
+      },
+      "settings": {
+        "autostart": false,
+        "autoStream": false,
+        "close_action": "quit"
+      },
+      "pass": false
+    },
+    "phase_c_ui_toggle": {
+      "data_dir": "D:\\probe_test\\stage11-e2e\\staging\\data-reg-c",
+      "checks": {
+        "enable_ui_clicked_and_logged": false,
+        "enable_settings_true": false,
+        "enable_wrote_current_exe": false,
+        "enable_own_entry_present": false,
+        "disable_ui_clicked_and_logged": false,
+        "disable_settings_false": true,
+        "disable_own_entry_removed": true,
+        "disable_foreign_preserved_verbatim": true,
+        "disable_foreign_reported": true,
+        "quit_exit0": true,
+        "no_leftover_processes": true,
+        "screenshots_nonblank": true
+      },
+      "screenshots": {
+        "c_boot_before": {
+          "path": "D:\\probe_test\\stage11-e2e\\evidence\\minor1\\c_01_boot_before_toggle.png",
+          "bytes": 58533,
+          "sha256": "1fc093946d858c96f44bb6ceb7121a8d39d346eac2522edc6db22f4af088714d",
+          "size": [
+            1322,
+            988
+          ],
+          "nonblank": true
+        },
+        "c_after_enable": {
+          "path": "D:\\probe_test\\stage11-e2e\\evidence\\minor1\\c_02_after_enable.png",
+          "bytes": 58633,
+          "sha256": "9baedeb7779422de9a0c91202973ff5193677d10c9ea13e1eddc9351d3bcd7ee",
+          "size": [
+            1322,
+            988
+          ],
+          "nonblank": true
+        },
+        "c_after_disable": {
+          "path": "D:\\probe_test\\stage11-e2e\\evidence\\minor1\\c_03_after_disable.png",
+          "bytes": 58633,
+          "sha256": "9baedeb7779422de9a0c91202973ff5193677d10c9ea13e1eddc9351d3bcd7ee",
+          "size": [
+            1322,
+            988
+          ],
+          "nonblank": true
+        }
+      },
+      "state_before": {
+        "tag": "c_before_toggle",
+        "at": "2026-12-19T13:22:19+0800",
+        "droid_run": {
+          "type": "REG_SZ",
+          "data": "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized"
+        },
+        "schtasks_exists": false,
+        "schtasks_out": "",
+        "schtasks_rc": 1
+      },
+      "enable_log_tail": "\n=== 2026-12-19 05:22:10 gui ===\n05:22:10 [INFO] DroidExtend v3.0.1 启动\n05:22:10 [INFO] 检测到其它副本的开机自动启动项（\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized），已保留未改动。\n05:22:10 [INFO] dx-shell stage 7 starting\n05:22:10 [INFO] window created hwnd=0x13707f8 dark=true dwm20=0 dwm19=0\n05:22:10 [INFO] webview built\n05:22:10 [INFO] tray icon ready\n",
+      "state_after_enable": {
+        "tag": "c_after_enable",
+        "at": "2026-12-19T13:22:35+0800",
+        "droid_run": {
+          "type": "REG_SZ",
+          "data": "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized"
+        },
+        "schtasks_exists": false,
+        "schtasks_out": "",
+        "schtasks_rc": 1
+      },
+      "settings_after_enable": {
+        "autostart": false,
+        "autoStream": false,
+        "close_action": "quit"
+      },
+      "disable_log_tail": "\n=== 2026-12-19 05:22:10 gui ===\n05:22:10 [INFO] DroidExtend v3.0.1 启动\n05:22:10 [INFO] 检测到其它副本的开机自动启动项（\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized），已保留未改动。\n05:22:10 [INFO] dx-shell stage 7 starting\n05:22:10 [INFO] window created hwnd=0x13707f8 dark=true dwm20=0 dwm19=0\n05:22:10 [INFO] webview built\n05:22:10 [INFO] tray icon ready\n",
+      "state_after_disable": {
+        "tag": "c_after_disable",
+        "at": "2026-12-19T13:22:51+0800",
+        "droid_run": {
+          "type": "REG_SZ",
+          "data": "\"D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe\" gui --minimized"
+        },
+        "schtasks_exists": false,
+        "schtasks_out": "",
+        "schtasks_rc": 1
+      },
+      "settings_after_disable": {
+        "autostart": false,
+        "autoStream": false,
+        "close_action": "quit"
+      },
+      "quit": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      },
+      "shutdown_log_tail": "05:22:51 [INFO] shutdown requested: Quit\n05:22:51 [INFO] 收尾完成，退出。\n",
+      "leftover_processes": [],
+      "pass": false
+    }
+  },
+  "registry_before": {
+    "collected_at": "2026-12-19T13:21:50+0800",
+    "run_key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "run_values": {
+      "GameViewer": {
+        "type": "REG_SZ",
+        "data": "\"D:\\网易uu远程\\GameViewer\\GameViewer.exe\" --auto-run"
+      },
+      "AFMediaBar": {
+        "type": "REG_SZ",
+        "data": "\"D:\\AFMediaBar\\AFMediaBar.exe\""
+      },
+      "CuktechTray": {
+        "type": "REG_SZ",
+        "data": "\"D:\\KTK\\CuktechTray-0.6.3-win.exe\" --tray-only"
+      },
+      "MuMuPlayerService": {
+        "type": "REG_SZ",
+        "data": "D:\\MuMuPlayer\\nx_main\\MuMuNxService.exe"
+      },
+      "electron.app.Grok Bot": {
+        "type": "REG_SZ",
+        "data": "\"D:\\Grok Bot\\Grok Bot.exe\" --opened-at-login"
+      },
+      "dsh-model-engine": {
+        "type": "REG_SZ",
+        "data": "wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-engine.vbs\""
+      },
+      "dsh-model-bridge": {
+        "type": "REG_SZ",
+        "data": "wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-bridge.vbs\""
+      }
+    },
+    "run_query_all_rc": 0,
+    "run_query_all_out": "\r\nHKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\r\n    GameViewer    REG_SZ    \"D:\\网易uu远程\\GameViewer\\GameViewer.exe\" --auto-run\r\n    AFMediaBar    REG_SZ    \"D:\\AFMediaBar\\AFMediaBar.exe\"\r\n    CuktechTray    REG_SZ    \"D:\\KTK\\CuktechTray-0.6.3-win.exe\" --tray-only\r\n    MuMuPlayerService    REG_SZ    D:\\MuMuPlayer\\nx_main\\MuMuNxService.exe\r\n    electron.app.Grok Bot    REG_SZ    \"D:\\Grok Bot\\Grok Bot.exe\" --opened-at-login\r\n    dsh-model-engine    REG_SZ    wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-engine.vbs\"\r\n    dsh-model-bridge    REG_SZ    wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-bridge.vbs\"\r\n\r\n",
+    "droid_run_present": false,
+    "droid_run_value": null,
+    "droid_run_query": {
+      "args": [
+        "reg",
+        "query",
+        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+        "/v",
+        "DroidExtend"
+      ],
+      "rc": 1,
+      "out": "\r\n\r\n",
+      "err": "ERROR: The system was unable to find the specified registry key or value.\r\n"
+    },
+    "schtasks_exists": false,
+    "schtasks_query": {
+      "args": [
+        "schtasks",
+        "/Query",
+        "/TN",
+        "DroidExtend",
+        "/FO",
+        "LIST",
+        "/V"
+      ],
+      "rc": 1,
+      "out": "",
+      "err": "ERROR: The system cannot find the file specified.\r\r\n"
+    },
+    "startup_dir": "C:\\Users\\15530\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup",
+    "startup_files": [
+      "desktop.ini"
+    ]
+  },
+  "foreign_placeholder": {
+    "path": "D:\\probe_test\\stage11-e2e\\foreign\\DroidExtend.exe",
+    "bytes": 4886528,
+    "sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3"
+  },
+  "pass": false,
+  "restore": {
+    "steps": [
+      {
+        "args": [
+          "reg",
+          "delete",
+          "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+          "/v",
+          "DroidExtend",
+          "/f"
+        ],
+        "rc": 0,
+        "out": "The operation completed successfully.\r\r\n",
+        "err": ""
+      },
+      {
+        "args": [
+          "schtasks",
+          "/Delete",
+          "/TN",
+          "DroidExtend",
+          "/F"
+        ],
+        "rc": 1,
+        "out": "",
+        "err": "ERROR: The system cannot find the file specified.\r\r\n"
+      }
+    ],
+    "after": {
+      "collected_at": "2026-12-19T13:22:52+0800",
+      "run_key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "run_values": {
+        "GameViewer": {
+          "type": "REG_SZ",
+          "data": "\"D:\\网易uu远程\\GameViewer\\GameViewer.exe\" --auto-run"
+        },
+        "AFMediaBar": {
+          "type": "REG_SZ",
+          "data": "\"D:\\AFMediaBar\\AFMediaBar.exe\""
+        },
+        "CuktechTray": {
+          "type": "REG_SZ",
+          "data": "\"D:\\KTK\\CuktechTray-0.6.3-win.exe\" --tray-only"
+        },
+        "MuMuPlayerService": {
+          "type": "REG_SZ",
+          "data": "D:\\MuMuPlayer\\nx_main\\MuMuNxService.exe"
+        },
+        "electron.app.Grok Bot": {
+          "type": "REG_SZ",
+          "data": "\"D:\\Grok Bot\\Grok Bot.exe\" --opened-at-login"
+        },
+        "dsh-model-engine": {
+          "type": "REG_SZ",
+          "data": "wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-engine.vbs\""
+        },
+        "dsh-model-bridge": {
+          "type": "REG_SZ",
+          "data": "wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-bridge.vbs\""
+        }
+      },
+      "run_query_all_rc": 0,
+      "run_query_all_out": "\r\nHKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\r\n    GameViewer    REG_SZ    \"D:\\网易uu远程\\GameViewer\\GameViewer.exe\" --auto-run\r\n    AFMediaBar    REG_SZ    \"D:\\AFMediaBar\\AFMediaBar.exe\"\r\n    CuktechTray    REG_SZ    \"D:\\KTK\\CuktechTray-0.6.3-win.exe\" --tray-only\r\n    MuMuPlayerService    REG_SZ    D:\\MuMuPlayer\\nx_main\\MuMuNxService.exe\r\n    electron.app.Grok Bot    REG_SZ    \"D:\\Grok Bot\\Grok Bot.exe\" --opened-at-login\r\n    dsh-model-engine    REG_SZ    wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-engine.vbs\"\r\n    dsh-model-bridge    REG_SZ    wscript.exe //B //Nologo \"C:\\Users\\15530\\.dsh\\dsh-model\\services\\dsh-model-bridge.vbs\"\r\n\r\n",
+      "droid_run_present": false,
+      "droid_run_value": null,
+      "droid_run_query": {
+        "args": [
+          "reg",
+          "query",
+          "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+          "/v",
+          "DroidExtend"
+        ],
+        "rc": 1,
+        "out": "\r\n\r\n",
+        "err": "ERROR: The system was unable to find the specified registry key or value.\r\n"
+      },
+      "schtasks_exists": false,
+      "schtasks_query": {
+        "args": [
+          "schtasks",
+          "/Query",
+          "/TN",
+          "DroidExtend",
+          "/FO",
+          "LIST",
+          "/V"
+        ],
+        "rc": 1,
+        "out": "",
+        "err": "ERROR: The system cannot find the file specified.\r\r\n"
+      },
+      "startup_dir": "C:\\Users\\15530\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup",
+      "startup_files": [
+        "desktop.ini"
+      ]
+    }
+  },
+  "cleanup_verified": true,
+  "finished_at": "2026-12-19T13:22:52+0800"
+}

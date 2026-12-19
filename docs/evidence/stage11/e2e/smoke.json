@@ -1,0 +1,338 @@
+{
+  "started_at": "2026-12-19T13:19:14+0800",
+  "steps": [],
+  "screenshots": {
+    "01_main": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\01_main.png",
+      "bytes": 51741,
+      "sha256": "3642f9a32da3a518bada9d4a1927e1b59db5212a44c21400c921d22f02e02f3a",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "02_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\02_settings.png",
+      "bytes": 41216,
+      "sha256": "702a128c68c7f7bcfd5d345906d03812d2b5dda7fefb23a903801f66c4da3dcc",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "03_boot_page": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\03_boot_page.png",
+      "bytes": 39954,
+      "sha256": "6803bf7672c8bdc15531e39c2ae4f8abe70f3e6da14afe335431b9252bb9c37c",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "04_about_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\04_about_settings.png",
+      "bytes": 60250,
+      "sha256": "56f587078f8e92af1ce65fcbc62d548fe5496eee66a16c1faf0a6e652c9149ab",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "05_about_modal": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\05_about_modal.png",
+      "bytes": 84228,
+      "sha256": "4eb607fbb849e1ce990f920845e713a129534c14c0318bbaf2a2de2c02affc2f",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "06_about_modal_closed": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\06_about_modal_closed.png",
+      "bytes": 60252,
+      "sha256": "a688d76fa34f5a02176b89a20aad6ab23b95e26ed70c99b22c4b4edd31c122f7",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "07_manual_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\07_manual_settings.png",
+      "bytes": 41536,
+      "sha256": "907b4e01bfbb3cc7e998111b3c525f27025b7caa171919b6a7dde145d27dda72",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "08_manual_modal": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\08_manual_modal.png",
+      "bytes": 54941,
+      "sha256": "db86d70437af7980fe33c50e76818fac98d5a5a1b99a9c198c7062fee2accfe9",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "09_manual_modal_closed": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\09_manual_modal_closed.png",
+      "bytes": 41536,
+      "sha256": "907b4e01bfbb3cc7e998111b3c525f27025b7caa171919b6a7dde145d27dda72",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "10_update_modal": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\10_update_modal.png",
+      "bytes": 92929,
+      "sha256": "aed6965de7ff74cb1954c089ae0d7fed34cd794e7c6ccb811433990ac2cf092b",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "11_after_decline": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\11_after_decline.png",
+      "bytes": 112003,
+      "sha256": "ca789f8db372a0dd8ee865f00344c8ebcac39d6a126e765565fb48ab7390ca98",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    }
+  },
+  "stage": {
+    "exe_src": "D:\\dsh projects\\droid-extend\\dist\\dx-app-3.0.1.exe",
+    "stage_dir": "D:\\probe_test\\stage11-e2e\\stage",
+    "copied_at": "2026-12-19T13:19:14+0800",
+    "exe_copied": false,
+    "exe_src_size": 4886528,
+    "exe_src_sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3",
+    "exe_stage_size": 4886528,
+    "exe_stage_sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3",
+    "exe_stage_mtime": "2026-12-19 12:36:09",
+    "adb_src": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+    "apk_src": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+    "apk_src_mtime": "2026-12-19 13:12:55",
+    "apk_size": 157987,
+    "apk_sha256": "16e12e676ea69b33a4c7f63c28ec443a7b12a7c25b4a67071ae605382900d969",
+    "ffmpeg_present": true,
+    "native_present": true,
+    "adb_present": true,
+    "files": {
+      "DroidExtend.exe": {
+        "size": 4886528,
+        "sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3"
+      },
+      "tools\\ffmpeg\\bin\\ffmpeg.exe": {
+        "size": 81114624,
+        "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+      },
+      "tools\\native\\DroidCapture.exe": {
+        "size": 221696,
+        "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+      },
+      "tools\\platform-tools\\adb.exe": {
+        "size": 8273560,
+        "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+      },
+      "dist\\DroidExtend.apk": {
+        "size": 157987,
+        "sha256": "16e12e676ea69b33a4c7f63c28ec443a7b12a7c25b4a67071ae605382900d969"
+      }
+    }
+  },
+  "version": {
+    "rc": 0,
+    "stdout": "DroidExtend 3.0.1 (stage 7: gui-app-integration)",
+    "stderr": ""
+  },
+  "happy": {
+    "data_dir": "D:\\probe_test\\stage11-e2e\\staging\\data-smoke",
+    "checks": {
+      "exe_sha256_matches": true,
+      "version_output_3_0_1": true,
+      "window_appeared": true,
+      "startup_logs": true,
+      "startup_log_lines": [
+        "DroidExtend v3.0.1 启动",
+        "webview built",
+        "tray icon ready",
+        "window created"
+      ],
+      "screenshots_nonblank": true,
+      "quit_exit_code0": true,
+      "quit_fast": true,
+      "quit_log_shutdown": true,
+      "quit_log_cleanup": true,
+      "no_leftover_processes": true
+    },
+    "screenshots": {
+      "01_main": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\01_main.png",
+        "bytes": 51741,
+        "sha256": "3642f9a32da3a518bada9d4a1927e1b59db5212a44c21400c921d22f02e02f3a",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "02_settings": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\02_settings.png",
+        "bytes": 41216,
+        "sha256": "702a128c68c7f7bcfd5d345906d03812d2b5dda7fefb23a903801f66c4da3dcc",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "03_boot_page": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\03_boot_page.png",
+        "bytes": 39954,
+        "sha256": "6803bf7672c8bdc15531e39c2ae4f8abe70f3e6da14afe335431b9252bb9c37c",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "04_about_settings": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\04_about_settings.png",
+        "bytes": 60250,
+        "sha256": "56f587078f8e92af1ce65fcbc62d548fe5496eee66a16c1faf0a6e652c9149ab",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "05_about_modal": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\05_about_modal.png",
+        "bytes": 84228,
+        "sha256": "4eb607fbb849e1ce990f920845e713a129534c14c0318bbaf2a2de2c02affc2f",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "06_about_modal_closed": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\06_about_modal_closed.png",
+        "bytes": 60252,
+        "sha256": "a688d76fa34f5a02176b89a20aad6ab23b95e26ed70c99b22c4b4edd31c122f7",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "07_manual_settings": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\07_manual_settings.png",
+        "bytes": 41536,
+        "sha256": "907b4e01bfbb3cc7e998111b3c525f27025b7caa171919b6a7dde145d27dda72",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "08_manual_modal": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\08_manual_modal.png",
+        "bytes": 54941,
+        "sha256": "db86d70437af7980fe33c50e76818fac98d5a5a1b99a9c198c7062fee2accfe9",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "09_manual_modal_closed": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\09_manual_modal_closed.png",
+        "bytes": 41536,
+        "sha256": "907b4e01bfbb3cc7e998111b3c525f27025b7caa171919b6a7dde145d27dda72",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      }
+    },
+    "launch_to_window_s": 0.2,
+    "pid": 38584,
+    "hwnd": 2885530,
+    "activate": true,
+    "quit": {
+      "wm_close_sent": true,
+      "dialog_clicked": false,
+      "forced_kill": false,
+      "exit_code": 0,
+      "exit_elapsed_s": 0.2
+    },
+    "shutdown_log_tail": "05:19:40 [INFO] shutdown requested: Quit\n05:19:40 [INFO] 收尾完成，退出。\n",
+    "leftover_processes": [],
+    "pass": true
+  },
+  "start_session": {
+    "data_dir": "D:\\probe_test\\stage11-e2e\\staging\\data-start",
+    "checks": {
+      "update_modal_logged": true,
+      "decline_logged": true,
+      "did_not_update_apk": true,
+      "alive_after_decline": true,
+      "window_responding_after_decline": true,
+      "quit_exit_code0": true,
+      "no_leftover_processes": true,
+      "screenshots_nonblank": true
+    },
+    "screenshots": {
+      "10_update_modal": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\10_update_modal.png",
+        "bytes": 92929,
+        "sha256": "aed6965de7ff74cb1954c089ae0d7fed34cd794e7c6ccb811433990ac2cf092b",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      },
+      "11_after_decline": {
+        "path": "D:\\probe_test\\stage11-e2e\\evidence\\e2e\\screenshots\\11_after_decline.png",
+        "bytes": 112003,
+        "sha256": "ca789f8db372a0dd8ee865f00344c8ebcac39d6a126e765565fb48ab7390ca98",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      }
+    },
+    "modal_log": "\n=== 2026-12-19 05:19:42 gui ===\n05:19:42 [INFO] DroidExtend v3.0.1 启动\n05:19:42 [INFO] dx-shell stage 7 starting\n05:19:42 [INFO] window created hwnd=0xe60872 dark=true dwm20=0 dwm19=0\n05:19:42 [INFO] webview built\n05:19:42 [INFO] tray icon ready\n05:19:46 [INFO] 连接手机…\n05:19:46 [INFO] 准备拓展屏…\n05:19:46 [INFO] 镜像模式：采集 \\\\.\\DISPLAY1 (NVIDIA GeForce RTX 5070 Laptop GPU) 2560x1600\n05:19:46 [INFO] 准备手机端 App…\n05:19:46 [INFO] adb reverse tcp:27183 -> tcp:27183  (rc=0)\n05:19:46 [INFO] adb reverse tcp:27184 -> tcp:27184  (rc=0)\n05:19:46 [INFO] 手机上的 App 是旧的：手机 3.0.0-beta.7（versionCode 72），这里是 3.0.1（77）\n05:19:46 [INFO] 手机端 App 是旧的（72），程序里带的是 3.0.1\n",
+    "after_decline_log": "\n=== 2026-12-19 05:19:42 gui ===\n05:19:42 [INFO] DroidExtend v3.0.1 启动\n05:19:42 [INFO] dx-shell stage 7 starting\n05:19:42 [INFO] window created hwnd=0xe60872 dark=true dwm20=0 dwm19=0\n05:19:42 [INFO] webview built\n05:19:42 [INFO] tray icon ready\n05:19:46 [INFO] 连接手机…\n05:19:46 [INFO] 准备拓展屏…\n05:19:46 [INFO] 镜像模式：采集 \\\\.\\DISPLAY1 (NVIDIA GeForce RTX 5070 Laptop GPU) 2560x1600\n05:19:46 [INFO] 准备手机端 App…\n05:19:46 [INFO] adb reverse tcp:27183 -> tcp:27183  (rc=0)\n05:19:46 [INFO] adb reverse tcp:27184 -> tcp:27184  (rc=0)\n05:19:46 [INFO] 手机上的 App 是旧的：手机 3.0.0-beta.7（versionCode 72），这里是 3.0.1（77）\n05:19:46 [INFO] 手机端 App 是旧的（72），程序里带的是 3.0.1\n05:19:49 [INFO]   这次不更新（新旧的界面与协议可能对不上，出问题先更新手机端）\n05:19:49 [INFO] 已停止手机端 App (rc=0)\n05:19:50 [INFO] 已启动手机端 App (rc=1)\n05:19:50 [INFO] 启动编码…\n05:19:50 [INFO] 监听 127.0.0.1:27183，等待手机连接…\n05:19:50 [INFO] 触摸通道监听 127.0.0.1:27184\n05:19:50 [INFO] 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）\n05:19:50 [INFO] === 投屏已开始：mirror 1920x1080@60 \\\\.\\DISPLAY1 ===\n05:19:53 [INFO] adb 转发不在了，重新建立了一下，继续等手机连上来\n05:19:57 [INFO]   gdigrab 采集已开始 1920x1080@60\n05:19:57 [INFO] 编码器 libx264 / 采集 gdigrab\n",
+    "quit": {
+      "wm_close_sent": true,
+      "dialog_clicked": false,
+      "forced_kill": false,
+      "exit_code": 0,
+      "exit_elapsed_s": 0.4
+    },
+    "shutdown_log_tail": "05:19:58 [INFO] shutdown requested: Quit\n05:19:58 [INFO] 触摸通道已停止\n05:19:58 [INFO]   gdigrab 采集已停止: 帧 102，字节 328493，dropped 0\n05:19:58 [INFO] 会话已停止\n05:19:58 [INFO] 已停流，把虚拟屏从桌面摘下来了\n05:19:58 [INFO] 已撤掉 adb 端口转发并关掉 adb 服务。\n05:19:58 [INFO] 收尾完成，退出。\n",
+    "leftover_processes": [],
+    "pass": true
+  },
+  "pass": true,
+  "finished_at": "2026-12-19T13:19:59+0800"
+}

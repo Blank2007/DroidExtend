@@ -1,0 +1,545 @@
+{
+  "phase": "mirror60",
+  "fps": 60,
+  "started_at": "2026-12-19T16:32:51+0800",
+  "checks": {
+    "mirror60_window_appeared": true,
+    "mirror60_stream_started": true,
+    "mirror60_log_start_line": true,
+    "mirror60_log_original_res_note": true,
+    "mirror60_log_gdigrab_size": true,
+    "mirror60_log_phone_connected": true,
+    "mirror60_log_first_frame": true,
+    "mirror60_log_touch_listen": true,
+    "mirror60_capture_fps": true,
+    "mirror60_phone_display_fps": true,
+    "mirror60_latency_bounded": true,
+    "mirror60_bitrate_positive": true,
+    "mirror60_phone_perf_fps": true,
+    "mirror60_phone_perf_p50": true,
+    "mirror60_phone_landscape": true,
+    "mirror60_phone_nonblank": true,
+    "mirror60_phone_full_frame_bbox": true,
+    "gesture_tap0_event": true,
+    "gesture_tap0_cursor": true,
+    "gesture_tap1_event": true,
+    "gesture_tap1_cursor": true,
+    "gesture_tap2_event": true,
+    "gesture_tap2_cursor": true,
+    "gesture_tap_outside_cursor": true,
+    "gesture_tap_outside_no_safe_event": true,
+    "gesture_double_click_event": true,
+    "gesture_long_press_rclick": true,
+    "gesture_drag_release_end": true,
+    "gesture_drag_motion": true,
+    "toggle_initial_touch_true": true,
+    "toggle_before_off_tap_works": true,
+    "toggle_off_settings_false": true,
+    "toggle_off_gui_log": true,
+    "toggle_off_session_log": true,
+    "toggle_off_tap_no_safe_event": true,
+    "toggle_off_cursor_unchanged": true,
+    "toggle_on_settings_true": true,
+    "toggle_on_gui_log": true,
+    "toggle_on_session_log": true,
+    "toggle_on_tap_works": true,
+    "mirror60_stop_ok": true,
+    "mirror60_restart_stream": true,
+    "mirror60_restart_stats_present": true,
+    "mirror60_restart_bbox_ok": true,
+    "mirror60_second_stop_ok": true,
+    "mirror60_exit_code_0": true,
+    "mirror60_no_leftover_process": true
+  },
+  "evidence": {
+    "main_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\mirror60_main.png",
+      "bytes": 54188,
+      "sha256": "711ad40eb6bed62e95d490fedb976ddae41583f24fe338b7246832c5e662307b",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "safe_ready": "1700,180,760,1080",
+    "mirror60_host_stats": [
+      {
+        "fps": 61,
+        "mbps": 2.7,
+        "phone_fps": 60,
+        "phone_display_fps": 59,
+        "latency_ms": 21,
+        "line": "采集 61 fps · 发送 2.7 Mbps · 手机 收 60 fps / 显示 59 fps · 21 ms"
+      }
+    ],
+    "mirror60_last_stat": {
+      "fps": 61,
+      "mbps": 2.7,
+      "phone_fps": 60,
+      "phone_display_fps": 59,
+      "latency_ms": 21,
+      "line": "采集 61 fps · 发送 2.7 Mbps · 手机 收 60 fps / 显示 59 fps · 21 ms"
+    },
+    "mirror60_perf": [
+      {
+        "fps": 60.0,
+        "mbps": 2.21,
+        "p50": 21.0,
+        "p90": 41.0,
+        "max": 62.0,
+        "line": "12-19 16:33:27.495 23600 23642 I DroidExtend: perf fps=60 mbps=2.21 latency_p50_ms=21 latency_p90_ms=41 latency_max_ms=62 dropped_out=2 skipped=0 net_ms=2 dec_ms=18 iq_ms=2 codec_ms=14 samples=122 (dropped decoded frames)"
+      },
+      {
+        "fps": 60.0,
+        "mbps": 2.22,
+        "p50": 22.0,
+        "p90": 46.0,
+        "max": 60.0,
+        "line": "12-19 16:33:29.503 23600 23642 I DroidExtend: perf fps=60 mbps=2.22 latency_p50_ms=22 latency_p90_ms=46 latency_max_ms=60 dropped_out=3 skipped=0 net_ms=5 dec_ms=18 iq_ms=2 codec_ms=14 samples=120 (dropped decoded frames)"
+      },
+      {
+        "fps": 60.0,
+        "mbps": 2.23,
+        "p50": 21.0,
+        "p90": 47.0,
+        "max": 53.0,
+        "line": "12-19 16:33:33.524 23600 23642 I DroidExtend: perf fps=60 mbps=2.23 latency_p50_ms=21 latency_p90_ms=47 latency_max_ms=53 dropped_out=4 skipped=0 net_ms=0 dec_ms=19 iq_ms=2 codec_ms=14 samples=120 (dropped decoded frames)"
+      }
+    ],
+    "mirror60_last_perf": {
+      "fps": 60.0,
+      "mbps": 2.23,
+      "p50": 21.0,
+      "p90": 47.0,
+      "max": 53.0,
+      "line": "12-19 16:33:33.524 23600 23642 I DroidExtend: perf fps=60 mbps=2.23 latency_p50_ms=21 latency_p90_ms=47 latency_max_ms=53 dropped_out=4 skipped=0 net_ms=0 dec_ms=19 iq_ms=2 codec_ms=14 samples=120 (dropped decoded frames)"
+    },
+    "mirror60_phone_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\mirror60_phone.png",
+      "bytes": 1646548,
+      "sha256": "62911331acb138cabbada885c60780863a29807212ef4d835ac660fabd0c67a0",
+      "size": [
+        3200,
+        2136
+      ],
+      "nonblank": true,
+      "green_bbox": {
+        "left": 2125,
+        "top": 293,
+        "right": 3074,
+        "bottom": 1642,
+        "width": 950,
+        "height": 1350
+      },
+      "expected_bbox": {
+        "left": 2125.0,
+        "top": 293.0,
+        "right": 3075.0,
+        "bottom": 1643.0
+      },
+      "bbox_diffs": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": -1.0,
+        "bottom": -1.0
+      },
+      "bbox_ok": true
+    },
+    "mirror60_desktop_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\mirror60_desktop.png",
+      "bytes": 446166,
+      "sha256": "0c8006b09d9ac87eb77a26bc13dfe6a7d23a2360db31bd25042d62776d263e30",
+      "size": [
+        2560,
+        1600
+      ]
+    },
+    "mirror60_window_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\mirror60_window.png",
+      "bytes": 132274,
+      "sha256": "e9250fa4624a5b53917c62431fac410e37924d28c52c24b31d9314fdcfbc63df",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "tap_0": {
+      "phone": [
+        2300,
+        640
+      ],
+      "expected": [
+        1839,
+        457
+      ],
+      "event": {
+        "t": 1797669219.679,
+        "event": "click",
+        "client_x": 139,
+        "client_y": 277,
+        "screen_x": 1839,
+        "screen_y": 457,
+        "widget": "."
+      },
+      "cursor": [
+        1839,
+        457
+      ],
+      "cursor_ok": true
+    },
+    "tap_1": {
+      "phone": [
+        2500,
+        1000
+      ],
+      "expected": [
+        1999,
+        745
+      ],
+      "event": {
+        "t": 1797669221.189,
+        "event": "click",
+        "client_x": 299,
+        "client_y": 565,
+        "screen_x": 1999,
+        "screen_y": 745,
+        "widget": ".!label"
+      },
+      "cursor": [
+        1999,
+        745
+      ],
+      "cursor_ok": true
+    },
+    "tap_2": {
+      "phone": [
+        2750,
+        1240
+      ],
+      "expected": [
+        2199,
+        937
+      ],
+      "event": {
+        "t": 1797669222.706,
+        "event": "click",
+        "client_x": 499,
+        "client_y": 757,
+        "screen_x": 2199,
+        "screen_y": 937,
+        "widget": "."
+      },
+      "cursor": [
+        2199,
+        937
+      ],
+      "cursor_ok": true
+    },
+    "tap_outside": {
+      "phone": [
+        300,
+        1900
+      ],
+      "expected": [
+        240,
+        1465
+      ],
+      "cursor": [
+        240,
+        1465
+      ],
+      "cursor_ok": true,
+      "events": []
+    },
+    "double_click": {
+      "phone": [
+        2600,
+        1068
+      ],
+      "expected": [
+        2079,
+        800
+      ],
+      "event": {
+        "t": 1797669225.834,
+        "event": "dblclick",
+        "client_x": 379,
+        "client_y": 620,
+        "screen_x": 2079,
+        "screen_y": 800,
+        "widget": "."
+      },
+      "events": [
+        {
+          "t": 1797669225.794,
+          "event": "click",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        },
+        {
+          "t": 1797669225.795,
+          "event": "release",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        },
+        {
+          "t": 1797669225.834,
+          "event": "dblclick",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        },
+        {
+          "t": 1797669225.837,
+          "event": "release",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        }
+      ]
+    },
+    "long_press": {
+      "phone": [
+        2600,
+        1068
+      ],
+      "expected": [
+        2079,
+        800
+      ],
+      "event": {
+        "t": 1797669228.042,
+        "event": "rclick",
+        "client_x": 379,
+        "client_y": 620,
+        "screen_x": 2079,
+        "screen_y": 800,
+        "widget": "."
+      },
+      "events": [
+        {
+          "t": 1797669227.542,
+          "event": "click",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        },
+        {
+          "t": 1797669228.041,
+          "event": "release",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        },
+        {
+          "t": 1797669228.042,
+          "event": "rclick",
+          "client_x": 379,
+          "client_y": 620,
+          "screen_x": 2079,
+          "screen_y": 800,
+          "widget": "."
+        }
+      ]
+    },
+    "drag": {
+      "start_phone": [
+        2200,
+        800
+      ],
+      "end_phone": [
+        2800,
+        1200
+      ],
+      "expected_end": [
+        2239,
+        905
+      ],
+      "release": [
+        {
+          "t": 1797669231.06,
+          "event": "release",
+          "client_x": 539,
+          "client_y": 725,
+          "screen_x": 2239,
+          "screen_y": 905,
+          "widget": "."
+        }
+      ],
+      "drag_count": 44
+    },
+    "settings_before_toggle": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\toggle_01_settings.png",
+      "bytes": 41184,
+      "sha256": "cb476e49259e6e861eb6cca3b83e5f786d76ebedd3a3b1fb98dd20f29b6d953f",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "device_before_toggle": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\toggle_02_device.png",
+      "bytes": 57251,
+      "sha256": "67683bb1fda4d09ffb0576c3e2d0aae05b46959f0842d42660a173848e8485b1",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "toggle_off_log": [
+      "08:34:01 [INFO] 触摸通道已断开",
+      "08:34:01 [INFO] 触摸通道已停止",
+      "08:34:01 [INFO] 触摸控制已关闭（画面照旧，手机上的触摸不再控制电脑）",
+      "08:34:01 [INFO] 触控已关闭。"
+    ],
+    "device_after_off": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\toggle_03_device_off.png",
+      "bytes": 57012,
+      "sha256": "5ac358533d6d3859fd9fadc35ef0f5011994578228fb34b538627c6723e52fdb",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "tap_while_off": {
+      "cursor_before": [
+        711,
+        593
+      ],
+      "cursor_after": [
+        711,
+        593
+      ],
+      "events": []
+    },
+    "device_after_on": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\toggle_04_device_on.png",
+      "bytes": 57251,
+      "sha256": "67683bb1fda4d09ffb0576c3e2d0aae05b46959f0842d42660a173848e8485b1",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "tap_after_on": {
+      "expected": [
+        1999,
+        745
+      ],
+      "event": {
+        "t": 1797669252.84,
+        "event": "click",
+        "client_x": 299,
+        "client_y": 565,
+        "screen_x": 1999,
+        "screen_y": 745,
+        "widget": ".!label"
+      },
+      "cursor": [
+        1999,
+        745
+      ]
+    },
+    "toggle_on_reconnect_log": [
+      "08:34:11 [INFO] 触摸通道已连接: 127.0.0.1:51066"
+    ],
+    "main_after_toggle": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\toggle_05_main.png",
+      "bytes": 135400,
+      "sha256": "4ba9dbf937336c797ad85701c79fcdd69a033af3b172e0392f9fabbfafa21ba2",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "after_stop_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\mirror60_after_stop.png",
+      "bytes": 135585,
+      "sha256": "ad453171151b4f5fcd5d2b4c877c4d6c4f0106896d510bb7a968de4032cb3018",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "mirror60_restart_stats": [
+      {
+        "fps": 61,
+        "mbps": 2.7,
+        "phone_fps": 60,
+        "phone_display_fps": 59,
+        "latency_ms": 21,
+        "line": "采集 61 fps · 发送 2.7 Mbps · 手机 收 60 fps / 显示 59 fps · 21 ms"
+      },
+      {
+        "fps": 59,
+        "mbps": 2.1,
+        "phone_fps": 23,
+        "phone_display_fps": 23,
+        "latency_ms": 34,
+        "line": "采集 59 fps · 发送 2.1 Mbps · 手机 收 23 fps / 显示 23 fps · 34 ms"
+      },
+      {
+        "fps": 62,
+        "mbps": 2.8,
+        "phone_fps": 58,
+        "phone_display_fps": 57,
+        "latency_ms": 24,
+        "line": "采集 62 fps · 发送 2.8 Mbps · 手机 收 58 fps / 显示 57 fps · 24 ms"
+      }
+    ],
+    "mirror60_restart_phone_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror60\\mirror60_phone_restart.png",
+      "bytes": 1647387,
+      "sha256": "b324d69de2c01f12e257e799815b7006f28b02c8d6fef51000247d6da8205612",
+      "size": [
+        3200,
+        2136
+      ],
+      "nonblank": true,
+      "green_bbox": {
+        "left": 2125,
+        "top": 293,
+        "right": 3074,
+        "bottom": 1642,
+        "width": 950,
+        "height": 1350
+      },
+      "expected_bbox": {
+        "left": 2125.0,
+        "top": 293.0,
+        "right": 3075.0,
+        "bottom": 1643.0
+      },
+      "bbox_diffs": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": -1.0,
+        "bottom": -1.0
+      },
+      "bbox_ok": true
+    }
+  },
+  "finished_at": "2026-12-19T16:34:33+0800"
+}

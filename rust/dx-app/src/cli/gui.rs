@@ -39,6 +39,7 @@ use dx_display::DisplayBackend;
 use dx_input::auth::AuthMode;
 use dx_input::InjectMode;
 use dx_media::{BackendPreference, Codec, MediaCapture, MediaConfig, RateControl};
+use dx_protocol::touch::ScreenRect;
 use dx_session::capture::CaptureSource;
 use dx_session::keep_link::{AdbLinkManager, LinkManager};
 use dx_session::media_source::MediaCaptureSource;
@@ -376,6 +377,7 @@ struct Inner {
     device: String,
     display: String,
     display_target: Option<String>,
+    stream_size: Option<(u32, u32)>,
     gpu: String,
     metrics: Metrics,
     driver: Value,
@@ -417,6 +419,7 @@ impl Shared {
                 device: String::new(),
                 display: String::new(),
                 display_target: None,
+                stream_size: None,
                 gpu: String::new(),
                 metrics: Metrics::default(),
                 driver: json!({"state": "unknown", "instance": "", "enabled": false}),
@@ -796,7 +799,7 @@ impl GuiBackend {
         true
     }
 
-    fn sync_autostart(&mut self) {
+    fn sync_autostart(&mut self, reason: AutostartSyncReason) {
         if self.headless {
             return;
         }
@@ -815,8 +818,52 @@ impl GuiBackend {
             .map(|p| p.display().to_string())
             .unwrap_or_else(|_| "DroidExtend.exe".to_string());
         let cmd = autostart_command(&exe, &key);
-        if want {
-            if self.settings.auto_extra != key || autostart_needs_rewrite(&cmd) {
+
+        let task_output = query_autostart_task();
+        let run_output = query_autostart_run();
+        let task_state = autostart_entry_state(task_output.as_deref(), &exe);
+        let run_state = autostart_entry_state(run_output.as_deref(), &exe);
+        let task_needs_rewrite = autostart_entry_needs_rewrite(task_output.as_deref(), &cmd);
+        let run_needs_rewrite = autostart_entry_needs_rewrite(run_output.as_deref(), &cmd);
+        let force_write = matches!(reason, AutostartSyncReason::UserAutostartOn);
+        let action = autostart_action(
+            want,
+            force_write,
+            self.settings.auto_extra == key,
+            task_state,
+            task_needs_rewrite,
+            run_state,
+            run_needs_rewrite,
+        );
+        match action {
+            AutostartAction::Noop => {
+                if !want && !self.settings.auto_extra.is_empty() {
+                    self.settings.auto_extra.clear();
+                    let _ = self.save_now();
+                    self.log("info", "已取消开机自动启动。");
+                }
+            }
+            AutostartAction::KeepForeign => {
+                if !want && !self.settings.auto_extra.is_empty() {
+                    self.settings.auto_extra.clear();
+                    let _ = self.save_now();
+                    self.log("info", "已取消开机自动启动。");
+                }
+                let message =
+                    autostart_foreign_message(task_output.as_deref(), run_output.as_deref(), &exe);
+                if want {
+                    self.log(
+                        "info",
+                        &format!("{message}本次未写入本副本的开机自动启动项。"),
+                    );
+                } else {
+                    self.log("info", &message);
+                }
+                if matches!(reason, AutostartSyncReason::UserAutostartOff) {
+                    self.autostart_notify("开机自动启动", &message);
+                }
+            }
+            AutostartAction::Write { clear_run } => {
                 let created = Command::new("schtasks")
                     .args([
                         "/Create",
@@ -835,11 +882,19 @@ impl GuiBackend {
                     .status()
                     .map(|s| s.success())
                     .unwrap_or(false);
-                if !created {
+                if created {
+                    if clear_run {
+                        let _ = Command::new("reg")
+                            .args(["delete", AUTOSTART_RUN_KEY, "/v", "DroidExtend", "/f"])
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null())
+                            .status();
+                    }
+                } else {
                     let _ = Command::new("reg")
                         .args([
                             "add",
-                            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+                            AUTOSTART_RUN_KEY,
                             "/v",
                             "DroidExtend",
                             "/d",
@@ -854,27 +909,44 @@ impl GuiBackend {
                 let _ = self.save_now();
                 self.log("info", &format!("已设置开机自动启动：{cmd}"));
             }
-        } else {
-            let _ = Command::new("schtasks")
-                .args(["/Delete", "/F", "/TN", "DroidExtend"])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-            let _ = Command::new("reg")
-                .args([
-                    "delete",
-                    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-                    "/v",
-                    "DroidExtend",
-                    "/f",
-                ])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-            if !self.settings.auto_extra.is_empty() {
-                self.settings.auto_extra.clear();
-                let _ = self.save_now();
-                self.log("info", "已取消开机自动启动。");
+            AutostartAction::Delete {
+                task,
+                run,
+                foreign_kept,
+            } => {
+                if task {
+                    let _ = Command::new("schtasks")
+                        .args(["/Delete", "/F", "/TN", "DroidExtend"])
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status();
+                }
+                if run {
+                    let _ = Command::new("reg")
+                        .args(["delete", AUTOSTART_RUN_KEY, "/v", "DroidExtend", "/f"])
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status();
+                }
+                let had_extra = !self.settings.auto_extra.is_empty();
+                if had_extra {
+                    self.settings.auto_extra.clear();
+                    let _ = self.save_now();
+                }
+                if had_extra || task || run {
+                    self.log("info", "已取消开机自动启动。");
+                }
+                if foreign_kept {
+                    let message = autostart_foreign_message(
+                        task_output.as_deref(),
+                        run_output.as_deref(),
+                        &exe,
+                    );
+                    self.log("info", &message);
+                    if matches!(reason, AutostartSyncReason::UserAutostartOff) {
+                        self.autostart_notify("开机自动启动", &message);
+                    }
+                }
             }
         }
     }
@@ -886,6 +958,33 @@ impl GuiBackend {
         let mut rc = s.rate_control.to_ascii_uppercase();
         if rc.starts_with("VBR") {
             rc = "VBR".to_string();
+        }
+        if s.mode == "mirror" {
+            // Mirror mode captures the selected monitor at its own native
+            // resolution; the resolution selector only applies to extend mode.
+            let size = lock_inner(&self.shared).stream_size;
+            return match size {
+                Some((w, h)) => format!(
+                    "{} · {} · {} {}x{}@{}",
+                    s.encoder,
+                    rc,
+                    pick(self.lang, "镜像", "mirror"),
+                    w,
+                    h,
+                    s.fps
+                ),
+                None => format!(
+                    "{} · {} · {} · {} fps",
+                    s.encoder,
+                    rc,
+                    pick(
+                        self.lang,
+                        "镜像跟随被镜像显示器",
+                        "mirror follows captured display"
+                    ),
+                    s.fps
+                ),
+            };
         }
         format!("{} · {} · {}x{}@{}", s.encoder, rc, s.width, s.height, s.hz)
     }
@@ -1026,6 +1125,7 @@ impl GuiBackend {
         let lang = self.lang;
         let custom = custom_label(lang);
         let previous_touch = self.settings.touch;
+        let previous_autostart = self.settings.autostart;
         {
             let s = &mut self.settings;
             let ok = match field {
@@ -1274,7 +1374,12 @@ impl GuiBackend {
             }
         }
         if matches!(field, "autostart" | "autoStream" | "closeAction") {
-            self.sync_autostart();
+            let reason = match (field, previous_autostart, self.settings.autostart) {
+                ("autostart", false, true) => AutostartSyncReason::UserAutostartOn,
+                ("autostart", true, false) => AutostartSyncReason::UserAutostartOff,
+                _ => AutostartSyncReason::SettingChanged,
+            };
+            self.sync_autostart(reason);
         }
         true
     }
@@ -1524,34 +1629,372 @@ fn autostart_output_has_gui(text: &str) -> bool {
     text.to_ascii_lowercase().contains(" gui")
 }
 
-/// True when the existing auto-start entry is missing or still points at the
-/// pre-3.0 command (no `gui` subcommand), so the task/registry value must be
-/// rewritten even if `auto_extra` matches the current key.
-fn autostart_needs_rewrite(expected_cmd: &str) -> bool {
-    if let Ok(out) = Command::new("schtasks")
+/// Registry key holding the fallback auto-start value.
+const AUTOSTART_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// Ownership classification of one existing auto-start entry (task or Run value).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AutostartEntryState {
+    Absent,
+    Owned,
+    Foreign,
+}
+
+/// What triggered an auto-start sync. Only an explicit user toggle may
+/// overwrite or clean up entries that belong to another copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AutostartSyncReason {
+    Startup,
+    SettingChanged,
+    UserAutostartOn,
+    UserAutostartOff,
+}
+
+/// Planned side effect of an auto-start sync.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AutostartAction {
+    Noop,
+    KeepForeign,
+    Write {
+        clear_run: bool,
+    },
+    Delete {
+        task: bool,
+        run: bool,
+        foreign_kept: bool,
+    },
+}
+
+fn query_autostart_task() -> Option<String> {
+    let out = Command::new("schtasks")
         .args(["/Query", "/TN", "DroidExtend", "/FO", "LIST", "/V"])
         .output()
-    {
-        if out.status.success() {
-            let text = String::from_utf8_lossy(&out.stdout);
-            return !(text.contains(expected_cmd) || autostart_output_has_gui(&text));
-        }
+        .ok()?;
+    if out.status.success() {
+        Some(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        None
     }
-    if let Ok(out) = Command::new("reg")
-        .args([
-            "query",
-            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-            "/v",
-            "DroidExtend",
-        ])
+}
+
+fn query_autostart_run() -> Option<String> {
+    let out = Command::new("reg")
+        .args(["query", AUTOSTART_RUN_KEY, "/v", "DroidExtend"])
         .output()
-    {
-        if out.status.success() {
-            let text = String::from_utf8_lossy(&out.stdout);
-            return !(text.contains(expected_cmd) || autostart_output_has_gui(&text));
+        .ok()?;
+    if out.status.success() {
+        Some(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        None
+    }
+}
+
+fn autostart_entry_state(output: Option<&str>, exe: &str) -> AutostartEntryState {
+    match output {
+        None => AutostartEntryState::Absent,
+        Some(text) => autostart_output_state(text, exe),
+    }
+}
+
+fn autostart_output_state(output: &str, exe: &str) -> AutostartEntryState {
+    if output.trim().is_empty() {
+        return AutostartEntryState::Absent;
+    }
+    if autostart_output_owned_by(output, exe) {
+        AutostartEntryState::Owned
+    } else {
+        AutostartEntryState::Foreign
+    }
+}
+
+/// True when the existing entry output points at the current executable (or a
+/// legacy 2.4.9 Python/script launcher inside its installation directory).
+fn autostart_output_owned_by(output: &str, exe: &str) -> bool {
+    match autostart_output_command(output) {
+        Some(command) => autostart_command_owned(&command, exe),
+        None => false,
+    }
+}
+
+/// True when the queried entry is missing or still uses the pre-3.0 command
+/// (no gui subcommand), so the task/registry value must be rewritten even if
+/// auto_extra matches the current key.
+fn autostart_entry_needs_rewrite(output: Option<&str>, expected_cmd: &str) -> bool {
+    match output {
+        None => true,
+        Some(text) => !(text.contains(expected_cmd) || autostart_output_has_gui(text)),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn autostart_action(
+    want: bool,
+    force_write: bool,
+    auto_extra_matches: bool,
+    task_state: AutostartEntryState,
+    task_needs_rewrite: bool,
+    run_state: AutostartEntryState,
+    run_needs_rewrite: bool,
+) -> AutostartAction {
+    let any_foreign =
+        task_state == AutostartEntryState::Foreign || run_state == AutostartEntryState::Foreign;
+    if !want {
+        let task = task_state == AutostartEntryState::Owned;
+        let run = run_state == AutostartEntryState::Owned;
+        if task || run {
+            return AutostartAction::Delete {
+                task,
+                run,
+                foreign_kept: any_foreign,
+            };
+        }
+        return if any_foreign {
+            AutostartAction::KeepForeign
+        } else {
+            AutostartAction::Noop
+        };
+    }
+    if any_foreign && !force_write {
+        return AutostartAction::KeepForeign;
+    }
+    let needs_write = if force_write {
+        true
+    } else if task_state == AutostartEntryState::Owned {
+        !auto_extra_matches || task_needs_rewrite
+    } else if task_state == AutostartEntryState::Absent && run_state == AutostartEntryState::Owned {
+        !auto_extra_matches || run_needs_rewrite
+    } else {
+        true
+    };
+    if needs_write {
+        AutostartAction::Write {
+            clear_run: run_state == AutostartEntryState::Owned,
+        }
+    } else {
+        AutostartAction::Noop
+    }
+}
+
+/// Extracts the command line from schtasks /Query /FO LIST /V output or a
+/// reg query Run value line. Returns None when no command can be recognised.
+fn autostart_output_command(output: &str) -> Option<String> {
+    for line in output.lines() {
+        let lower = line.to_ascii_lowercase();
+        for marker in ["reg_sz", "reg_expand_sz"] {
+            let Some(idx) = lower.find(marker) else {
+                continue;
+            };
+            let bytes = lower.as_bytes();
+            let before_ok =
+                idx == 0 || (!bytes[idx - 1].is_ascii_alphanumeric() && bytes[idx - 1] != b'_');
+            let end = idx + marker.len();
+            let after_ok =
+                end >= bytes.len() || (!bytes[end].is_ascii_alphanumeric() && bytes[end] != b'_');
+            if before_ok && after_ok {
+                let value = line[end..].trim();
+                if !value.is_empty() {
+                    return Some(value.to_string());
+                }
+            }
         }
     }
-    true
+    for line in output.lines() {
+        let Some(start) = autostart_command_start(line) else {
+            continue;
+        };
+        let command = line[start..].trim();
+        if !command.is_empty() {
+            return Some(command.to_string());
+        }
+    }
+    None
+}
+
+fn autostart_command_start(line: &str) -> Option<usize> {
+    let mut previous: Option<char> = None;
+    for (idx, ch) in line.char_indices() {
+        let boundary = match previous {
+            None => true,
+            Some(prev) => prev.is_whitespace() || prev == ':' || prev == '"',
+        };
+        if boundary && autostart_command_candidate(&line[idx..]) {
+            return Some(idx);
+        }
+        previous = Some(ch);
+    }
+    None
+}
+
+fn autostart_command_candidate(rest: &str) -> bool {
+    if rest.is_empty() {
+        return false;
+    }
+    let (token, quoted) = if let Some(after_quote) = rest.strip_prefix('"') {
+        let end = after_quote.find('"').unwrap_or(after_quote.len());
+        (&after_quote[..end], true)
+    } else {
+        let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        (&rest[..end], false)
+    };
+    if token.is_empty() {
+        return false;
+    }
+    let bytes = token.as_bytes();
+    let drive = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/');
+    if drive || token.starts_with("\\\\") || (token.starts_with('%') && token.len() > 2) {
+        return true;
+    }
+    if quoted {
+        return false;
+    }
+    let lower = token.to_ascii_lowercase();
+    const EXTS: [&str; 8] = [
+        ".exe", ".com", ".bat", ".cmd", ".py", ".pyw", ".vbs", ".wsf",
+    ];
+    EXTS.iter().any(|ext| lower.ends_with(ext))
+}
+
+/// Splits a Windows command line into tokens, dropping surrounding quotes.
+fn split_command_line(command: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+    let mut has_token = false;
+    for ch in command.chars() {
+        match ch {
+            '"' => {
+                in_quotes = !in_quotes;
+                has_token = true;
+            }
+            c if c.is_whitespace() && !in_quotes => {
+                if has_token {
+                    tokens.push(std::mem::take(&mut current));
+                    has_token = false;
+                }
+            }
+            c => {
+                current.push(c);
+                has_token = true;
+            }
+        }
+    }
+    if has_token {
+        tokens.push(current);
+    }
+    tokens
+}
+
+fn normalize_win_path(path: &str) -> String {
+    let mut text = path.trim().trim_matches('"').trim().replace('/', "\\");
+    let stripped = text
+        .strip_prefix("\\\\?\\")
+        .or_else(|| text.strip_prefix("\\\\.\\"))
+        .map(str::to_string);
+    if let Some(stripped) = stripped {
+        text = stripped;
+    }
+    while text.ends_with('\\') && text.len() > 1 {
+        text.pop();
+    }
+    text.to_lowercase()
+}
+
+fn autostart_legacy_host_program(basename: &str) -> bool {
+    let stem = basename.strip_suffix(".exe").unwrap_or(basename);
+    if matches!(
+        stem,
+        "python"
+            | "pythonw"
+            | "py"
+            | "pyw"
+            | "cmd"
+            | "wscript"
+            | "cscript"
+            | "powershell"
+            | "pwsh"
+            | "mshta"
+    ) {
+        return true;
+    }
+    match stem.strip_prefix("python") {
+        Some(rest) => !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit() || c == '.'),
+        None => false,
+    }
+}
+
+fn autostart_install_dir(normalized_exe: &str) -> Option<&str> {
+    let idx = normalized_exe.rfind('\\')?;
+    if idx == 0 {
+        return None;
+    }
+    Some(&normalized_exe[..idx])
+}
+
+fn path_within_dir(normalized_path: &str, normalized_dir: &str) -> bool {
+    if normalized_dir.is_empty() {
+        return false;
+    }
+    if normalized_path == normalized_dir {
+        return true;
+    }
+    match normalized_path.strip_prefix(normalized_dir) {
+        Some(rest) => rest.starts_with('\\'),
+        None => false,
+    }
+}
+
+fn autostart_command_owned(command: &str, exe: &str) -> bool {
+    let tokens = split_command_line(command);
+    let Some(first) = tokens.first() else {
+        return false;
+    };
+    let program = normalize_win_path(first);
+    let target = normalize_win_path(exe);
+    if program.is_empty() || target.is_empty() {
+        return false;
+    }
+    if program == target {
+        return true;
+    }
+    let basename = program.rsplit('\\').next().unwrap_or(program.as_str());
+    if !autostart_legacy_host_program(basename) {
+        return false;
+    }
+    let Some(install_dir) = autostart_install_dir(&target) else {
+        return false;
+    };
+    tokens
+        .iter()
+        .any(|token| path_within_dir(&normalize_win_path(token), install_dir))
+}
+
+fn autostart_foreign_command(
+    task_output: Option<&str>,
+    run_output: Option<&str>,
+    exe: &str,
+) -> Option<String> {
+    for output in [task_output, run_output].into_iter().flatten() {
+        if autostart_output_state(output, exe) == AutostartEntryState::Foreign {
+            if let Some(command) = autostart_output_command(output) {
+                return Some(command.chars().take(200).collect());
+            }
+        }
+    }
+    None
+}
+
+fn autostart_foreign_message(
+    task_output: Option<&str>,
+    run_output: Option<&str>,
+    exe: &str,
+) -> String {
+    match autostart_foreign_command(task_output, run_output, exe) {
+        Some(command) => format!("检测到其它副本的开机自动启动项（{command}），已保留未改动。"),
+        None => "检测到其它副本的开机自动启动项，已保留未改动。".to_string(),
+    }
 }
 
 fn set_bool(value: &Value, slot: &mut bool) -> bool {
@@ -1775,7 +2218,7 @@ fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings) -> bool {
 
 fn start_worker(ctx: Ctx, settings: Settings) {
     match build_session(&ctx, &settings) {
-        Ok((handle, target, serial)) => {
+        Ok((handle, target, serial, stream_w, stream_h)) => {
             let closing = {
                 let mut g = lock_inner(&ctx.shared);
                 if g.closing {
@@ -1790,6 +2233,7 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                     g.stat = "streaming";
                     g.display = target.clone();
                     g.display_target = Some(target.clone());
+                    g.stream_size = Some((stream_w, stream_h));
                     false
                 }
             };
@@ -1802,7 +2246,7 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                 "ok",
                 &format!(
                     "=== 投屏已开始：{} {}x{}@{} {} ===",
-                    settings.mode, settings.width, settings.height, settings.hz, target
+                    settings.mode, stream_w, stream_h, settings.fps, target
                 ),
             );
         }
@@ -1811,6 +2255,7 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                 let mut g = lock_inner(&ctx.shared);
                 g.busy = false;
                 g.streaming = false;
+                g.stream_size = None;
                 g.stat = "ready";
             }
             ctx.log("err", &format!("开始失败: {msg}"));
@@ -1821,7 +2266,7 @@ fn start_worker(ctx: Ctx, settings: Settings) {
 fn build_session(
     ctx: &Ctx,
     settings: &Settings,
-) -> Result<(Arc<SessionHandle>, String, String), String> {
+) -> Result<(Arc<SessionHandle>, String, String, u32, u32), String> {
     ctx.log(
         "info",
         pick(ctx.lang, "连接手机…", "Connecting to the phone..."),
@@ -1836,6 +2281,37 @@ fn build_session(
     );
     let display = ctx.display();
     let area = apply_display(&display, settings, ctx)?;
+    // The stream must match the rectangle that is actually captured. In
+    // mirror mode that is the full physical monitor at its native resolution
+    // (for example 2560x1600), not the extend-mode resolution from settings;
+    // the phone scales the whole picture to fit its own screen. Extend mode
+    // normally has rect == settings size, and using the rect keeps capture and
+    // handshake consistent even if Windows placed the virtual screen
+    // differently.
+    let stream_w = area.rect.width;
+    let stream_h = area.rect.height;
+    if stream_w == 0 || stream_h == 0 {
+        return Err(pick(
+            ctx.lang,
+            "采集区域尺寸无效（0x0）",
+            "capture rectangle has an invalid size (0x0)",
+        )
+        .to_string());
+    }
+    if settings.mode == "mirror" {
+        let message = if ctx.lang == "en" {
+            format!(
+                "Mirror mode: streaming the captured display at its native {}x{}; the tablet scales it to fit",
+                stream_w, stream_h
+            )
+        } else {
+            format!(
+                "镜像模式：按被镜像显示器原始分辨率 {}x{} 输出，平板自适应显示",
+                stream_w, stream_h
+            )
+        };
+        ctx.log("info", &message);
+    }
     ctx.log(
         "info",
         pick(ctx.lang, "准备手机端 App…", "Preparing the phone app..."),
@@ -1886,8 +2362,8 @@ fn build_session(
         encoder: encoder.clone(),
         codec,
         fps: settings.fps,
-        width: settings.width,
-        height: settings.height,
+        width: stream_w,
+        height: stream_h,
         rect: area.rect,
         rect_desc: Some(area.target.clone()),
         quality,
@@ -1924,15 +2400,20 @@ fn build_session(
             port: HOST_PORT,
             ..ServerConfig::default()
         },
-        width: settings.width,
-        height: settings.height,
+        width: stream_w,
+        height: stream_h,
         fps: settings.fps,
         encoder,
         note,
         match_phone: settings.match_phone,
         touch: settings.touch,
         touch_port: INPUT_PORT,
-        touch_rect: None,
+        touch_rect: Some(ScreenRect::new(
+            area.rect.left,
+            area.rect.top,
+            area.rect.width as i32,
+            area.rect.height as i32,
+        )),
         touch_device: None,
         touch_auth: AuthMode::Compat,
         touch_secret: None,
@@ -1945,7 +2426,7 @@ fn build_session(
         let _ = handle.stop(START_TIMEOUT);
         return Err(format!("会话启动失败: {err}"));
     }
-    Ok((Arc::new(handle), area.target, serial))
+    Ok((Arc::new(handle), area.target, serial, stream_w, stream_h))
 }
 
 fn stop_blocking(ctx: &Ctx) {
@@ -1978,6 +2459,7 @@ fn stop_blocking(ctx: &Ctx) {
     let mut g = lock_inner(&ctx.shared);
     refresh_driver_locked(&mut g, &status);
     g.display_target = None;
+    g.stream_size = None;
 }
 
 fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u32) {
@@ -2900,10 +3382,10 @@ pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
     );
     backend.settings_path = settings_path;
     backend.start_background();
-    // Stage 10: re-check the auto-start entry on every start so tasks left by
-    // 2.4.9/beta builds (no `gui` subcommand) are rewritten even when
-    // `auto_extra` already matches.
-    backend.sync_autostart();
+    // Re-check the auto-start entry on every start so tasks left by 2.4.9/beta
+    // builds (no gui subcommand) are rewritten, but never touch an entry owned
+    // by another copy (isolated --data-dir or portable instance).
+    backend.sync_autostart(AutostartSyncReason::Startup);
     let gui_options = GuiOptions {
         minimized: options.minimized,
         stream: options.stream,
@@ -3190,5 +3672,285 @@ mod tests {
             implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--data-dir"])),
             None
         );
+    }
+
+    #[test]
+    fn autostart_command_ownership_normalizes_paths_and_args() {
+        let exe = "C:\\Program Files\\DroidExtend\\DroidExtend.exe";
+        assert!(autostart_command_owned(
+            "\"C:\\Program Files\\DroidExtend\\DroidExtend.exe\" gui",
+            exe
+        ));
+        assert!(autostart_command_owned(
+            "\"c:/program files/droidextend/DROIDEXTEND.EXE\" GUI --minimized --stream",
+            exe
+        ));
+        assert!(autostart_command_owned(
+            "\"\\\\?\\C:\\Program Files\\DroidExtend\\DroidExtend.exe\" gui",
+            exe
+        ));
+        assert!(autostart_command_owned(
+            "C:\\x\\DroidExtend.exe gui --minimized --stream",
+            "C:\\x\\DroidExtend.exe"
+        ));
+        assert!(!autostart_command_owned(
+            "\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized",
+            exe
+        ));
+        assert!(!autostart_command_owned(
+            "\"C:\\Other\\DroidExtend.exe\" gui",
+            exe
+        ));
+        assert!(!autostart_command_owned(
+            "\"C:\\Program Files\\DroidExtend\\Sub\\DroidExtend.exe\" gui",
+            exe
+        ));
+        assert!(!autostart_command_owned("", exe));
+        assert!(!autostart_command_owned("DroidExtend.exe gui", exe));
+    }
+
+    #[test]
+    fn autostart_legacy_python_command_requires_install_dir() {
+        let exe = "D:\\DroidExtend\\DroidExtend.exe";
+        assert!(autostart_command_owned(
+            "\"C:\\Python314\\pythonw.exe\" \"D:\\DroidExtend\\host\\app.py\" --minimized --stream",
+            exe
+        ));
+        assert!(autostart_command_owned(
+            "\"C:/Python314/PYTHONW.EXE\" \"d:/droidextend/Host/app.py\" --minimized",
+            exe
+        ));
+        assert!(autostart_command_owned(
+            "C:\\Windows\\System32\\cmd.exe /c \"D:\\DroidExtend\\host\\app.py\" --minimized",
+            exe
+        ));
+        assert!(!autostart_command_owned(
+            "\"C:\\Python314\\pythonw.exe\" \"C:\\Program Files\\DroidExtend\\host\\app.py\" --minimized",
+            exe
+        ));
+        assert!(!autostart_command_owned(
+            "\"C:\\Python314\\pythonw.exe\" \"D:\\DroidExtend-portable\\host\\app.py\" --minimized",
+            exe
+        ));
+        assert!(!autostart_command_owned(
+            "\"C:\\Other\\launcher.exe\" \"D:\\DroidExtend\\host\\app.py\" --minimized",
+            exe
+        ));
+        assert!(!autostart_command_owned(
+            "\"C:\\Python314\\pythonw.exe\" \"host\\app.py\" --minimized",
+            exe
+        ));
+    }
+
+    #[test]
+    fn autostart_output_state_classifies_task_and_registry_entries() {
+        let exe = "C:\\Program Files\\DroidExtend\\DroidExtend.exe";
+        assert_eq!(autostart_output_state("", exe), AutostartEntryState::Absent);
+        assert_eq!(
+            autostart_output_state("   \r\n", exe),
+            AutostartEntryState::Absent
+        );
+        let task_legacy = "HostName: DESKTOP-ABC\nAuthor: DESKTOP\\user\nTask To Run: \"C:\\Program Files\\DroidExtend\\DroidExtend.exe\" --minimized --stream\nStart In: N/A\n";
+        assert_eq!(
+            autostart_output_state(task_legacy, exe),
+            AutostartEntryState::Owned
+        );
+        assert!(autostart_entry_needs_rewrite(
+            Some(task_legacy),
+            &autostart_command(exe, "--minimized --stream")
+        ));
+        let task_current =
+            "要运行的任务: \"c:/program files/droidextend/droidextend.exe\" gui --minimized\n";
+        assert_eq!(
+            autostart_output_state(task_current, exe),
+            AutostartEntryState::Owned
+        );
+        assert!(!autostart_entry_needs_rewrite(
+            Some(task_current),
+            &autostart_command(exe, "--minimized")
+        ));
+        let task_foreign = "Task To Run: \"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized\n";
+        assert_eq!(
+            autostart_output_state(task_foreign, exe),
+            AutostartEntryState::Foreign
+        );
+        let reg_owned = "\nHKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\n    DroidExtend    REG_SZ    \"C:\\Program Files\\DroidExtend\\DroidExtend.exe\" GUI --minimized\n\n";
+        assert_eq!(
+            autostart_output_state(reg_owned, exe),
+            AutostartEntryState::Owned
+        );
+        assert!(autostart_output_has_gui(reg_owned));
+        let reg_foreign = "    DroidExtend    REG_SZ    \"D:\\DroidExtend\\DroidExtend.exe\" gui\n";
+        assert_eq!(
+            autostart_output_state(reg_foreign, exe),
+            AutostartEntryState::Foreign
+        );
+        assert_eq!(
+            autostart_output_state("ERROR: Access is denied.\r\n", exe),
+            AutostartEntryState::Foreign
+        );
+        assert!(autostart_output_owned_by(task_current, exe));
+        assert!(!autostart_output_owned_by(task_foreign, exe));
+        assert_eq!(
+            autostart_foreign_message(Some(task_foreign), Some(reg_owned), exe),
+            "检测到其它副本的开机自动启动项（\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized），已保留未改动。"
+        );
+    }
+
+    #[test]
+    fn autostart_action_protects_foreign_entries_and_honours_explicit_enable() {
+        use AutostartAction::{Delete, KeepForeign, Noop, Write};
+        use AutostartEntryState::{Absent, Foreign, Owned};
+        assert_eq!(
+            autostart_action(false, false, false, Foreign, true, Absent, true),
+            KeepForeign
+        );
+        assert_eq!(
+            autostart_action(false, false, false, Owned, true, Absent, true),
+            Delete {
+                task: true,
+                run: false,
+                foreign_kept: false
+            }
+        );
+        assert_eq!(
+            autostart_action(false, false, false, Owned, true, Foreign, true),
+            Delete {
+                task: true,
+                run: false,
+                foreign_kept: true
+            }
+        );
+        assert_eq!(
+            autostart_action(false, false, false, Owned, true, Owned, true),
+            Delete {
+                task: true,
+                run: true,
+                foreign_kept: false
+            }
+        );
+        assert_eq!(
+            autostart_action(false, false, false, Absent, false, Absent, false),
+            Noop
+        );
+        assert_eq!(
+            autostart_action(true, false, false, Foreign, true, Absent, true),
+            KeepForeign
+        );
+        assert_eq!(
+            autostart_action(true, false, false, Absent, true, Foreign, true),
+            KeepForeign
+        );
+        assert_eq!(
+            autostart_action(true, true, false, Foreign, true, Absent, true),
+            Write { clear_run: false }
+        );
+        assert_eq!(
+            autostart_action(true, true, false, Foreign, true, Foreign, true),
+            Write { clear_run: false }
+        );
+        assert_eq!(
+            autostart_action(true, false, true, Absent, true, Owned, false),
+            Noop
+        );
+        assert_eq!(
+            autostart_action(true, true, true, Absent, true, Owned, true),
+            Write { clear_run: true }
+        );
+        assert_eq!(
+            autostart_action(true, true, true, Owned, false, Absent, true),
+            Write { clear_run: false }
+        );
+        assert_eq!(
+            autostart_action(true, false, true, Owned, false, Absent, true),
+            Noop
+        );
+        assert_eq!(
+            autostart_action(true, false, false, Owned, false, Absent, true),
+            Write { clear_run: false }
+        );
+        assert_eq!(
+            autostart_action(true, false, true, Owned, true, Absent, true),
+            Write { clear_run: false }
+        );
+        assert_eq!(
+            autostart_action(true, false, true, Absent, true, Owned, false),
+            Noop
+        );
+        assert_eq!(
+            autostart_action(true, false, true, Absent, true, Owned, true),
+            Write { clear_run: true }
+        );
+        assert_eq!(
+            autostart_action(true, false, true, Absent, true, Absent, true),
+            Write { clear_run: false }
+        );
+    }
+
+    #[test]
+    fn autostart_isolated_copy_keeps_installed_entry_on_startup() {
+        let isolated_exe = "D:\\Portable\\DroidExtend.exe";
+        let installed_output =
+            "Task To Run: \"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized\n";
+        let state = autostart_output_state(installed_output, isolated_exe);
+        assert_eq!(state, AutostartEntryState::Foreign);
+        let needs_rewrite = autostart_entry_needs_rewrite(
+            Some(installed_output),
+            &autostart_command(isolated_exe, "--minimized"),
+        );
+        let action = autostart_action(
+            false,
+            false,
+            false,
+            state,
+            needs_rewrite,
+            AutostartEntryState::Absent,
+            true,
+        );
+        assert_eq!(action, AutostartAction::KeepForeign);
+    }
+
+    #[test]
+    fn autostart_installed_copy_removes_own_entry() {
+        let installed_exe = "D:\\DroidExtend\\DroidExtend.exe";
+        let task_output = "Task To Run: \"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized\n";
+        let run_output = "    DroidExtend    REG_SZ    \"d:/droidextend/DROIDEXTEND.EXE\" GUI\n";
+        let task_state = autostart_output_state(task_output, installed_exe);
+        let run_state = autostart_output_state(run_output, installed_exe);
+        assert_eq!(task_state, AutostartEntryState::Owned);
+        assert_eq!(run_state, AutostartEntryState::Owned);
+        let action = autostart_action(false, false, false, task_state, false, run_state, false);
+        assert_eq!(
+            action,
+            AutostartAction::Delete {
+                task: true,
+                run: true,
+                foreign_kept: false
+            }
+        );
+    }
+
+    #[test]
+    fn autostart_enable_writes_current_exe_command() {
+        let exe = "D:\\DroidExtend\\DroidExtend.exe";
+        let action = autostart_action(
+            true,
+            true,
+            false,
+            AutostartEntryState::Absent,
+            true,
+            AutostartEntryState::Absent,
+            true,
+        );
+        assert_eq!(action, AutostartAction::Write { clear_run: false });
+        let cmd = autostart_command(exe, "--minimized --stream");
+        assert_eq!(
+            cmd,
+            "\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized --stream"
+        );
+        assert!(autostart_output_owned_by(
+            &format!("Task To Run: {cmd}\n"),
+            exe
+        ));
     }
 }

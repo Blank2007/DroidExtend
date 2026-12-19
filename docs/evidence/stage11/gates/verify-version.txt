@@ -1,0 +1,1 @@
+version check: PASS (3.0.1, versionCode 77, 24 literals checked)

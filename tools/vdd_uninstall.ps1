@@ -1,4 +1,4 @@
-﻿# Uninstall the Virtual Display Driver (VDD 25.7.23, SignPath-signed) - must run ELEVATED.
+# Uninstall the Virtual Display Driver (VDD 25.7.23, SignPath-signed) - must run ELEVATED.
 # 卸载内置的虚拟显示器驱动（VDD 25.7.23，SignPath 签名版）—— 需要管理员权限。
 #
 # It removes EXACTLY two things / 只删两样东西:
@@ -22,7 +22,8 @@
 #    以后不要顺手清理。
 #    (Sanity: that file is <resolution> rows x <g_refresh_rate> values, and the
 #     driver dies past ~90 combinations - IddCxMonitorArrival returns
-#     STATUS_NOT_SUPPORTED 0xC00000BB.  See MAX_TARGET_MODES = 90 in host/vdd.py.)
+#     STATUS_NOT_SUPPORTED 0xC00000BB.  See MAX_TARGET_MODES = 90 in
+#     rust/dx-display/src/xml.rs.)
 #
 #  * the app's own settings.json is NOT touched - it belongs to the app, not to
 #    the driver. / 程序自己的 settings.json 不归本脚本管。

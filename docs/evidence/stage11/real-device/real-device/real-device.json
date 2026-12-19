@@ -1,0 +1,175 @@
+{
+  "started_at": "2026-12-19T13:34:28+0800",
+  "checks": {
+    "device_unlocked_awake": true,
+    "apk_3_0_1_vc77_installed": true,
+    "window_appeared": true,
+    "stream_started": true,
+    "first_frame_rendered": true,
+    "host_stats_present": true,
+    "phone_fps_positive": true,
+    "display_fps_positive": true,
+    "phone_app_running": true,
+    "touch_channel_listening": true,
+    "touch_control_enabled": true,
+    "touch_injection_moved_cursor": true,
+    "stream_stopped": true,
+    "quit_exit_code0": true,
+    "no_leftover_processes": true,
+    "screenshots_nonblank": true
+  },
+  "screenshots": {
+    "01_main": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-device\\screenshots\\01_main.png",
+      "bytes": 52511,
+      "sha256": "1f132c301ed392106c1eb7b0b32c4adcf77d4956ac277e2debaa205605b4592f",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "02_streaming": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-device\\screenshots\\02_streaming.png",
+      "bytes": 127364,
+      "sha256": "fd45488c6cc0658ecc2040506336b58679704ff74f139492d694bf04926c9768",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "03_streaming_late": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-device\\screenshots\\03_streaming_late.png",
+      "bytes": 128705,
+      "sha256": "2e9552be857694d1af508e824d4e0160226ef0860abe65cf719f6ab06e6d772e",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "04_after_touch": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-device\\screenshots\\04_after_touch.png",
+      "bytes": 131690,
+      "sha256": "4684010acdee302659116505c3153d794333c5a58801001766a86c91d1d4edc5",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "05_after_stop": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-device\\screenshots\\05_after_stop.png",
+      "bytes": 124494,
+      "sha256": "2ae7023f76d8990f0e969d3ac1adfbdc3a1c250d622eb202ddb8c2029e865b21",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    }
+  },
+  "stage": {
+    "exe_src": "D:\\dsh projects\\droid-extend\\dist\\dx-app-3.0.1.exe",
+    "stage_dir": "D:\\probe_test\\stage11-e2e\\stage",
+    "copied_at": "2026-12-19T13:34:28+0800",
+    "exe_copied": false,
+    "exe_src_size": 4886528,
+    "exe_src_sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3",
+    "exe_stage_size": 4886528,
+    "exe_stage_sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3",
+    "exe_stage_mtime": "2026-12-19 12:36:09",
+    "adb_src": "D:\\dsh projects\\droid-extend\\tools\\platform-tools\\adb.exe",
+    "apk_src": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend.apk",
+    "apk_src_mtime": "2026-12-19 13:23:33",
+    "apk_size": 157987,
+    "apk_sha256": "16e12e676ea69b33a4c7f63c28ec443a7b12a7c25b4a67071ae605382900d969",
+    "ffmpeg_present": true,
+    "native_present": true,
+    "adb_present": true,
+    "files": {
+      "DroidExtend.exe": {
+        "size": 4886528,
+        "sha256": "065b1b44bf562dc603f23426fb9385eab60be49360d996c56553c3fc17c045f3"
+      },
+      "tools\\ffmpeg\\bin\\ffmpeg.exe": {
+        "size": 81114624,
+        "sha256": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1"
+      },
+      "tools\\native\\DroidCapture.exe": {
+        "size": 221696,
+        "sha256": "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db"
+      },
+      "tools\\platform-tools\\adb.exe": {
+        "size": 8273560,
+        "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f"
+      },
+      "dist\\DroidExtend.apk": {
+        "size": 157987,
+        "sha256": "16e12e676ea69b33a4c7f63c28ec443a7b12a7c25b4a67071ae605382900d969"
+      }
+    }
+  },
+  "user_state": [
+    "State: RUNNING_UNLOCKED",
+    "State: RUNNING_UNLOCKED"
+  ],
+  "wakefulness": [
+    "mWakefulness=Awake",
+    "mWakefulness=1"
+  ],
+  "apk_installed": [
+    "versionCode=77 minSdk=21 targetSdk=34",
+    "versionName=3.0.1"
+  ],
+  "wm_size": "Physical size: 2136x3200",
+  "data_dir": "D:\\probe_test\\stage11-e2e\\staging\\data-real",
+  "launch_to_window_s": 0.21,
+  "pid": 23264,
+  "hwnd": 10291174,
+  "phone_pid": "20931",
+  "adb_reverse": "UsbFfs tcp:27183 tcp:27183\r\nUsbFfs tcp:27184 tcp:27184",
+  "phone_focus": [
+    "mCurrentFocus=Window{65c5d24 u0 com.droidextend/com.droidextend.MainActivity}"
+  ],
+  "touch_tap": {
+    "before": [
+      2010,
+      470
+    ],
+    "after": [
+      2223,
+      1498
+    ],
+    "adb_rc": 0,
+    "adb_out": "",
+    "moved": true
+  },
+  "host_stats": [
+    {
+      "fps": 60,
+      "mbps": 1.5,
+      "phone_fps": 59,
+      "phone_display_fps": 59,
+      "latency_ms": 10,
+      "line": "采集 60 fps · 发送 1.5 Mbps · 手机 收 59 fps / 显示 59 fps · 10 ms"
+    }
+  ],
+  "host_stats_lines": [
+    "采集 60 fps · 发送 1.5 Mbps · 手机 收 59 fps / 显示 59 fps · 10 ms"
+  ],
+  "phone_logcat_tail": [],
+  "stop_ok": true,
+  "stop_log_tail": "05:34:55 [INFO] 触摸通道已断开\n05:34:55 [INFO] 触摸通道已停止\n05:34:55 [INFO]   gdigrab 采集已停止: 帧 1196，字节 3147470，dropped 0\n05:34:55 [INFO] 会话已停止\n05:34:55 [INFO] 已停止：虚拟屏从桌面摘下，驱动保持就绪\n",
+  "quit": {
+    "wm_close_sent": true,
+    "dialog_clicked": false,
+    "forced_kill": false,
+    "exit_code": 0,
+    "exit_elapsed_s": 0.4
+  },
+  "leftover_processes": [],
+  "pass": true,
+  "finished_at": "2026-12-19T13:35:00+0800"
+}

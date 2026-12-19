@@ -1,0 +1,5 @@
+fmt: exit=0 duration=1.4s bytes=0
+clippy: exit=0 duration=2.8s bytes=216
+cargo-test: exit=0 duration=29.4s bytes=95241
+xtask-check: exit=0 duration=25.9s bytes=99476
+verify-version: exit=0 duration=0.2s bytes=65

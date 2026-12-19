@@ -1,31 +1,23 @@
 @echo off
-chcp 936 >nul
+chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 title DroidExtend
 
-set "PY="
-for %%P in (
-  "C:\Python314\python.exe"
-  "C:\Python313\python.exe"
-  "C:\Python312\python.exe"
-  "C:\Python311\python.exe"
-  "%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
-  "%LOCALAPPDATA%\Programs\Python\Python313\python.exe"
-  "%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
-  "%LOCALAPPDATA%\Programs\Python\Python311\python.exe"
-) do if exist %%P if not defined PY set "PY=%%~P"
-if not defined PY (
-  for /f "delims=" %%W in ('where python 2^>nul') do if not defined PY set "PY=%%W"
-)
-if not defined PY (
-  echo   ÕÒ²»µ½ Python£¬ÇëÏÈ°²×° Python 3.9 »ò¸ü¸ß°æ±¾£ºhttps://www.python.org/downloads/windows/
-  echo   °²×°Ê±Çë¹´Ñ¡ "Add python.exe to PATH"¡£
+where cargo >nul 2>nul
+if errorlevel 1 (
+  echo   æ‰¾ä¸åˆ° cargoï¼Œè¯·å…ˆå®‰è£… Rust å·¥å…·é“¾ï¼ˆrustupï¼‰ï¼šhttps://rustup.rs/
   pause
   exit /b 1
 )
 
-"%PY%" "%~dp0android\build.py" %*
+cargo run --offline --manifest-path "%~dp0rust\Cargo.toml" -p xtask -- build apk %*
+if errorlevel 1 (
+  echo.
+  echo æ„å»ºå¤±è´¥ã€‚
+  pause
+  exit /b 1
+)
 echo.
-echo Êä³ö£º dist\DroidExtend.apk
+echo è¾“å‡ºï¼š dist\DroidExtend.apk
 pause

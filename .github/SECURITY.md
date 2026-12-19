@@ -34,9 +34,9 @@ Writing this down is not a disclaimer — it is so that you know where to look:
   不上传任何东西，没有遥测。
 - **Network**: it only contacts `api.github.com` to look up the latest version number (this can be turned off in `≡ → 设置 → 关于`, Settings → About).
   It uploads nothing and there is no telemetry.
-- **凭据**：程序本身不读也不存任何 GitHub 凭据。`tools/release.py`（开发用）
+- **凭据**：程序本身不读也不存任何 GitHub 凭据。`cargo xtask release`（开发用）
   会从环境变量或 `~/.config/droidextend/github.token` 读 token，
-  只用在推送上，不写进 git 配置。
-- **Credentials**: the program itself neither reads nor stores any GitHub credentials. `tools/release.py` (development only)
+  只用于推送与 GitHub API，不写进磁盘或 git 配置。
+- **Credentials**: the program itself neither reads nor stores any GitHub credentials. `cargo xtask release` (development only)
   reads a token from an environment variable or `~/.config/droidextend/github.token`,
-  and only uses it for pushing; it is never written into the git configuration.
+  and only uses it for pushing and the GitHub API; it is never written to disk or into the git configuration.

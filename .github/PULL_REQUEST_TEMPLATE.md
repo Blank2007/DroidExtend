@@ -7,11 +7,11 @@
      Tested on a real device? Only ran a test script? Paste the key output -->
 
 ## 自查 / Self-check
-- [ ] 没有在 `host/`、`android/src/`、`tools/*.ps1` 里写死我这台机器的路径
-- [ ] No paths from my own machine were hard-coded in `host/`, `android/src/` or `tools/*.ps1`
-- [ ] `python -m compileall -q host tools tests` 通过，`python -m unittest discover -s tests -t .` 全绿
-- [ ] `python -m compileall -q host tools tests` passes and `python -m unittest discover -s tests -t .` is green
-- [ ] 改了 `host/version.py` 的话，`tools/installer/DroidExtend.iss` 的 `AppVer` 也跟上了
-- [ ] If `host/version.py` was changed, `AppVer` in `tools/installer/DroidExtend.iss` was updated to match
+- [ ] 没有在 `rust/`、`android/src/`、`tools/*.ps1` 里写死我这台机器的路径
+- [ ] No paths from my own machine were hard-coded in `rust/`, `android/src/` or `tools/*.ps1`
+- [ ] `cargo xtask check` 全绿，`cargo fmt --all -- --check` 通过
+- [ ] `cargo xtask check` is green and `cargo fmt --all -- --check` passes
+- [ ] 改版本号用的是 `cargo xtask set-version` / `bump`，`cargo xtask verify-version` 通过
+- [ ] Version changes went through `cargo xtask set-version` / `bump` and `cargo xtask verify-version` passes
 - [ ] 用户能看到的行为变化，写进了 `开发日志.md`
 - [ ] User-visible behaviour changes were written into `开发日志.md`

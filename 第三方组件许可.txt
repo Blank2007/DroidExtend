@@ -227,13 +227,11 @@ Purpose: generates the DroidExtend-Setup-*.exe installer. The compile script is
 ----------------------------------------------------------------
 · 图标（根目录的 DroidExtend.ico，以及手机端
   那套自适应图标（五档 mipmap + 前景/背景两层）。那个 D 用的是系统自带的
-  微软雅黑粗体，字体文件本身不随程序分发。android/make_icon.py 是 2.4.3 之前
-  的旧脚本，只画手机端那一套。两者都没有用任何现成素材。
+  微软雅黑粗体，字体文件本身不随程序分发。两者都没有用任何现成素材。
 · The icons (the root
   DroidExtend.ico and the phone's adaptive icon (five mipmap densities plus the
   foreground/background layers). The D inside is set in the system's Microsoft
-  YaHei Bold -- the font file itself is not distributed. android/make_icon.py is the
-  pre-2.4.3 script and only draws the phone set. Neither uses any ready-made assets.
+  YaHei Bold -- the font file itself is not distributed. Neither uses any ready-made assets.
 · parsec-vdd（Parsec Virtual Display Driver）只是当初调研时的候选，
   并未分发，也没有在运行时使用。
 · parsec-vdd (Parsec Virtual Display Driver) was only a candidate during the initial research;

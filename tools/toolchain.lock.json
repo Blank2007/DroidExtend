@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "stage": 9,
+  "stage": 11,
   "note": "Pinned build toolchain and hashes for DroidExtend. Paths are relative to the repository root; hashes are SHA-256 of the redistributed archives/binaries kept in tools/ (gitignored/redistributable). Verified by tools/tmp/stage9-recon/plan.md stage 9 plan; xtask verify-version checks version literals, toolchain hashes are checked by CI/evidence step as they land.",
   "rust": {
     "toolchain": "1.100.1",
@@ -39,10 +39,5 @@
       "tools/vdd/parsecvdd.zip": "9792e4121d85ed3e4c40c2d8ba36ec8657e13227a8357d719d923e801238ccdd",
       "tools/vdd/vdd25.zip": "e24210692b442b39af763536330ce78b423f19342b7a7792c26de3944e418b3a"
     }
-  },
-  "python": {
-    "tested": "3.14.7",
-    "min": "3.10",
-    "note": "Legacy builders (tools/release.py, android/build.py) remain Python thin wrappers invoked by xtask build; stage 10 removes them after the Rust port."
   }
 }

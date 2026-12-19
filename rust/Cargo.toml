@@ -1,23 +1,25 @@
-# DroidExtend Rust workspace -- stage 3 (protocol and session).
-# DroidExtend Rust 工作区 —— 阶段 3（协议与会话）。
+# DroidExtend Rust workspace -- stage 11 (native build and release tooling).
+# DroidExtend Rust 工作区 —— 阶段 11（Rust 构建与发版工具链）。
 #
-# Stage 3 implements dx-protocol (DXS3/DXS2 handshake, frame headers, uplink
-# parsing, phone clock/latency and touch/input models) and dx-session (stream
-# server with independent read/write timeouts, explicit session state machine,
-# keep-link reconnection and capture watchdog), on top of the stage 1
-# foundation (dx-core) and stage 2 device layer (dx-device). The release
-# pipeline is untouched and Rust is still not wired in; tools/release.py /
-# tools/auto_release.py remain the only release paths.
-# 阶段 3 实现 dx-protocol（DXS3/DXS2 握手、帧头、上行解析、手机时钟/延迟与触摸/
-# 输入模型）与 dx-session（读/写超时独立的流服务、显式会话状态机、keep-link
-# 重连与采集 watchdog），建立在阶段 1 的 dx-core 基础层与阶段 2 的 dx-device
-# 设备层之上；发布流程保持不变，Rust 仍未接入发布，tools/release.py /
-# tools/auto_release.py 仍是唯一发版路径。
+# The workspace contains the complete Rust rewrite (dx-core through dx-app and
+# dx-shell) plus `xtask`, which is now the single build and release entry point:
+# APK packaging, exe/installer builds, version bumping, release publication and
+# verification all run in Rust. The Python development tools (host/version.py,
+# android/build.py, tools/release.py, tools/auto_release.py) were removed in
+# stage 11; see docs/ADR.md (ADR-009) for the migration record.
+# 工作区包含完整的 Rust 重写（dx-core 到 dx-app 与 dx-shell）以及 `xtask`；
+# `xtask` 现在是唯一的构建与发版入口：APK 打包、exe/安装包构建、版本号更新、
+# 发布与校验全部由 Rust 完成。Python 开发工具（host/version.py、
+# android/build.py、tools/release.py、tools/auto_release.py）已在阶段 11 移除，
+# 迁移记录见 docs/ADR.md（ADR-009）。
 #
-# External dependencies: serde/serde_json in dx-core (settings), miniz_oxide in
-# dx-device (APK ZIP inflate); dx-protocol and dx-session stay zero-dependency.
-# 外部依赖：dx-core 的 serde/serde_json（配置）、dx-device 的 miniz_oxide（APK
-# ZIP 解压）；dx-protocol 与 dx-session 保持零外部依赖。
+# External dependencies: serde/serde_json in dx-core (settings) and xtask
+# (JSON parsing), miniz_oxide in dx-device and xtask (APK ZIP inflate);
+# dx-protocol, dx-media, dx-display, dx-input, dx-session, dx-update and
+# dx-shell stay dependency-free beyond the workspace.
+# 外部依赖：dx-core 的 serde/serde_json（配置）与 xtask 的 JSON 解析、
+# dx-device 与 xtask 的 miniz_oxide（APK ZIP 解压）；dx-protocol、dx-media、
+# dx-display、dx-input、dx-session、dx-update 与 dx-shell 除工作区外无外部依赖。
 
 [workspace]
 resolver = "2"
@@ -36,14 +38,12 @@ members = [
 ]
 
 [workspace.package]
-# Single version source for the Rust rewrite; the Python host version
-# (host/version.py) is currently 3.0.0-beta.1 for the stage 0 prerelease
-# backup (previous stable: 2.4.9). Stage 0 did not modify the host version;
-# the two are only unified in stage 9 when xtask takes over release scripts.
-# Rust 重写的唯一版本源；Python 主机版本（host/version.py）当前为 3.0.0-beta.1
-# （阶段 0 预发布备份，前一个稳定版 2.4.9）；阶段 0 未修改主机版本，阶段 9 由
-# xtask 接管发布脚本时才统一。
-version = "3.0.0"
+# Single version source for the whole repository. Every other version literal
+# (installer script, AndroidManifest, Cargo.lock, contract tests) is derived
+# from this value and checked by `cargo xtask verify-version`.
+# 全仓库唯一版本源。其他所有版本字面量（安装脚本、AndroidManifest、
+# Cargo.lock、契约测试）都由它派生，并由 `cargo xtask verify-version` 校验。
+version = "3.0.1"
 edition = "2021"
 # Cargo workspace lints ([workspace.lints]) require Rust 1.74.
 # workspace lints 需要 Rust 1.74，因此把最低支持版本定为 1.74。

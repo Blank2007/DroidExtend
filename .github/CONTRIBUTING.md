@@ -24,31 +24,31 @@ Use the templates. **Always attach logs** — an issue without logs is basically
 
 ## 改代码 / Changing the code
 
-- 环境：Windows + Python 3.11+（开发用的是 `C:\Python314\python.exe`）；
-  窗口外壳要 `pip install pywebview`（会一并装上 pythonnet / clr-loader）。
-  手机端只需要一个 JDK 17+（`python android/build.py` 会自己找）。
-- Environment: Windows + Python 3.11+ (development uses `C:\Python314\python.exe`);
-  the window shell needs `pip install pywebview` (which pulls in pythonnet /
-  clr-loader). The phone side only needs a JDK 17+ (`python android/build.py`
-  finds it on its own).
-- 动手前先 `python -m compileall -q host tools tests`，再跑
-  `python -m unittest discover -s tests -t .`。
-- Run `python -m compileall -q host tools tests` and then
-  `python -m unittest discover -s tests -t .` before you start.
+- 环境：Windows + Rust 1.100.1（`rustup`，带 rustfmt 与 clippy）。构建手机端 APK
+  需要一个 JDK 17+ 和仓库里的 Android SDK；打安装包需要 Inno Setup 6.7.3。
+  构建、发版和测试全部走 `cargo xtask`，不再需要 Python。
+- Environment: Windows + Rust 1.100.1 (`rustup`, with rustfmt and clippy). Building
+  the phone APK needs a JDK 17+ and the bundled Android SDK; building the installer
+  needs Inno Setup 6.7.3. Building, releasing and testing all go through `cargo xtask`;
+  Python is no longer needed.
+- 动手前先在 `rust/` 里跑 `cargo xtask check`（版本一致性 + 全部 workspace 测试）和
+  `cargo fmt --all -- --check`。
+- Before you start, run `cargo xtask check` (version consistency + full workspace
+  tests) and `cargo fmt --all -- --check` from `rust/`.
 - 提交信息写清楚**改了什么、为什么**，不要只写 "update"。
 - Write commit messages that make **what changed and why** clear; do not just write "update".
 
 ### 几条硬规矩 / A few hard rules
 
 1. **不要写死自己机器的路径。** 脚本里用
-   `REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))`
-   推导，PowerShell 用 `$PSScriptRoot`。这条是有代价的——issue #1 的
+   Rust 用 `env!("CARGO_MANIFEST_DIR")` 或相对路径推导，PowerShell 用 `$PSScriptRoot`。
+   这条是有代价的——issue #1 的
    P0 就是 `tools/vdd_install.ps1` 里写死了开发机的路径，导致 v1.1.0 到
    v1.4.0 四个版本的「安装虚拟显示器驱动」对所有用户都失效（这个按钮现在
    叫「安装 / 修复驱动」）。
 1. **Never hard-code paths from your own machine.** Derive them in scripts with
-   `REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))`,
-   and use `$PSScriptRoot` in PowerShell. This rule has a price: the P0 in
+   `env!("CARGO_MANIFEST_DIR")` or relative paths in Rust, and `$PSScriptRoot`
+   in PowerShell. This rule has a price: the P0 in
    issue #1 was a developer-machine path hard-coded in `tools/vdd_install.ps1`,
    which broke "Install virtual display driver" for every user across all four
    releases from v1.1.0 to v1.4.0 (that button is called "安装 / 修复驱动",
@@ -66,32 +66,28 @@ Use the templates. **Always attach logs** — an issue without logs is basically
    Chinese and add the English meaning in parentheses.
 3. **用户能看到的行为变了，就写进 `开发日志.md`。** README 不记版本改动。
 3. **If user-visible behaviour changes, write it into `开发日志.md`.** The README does not record version changes.
-4. **发布走 `python tools/release.py <版本> --notes dist/notes-<版本>.release.md`。**
-   它负责改版本号、提交、打 tag、推、建 release、传安装包。不要手动强推。
-   `--build` 会顺手重建三个产物，但通常先自己跑 `release.build_apk()` /
-   `build_exe()` / `build_installer()`，把 exe 跑一遍看过再发。
-4. **Releases go through `python tools/release.py <version> --notes dist/notes-<version>.release.md`.**
-   It bumps the version, commits, tags, pushes, creates the release and uploads
-   the installer. Do not force-push by hand. `--build` rebuilds the three products
-   on the way, but the usual order is to call `release.build_apk()` / `build_exe()` /
-   `build_installer()` yourself, run the exe once, and only then release.
+4. **发布走 `cargo xtask release <版本> --notes dist/notes-<版本>.release.md`。**
+   它负责提交、打 tag、推、建 release、传资产并校验。不要手动强推。
+   版本号用 `cargo xtask set-version` / `cargo xtask bump` 改（`verify-version` 会校验全部字面量）；
+   产物用 `cargo xtask build all` 重建，把 exe 跑一遍看过再发。
+4. **Releases go through `cargo xtask release <version> --notes dist/notes-<version>.release.md`.**
+   It commits, tags, pushes, creates the release, uploads the assets and verifies them.
+   Do not force-push by hand. Bump versions with `cargo xtask set-version` /
+   `cargo xtask bump` (`verify-version` checks every literal); rebuild the products with
+   `cargo xtask build all`, run the exe once, and only then release.
 
 ## 发布检查单 / Release checklist
 
-- [ ] `python -m compileall -q host tools tests` 通过，`tests/` 的单元测试全绿
-- [ ] `python -m compileall -q host tools tests` passes and the unit tests under `tests/` are green
-- [ ] `python android/build.py` 能出 `dist/DroidExtend.apk`
-- [ ] `python android/build.py` produces `dist/DroidExtend.apk`
-- [ ] `python -c "import sys; sys.path.insert(0, 'tools'); import release; release.build_exe()"`
-      重建 `DroidExtend.exe` + `_internal\`，然后**在工作区外**启动一次看界面
+- [ ] `cargo xtask check` 通过（版本一致性 + 全部 workspace 测试），`cargo fmt --all -- --check` 通过
+- [ ] `cargo xtask check` passes (version consistency + full workspace tests) and `cargo fmt --all -- --check` is clean
+- [ ] `cargo xtask build all` 能出 `dist/DroidExtend.apk`、`dist/dx-app-<版本>.exe`、`dist/DroidExtend-Setup-<版本>.exe`
+- [ ] `cargo xtask build all` produces `dist/DroidExtend.apk`, `dist/dx-app-<version>.exe` and `dist/DroidExtend-Setup-<version>.exe`
+- [ ] 把 `dist/dx-app-<版本>.exe` 复制到**工作区外**启动一次看界面
       （**不要在工作区里跑**，会话沙箱会拒绝显示配置修改，见 README「已知问题」）
-- [ ] Rebuild `DroidExtend.exe` + `_internal\` with `release.build_exe()` and launch
-      it once from outside the workspace to look at the interface (**do not run it
-      inside the workspace** — the session sandbox rejects display-configuration
-      changes; see "Known issues" in the README)
-- [ ] Inno Setup 重建安装包，`.iss` 的 `AppVer` 已跟上
-- [ ] Rebuild the installer with Inno Setup, with `AppVer` in the `.iss` updated to match
+- [ ] Copy `dist/dx-app-<version>.exe` outside the workspace and launch it once to look at the
+      interface (**do not run it inside the workspace** — the session sandbox rejects
+      display-configuration changes; see "Known issues" in the README)
 - [ ] 安装包和 APK 都装一遍真机验证
 - [ ] Install both the installer and the APK on a real device to verify them
-- [ ] `tools/release.py` 发版，release notes 里带上两个产物的 SHA256
-- [ ] Cut the release with `tools/release.py`, including the SHA256 of both artifacts in the release notes
+- [ ] `cargo xtask release <版本> --notes dist/notes-<版本>.release.md` 发版；校验表由它自动追加
+- [ ] Cut the release with `cargo xtask release <version> --notes dist/notes-<version>.release.md`; it appends the checksum table automatically

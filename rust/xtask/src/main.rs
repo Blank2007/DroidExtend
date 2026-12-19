@@ -1,35 +1,50 @@
-//! Stage 9 workspace automation for the DroidExtend Rust rewrite.
+//! Stage 11 workspace automation for the DroidExtend Rust rewrite.
+//!
+//! `xtask` is the single build and release entry point: the Python builders
+//! (`android/build.py`, `tools/release.py`, `tools/auto_release.py`,
+//! `host/version.py`) were removed in stage 11, so the build, version bump,
+//! release, auto-release and verification logic all live here.
 //!
 //! Supported commands:
 //!
 //! - `version`: print the workspace version, current stage and member crates.
 //! - `verify-version`: check every version literal in the repository against
-//!   `host/version.py` and exit non-zero on any drift.
+//!   the master version in `rust/Cargo.toml` and exit non-zero on any drift.
 //! - `hash <path>... [--json]`: SHA-256 digests for files or directories.
 //! - `build-info [--out FILE] <path>...`: write a JSON build manifest with the
 //!   version, stage, git commit and file digests.
-//! - `build <apk|exe|installer|all> [--dry-run] [--json]`: thin wrapper over
-//!   the existing builders; `--dry-run` only prints the plan and checks inputs.
-//! - `release --dry-run --notes FILE [--version X]`: print the release plan
-//!   without touching git, GitHub or the filesystem.
+//! - `build <apk|exe|installer|all> [--dry-run] [--json]`: build the Android
+//!   APK, the Windows executable or the Inno Setup installer natively (no
+//!   Python); `--dry-run` only prints the plan and checks inputs.
+//! - `set-version <VERSION>`: rewrite every version literal to a new version
+//!   (versionCode increments only when the version string changes).
+//! - `bump <major|minor|patch>`: bump the version and rewrite all literals.
+//! - `release [VERSION] [--bump major|minor|patch] --notes FILE [--message SUBJECT]
+//!   [--build] [--prerelease] [--dry-run] [--branch BRANCH] [--asset PATH]...`:
+//!   real release (commit, annotated tag, push, GitHub release, asset upload,
+//!   verification table); `--dry-run` prints the plan only.
+//! - `auto-release [VERSION | --next] --notes FILE [--asset PATH]... [--branch BRANCH]
+//!   [--no-bump] [--no-build] [--skip-gates] [--summary PATH] [--dry-run]`: beta
+//!   auto-release (bump beta.N, run gates, build products, publish prerelease,
+//!   verify assets).
 //! - `check`: run `cargo test --workspace --offline --no-fail-fast`, echo the
 //!   raw output, then print a per-suite summary with totals. Runs
 //!   `verify-version` first and fails fast on drift.
 //!
-//! The Python release scripts (`tools/release.py`, `tools/auto_release.py`,
-//! `android/build.py`) remain the implementation of the actual build in stage
-//! 9; `xtask` wraps them, verifies version/hash consistency and provides the
-//! zero-side-effect dry-run surface. See docs/adr/ADR-012 and the audit report
-//! (docs/, section 9.1).
+//! See docs/ADR.md (ADR-009 and the stage 11 record) for the migration.
 
 use std::env;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
+mod autorel;
+mod build;
+mod release;
+
 /// Workspace members in declaration order; must match `[workspace].members` in
 /// the root `Cargo.toml` (checked by the `members_match_root_manifest` test).
-const MEMBERS: [&str; 11] = [
+pub(crate) const MEMBERS: [&str; 11] = [
     "dx-core",
     "dx-protocol",
     "dx-media",
@@ -43,26 +58,33 @@ const MEMBERS: [&str; 11] = [
     "xtask",
 ];
 
-const USAGE: &str = r#"DroidExtend xtask (stage 9)
+const USAGE: &str = r#"DroidExtend xtask (stage 11)
 
 USAGE:
     cargo xtask <COMMAND>        (run from the rust/ directory)
 
 COMMANDS:
     version                       Print workspace version, stage and member crates
-    verify-version                Verify every version literal matches host/version.py
+    verify-version                Verify every version literal matches rust/Cargo.toml
     hash <path>... [--json]       Print SHA-256 digests for files or directories
     build-info [--out FILE] <path>...
                                   Write a JSON build manifest (version, stage, git commit, digests)
     build <apk|exe|installer|all> [--dry-run] [--json]
-                                  Build through the existing scripts; --dry-run writes nothing
-    release --dry-run --notes FILE [--version X] [--prerelease]
-                                  Print the release plan; only --dry-run is supported
+                                  Build the APK, exe or installer natively; --dry-run writes nothing
+    set-version <VERSION>         Rewrite every version literal (versionCode bumps on change)
+    bump <major|minor|patch>      Bump the version and rewrite every version literal
+    release [VERSION] [--bump major|minor|patch] --notes FILE [--message SUBJECT]
+            [--build] [--prerelease] [--dry-run] [--branch BRANCH] [--asset PATH]...
+                                  Commit, tag, push and publish a GitHub release (or print the plan)
+    auto-release [VERSION | --next] --notes FILE [--asset PATH]... [--branch BRANCH]
+            [--no-bump] [--no-build] [--skip-gates] [--summary PATH] [--dry-run]
+                                  Bump beta.N, run gates, build, publish a prerelease and verify
     check                         Verify versions, then run cargo test --workspace --offline
     help                          Show this help
 
-Stage 9 wraps the existing Python build/release pipeline; tools/release.py stays
-available unchanged for comparison and for the GitHub upload steps.
+The build, bump, release and verification pipeline is implemented in Rust here;
+no Python runtime or Python scripts are required. See AGENTS.md for the release
+checklist (notes file, beta warning lines, token and proxy handling).
 "#;
 
 fn main() -> ExitCode {
@@ -104,8 +126,11 @@ fn main() -> ExitCode {
         }
         Some("hash") => ExitCode::from(cmd_hash(&args[1..])),
         Some("build-info") => ExitCode::from(cmd_build_info(&args[1..])),
-        Some("build") => ExitCode::from(cmd_build(&args[1..])),
-        Some("release") => ExitCode::from(cmd_release(&args[1..])),
+        Some("build") => ExitCode::from(build::cmd_build(&args[1..])),
+        Some("set-version") => ExitCode::from(release::cmd_set_version(&args[1..])),
+        Some("bump") => ExitCode::from(release::cmd_bump(&args[1..])),
+        Some("release") => ExitCode::from(release::cmd_release(&args[1..])),
+        Some("auto-release") => ExitCode::from(autorel::cmd_auto_release(&args[1..])),
         Some("help") | Some("-h") | Some("--help") => {
             print!("{USAGE}");
             ExitCode::SUCCESS
@@ -123,7 +148,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn workspace_root() -> Result<PathBuf, String> {
+pub(crate) fn workspace_root() -> Result<PathBuf, String> {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = manifest_dir.parent().ok_or_else(|| {
         format!(
@@ -134,7 +159,7 @@ fn workspace_root() -> Result<PathBuf, String> {
     Ok(root.to_path_buf())
 }
 
-fn cargo_binary() -> String {
+pub(crate) fn cargo_binary() -> String {
     env::var("CARGO").unwrap_or_else(|_| "cargo".to_string())
 }
 
@@ -142,7 +167,7 @@ fn cargo_binary() -> String {
 /// `TMP`/`TEMP` so doctests do not depend on the user's shared temp directory
 /// (for example when this binary inherits a Low integrity label from a
 /// sandboxed build tree on Windows). Lives under the ignored `target/` dir.
-fn check_tmp_dir(root: &Path) -> PathBuf {
+pub(crate) fn check_tmp_dir(root: &Path) -> PathBuf {
     root.join("target").join("xtask-tmp")
 }
 
@@ -495,7 +520,7 @@ fn quoted_strings(input: &str) -> Vec<String> {
     out
 }
 
-fn parse_workspace_version(manifest: &str) -> Option<String> {
+pub(crate) fn parse_workspace_version(manifest: &str) -> Option<String> {
     for line in section_lines(manifest, "workspace.package") {
         if let Some((key, value)) = line.split_once('=') {
             if key.trim() == "version" {
@@ -659,7 +684,7 @@ fn summarize(stderr: &str, stdout: &str) -> CheckReport {
     summarize_pairs(&names, &results)
 }
 
-fn repo_root() -> Result<PathBuf, String> {
+pub(crate) fn repo_root() -> Result<PathBuf, String> {
     let rust_root = workspace_root()?;
     let root = rust_root.parent().ok_or_else(|| {
         format!(
@@ -671,7 +696,7 @@ fn repo_root() -> Result<PathBuf, String> {
 }
 
 /// Extracts the text between the first prefix and the next terminator.
-fn extract_after<'a>(text: &'a str, prefix: &str, terminator: &str) -> Option<&'a str> {
+pub(crate) fn extract_after<'a>(text: &'a str, prefix: &str, terminator: &str) -> Option<&'a str> {
     let start = text.find(prefix)? + prefix.len();
     let rest = &text[start..];
     let end = rest.find(terminator)?;
@@ -681,7 +706,7 @@ fn extract_after<'a>(text: &'a str, prefix: &str, terminator: &str) -> Option<&'
 /// Extracts the text between the last prefix before marker and the next
 /// terminator (used for multi-line assertions where the expected value comes
 /// just before the labelled message).
-fn extract_near_before<'a>(
+pub(crate) fn extract_near_before<'a>(
     text: &'a str,
     marker: &str,
     prefix: &str,
@@ -700,7 +725,7 @@ fn extract_near_before<'a>(
     }
 }
 
-fn extract_apk_tests(text: &str) -> Option<(u32, &str)> {
+pub(crate) fn extract_apk_tests(text: &str) -> Option<(u32, &str)> {
     let prefix = "read_apk_version(&apk), ver(Some(";
     let start = text.find(prefix)? + prefix.len();
     let rest = &text[start..];
@@ -730,7 +755,7 @@ fn extract_device_interop(text: &str) -> Option<(u32, &str)> {
     Some((code, &rest[..end]))
 }
 
-fn parse_lock_versions(lock: &str) -> Vec<(String, String)> {
+pub(crate) fn parse_lock_versions(lock: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut in_package = false;
     let mut name: Option<String> = None;
@@ -762,22 +787,22 @@ fn parse_lock_versions(lock: &str) -> Vec<(String, String)> {
     out
 }
 
-/// Result of verifying every version literal against host/version.py.
+/// Result of verifying every version literal against `rust/Cargo.toml`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-struct VersionReport {
-    master: Option<String>,
-    version_code: Option<u32>,
-    checked: usize,
-    issues: Vec<String>,
+pub(crate) struct VersionReport {
+    pub(crate) master: Option<String>,
+    pub(crate) version_code: Option<u32>,
+    pub(crate) checked: usize,
+    pub(crate) issues: Vec<String>,
 }
 
 impl VersionReport {
-    fn is_ok(&self) -> bool {
+    pub(crate) fn is_ok(&self) -> bool {
         self.master.is_some() && self.issues.is_empty()
     }
 }
 
-fn read_repo_file(root: &Path, rel: &str, report: &mut VersionReport) -> Option<String> {
+pub(crate) fn read_repo_file(root: &Path, rel: &str, report: &mut VersionReport) -> Option<String> {
     match std::fs::read_to_string(root.join(rel)) {
         Ok(text) => Some(text),
         Err(err) => {
@@ -789,7 +814,7 @@ fn read_repo_file(root: &Path, rel: &str, report: &mut VersionReport) -> Option<
     }
 }
 
-fn expect_str(
+pub(crate) fn expect_str(
     report: &mut VersionReport,
     file: &str,
     label: &str,
@@ -808,7 +833,7 @@ fn expect_str(
     }
 }
 
-fn expect_code(
+pub(crate) fn expect_code(
     report: &mut VersionReport,
     file: &str,
     label: &str,
@@ -827,7 +852,7 @@ fn expect_code(
     }
 }
 
-fn expect_code_against(
+pub(crate) fn expect_code_against(
     report: &mut VersionReport,
     manifest_code: Option<u32>,
     file: &str,
@@ -848,19 +873,18 @@ fn expect_code_against(
 }
 
 /// Verifies every version literal in the repository against the master value
-/// in host/version.py (mirrors the tools/auto_release.py bump rules).
-fn check_versions(root: &Path) -> VersionReport {
+/// in `rust/Cargo.toml` (`[workspace.package] version`).
+pub(crate) fn check_versions(root: &Path) -> VersionReport {
     let mut report = VersionReport::default();
-    let Some(host_text) = read_repo_file(root, "host/version.py", &mut report) else {
+    let Some(manifest_text) = read_repo_file(root, "rust/Cargo.toml", &mut report) else {
         return report;
     };
-    let Some(master) = extract_after(&host_text, "APP_VERSION = \"", "\"") else {
+    let Some(master) = parse_workspace_version(&manifest_text) else {
         report
             .issues
-            .push("host/version.py: APP_VERSION literal not found".to_string());
+            .push("rust/Cargo.toml: [workspace.package] version literal not found".to_string());
         return report;
     };
-    let master = master.to_string();
     let expected_pre = master
         .split_once('-')
         .map_or("", |(_, pre)| pre)
@@ -909,17 +933,6 @@ fn check_versions(root: &Path) -> VersionReport {
         }
     }
     report.version_code = version_code;
-
-    if let Some(text) = read_repo_file(root, "rust/Cargo.toml", &mut report) {
-        let actual = parse_workspace_version(&text);
-        expect_str(
-            &mut report,
-            "rust/Cargo.toml",
-            "[workspace.package] version",
-            &master,
-            actual.as_deref(),
-        );
-    }
 
     if let Some(text) = read_repo_file(root, "rust/Cargo.lock", &mut report) {
         let versions: std::collections::BTreeMap<String, String> =
@@ -1026,7 +1039,7 @@ fn check_versions(root: &Path) -> VersionReport {
     report
 }
 
-fn render_version_report(report: &VersionReport) -> String {
+pub(crate) fn render_version_report(report: &VersionReport) -> String {
     let version = report.master.as_deref().unwrap_or("<unknown>");
     let code = report
         .version_code
@@ -1072,7 +1085,7 @@ const SHA256_K: [u32; 64] = [
 
 /// Minimal FIPS 180-4 SHA-256 (no external crates are available offline).
 #[allow(clippy::needless_range_loop)]
-fn sha256_hex(data: &[u8]) -> String {
+pub(crate) fn sha256_hex(data: &[u8]) -> String {
     let mut state: [u32; 8] = [
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
         0x5be0cd19,
@@ -1147,7 +1160,7 @@ struct FileDigest {
     sha256: String,
 }
 
-fn json_escape(input: &str) -> String {
+pub(crate) fn json_escape(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         match ch {
@@ -1163,7 +1176,7 @@ fn json_escape(input: &str) -> String {
     out
 }
 
-fn display_rel_path(path: &Path) -> String {
+pub(crate) fn display_rel_path(path: &Path) -> String {
     let text = path.to_string_lossy().replace('\\', "/");
     if let Some(stripped) = text.strip_prefix("./") {
         stripped.to_string()
@@ -1172,14 +1185,14 @@ fn display_rel_path(path: &Path) -> String {
     }
 }
 
-fn path_for_report(root: &Path, path: &Path) -> String {
+pub(crate) fn path_for_report(root: &Path, path: &Path) -> String {
     match path.strip_prefix(root) {
         Ok(rel) => display_rel_path(rel),
         Err(_) => display_rel_path(path),
     }
 }
 
-fn resolve_target(root: &Path, raw: &str) -> PathBuf {
+pub(crate) fn resolve_target(root: &Path, raw: &str) -> PathBuf {
     let path = Path::new(raw);
     if path.is_absolute() {
         path.to_path_buf()
@@ -1300,7 +1313,7 @@ fn cmd_hash(args: &[String]) -> u8 {
 
 // ---- build info ----
 
-fn git_commit(root: &Path) -> Option<String> {
+pub(crate) fn git_commit(root: &Path) -> Option<String> {
     let git = env::var("GIT_EXE").unwrap_or_else(|_| "git".to_string());
     let output = Command::new(git)
         .args(["rev-parse", "HEAD"])
@@ -1318,7 +1331,7 @@ fn git_commit(root: &Path) -> Option<String> {
     }
 }
 
-fn manifest_version_code(root: &Path) -> Option<u32> {
+pub(crate) fn manifest_version_code(root: &Path) -> Option<u32> {
     let text = std::fs::read_to_string(root.join("android/AndroidManifest.xml")).ok()?;
     extract_after(&text, "android:versionCode=\"", "\"").and_then(|raw| raw.parse().ok())
 }
@@ -1403,522 +1416,6 @@ fn cmd_build_info(args: &[String]) -> u8 {
             2
         }
     }
-}
-
-// ---- build ----
-
-const APK_INPUTS: [&str; 9] = [
-    "android/build.py",
-    "android/AndroidManifest.xml",
-    "android/droidextend.keystore",
-    "tools/sdk/build-tools/34.0.0/aapt2.exe",
-    "tools/sdk/build-tools/34.0.0/zipalign.exe",
-    "tools/sdk/build-tools/34.0.0/apksigner.bat",
-    "tools/sdk/build-tools/34.0.0/d8.bat",
-    "tools/sdk/build-tools/r8-9.5.23.jar",
-    "tools/sdk/platforms/android-34/android.jar",
-];
-
-const EXE_INPUTS: [&str; 5] = [
-    "tools/release.py",
-    "rust/Cargo.toml",
-    "rust/dx-app",
-    "rust/dx-shell",
-    "DroidExtend.ico",
-];
-
-const INSTALLER_INPUTS: [&str; 22] = [
-    "tools/installer/DroidExtend.iss",
-    "tools/installer/ChineseSimplified.isl",
-    "dist",
-    "DroidExtend.ico",
-    "README.md",
-    "第三方组件许可.txt",
-    "LICENSE",
-    "tools/ffmpeg/bin/ffmpeg.exe",
-    "tools/native/DroidCapture.exe",
-    "tools/platform-tools/adb.exe",
-    "tools/platform-tools/AdbWinApi.dll",
-    "tools/platform-tools/AdbWinUsbApi.dll",
-    "tools/vdd_install.ps1",
-    "tools/vdd_install_cmd.bat",
-    "tools/vdd_signer.cer",
-    "tools/vdd_uninstall.ps1",
-    "tools/vdd_uninstall_cmd.bat",
-    "tools/vdd/nefcon/x64/nefconw.exe",
-    "tools/vdd/vdd25/VirtualDisplayDriver",
-    "dist/DroidExtend.apk",
-    "assets/donate/wechat.png",
-    "assets/donate/alipay.png",
-];
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct BuildStep {
-    target: &'static str,
-    program: String,
-    program_available: bool,
-    args: Vec<String>,
-    inputs: Vec<&'static str>,
-    note: &'static str,
-}
-
-fn find_program(name: &str) -> Option<PathBuf> {
-    if let Some(paths) = env::var_os("PATH") {
-        for dir in env::split_paths(&paths) {
-            let direct = dir.join(name);
-            if direct.is_file() {
-                return Some(direct);
-            }
-            if !name.contains('.') {
-                let with_exe = dir.join(format!("{name}.exe"));
-                if with_exe.is_file() {
-                    return Some(with_exe);
-                }
-            }
-        }
-    }
-    None
-}
-
-fn resolve_program(env_var: &str, names: &[&str]) -> (String, bool) {
-    if let Some(value) = env::var_os(env_var) {
-        let text = value.to_string_lossy().into_owned();
-        if !text.is_empty() {
-            let available = Path::new(&text).is_file() || find_program(&text).is_some();
-            return (text, available);
-        }
-    }
-    for name in names {
-        if let Some(path) = find_program(name) {
-            return (path.to_string_lossy().into_owned(), true);
-        }
-    }
-    (
-        names.first().copied().unwrap_or("python").to_string(),
-        false,
-    )
-}
-
-fn resolve_iscc() -> (String, bool) {
-    if let Some(value) = env::var_os("DX_ISCC") {
-        let text = value.to_string_lossy().into_owned();
-        if !text.is_empty() {
-            let available = Path::new(&text).is_file() || find_program(&text).is_some();
-            return (text, available);
-        }
-    }
-    if let Some(local) = env::var_os("LOCALAPPDATA") {
-        let candidate = PathBuf::from(local)
-            .join("Programs")
-            .join("Inno Setup 6")
-            .join("ISCC.exe");
-        if candidate.is_file() {
-            return (candidate.to_string_lossy().into_owned(), true);
-        }
-    }
-    for candidate in [
-        "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe",
-        "C:\\Program Files\\Inno Setup 6\\ISCC.exe",
-    ] {
-        if Path::new(candidate).is_file() {
-            return (candidate.to_string(), true);
-        }
-    }
-    match find_program("ISCC") {
-        Some(path) => (path.to_string_lossy().into_owned(), true),
-        None => ("ISCC.exe".to_string(), false),
-    }
-}
-
-fn build_steps(target: &str) -> Option<Vec<BuildStep>> {
-    let python = resolve_program("DX_PYTHON", &["python", "python3"]);
-    let iscc = resolve_iscc();
-    let steps = vec![
-        BuildStep {
-            target: "apk",
-            program: python.0.clone(),
-            program_available: python.1,
-            args: vec!["android/build.py".to_string()],
-            inputs: APK_INPUTS.to_vec(),
-            note: "existing Android builder: aapt2, javac, d8/r8, zipalign, apksigner -> dist/DroidExtend.apk",
-        },
-        BuildStep {
-            target: "exe",
-            program: python.0.clone(),
-            program_available: python.1,
-            args: vec![
-                "-c".to_string(),
-                "import sys; sys.path.insert(0, 'tools'); import release; release.build_exe()"
-                    .to_string(),
-            ],
-            inputs: EXE_INPUTS.to_vec(),
-            note: "cargo --release build via tools/release.py -> dist/dx-app-<version>.exe (installed as DroidExtend.exe)",
-        },
-        BuildStep {
-            target: "installer",
-            program: iscc.0.clone(),
-            program_available: iscc.1,
-            args: vec!["tools/installer/DroidExtend.iss".to_string()],
-            inputs: INSTALLER_INPUTS.to_vec(),
-            note: "Inno Setup compile -> dist/DroidExtend-Setup-<version>.exe",
-        },
-    ];
-    match target {
-        "apk" => Some(vec![steps[0].clone()]),
-        "exe" => Some(vec![steps[1].clone()]),
-        "installer" => Some(vec![steps[2].clone()]),
-        "all" => Some(steps),
-        _ => None,
-    }
-}
-
-fn render_build_plan_json(root: &Path, steps: &[BuildStep], dry_run: bool) -> String {
-    let step_items: Vec<String> = steps
-        .iter()
-        .map(|step| {
-            let input_items: Vec<String> = step
-                .inputs
-                .iter()
-                .map(|rel| {
-                    format!(
-                        "{{\"path\":\"{}\",\"exists\":{}}}",
-                        json_escape(rel),
-                        root.join(rel).exists()
-                    )
-                })
-                .collect();
-            let args_items: Vec<String> = step
-                .args
-                .iter()
-                .map(|arg| format!("\"{}\"", json_escape(arg)))
-                .collect();
-            format!(
-                "{{\"target\":\"{}\",\"program\":\"{}\",\"program_available\":{},\"args\":[{}],\"inputs\":[{}],\"note\":\"{}\"}}",
-                json_escape(step.target),
-                json_escape(&step.program),
-                step.program_available,
-                args_items.join(","),
-                input_items.join(","),
-                json_escape(step.note)
-            )
-        })
-        .collect();
-    format!(
-        "{{\"command\":\"build\",\"dry_run\":{},\"root\":\"{}\",\"steps\":[{}]}}",
-        dry_run,
-        json_escape(&display_rel_path(root)),
-        step_items.join(",")
-    )
-}
-
-fn render_build_plan_text(root: &Path, steps: &[BuildStep], dry_run: bool) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    let prefix = if dry_run { "[dry-run] " } else { "" };
-    for step in steps {
-        lines.push(format!(
-            "{prefix}step {}: {} {}",
-            step.target,
-            step.program,
-            step.args.join(" ")
-        ));
-        if !step.program_available {
-            lines.push(
-                "  error: program not found (set DX_PYTHON / DX_ISCC or install the tool)"
-                    .to_string(),
-            );
-        }
-        let mut missing = 0usize;
-        for rel in &step.inputs {
-            if !root.join(rel).exists() {
-                missing += 1;
-                lines.push(format!("  [MISSING] {rel}"));
-            }
-        }
-        lines.push(format!(
-            "  inputs: {} checked, {missing} missing",
-            step.inputs.len()
-        ));
-        lines.push(format!("  note: {}", step.note));
-    }
-    if dry_run {
-        lines.push("[dry-run] no files were written and no build command was executed".to_string());
-    }
-    lines.join("\n") + "\n"
-}
-
-fn build_missing_inputs(root: &Path, steps: &[BuildStep]) -> Vec<String> {
-    let mut out = Vec::new();
-    for step in steps {
-        for rel in &step.inputs {
-            if !root.join(rel).exists() {
-                out.push(format!("{}:{rel}", step.target));
-            }
-        }
-    }
-    out
-}
-
-fn run_build_args(root: &Path, args: &[String]) -> u8 {
-    let mut target: Option<String> = None;
-    let mut dry_run = false;
-    let mut json = false;
-    for arg in args {
-        match arg.as_str() {
-            "--dry-run" => dry_run = true,
-            "--json" => json = true,
-            other if other.starts_with("--") => {
-                eprintln!("xtask: unknown build option '{other}'");
-                return 2;
-            }
-            other => {
-                if target.is_some() {
-                    eprintln!("xtask: build takes exactly one target (apk, exe, installer, all)");
-                    return 2;
-                }
-                target = Some(other.to_string());
-            }
-        }
-    }
-    let Some(target) = target else {
-        eprintln!("xtask: build requires a target: apk, exe, installer or all");
-        return 2;
-    };
-    let Some(steps) = build_steps(&target) else {
-        eprintln!("xtask: unknown build target '{target}' (expected apk, exe, installer or all)");
-        return 2;
-    };
-    if json {
-        println!("{}", render_build_plan_json(root, &steps, dry_run));
-    } else {
-        print!("{}", render_build_plan_text(root, &steps, dry_run));
-    }
-    let missing_programs: Vec<String> = steps
-        .iter()
-        .filter(|step| !step.program_available)
-        .map(|step| step.program.clone())
-        .collect();
-    let missing_inputs = build_missing_inputs(root, &steps);
-    if dry_run {
-        if !missing_programs.is_empty() || !missing_inputs.is_empty() {
-            if !json {
-                for program in &missing_programs {
-                    eprintln!("xtask: required program not found: {program}");
-                }
-                if !missing_inputs.is_empty() {
-                    eprintln!(
-                        "xtask: {} required input(s) missing: {}",
-                        missing_inputs.len(),
-                        missing_inputs.join(", ")
-                    );
-                }
-            }
-            return 1;
-        }
-        return 0;
-    }
-    if !missing_programs.is_empty() {
-        eprintln!(
-            "xtask: required program not found: {}",
-            missing_programs.join(", ")
-        );
-        return 2;
-    }
-    if !missing_inputs.is_empty() {
-        eprintln!("xtask: missing build inputs: {}", missing_inputs.join(", "));
-        return 2;
-    }
-    for step in &steps {
-        let mut command = Command::new(&step.program);
-        command.args(&step.args).current_dir(root);
-        if let Ok(git) = env::var("GIT_EXE") {
-            command.env("GIT_EXE", git);
-        }
-        if !json {
-            eprintln!(
-                "xtask: running {}: {} {}",
-                step.target,
-                step.program,
-                step.args.join(" ")
-            );
-        }
-        match command.status() {
-            Ok(status) if status.success() => {}
-            Ok(status) => {
-                let code = status.code().unwrap_or(1);
-                eprintln!(
-                    "xtask: build step {} failed with exit code {code}",
-                    step.target
-                );
-                return u8::try_from(code).unwrap_or(1);
-            }
-            Err(err) => {
-                eprintln!("xtask: failed to run {}: {err}", step.program);
-                return 2;
-            }
-        }
-    }
-    0
-}
-
-fn cmd_build(args: &[String]) -> u8 {
-    match repo_root() {
-        Ok(root) => run_build_args(&root, args),
-        Err(err) => {
-            eprintln!("xtask: {err}");
-            2
-        }
-    }
-}
-
-// ---- release ----
-
-fn run_release_args(root: &Path, base: &Path, args: &[String]) -> u8 {
-    let mut dry_run = false;
-    let mut notes: Option<String> = None;
-    let mut version_arg: Option<String> = None;
-    let mut prerelease = false;
-    let mut index = 0;
-    while index < args.len() {
-        match args[index].as_str() {
-            "--dry-run" => dry_run = true,
-            "--prerelease" => prerelease = true,
-            "--notes" => {
-                index += 1;
-                if index >= args.len() {
-                    eprintln!("xtask: --notes requires a file path");
-                    return 2;
-                }
-                notes = Some(args[index].clone());
-            }
-            "--version" => {
-                index += 1;
-                if index >= args.len() {
-                    eprintln!("xtask: --version requires a version string");
-                    return 2;
-                }
-                version_arg = Some(args[index].clone());
-            }
-            other => {
-                eprintln!("xtask: unknown release argument '{other}'");
-                return 2;
-            }
-        }
-        index += 1;
-    }
-    if !dry_run {
-        eprintln!(
-            "xtask: only 'release --dry-run' is implemented in stage 9; use tools/release.py or tools/auto_release.py for a real release"
-        );
-        return 2;
-    }
-    let report = check_versions(root);
-    let master = report.master.clone();
-    let version_mismatch =
-        matches!((&version_arg, &master), (Some(requested), Some(current)) if requested != current);
-    let version = match version_arg {
-        Some(requested) => requested,
-        None => master.clone().unwrap_or_else(|| "<unknown>".to_string()),
-    };
-    let notes_path = notes.map(|raw| resolve_target(base, &raw));
-    let mut notes_ok = false;
-    let mut notes_line = "not provided (--notes FILE is required)".to_string();
-    let mut notes_missing = false;
-    if let Some(path) = &notes_path {
-        let display = path_for_report(base, path);
-        match std::fs::read_to_string(path) {
-            Ok(text) => {
-                let lines = text.lines().count();
-                let bytes = text.len();
-                notes_ok = lines > 0 && bytes > 0;
-                notes_line = format!(
-                    "{display} (exists, {lines} lines, {bytes} bytes){}",
-                    if notes_ok { "" } else { " [EMPTY]" }
-                );
-                if !notes_ok {
-                    notes_missing = true;
-                }
-            }
-            Err(err) => {
-                notes_line = format!("{display} [MISSING: {err}]");
-                notes_missing = true;
-            }
-        }
-    } else {
-        notes_missing = true;
-    }
-    let artifacts = [
-        ("dist/DroidExtend.apk", root.join("dist/DroidExtend.apk")),
-        (
-            "dist/DroidExtend-Setup-<version>.exe",
-            root.join(format!("dist/DroidExtend-Setup-{version}.exe")),
-        ),
-    ];
-    let is_prerelease_version = version.contains('-');
-    let mut lines: Vec<String> = Vec::new();
-    lines.push("[dry-run] xtask release plan".to_string());
-    lines.push(format!("  version        : {version}"));
-    if version_mismatch {
-        lines.push(format!(
-            "  note           : host/version.py currently says {} (a bump is required before the real release)",
-            master.as_deref().unwrap_or("<unknown>")
-        ));
-    }
-    lines.push(format!("  tag            : v{version}"));
-    lines.push(format!(
-        "  prerelease     : {}{}",
-        prerelease || is_prerelease_version,
-        if prerelease || is_prerelease_version {
-            " (beta/prerelease body: exactly three warning lines, see AGENTS.md)"
-        } else {
-            ""
-        }
-    ));
-    lines.push(format!("  notes file     : {notes_line}"));
-    let report_text = render_version_report(&report);
-    for (i, line) in report_text.trim_end().lines().enumerate() {
-        if i == 0 {
-            lines.push(format!("  version check  : {line}"));
-        } else {
-            lines.push(format!("                   {line}"));
-        }
-    }
-    lines.push("  artifacts      :".to_string());
-    for (label, path) in &artifacts {
-        let display = label.replace("<version>", &version);
-        lines.push(format!(
-            "    {display} [{}]",
-            if path.exists() { "present" } else { "MISSING" }
-        ));
-    }
-    lines.push(
-        "  delegate       : python tools/release.py --prerelease --dry-run --notes <file> (plan only; not executed)"
-            .to_string(),
-    );
-    lines.push(
-        "[dry-run] no files were written; no git, gh or network commands were run".to_string(),
-    );
-    print!("{}", lines.join("\n") + "\n");
-    if notes_missing {
-        eprintln!("xtask: warning: release notes file is missing or was not provided");
-    } else if !notes_ok {
-        eprintln!("xtask: warning: release notes are empty");
-    }
-    if !report.is_ok() {
-        eprintln!("xtask: warning: version consistency check failed");
-    }
-    0
-}
-
-fn cmd_release(args: &[String]) -> u8 {
-    let root = match repo_root() {
-        Ok(root) => root,
-        Err(err) => {
-            eprintln!("xtask: {err}");
-            return 2;
-        }
-    };
-    let base = env::current_dir().unwrap_or_else(|_| root.clone());
-    run_release_args(&root, &base, args)
 }
 
 #[cfg(test)]
@@ -2174,11 +1671,6 @@ version = "3.0.0-beta.1"
         let pre = version.split_once('-').map_or("", |(_, p)| p);
         write_fixture_file(
             &root,
-            "host/version.py",
-            &format!("APP_VERSION = \"{version}\"\nAPP_DATE = \"2026-12-19\"\n"),
-        );
-        write_fixture_file(
-            &root,
             "tools/installer/DroidExtend.iss",
             &format!("#define AppVer \"{version}\"\n"),
         );
@@ -2226,46 +1718,7 @@ version = "3.0.0-beta.1"
                 "assert_eq!(read_apk_version(&apk), ver(Some({code}), Some(\"{version}\")));\n"
             ),
         );
-        write_fixture_file(
-            &root,
-            "tests/test_rust_settings_interop.py",
-            &format!("def host_version():\n    if True:\n        return \"{version}\", 6, \"input-touch\"\n"),
-        );
-        write_fixture_file(
-            &root,
-            "tests/test_rust_device_interop.py",
-            &format!("self.assertEqual(host_apkver.read_apk_version(DIST_APKS[0]), ({code}, \"{version}\"))\n"),
-        );
         root
-    }
-
-    fn snapshot_walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
-        let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
-            .expect("read dir")
-            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-            .collect();
-        entries.sort();
-        for path in entries {
-            let rel = path
-                .strip_prefix(base)
-                .unwrap_or(&path)
-                .to_string_lossy()
-                .replace('\\', "/");
-            if path.is_dir() {
-                out.push(format!("d {rel}"));
-                snapshot_walk(base, &path, out);
-            } else {
-                let bytes = std::fs::read(&path).unwrap_or_default();
-                out.push(format!("f {rel} {} {}", bytes.len(), sha256_hex(&bytes)));
-            }
-        }
-    }
-
-    fn snapshot_dir(root: &Path) -> Vec<String> {
-        let mut out = Vec::new();
-        snapshot_walk(root, root, &mut out);
-        out.sort();
-        out
     }
 
     #[test]
@@ -2293,11 +1746,11 @@ version = "3.0.0-beta.1"
         let root = version_fixture("version-pass", 999);
         let report = check_versions(&root);
         assert!(report.is_ok(), "issues: {:?}", report.issues);
-        assert_eq!(report.checked, 25);
+        assert_eq!(report.checked, 24);
         assert_eq!(report.version_code, Some(999));
         let text = render_version_report(&report);
         assert!(text.starts_with("version check: PASS"));
-        assert!(text.contains("25 literals checked"));
+        assert!(text.contains("24 literals checked"));
     }
 
     #[test]
@@ -2452,119 +1905,6 @@ version = "3.0.0-beta.1"
     }
 
     #[test]
-    fn build_unknown_target_and_bad_args_return_two() {
-        let root = fixture_root("build-unknown");
-        assert_eq!(
-            run_build_args(&root, &["zip".to_string(), "--dry-run".to_string()]),
-            2
-        );
-        assert_eq!(run_build_args(&root, &["--dry-run".to_string()]), 2);
-        assert_eq!(
-            run_build_args(&root, &["apk".to_string(), "exe".to_string()]),
-            2
-        );
-        assert_eq!(
-            run_build_args(&root, &["apk".to_string(), "--weird".to_string()]),
-            2
-        );
-    }
-
-    #[test]
-    fn build_steps_cover_expected_commands() {
-        let apk = build_steps("apk").expect("apk");
-        assert_eq!(apk.len(), 1);
-        assert_eq!(apk[0].target, "apk");
-        assert!(apk[0].args.iter().any(|a| a == "android/build.py"));
-        let exe = build_steps("exe").expect("exe");
-        assert!(exe[0]
-            .args
-            .iter()
-            .any(|a| a.contains("release.build_exe()")));
-        let installer = build_steps("installer").expect("installer");
-        assert!(installer[0]
-            .args
-            .iter()
-            .any(|a| a == "tools/installer/DroidExtend.iss"));
-        let all = build_steps("all").expect("all");
-        assert_eq!(
-            all.iter().map(|step| step.target).collect::<Vec<_>>(),
-            vec!["apk", "exe", "installer"]
-        );
-        assert!(all.iter().all(|step| !step.inputs.is_empty()));
-        assert!(build_steps("nope").is_none());
-    }
-
-    #[test]
-    fn build_dry_run_has_zero_side_effects() {
-        let root = fixture_root("build-dry-run");
-        write_fixture_file(&root, "android/build.py", "");
-        write_fixture_file(&root, "rust/dx-app/Cargo.toml", "");
-        write_fixture_file(&root, "rust/Cargo.toml", "");
-        let before = snapshot_dir(&root);
-        let code = run_build_args(&root, &["all".to_string(), "--dry-run".to_string()]);
-        assert_eq!(code, 1);
-        assert_eq!(before, snapshot_dir(&root));
-        assert!(!root.join("dist").exists());
-        assert!(!root.join("tools/pybuild").exists());
-    }
-
-    #[test]
-    fn release_dry_run_has_zero_side_effects() {
-        let root = version_fixture("release-dry-run", 999);
-        write_fixture_file(&root, "notes.md", "line one\nline two\n");
-        let before = snapshot_dir(&root);
-        let code = run_release_args(
-            &root,
-            &root,
-            &[
-                "--dry-run".to_string(),
-                "--notes".to_string(),
-                "notes.md".to_string(),
-            ],
-        );
-        assert_eq!(code, 0);
-        assert_eq!(before, snapshot_dir(&root));
-        let code = run_release_args(
-            &root,
-            &root,
-            &[
-                "--dry-run".to_string(),
-                "--notes".to_string(),
-                "missing.md".to_string(),
-                "--version".to_string(),
-                "9.9.9".to_string(),
-            ],
-        );
-        assert_eq!(code, 0);
-        assert_eq!(before, snapshot_dir(&root));
-    }
-
-    #[test]
-    fn release_requires_dry_run_flag() {
-        let root = fixture_root("release-live");
-        assert_eq!(
-            run_release_args(
-                &root,
-                &root,
-                &["--notes".to_string(), "notes.md".to_string()]
-            ),
-            2
-        );
-        assert_eq!(
-            run_release_args(&root, &root, &["--dry-run".to_string()]),
-            0
-        );
-        assert_eq!(
-            run_release_args(
-                &root,
-                &root,
-                &["--dry-run".to_string(), "--bad".to_string()]
-            ),
-            2
-        );
-    }
-
-    #[test]
     fn build_info_out_writes_json() {
         let root = version_fixture("build-info", 999);
         write_fixture_file(&root, "artifacts/a.txt", "abc");
@@ -2612,18 +1952,36 @@ version = "3.0.0-beta.1"
     }
 
     #[test]
-    fn usage_documents_stage9_commands() {
-        assert!(USAGE.contains("stage 9"));
+    fn usage_documents_stage11_commands() {
+        assert!(USAGE.contains("stage 11"));
         for command in [
             "version",
             "verify-version",
             "hash",
             "build-info",
             "build",
+            "set-version",
+            "bump",
             "release",
+            "auto-release",
             "check",
         ] {
             assert!(USAGE.contains(command), "missing {command}");
+        }
+        for flag in [
+            "--bump",
+            "--notes",
+            "--message",
+            "--prerelease",
+            "--branch",
+            "--asset",
+            "--next",
+            "--no-bump",
+            "--no-build",
+            "--skip-gates",
+            "--summary",
+        ] {
+            assert!(USAGE.contains(flag), "missing {flag}");
         }
     }
 }
