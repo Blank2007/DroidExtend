@@ -47,7 +47,7 @@ ZIP 由 `docs/evidence/stage13/scripts/build_stage13_archive.py` 生成（确定
 ## 4 发布后回填与快照关系
 
 - **docs 工作树已回填**（不重写发布快照）：阶段 13 中英文报告 §5.2 与顶部说明/§8 结论、`docs/evidence/stage13/release/release-record.md` 与 `github-*.json`（发布后新增）、README/README.en 阶段 13 段、ADR-015（中英，含索引行与状态）、开发日志 §79.3、CHANGELOG §79.3。
-- **回填提交**：待首次回填提交后由 follow-up docs 提交补记本行（docs-only，不改发布快照）。
+- **回填提交**：`190e415366294de2306b32b32b30f1a64d3f87a9`（`docs: 回填 3.1.0 发布事实、CI 结果与发布记录`，docs-only；push 后远端 `rust-rewrite` = `190e415`，因不触及 `rust.yml` paths 未触发新 CI，发布提交 `87b20ae` 的 run `50527994026` 仍为发布验证记录）；本文件由 follow-up docs 提交补记本行（`docs: 在阶段13发布记录中记录回填提交`，不改发布快照）。
 - **保持发布时快照不改写**：`dist/Stage13-AcceptanceReport-{zh,en}.md`、`dist/Stage13-Evidence-and-Release.zip`、`dist/notes-3.1.0.release.md`（notes 即发布正文来源，21,852 B / `3f9a8ad8…`）；ZIP 内的 `release/README.md`、`release/README.en.md`、`release/notes-3.1.0.release.md`、`EVIDENCE-INDEX.md`、`INVENTORY.txt`、`SUMMARY.md`、报告与 verifier 报告均为发布前快照。
 - **回滚**：3.0.2、3.0.1、3.0.0、2.4.9 的安装包、分支与 tag 保留；2.4.9 完整备份在 `D:\probe_test\backup-2.4.9`；`settings.json` 覆盖安装保留。
 - **边界**：独立 verifier 为「带条件 PASS」（BLOCKER 0；MAJOR-1 已修、MINOR-1 接受并留 3.1.1、MINOR-2 误判已澄清）；40 分钟 GUI 稳定性按用户要求提前至 21 分钟结束（1260 s / 2400 s，43 采样、4 次交互正常、存活）；3.1.0 Setup 未重跑真实安装/覆盖升级/卸载；真实 UAC 由用户点「是」；`--no-elevate` 下驱动开关不可用；CLI 子命令仍以 UTC + `[INFO]` 写同一日志（MINOR-1）；应用内「检查更新/下载并安装」等 5 个入口仍为 `E_UNIMPLEMENTED`。详见 `verifier-report.md` 与两份报告 §6。
