@@ -586,7 +586,15 @@ fn rewrite_version_rs(
                 .chars()
                 .take_while(|c| *c == ' ' || *c == '\t')
                 .collect();
-            let ending = if line.ends_with('\n') { "\n" } else { "" };
+            // Preserve the exact line ending (LF or CRLF) so a no-op rewrite on a
+            // CRLF checkout (GitHub Actions windows-latest) does not report a change.
+            let ending = if line.ends_with("\r\n") {
+                "\r\n"
+            } else if line.ends_with('\n') {
+                "\n"
+            } else {
+                ""
+            };
             prerelease_out.push_str(&indent);
             prerelease_out.push_str(new_assert);
             prerelease_out.push_str(ending);
@@ -2770,6 +2778,24 @@ mod tests {
         assert!(repeat.check.is_ok(), "issues: {:?}", repeat.check.issues);
         let manifest = read(root, "android/AndroidManifest.xml");
         assert!(manifest.contains(&format!("android:versionCode=\"{target_code}\"")));
+    }
+
+    #[test]
+    fn set_version_same_version_is_a_noop_on_crlf_checkout() {
+        let fixture = make_fixture("same-version-crlf");
+        let root = &fixture.root;
+        for rel in PINNED_FILES {
+            let path = root.join(rel);
+            let text = fs::read_to_string(&path).unwrap();
+            let crlf = text.replace("\r\n", "\n").replace('\n', "\r\n");
+            fs::write(&path, crlf.as_bytes()).unwrap();
+        }
+        let before = snapshot(root);
+        let base = read_workspace_version(root).unwrap();
+        let outcome = set_version(root, &base).unwrap();
+        assert!(outcome.changed.is_empty(), "changed: {:?}", outcome.changed);
+        assert!(outcome.check.is_ok(), "issues: {:?}", outcome.check.issues);
+        assert_eq!(snapshot(root), before);
     }
 
     #[test]
