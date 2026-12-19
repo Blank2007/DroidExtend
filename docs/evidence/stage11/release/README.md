@@ -1,6 +1,6 @@
 # Stage 11 Release Record — DroidExtend 3.0.1
 
-状态：**发布前快照记录**（2026-12-19 17:36 更新；3.0.1 尚未发布）。本文件记录发布前冻结事实。发布后，release commit、tag、发布页 URL、6 资产 SHA-256 与 CI 结论回填到 `docs/阶段11-构建发版迁移与3.0.1.md` §5.2 与本目录 `release-record.md`；`dist/Stage11-*` 发布快照与 ZIP 不在发布后改写。
+状态：**发布前冻结事实 + 发布后回填**（2026-12-19 18:25 更新；3.0.1 已于 17:52:04 +08 发布）。本文件上半部分「发布前冻结事实」为 17:36–17:40 冻结内容（随 17:48 发布快照进入 `dist/Stage11-Evidence-and-Release.zip`；ZIP 内副本为发布时版本，不再改写）；下半部分「发布后回填」为发布后补录的 release commit、tag、发布页 URL、6 资产、CI 事实与修复提交，详细记录见同目录 `release-record.md`。`dist/Stage11-*` 发布快照与 ZIP 不在发布后改写。
 
 ## 发布前冻结事实
 
@@ -24,12 +24,19 @@
 - 验收报告（发布快照副本）：`dist/Stage11-AcceptanceReport-zh.md`、`dist/Stage11-AcceptanceReport-en.md` 与 `docs/阶段11-构建发版迁移与3.0.1.md`、`docs/STAGE11_NATIVE_TOOLCHAIN_AND_3_0_1.en.md` 内容一致；`dist/Stage11-Evidence-and-Release.zip` 由 `docs/evidence/stage11/scripts/build_stage11_archive.ps1` 生成（含 EVIDENCE-INDEX/INVENTORY/SUMMARY/MANIFEST）。
 - 预期 6 资产：`DroidExtend-Setup-3.0.1.exe`、`DroidExtend.apk`、`dx-app-3.0.1.exe`、`Stage11-AcceptanceReport-zh.md`、`Stage11-AcceptanceReport-en.md`、`Stage11-Evidence-and-Release.zip`。
 
-## 发布后回填字段（待 release-record.md 补录）
+## 发布后回填（2026-12-19 18:16–18:25；只改 docs，不改 dist/ZIP）
 
-| 项 | 状态 |
+发布事实由 lead 提供、独立验证员于 18:00–18:18 经 GitHub API 只读核对并写入 `verifier-report.md` §10.1（18:20）；本条与同目录 `release-record.md`、`docs/阶段11-构建发版迁移与3.0.1.md` §5.2 为 docs 侧回填。`dist/Stage11-AcceptanceReport-{zh,en}.md`、`dist/Stage11-Evidence-and-Release.zip` 与 ZIP 内 17:48:32 快照（含本 README 发布前版本、索引与 verifier 17:34 定稿）**保持不变**，因此 docs 版本的本文件与报告字节/哈希不同于 dist 与 ZIP 内副本。
+
+| 项 | 发布后事实 |
 |---|---|
-| release commit SHA / 标题、annotated tag 对象、`v3.0.1` tag、`published_at` | 待发布后回填 |
-| release id / URL / `prerelease=false` / `latest=v3.0.1` 复核 | 待发布后回填 |
-| 6 资产在发布页的大小与 SHA-256（与上表核对） | 待发布后回填 |
-| 发布 commit 的 GitHub Actions CI 结论 | 待发布后回填 |
-| 报告 §5.2 回填记录（docs 版本，不改 dist 快照） | 待发布后回填 |
+| release commit | `0278e50e324c81adb9caa6612dc0354e50f68b56`（短 `0278e50`，2026-12-19 17:51:41 +08，标题「DroidExtend 3.0.1 — 阶段 11：工具链迁入 Rust、移除 Python 开发工具，并修复镜像分辨率与设置页状态同步」） |
+| annotated tag | `v3.0.1` 对象 `7102ef1b0dce93b2fc1d57f7f132a9552b5ff6c0` → commit `0278e50e…`（发布后保持不变；本地 `refs/tags/v3.0.1` 对象为 `4468fc02…`，同 commit 仅标签元数据不同） |
+| release id / URL | `488964569` / https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.1 |
+| name / 状态 | `DroidExtend 3.0.1`；`draft=false`、`prerelease=false`；`published_at` `2026-12-19T09:52:04Z`（17:52:04 +08）；`latest=v3.0.1`（v2.4.9 保留但不再 latest） |
+| target_commitish | `0278e50e324c81adb9caa6612dc0354e50f68b56` |
+| release 正文 | `dist/notes-3.0.1.release.md`（32,413 B，134 行，`1F9ED244…FD9E`）+ 自动追加 `### 校验` 表（6 资产）；API 正文 27,069 字符、144 行，校验表与 6 资产 API digest 及本地一致 |
+| 6 资产（API size/digest 与本地逐一一致） | Setup 28,167,575 B `813D3ED0AD70BE81624F108FD6168FE9456E9149159C6B770443966AE53A8F41`；APK 157,987 B `16E12E676EA69B33A4C7F63C28EC443A7B12A7C25B4A67071AE605382900D969`；dx-app 4,889,600 B `EC40D3884C479DD7F3DC08DDF73A2E4BCFA3C3AAE911F99E03DBD6CD4F72E19D`；zh 报告 88,636 B `C58E1851AB86E299F15DC6D8DB1243467F4AF35A09BEFA05A6320527DB6B8392`；en 报告 110,527 B `DE561974002B8DC853C60140771D702603B29025EE6E7494EEC11D6AFCB830C0`；ZIP 21,217,298 B `2633D09EADBEE0325216FBB016F4E8E00E6B66BEA8F8CB71E7E5E89D993EB6DE` |
+| 发布 commit CI | Rust CI run `50472960871`（17:51:54–17:55:14）**failure**：fmt/clippy success，`cargo test --workspace --all-targets` 仅 `release::tests::set_version_same_version_does_not_bump_code_or_rewrite` 失败（xtask 85 passed/1 failed）；根因 GitHub `windows-latest` CRLF checkout，`rust/xtask/src/release.rs:589` 重建 `current.is_prerelease()` 行丢 `\r`；仅测试工具代码，不影响产物 |
+| 修复提交 | `a7e9d90ce13618a73c3e8d96f2f50b808b5efb9d`（18:11:03，「fix(xtask): preserve CRLF endings when rewriting version assertions」，1 文件 +27/−1，新增 CRLF 回归测试）；CI run `50474774336`（18:11:35–18:15:02）**success**；修复后本地门禁 31 套件 1368 passed、`xtask check` 39 suites/1368、`verify-version` PASS（3.0.1/vc77/24 literals） |
+| 报告回填位置 | `docs/阶段11-构建发版迁移与3.0.1.md` §5.2/§4.5/§6.3/§7.1/§7.3/§9；本目录 `release-record.md`；`verifier-report.md` §10.1 附录（18:20，验证员写入） |
