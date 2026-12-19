@@ -2699,8 +2699,33 @@ mod tests {
         assert!(cargo.contains("rust-version = \"1.74\""));
 
         let lock = read(root, "rust/Cargo.lock");
-        assert_eq!(lock.matches(&format!("version = \"{target}\"")).count(), 11);
-        assert_eq!(lock.matches(&format!("version = \"{base}\"")).count(), 0);
+        // Only workspace packages (`dx-*` and `xtask`) are rewritten. Third-party
+        // crates may legitimately share a version string (e.g. webkit2gtk 3.1.0),
+        // so inspect package blocks instead of counting raw version lines.
+        let mut lock_packages: Vec<(String, String)> = Vec::new();
+        let mut pending_name: Option<String> = None;
+        for line in lock.lines() {
+            if let Some(name) = line.strip_prefix("name = \"") {
+                pending_name = Some(name.trim_end_matches('"').to_string());
+            } else if let Some(version) = line.strip_prefix("version = \"") {
+                if let Some(name) = pending_name.take() {
+                    lock_packages.push((name, version.trim_end_matches('"').to_string()));
+                }
+            }
+        }
+        let workspace: Vec<_> = lock_packages
+            .iter()
+            .filter(|(name, _)| name.starts_with("dx-") || name == "xtask")
+            .collect();
+        assert_eq!(workspace.len(), 11, "workspace packages in Cargo.lock");
+        assert!(
+            workspace.iter().all(|(_, version)| version == &target),
+            "workspace lock versions: {workspace:?}"
+        );
+        assert!(
+            !workspace.iter().any(|(_, version)| version == &base),
+            "stale workspace version {base} left in Cargo.lock"
+        );
 
         let manifest = read(root, "android/AndroidManifest.xml");
         assert!(manifest.contains(&format!("android:versionName=\"{target}\"")));

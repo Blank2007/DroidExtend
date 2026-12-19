@@ -317,14 +317,14 @@ fn hide_to_tray(state: &mut ShellState) {
     show_window_raw(state.hwnd, false);
     state.visible = false;
     state.backend.ui_event(UiEvent::HiddenToTray);
-    state.log("info", "window hidden to tray");
+    state.log("debug", "window hidden to tray");
 }
 
 fn show_window(state: &mut ShellState) {
     show_window_raw(state.hwnd, true);
     state.visible = true;
     state.backend.ui_event(UiEvent::Shown);
-    state.log("info", "window shown from tray");
+    state.log("debug", "window shown from tray");
 }
 
 fn begin_shutdown(state: &mut ShellState, reason: ShutdownReason) {
@@ -335,7 +335,7 @@ fn begin_shutdown(state: &mut ShellState, reason: ShutdownReason) {
     if state.close.state() != CloseState::Quitting {
         return;
     }
-    state.log("info", &format!("shutdown requested: {reason:?}"));
+    state.log("debug", &format!("shutdown requested: {reason:?}"));
     save_geometry(state);
     show_window_raw(state.hwnd, false);
     state.visible = false;
@@ -538,7 +538,10 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
         }
     };
     let (_session_hook, session_rx) = SessionHook::spawn()?;
-    backend.shell_log("info", &format!("dx-shell stage {} starting", crate::STAGE));
+    backend.shell_log(
+        "debug",
+        &format!("dx-shell stage {} starting", crate::STAGE),
+    );
 
     // tao 0.38's Windows backend does not reliably arm ControlFlow::WaitUntil timers while the
     // loop is idle (process_control_flow only runs from WM_PAINT paths), so a 100 ms WaitUntil
@@ -578,7 +581,7 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
     let dark = backend.appearance().dark;
     let (hr20, hr19) = apply_dwm_dark(hwnd, dark);
     backend.shell_log(
-        "info",
+        "debug",
         &format!("window created hwnd=0x{hwnd:x} dark={dark} dwm20={hr20} dwm19={hr19}"),
     );
 
@@ -632,20 +635,20 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
     {
         let mut s = state.borrow_mut();
         s.webview = Some(webview);
-        s.log("info", "webview built");
+        s.log("debug", "webview built");
         apply_theme(&mut s);
     }
 
     let tray_rx = match Tray::spawn(WINDOW_TITLE) {
         Ok((tray, rx)) => {
             state.borrow_mut().tray = Some(tray);
-            state.borrow_mut().log("info", "tray icon ready");
+            state.borrow_mut().log("debug", "tray icon ready");
             Some(rx)
         }
         Err(e) => {
             state
                 .borrow_mut()
-                .log("warn", &format!("tray unavailable: {e}"));
+                .log("debug", &format!("tray unavailable: {e}"));
             None
         }
     };
@@ -653,7 +656,7 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
     if plan.hidden_to_tray {
         let mut s = state.borrow_mut();
         s.backend.ui_event(UiEvent::HiddenToTray);
-        s.log("info", "started minimized to tray");
+        s.log("debug", "started minimized to tray");
     } else if plan.show_window {
         let mut s = state.borrow_mut();
         show_window_raw(hwnd, true);
@@ -666,7 +669,7 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
     if plan.auto_stream {
         let mut s = state.borrow_mut();
         let outcome = dispatch_act(s.backend.as_mut(), STREAM_START_ACT, &json!({}));
-        s.log("info", &format!("autoStream result: {}", outcome.result));
+        s.log("debug", &format!("autoStream result: {}", outcome.result));
     }
 
     let state_ev = Rc::clone(&state);
@@ -689,7 +692,7 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
         }
         if matches!(event, Event::LoopDestroyed) {
             if let Ok(mut s) = state_ev.try_borrow_mut() {
-                s.log("info", "message loop destroyed");
+                s.log("debug", "message loop destroyed");
             }
             return;
         }

@@ -2,9 +2,10 @@
 //!
 //! Ownership is always decided from PnP hardware ids through SetupAPI
 //! in-process, never from instance numbers or friendly names (ADR-006).
-//! Everything that needs elevation is either a direct pnputil call (when
-//! already elevated) or a short PowerShell body launched through
-//! ShellExecuteExW with the runas verb.
+//! Device node enable/disable/restart uses pnputil directly (hidden, no
+//! console window) and the shipped install/uninstall scripts run hidden too.
+//! The process is expected to be elevated already; nothing here ever prompts
+//! for UAC.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,7 +18,7 @@ use dx_core::paths::PathResolver;
 
 use crate::ownership;
 use crate::types::{AdapterInfo, ForeignAdapter, PnpNode, VddOperation, VddState, VddStatus};
-use crate::win32::{self, ElevatedRun};
+use crate::win32;
 
 /// Default install directory created by the driver package.
 pub const DEFAULT_SETTINGS_DIR: &str = r"C:\VirtualDisplayDriver";
@@ -35,35 +36,34 @@ pub const NEFCON_REL: &str = "tools/vdd/nefcon/x64/nefconw.exe";
 pub const INSTALL_DONE: &str = "=== VDD install done ===";
 /// Marker printed as the last line of a successful uninstall.
 pub const UNINSTALL_DONE: &str = "=== VDD uninstall done ===";
-/// Win32 ERROR_CANCELLED, used for a declined UAC prompt.
+/// Legacy Win32 ERROR_CANCELLED exit code (declined UAC prompt).  Kept for
+/// old scripts and log/message compatibility; nothing in this module prompts
+/// for UAC any more.
 pub const UAC_CANCELLED: i32 = 1223;
+/// Exit code returned when an operation needs administrator rights.
+pub const EXIT_ADMIN_REQUIRED: i32 = 2;
 /// Install script exit code: no owned device node exists.
 pub const EXIT_NO_NODE: i32 = 4;
 /// Install script exit code: owned node exists but is not healthy / nefcon failed.
 pub const EXIT_NODE_NOT_OK: i32 = 5;
+/// Error message when toggling a device node without administrator rights.
+pub const ADMIN_REQUIRED_MESSAGE: &str =
+    "需要管理员权限才能切换虚拟显示器设备，请以管理员身份启动 DroidExtend。";
+/// Error message when restarting the device without administrator rights.
+pub const RESTART_ADMIN_REQUIRED_MESSAGE: &str =
+    "需要管理员权限才能重启虚拟显示器设备，请以管理员身份启动 DroidExtend。";
+/// Error message when installing the driver without administrator rights.
+pub const INSTALL_ADMIN_REQUIRED_MESSAGE: &str =
+    "需要管理员权限才能安装虚拟显示器驱动，请以管理员身份启动 DroidExtend。";
+/// Error message when uninstalling the driver without administrator rights.
+pub const UNINSTALL_ADMIN_REQUIRED_MESSAGE: &str =
+    "需要管理员权限才能卸载虚拟显示器驱动，请以管理员身份启动 DroidExtend。";
 
 static SCRIPT_SEQ: AtomicU64 = AtomicU64::new(0);
 
 fn unique_token() -> String {
     let n = SCRIPT_SEQ.fetch_add(1, Ordering::Relaxed);
     format!("{}_{}", std::process::id(), n)
-}
-
-/// Quote a string as a PowerShell single-quoted literal.
-pub fn ps_single(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "''"))
-}
-
-fn ps_id_array(ids: &[String]) -> String {
-    let mut out = String::from("@(");
-    for (i, id) in ids.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        out.push_str(&ps_single(id));
-    }
-    out.push(')');
-    out
 }
 
 /// Locate a PowerShell executable: Windows PowerShell 5.1 first, then pwsh.
@@ -94,6 +94,11 @@ pub fn pnputil_exe() -> PathBuf {
     PathBuf::from(system_root)
         .join("System32")
         .join("pnputil.exe")
+}
+
+/// A PnP node counts as enabled only when its status string is exactly "OK".
+fn node_enabled(status: &str) -> bool {
+    status.eq_ignore_ascii_case("ok")
 }
 
 fn read_text_lossy(path: &Path) -> String {
@@ -226,7 +231,7 @@ impl Vdd {
     pub fn device_enabled(&self) -> Option<bool> {
         let nodes = self.device_nodes();
         let first = nodes.first()?;
-        Some(first.status.eq_ignore_ascii_case("ok"))
+        Some(node_enabled(&first.status))
     }
 
     /// Snapshot of the driver state.
@@ -237,7 +242,7 @@ impl Vdd {
         let adapter = ownership::find_our_adapter(&adapters).cloned();
         let foreign = ownership::foreign_adapters(&adapters);
         let files = self.driver_files_present();
-        let enabled = nodes.first().map(|n| n.status.eq_ignore_ascii_case("ok"));
+        let enabled = nodes.first().map(|n| node_enabled(&n.status));
         let state = if adapter.is_some() {
             VddState::Ready
         } else if !nodes.is_empty() {
@@ -351,106 +356,131 @@ fn run_direct(exe: &Path, args: &[String], timeout: Duration) -> (Option<i32>, S
     (code, output, false)
 }
 
-fn quote_win_arg(value: &str) -> String {
-    format!("\"{}\"", value.replace('"', "\\\""))
-}
-
-fn write_ps_script(dir: &Path, tag: &str, body: &str) -> std::io::Result<(PathBuf, PathBuf)> {
-    let tmp = dir.join("tmp");
-    fs::create_dir_all(&tmp)?;
-    let token = unique_token();
-    let script = tmp.join(format!("droidextend_vdd_{tag}_{token}.ps1"));
-    let log = tmp.join(format!("vdd_{tag}_{token}.log"));
-    let expanded = body.replace("__LOG__", &ps_single(&log.to_string_lossy()));
-    let mut bytes = vec![0xEF, 0xBB, 0xBF];
-    bytes.extend_from_slice(expanded.as_bytes());
-    fs::write(&script, bytes)?;
-    Ok((script, log))
-}
-
 fn remove_quiet(path: &Path) {
     let _ = fs::remove_file(path);
 }
 
-impl Vdd {
-    /// Run a PowerShell body elevated when needed and read back its log.
-    ///
-    /// The log path is embedded as __LOG__; the script and its log are
-    /// removed afterwards, and the script name is unique so two concurrent
-    /// calls can never overwrite each other.
-    fn run_ps_body(
-        &self,
-        body: &str,
-        tag: &str,
-        timeout: Duration,
-        elevate: bool,
-    ) -> (i32, String) {
-        let (script, log_path) = match write_ps_script(&self.data_dir, tag, body) {
-            Ok(pair) => pair,
-            Err(err) => return (1, format!("cannot write the PowerShell script: {err}")),
-        };
-        let Some(exe) = powershell_exe() else {
-            remove_quiet(&script);
-            return (
-                1,
-                "找不到 PowerShell（powershell.exe / pwsh.exe），无法操作设备节点。".to_string(),
-            );
-        };
-        let script_arg = script.to_string_lossy().into_owned();
-        let mut code: Option<i32> = None;
-        let mut output = String::new();
-        if elevate && !win32::is_admin() {
-            let params = format!(
-                "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File {}",
-                quote_win_arg(&script_arg)
-            );
-            let cwd = self.root.to_string_lossy().into_owned();
-            let ms = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX);
-            match win32::shell_exec_runas(&exe.to_string_lossy(), &params, &cwd, ms) {
-                ElevatedRun::Exited(c) => code = Some(c),
-                ElevatedRun::Cancelled => code = Some(UAC_CANCELLED),
-                ElevatedRun::TimedOut => code = None,
-                ElevatedRun::Failed(msg) => output = msg,
-            }
+/// Device node action executed by pnputil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PnpAction {
+    Enable,
+    Disable,
+    Restart,
+}
+
+impl PnpAction {
+    /// Action that switches a node on or off.
+    fn toggle(on: bool) -> Self {
+        if on {
+            Self::Enable
         } else {
-            let args = vec![
-                "-NoProfile".to_string(),
-                "-ExecutionPolicy".to_string(),
-                "Bypass".to_string(),
-                "-File".to_string(),
-                script_arg,
-            ];
-            let (c, out, _timed_out) = run_direct(&exe, &args, timeout);
-            code = c;
-            output = out;
+            Self::Disable
         }
-        let log_text = read_text_lossy(&log_path);
-        let text = if !log_text.trim().is_empty() {
-            log_text
-        } else {
-            output
-        };
-        remove_quiet(&script);
-        remove_quiet(&log_path);
-        let exit = code.unwrap_or(1);
-        (exit, text)
     }
 
-    /// Run one of the shipped PowerShell scripts (install / uninstall).
+    /// pnputil switch for this action.
+    fn flag(self) -> &'static str {
+        match self {
+            Self::Enable => "/enable-device",
+            Self::Disable => "/disable-device",
+            Self::Restart => "/restart-device",
+        }
+    }
+
+    /// Failure prefix used when pnputil gives no output of its own.
+    fn failure_prefix(self) -> &'static str {
+        match self {
+            Self::Enable | Self::Disable => "切换设备状态失败",
+            Self::Restart => "重启虚拟显示器设备失败",
+        }
+    }
+}
+
+/// Build the pnputil arguments for one device instance id.
+fn pnputil_args(action: PnpAction, id: &str) -> Vec<String> {
+    vec![action.flag().to_string(), id.to_string()]
+}
+
+/// Build the user-facing failure message for a failed pnputil action.
+fn pnputil_failure_message(action: PnpAction, code: i32, text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        format!("{}（退出码 {code}）", action.failure_prefix())
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Failure message for a failed enable/disable attempt.
+///
+/// The `UAC_CANCELLED` (1223) arm reports a missing elevation for exit codes
+/// that arrive from old scripts or external callers; this module never starts UAC.
+fn toggle_failure_message(on: bool, code: i32, text: &str) -> String {
+    match code {
+        UAC_CANCELLED => {
+            if on {
+                "没有管理员权限 —— 虚拟屏没有重新启用，投屏起不来。".to_string()
+            } else {
+                "没有管理员权限 —— 虚拟屏没有关掉，它还在系统里。".to_string()
+            }
+        }
+        EXIT_NO_NODE => "找不到虚拟屏的设备节点，可能驱动还没装好。".to_string(),
+        _ => pnputil_failure_message(PnpAction::toggle(on), code, text),
+    }
+}
+
+/// Run *action* for every owned instance id, one hidden pnputil call each.
+///
+/// Returns the first non-zero exit code (0 when every call succeeded) and the
+/// combined process output.  A pnputil call that cannot start or times out
+/// counts as exit code 1.
+fn run_pnputil_nodes(ids: &[String], action: PnpAction, timeout: Duration) -> (i32, String) {
+    let exe = pnputil_exe();
+    let mut code = 0;
+    let mut text = String::new();
+    for id in ids {
+        let args = pnputil_args(action, id);
+        let (node_code, out, timed_out) = run_direct(&exe, &args, timeout);
+        let node_code = node_code.unwrap_or(1);
+        let out = if timed_out { "" } else { out.trim() };
+        if !out.is_empty() {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(out);
+        }
+        if node_code != 0 {
+            if code == 0 {
+                code = node_code;
+            }
+            if timed_out {
+                if !text.is_empty() {
+                    text.push('\n');
+                }
+                text.push_str(&format!("pnputil {} {id} 超时", action.flag()));
+            }
+        }
+    }
+    (code, text)
+}
+
+/// Default timeout for one pnputil device operation.
+const PNPUTIL_TIMEOUT: Duration = Duration::from_secs(20);
+
+impl Vdd {
+    /// Run one of the shipped PowerShell scripts (install / uninstall) hidden.
     ///
-    /// The scripts always run elevated so their own admin check passes; the
-    /// log file they write is read back and cleaned up.
+    /// The caller has already verified that the script exists, PowerShell is
+    /// available and the process is elevated.  The log file the script writes
+    /// is read back and cleaned up.
     fn run_ps_file(
         &self,
+        exe: &Path,
         script: &Path,
         extra_args: &[String],
         log_path: &Path,
         timeout: Duration,
-    ) -> Option<(i32, String)> {
-        if !script.is_file() {
-            return None;
-        }
-        let exe = powershell_exe()?;
+    ) -> (i32, String) {
         remove_quiet(log_path);
         let mut args = vec![
             "-NoProfile".to_string(),
@@ -462,29 +492,7 @@ impl Vdd {
             script.to_string_lossy().into_owned(),
         ];
         args.extend(extra_args.iter().cloned());
-        let mut code: Option<i32> = None;
-        let mut output = String::new();
-        let mut timed_out = false;
-        if win32::is_admin() {
-            let (c, out, to) = run_direct(&exe, &args, timeout);
-            code = c;
-            output = out;
-            timed_out = to;
-        } else {
-            let params = args
-                .iter()
-                .map(|a| quote_win_arg(a))
-                .collect::<Vec<_>>()
-                .join(" ");
-            let cwd = self.root.to_string_lossy().into_owned();
-            let ms = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX);
-            match win32::shell_exec_runas(&exe.to_string_lossy(), &params, &cwd, ms) {
-                ElevatedRun::Exited(c) => code = Some(c),
-                ElevatedRun::Cancelled => code = Some(UAC_CANCELLED),
-                ElevatedRun::TimedOut => timed_out = true,
-                ElevatedRun::Failed(msg) => output = msg,
-            }
-        }
+        let (code, output, _timed_out) = run_direct(exe, &args, timeout);
         let log_text = read_text_lossy(log_path);
         remove_quiet(log_path);
         let text = if !log_text.trim().is_empty() {
@@ -492,8 +500,7 @@ impl Vdd {
         } else {
             output
         };
-        let _ = timed_out;
-        Some((code.unwrap_or(1), text))
+        (code.unwrap_or(1), text)
     }
 }
 
@@ -501,108 +508,67 @@ impl Vdd {
 // Device node operations
 // ---------------------------------------------------------------------------
 
-const TOGGLE_BODY: &str = r#"$ErrorActionPreference = 'Continue'
-$log = __LOG__
-function Say($m) { if ($log) { try { Add-Content -LiteralPath $log -Value $m -Encoding UTF8 } catch { } } }
-Say 'begin'
-$ids = __IDS__
-if (-not $ids) { Say 'no-node'; exit 4 }
-$bad = 0
-foreach ($id in $ids) {
-    if ('__ACTION__' -eq 'disable') {
-        Disable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction SilentlyContinue
-    } else {
-        Enable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction SilentlyContinue
-    }
-    Start-Sleep -Milliseconds 500
-    $d = Get-PnpDevice -InstanceId $id -ErrorAction SilentlyContinue
-    if ('__ACTION__' -eq 'disable') {
-        if ($d -and $d.Status -eq 'OK') { $bad++ }
-    } else {
-        if (-not $d -or $d.Status -ne 'OK') { $bad++ }
-    }
-    if ($d) { Say ($id + '|' + $d.Status) } else { Say ($id + '|gone') }
-}
-if ($bad -gt 0) { Say 'not-ok'; exit 5 }
-Say 'done'
-exit 0
-"#;
-
-const RESTART_BODY: &str = r#"$ErrorActionPreference = 'Continue'
-$log = __LOG__
-function Say($m) { if ($log) { try { Add-Content -LiteralPath $log -Value $m -Encoding UTF8 } catch { } } }
-Say 'begin'
-$ids = __IDS__
-if (-not $ids) { Say 'no-node'; exit 4 }
-$bad = 0
-foreach ($id in $ids) {
-    Say ('node ' + $id)
-    $out = & pnputil /restart-device $id 2>&1
-    Say ('pnputil rc=' + $LASTEXITCODE + ' ' + ($out -join ' '))
-    if ($LASTEXITCODE -ne 0) {
-        Say 'fallback disable/enable'
-        Disable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 700
-        Enable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction SilentlyContinue
-    }
-    $d = Get-PnpDevice -InstanceId $id -ErrorAction SilentlyContinue
-    if (-not $d -or $d.Status -ne 'OK') { $bad = 1; Say 'node not OK afterwards' }
-}
-if ($bad) { Say 'failed'; exit 5 }
-Say 'done'
-exit 0
-"#;
-
 impl Vdd {
     fn node_ids(&self) -> Vec<String> {
         self.device_nodes().into_iter().map(|n| n.id).collect()
     }
 
-    /// Enable or disable our device node through PowerShell, then verify the
+    /// Failure result when the process lacks administrator rights.
+    fn admin_required(&self, message: &str) -> VddOperation {
+        VddOperation {
+            ok: false,
+            code: Some(EXIT_ADMIN_REQUIRED),
+            message: message.to_string(),
+            log: String::new(),
+            status: Some(self.status()),
+        }
+    }
+
+    /// Failure result when no owned device node exists.
+    fn no_node(&self, message: &str) -> VddOperation {
+        VddOperation {
+            ok: false,
+            code: Some(EXIT_NO_NODE),
+            message: message.to_string(),
+            log: String::new(),
+            status: Some(self.status()),
+        }
+    }
+
+    /// Enable or disable our device node through pnputil, then verify the
     /// observable outcome (adapter back / adapter gone).
     pub fn set_enabled(&self, on: bool, log: &mut dyn FnMut(&str)) -> VddOperation {
+        self.set_enabled_impl(on, win32::is_admin(), log)
+    }
+
+    fn set_enabled_impl(&self, on: bool, admin: bool, log: &mut dyn FnMut(&str)) -> VddOperation {
+        if !admin {
+            return self.admin_required(ADMIN_REQUIRED_MESSAGE);
+        }
         let ids = self.node_ids();
         if ids.is_empty() {
+            return self.no_node("找不到虚拟屏的设备节点，可能驱动还没装好。");
+        }
+        let action = PnpAction::toggle(on);
+        let (code, text) = run_pnputil_nodes(&ids, action, PNPUTIL_TIMEOUT);
+        if code != 0 {
             return VddOperation {
                 ok: false,
-                code: Some(EXIT_NO_NODE),
-                message: "找不到虚拟屏的设备节点，可能驱动还没装好。".to_string(),
-                log: String::new(),
+                code: Some(code),
+                message: toggle_failure_message(on, code, &text),
+                log: text,
                 status: Some(self.status()),
             };
         }
-        let action = if on { "enable" } else { "disable" };
-        let body = TOGGLE_BODY
-            .replace("__IDS__", &ps_id_array(&ids))
-            .replace("__ACTION__", action);
-        let (code, text) = self.run_ps_body(&body, "toggle", Duration::from_secs(180), true);
-        let fail = |message: String| VddOperation {
-            ok: false,
-            code: Some(code),
-            message,
-            log: text.clone(),
-            status: Some(self.status()),
-        };
-        if code == UAC_CANCELLED {
-            return fail(if on {
-                "UAC 被取消 —— 虚拟屏没有重新启用，投屏起不来。".to_string()
-            } else {
-                "UAC 被取消 —— 虚拟屏没有关掉，它还在系统里。".to_string()
-            });
-        }
-        if code == EXIT_NO_NODE {
-            return fail("找不到虚拟屏的设备节点，可能驱动还没装好。".to_string());
-        }
-        if code != 0 && code != EXIT_NODE_NOT_OK {
-            return fail(if text.trim().is_empty() {
-                format!("切换设备状态失败（退出码 {code}）")
-            } else {
-                text.trim().to_string()
-            });
-        }
         if on {
             if self.wait_adapter(Duration::from_secs(25)).is_none() {
-                return fail("设备已启用，但虚拟屏没有重新出现。".to_string());
+                return VddOperation {
+                    ok: false,
+                    code: Some(code),
+                    message: "设备已启用，但虚拟屏没有重新出现。".to_string(),
+                    log: text,
+                    status: Some(self.status()),
+                };
             }
             log("虚拟屏已重新启用");
             VddOperation {
@@ -625,9 +591,13 @@ impl Vdd {
                         status: Some(self.status()),
                     };
                 }
-                return fail(format!(
-                    "设备已禁用，但虚拟屏还在（{secs:.0} 秒内没消失）。"
-                ));
+                return VddOperation {
+                    ok: false,
+                    code: Some(code),
+                    message: format!("设备已禁用，但虚拟屏还在（{secs:.0} 秒内没消失）。"),
+                    log: text,
+                    status: Some(self.status()),
+                };
             }
             log(&format!(
                 "虚拟屏已彻底关闭（{secs:.1} 秒）：设备节点已禁用，重启也不会自己回来"
@@ -643,40 +613,39 @@ impl Vdd {
     }
 
     /// Switch the device node with pnputil for paths where seconds count.
-    /// Falls back to set_enabled() when pnputil is unavailable or refuses.
     pub fn set_enabled_fast(
         &self,
         on: bool,
         wait: Duration,
         log: &mut dyn FnMut(&str),
     ) -> VddOperation {
+        self.set_enabled_fast_impl(on, wait, win32::is_admin(), log)
+    }
+
+    fn set_enabled_fast_impl(
+        &self,
+        on: bool,
+        wait: Duration,
+        admin: bool,
+        log: &mut dyn FnMut(&str),
+    ) -> VddOperation {
+        if !admin {
+            return self.admin_required(ADMIN_REQUIRED_MESSAGE);
+        }
         let ids = self.node_ids();
         if ids.is_empty() {
-            return self.set_enabled(on, log);
+            return self.set_enabled_impl(on, admin, log);
         }
-        let action = if on {
-            "/enable-device"
-        } else {
-            "/disable-device"
-        };
-        let exe = pnputil_exe();
-        let mut ok = true;
-        let mut text = String::new();
-        for id in &ids {
-            let args = vec![action.to_string(), id.clone()];
-            let (code, out, _to) = run_direct(&exe, &args, Duration::from_secs(20));
-            if out.trim().is_empty() {
-                text = out;
-            } else {
-                text = format!("{text}\n{}", out.trim());
-            }
-            if code != Some(0) {
-                ok = false;
-            }
-        }
-        if !ok {
-            log("pnputil 没能切换设备状态，改用 PowerShell 再试一次。");
-            return self.set_enabled(on, log);
+        let action = PnpAction::toggle(on);
+        let (code, text) = run_pnputil_nodes(&ids, action, PNPUTIL_TIMEOUT);
+        if code != 0 {
+            return VddOperation {
+                ok: false,
+                code: Some(code),
+                message: toggle_failure_message(on, code, &text),
+                log: text,
+                status: Some(self.status()),
+            };
         }
         if !wait.is_zero() {
             if on {
@@ -713,50 +682,39 @@ impl Vdd {
 
     /// Restart our device node so the driver re-reads vdd_settings.xml.
     pub fn restart_device(&self, log: &mut dyn FnMut(&str)) -> VddOperation {
+        self.restart_device_impl(win32::is_admin(), log)
+    }
+
+    fn restart_device_impl(&self, admin: bool, log: &mut dyn FnMut(&str)) -> VddOperation {
+        if !admin {
+            return self.admin_required(RESTART_ADMIN_REQUIRED_MESSAGE);
+        }
         let ids = self.node_ids();
         if ids.is_empty() {
-            return VddOperation {
-                ok: false,
-                code: Some(EXIT_NO_NODE),
-                message: "找不到虚拟屏的设备节点，驱动可能没装好。".to_string(),
-                log: String::new(),
-                status: Some(self.status()),
-            };
+            return self.no_node("找不到虚拟屏的设备节点，驱动可能没装好。");
         }
-        let body = RESTART_BODY.replace("__IDS__", &ps_id_array(&ids));
-        let (code, text) = self.run_ps_body(&body, "restart", Duration::from_secs(180), true);
-        if code == UAC_CANCELLED {
-            return VddOperation {
-                ok: false,
-                code: Some(code),
-                message: "UAC 被取消 —— 设备没有重启，改过的设置要等下次开机才生效。".to_string(),
-                log: text,
-                status: Some(self.status()),
-            };
-        }
+        let (code, text) = run_pnputil_nodes(&ids, PnpAction::Restart, PNPUTIL_TIMEOUT);
         if code == 0 {
-            let message = if text.trim().is_empty() {
-                "设备已重启（退出码 0；提权进程的日志读不到，不影响结果）".to_string()
-            } else {
-                log("设备已重启");
-                String::new()
-            };
+            log("设备已重启");
             return VddOperation {
                 ok: true,
                 code: Some(0),
-                message,
+                message: String::new(),
                 log: text,
                 status: Some(self.status()),
             };
         }
+        let message = if code == UAC_CANCELLED {
+            "没有管理员权限 —— 设备没有重启，改过的设置要等下次开机才生效。".to_string()
+        } else if code == EXIT_NO_NODE {
+            "找不到虚拟屏的设备节点，驱动可能没装好。".to_string()
+        } else {
+            pnputil_failure_message(PnpAction::Restart, code, &text)
+        };
         VddOperation {
             ok: false,
             code: Some(code),
-            message: if text.trim().is_empty() {
-                format!("重启虚拟显示器设备失败（退出码 {code}）")
-            } else {
-                text.trim().to_string()
-            },
+            message,
             log: text,
             status: Some(self.status()),
         }
@@ -888,6 +846,15 @@ impl Vdd {
 
     /// Install the driver through tools/vdd_install.ps1.
     pub fn install(&self, log: &mut dyn FnMut(&str)) -> VddOperation {
+        self.install_impl(win32::is_admin(), powershell_exe().as_deref(), log)
+    }
+
+    fn install_impl(
+        &self,
+        admin: bool,
+        powershell: Option<&Path>,
+        log: &mut dyn FnMut(&str),
+    ) -> VddOperation {
         let token = unique_token();
         let log_path = self
             .data_dir
@@ -918,6 +885,20 @@ impl Vdd {
                 String::new(),
             );
         }
+        let Some(exe) = powershell else {
+            return fail(
+                1,
+                "找不到 PowerShell（powershell.exe / pwsh.exe），无法安装驱动。".to_string(),
+                String::new(),
+            );
+        };
+        if !admin {
+            return fail(
+                EXIT_ADMIN_REQUIRED,
+                INSTALL_ADMIN_REQUIRED_MESSAGE.to_string(),
+                String::new(),
+            );
+        }
         let extra = vec![
             "-Src".to_string(),
             self.src_dir.to_string_lossy().into_owned(),
@@ -928,18 +909,13 @@ impl Vdd {
             "-Log".to_string(),
             log_path.to_string_lossy().into_owned(),
         ];
-        let Some((code, text)) = self.run_ps_file(
+        let (code, text) = self.run_ps_file(
+            exe,
             &self.install_script,
             &extra,
             &log_path,
             Duration::from_secs(600),
-        ) else {
-            return fail(
-                1,
-                "找不到 PowerShell（powershell.exe / pwsh.exe），无法安装驱动。".to_string(),
-                String::new(),
-            );
-        };
+        );
         let ok = code == 0 && text.contains(INSTALL_DONE);
         if ok {
             log("虚拟显示器驱动安装完成。");
@@ -952,7 +928,7 @@ impl Vdd {
             };
         }
         let message = match code {
-            UAC_CANCELLED => "UAC 被取消 —— 驱动没有安装。".to_string(),
+            UAC_CANCELLED => "没有管理员权限 —— 驱动没有安装。".to_string(),
             2 => "安装脚本需要管理员权限。".to_string(),
             3 => "驱动文件不完整或缺失。".to_string(),
             EXIT_NO_NODE => {
@@ -972,6 +948,15 @@ impl Vdd {
 
     /// Uninstall the driver through tools/vdd_uninstall.ps1.
     pub fn uninstall(&self, log: &mut dyn FnMut(&str)) -> VddOperation {
+        self.uninstall_impl(win32::is_admin(), powershell_exe().as_deref(), log)
+    }
+
+    fn uninstall_impl(
+        &self,
+        admin: bool,
+        powershell: Option<&Path>,
+        log: &mut dyn FnMut(&str),
+    ) -> VddOperation {
         let token = unique_token();
         let log_path = self
             .data_dir
@@ -991,24 +976,33 @@ impl Vdd {
                 String::new(),
             );
         }
-        let extra = vec![
-            "-Nef".to_string(),
-            self.nefcon.to_string_lossy().into_owned(),
-            "-Log".to_string(),
-            log_path.to_string_lossy().into_owned(),
-        ];
-        let Some((code, text)) = self.run_ps_file(
-            &self.uninstall_script,
-            &extra,
-            &log_path,
-            Duration::from_secs(600),
-        ) else {
+        let Some(exe) = powershell else {
             return fail(
                 1,
                 "找不到 PowerShell（powershell.exe / pwsh.exe），无法卸载驱动。".to_string(),
                 String::new(),
             );
         };
+        if !admin {
+            return fail(
+                EXIT_ADMIN_REQUIRED,
+                UNINSTALL_ADMIN_REQUIRED_MESSAGE.to_string(),
+                String::new(),
+            );
+        }
+        let extra = vec![
+            "-Nef".to_string(),
+            self.nefcon.to_string_lossy().into_owned(),
+            "-Log".to_string(),
+            log_path.to_string_lossy().into_owned(),
+        ];
+        let (code, text) = self.run_ps_file(
+            exe,
+            &self.uninstall_script,
+            &extra,
+            &log_path,
+            Duration::from_secs(600),
+        );
         let ok = code == 0 && text.contains(UNINSTALL_DONE);
         if ok {
             log("虚拟显示器驱动已卸载。");
@@ -1021,7 +1015,7 @@ impl Vdd {
             };
         }
         let message = match code {
-            UAC_CANCELLED => "UAC 被取消 —— 驱动没有卸载。".to_string(),
+            UAC_CANCELLED => "没有管理员权限 —— 驱动没有卸载。".to_string(),
             2 => "卸载脚本参数或环境不符合预期。".to_string(),
             3 => "缺少卸载所需的文件。".to_string(),
             _ if text.contains(UNINSTALL_DONE) => {
@@ -1037,35 +1031,8 @@ impl Vdd {
 mod tests {
     use super::*;
 
-    #[test]
-    fn ps_single_escapes_quotes() {
-        assert_eq!(ps_single("plain"), "'plain'");
-        assert_eq!(ps_single("it's"), "'it''s'");
-        assert_eq!(ps_single("C:\\a b\\c.ps1"), "'C:\\a b\\c.ps1'");
-    }
-
-    #[test]
-    fn id_array_is_comma_separated() {
-        let ids = vec![
-            "ROOT\\DISPLAY\\0001".to_string(),
-            "ROOT\\DISPLAY\\0002".to_string(),
-        ];
-        assert_eq!(
-            ps_id_array(&ids),
-            "@('ROOT\\DISPLAY\\0001','ROOT\\DISPLAY\\0002')"
-        );
-        assert_eq!(ps_id_array(&[]), "@()");
-    }
-
-    #[test]
-    fn quote_win_arg_wraps_and_escapes() {
-        assert_eq!(quote_win_arg("a b"), "\"a b\"");
-        assert_eq!(quote_win_arg("a\"b"), "\"a\\\"b\"");
-    }
-
-    #[test]
-    fn read_text_lossy_strips_bom() {
-        let name = format!("dx-vdd-{}", unique_token());
+    fn temp_test_dir(tag: &str) -> PathBuf {
+        let name = format!("dx-vdd-{tag}-{}", unique_token());
         // Prefer the OS temp directory, falling back to the workspace target tree
         // when a sandbox denies temp writes to binaries under `target/`.
         let mut candidates = vec![std::env::temp_dir().join(&name)];
@@ -1077,10 +1044,220 @@ mod tests {
                     .join(&name),
             );
         }
-        let dir = candidates
+        candidates
             .into_iter()
             .find(|p| fs::create_dir_all(p).is_ok())
-            .expect("temp dir");
+            .expect("temp dir")
+    }
+
+    fn dummy_vdd() -> Vdd {
+        Vdd::with_settings(
+            Path::new(r"C:\Program Files\DroidExtend"),
+            Path::new(r"C:\Users\x\AppData\Local\DroidExtend"),
+            Path::new(r"C:\VirtualDisplayDriver"),
+        )
+    }
+
+    #[test]
+    fn pnputil_args_use_native_device_switches() {
+        let id = "ROOT\\DISPLAY\\0001";
+        assert_eq!(
+            pnputil_args(PnpAction::Enable, id),
+            vec!["/enable-device".to_string(), id.to_string()]
+        );
+        assert_eq!(
+            pnputil_args(PnpAction::Disable, id),
+            vec!["/disable-device".to_string(), id.to_string()]
+        );
+        assert_eq!(
+            pnputil_args(PnpAction::Restart, "ROOT\\DISPLAY\\0002"),
+            vec![
+                "/restart-device".to_string(),
+                "ROOT\\DISPLAY\\0002".to_string()
+            ]
+        );
+        assert_eq!(PnpAction::toggle(true), PnpAction::Enable);
+        assert_eq!(PnpAction::toggle(false), PnpAction::Disable);
+        assert_eq!(PnpAction::Enable.flag(), "/enable-device");
+        assert_eq!(PnpAction::Disable.flag(), "/disable-device");
+        assert_eq!(PnpAction::Restart.flag(), "/restart-device");
+    }
+
+    #[test]
+    fn pnputil_exe_is_the_system_binary() {
+        let exe = pnputil_exe();
+        assert!(exe.is_absolute(), "{}", exe.display());
+        assert!(
+            exe.ends_with(Path::new("System32").join("pnputil.exe")),
+            "{}",
+            exe.display()
+        );
+    }
+
+    #[test]
+    fn pnputil_failure_message_prefers_output_and_falls_back_to_exit_code() {
+        assert_eq!(
+            pnputil_failure_message(PnpAction::Enable, 5, "  Access is denied.  "),
+            "Access is denied."
+        );
+        assert_eq!(
+            pnputil_failure_message(PnpAction::Disable, 5, "  "),
+            "切换设备状态失败（退出码 5）"
+        );
+        assert_eq!(
+            pnputil_failure_message(PnpAction::Restart, 7, ""),
+            "重启虚拟显示器设备失败（退出码 7）"
+        );
+    }
+
+    #[test]
+    fn toggle_failure_message_reports_missing_elevation_for_code_1223() {
+        assert_eq!(
+            toggle_failure_message(true, UAC_CANCELLED, ""),
+            "没有管理员权限 —— 虚拟屏没有重新启用，投屏起不来。"
+        );
+        assert_eq!(
+            toggle_failure_message(false, UAC_CANCELLED, ""),
+            "没有管理员权限 —— 虚拟屏没有关掉，它还在系统里。"
+        );
+        assert_eq!(
+            toggle_failure_message(true, EXIT_NO_NODE, ""),
+            "找不到虚拟屏的设备节点，可能驱动还没装好。"
+        );
+        assert_eq!(toggle_failure_message(false, 9, "raw error"), "raw error");
+    }
+
+    #[test]
+    fn node_enabled_only_accepts_ok_status() {
+        assert!(node_enabled("OK"));
+        assert!(node_enabled("ok"));
+        assert!(node_enabled("Ok"));
+        assert!(!node_enabled("Error"));
+        assert!(!node_enabled("Degraded"));
+        assert!(!node_enabled(""));
+    }
+
+    #[test]
+    fn non_admin_toggle_and_restart_return_clear_errors_without_running_pnputil() {
+        let vdd = dummy_vdd();
+        let mut logs: Vec<String> = Vec::new();
+        let mut log = |line: &str| logs.push(line.to_string());
+
+        let toggle = vdd.set_enabled_impl(true, false, &mut log);
+        assert!(!toggle.ok);
+        assert_eq!(toggle.code, Some(EXIT_ADMIN_REQUIRED));
+        assert_eq!(toggle.message, ADMIN_REQUIRED_MESSAGE);
+        assert!(toggle.log.is_empty());
+        assert!(toggle.message.contains("需要管理员权限"));
+
+        let fast = vdd.set_enabled_fast_impl(false, Duration::from_secs(2), false, &mut log);
+        assert!(!fast.ok);
+        assert_eq!(fast.code, Some(EXIT_ADMIN_REQUIRED));
+        assert_eq!(fast.message, ADMIN_REQUIRED_MESSAGE);
+        assert!(fast.log.is_empty());
+
+        let restart = vdd.restart_device_impl(false, &mut log);
+        assert!(!restart.ok);
+        assert_eq!(restart.code, Some(EXIT_ADMIN_REQUIRED));
+        assert_eq!(restart.message, RESTART_ADMIN_REQUIRED_MESSAGE);
+        assert!(restart.log.is_empty());
+        assert!(logs.is_empty());
+    }
+
+    #[test]
+    fn install_checks_script_then_powershell_then_admin_and_never_runs_non_admin() {
+        let bare_root = temp_test_dir("install-bare");
+        let data = temp_test_dir("install-data");
+        let settings = temp_test_dir("install-settings");
+        let mut logs: Vec<String> = Vec::new();
+        let mut log = |line: &str| logs.push(line.to_string());
+
+        let bare = Vdd::with_settings(&bare_root, &data, &settings);
+        let missing_script = bare.install_impl(false, None, &mut log);
+        assert!(!missing_script.ok);
+        assert_eq!(missing_script.code, Some(3));
+        assert!(missing_script.message.contains("安装脚本不存在："));
+
+        let root = temp_test_dir("install-root");
+        fs::create_dir_all(root.join("tools")).expect("tools dir");
+        fs::write(root.join("tools").join("vdd_install.ps1"), b"exit 77\n").expect("script");
+        fs::create_dir_all(root.join("tools/vdd/vdd25/VirtualDisplayDriver")).expect("src dir");
+        fs::create_dir_all(root.join("tools/vdd/nefcon/x64")).expect("nefcon dir");
+        fs::write(root.join("tools/vdd/nefcon/x64/nefconw.exe"), b"stub").expect("nefcon");
+        let vdd = Vdd::with_settings(&root, &data, &settings);
+
+        let no_ps = vdd.install_impl(false, None, &mut log);
+        assert!(!no_ps.ok);
+        assert_eq!(no_ps.code, Some(1));
+        assert_eq!(
+            no_ps.message,
+            "找不到 PowerShell（powershell.exe / pwsh.exe），无法安装驱动。"
+        );
+        assert!(no_ps.log.is_empty());
+
+        let no_admin = vdd.install_impl(false, Some(Path::new("powershell.exe")), &mut log);
+        assert!(!no_admin.ok);
+        assert_eq!(no_admin.code, Some(EXIT_ADMIN_REQUIRED));
+        assert_eq!(no_admin.message, INSTALL_ADMIN_REQUIRED_MESSAGE);
+        assert!(no_admin.log.is_empty());
+        assert!(logs.is_empty());
+        assert!(
+            !data.join("tmp").exists(),
+            "install must not start anything"
+        );
+        let _ = fs::remove_dir_all(&bare_root);
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&data);
+        let _ = fs::remove_dir_all(&settings);
+    }
+
+    #[test]
+    fn uninstall_checks_script_then_powershell_then_admin_and_never_runs_non_admin() {
+        let bare_root = temp_test_dir("uninstall-bare");
+        let data = temp_test_dir("uninstall-data");
+        let settings = temp_test_dir("uninstall-settings");
+        let mut logs: Vec<String> = Vec::new();
+        let mut log = |line: &str| logs.push(line.to_string());
+
+        let bare = Vdd::with_settings(&bare_root, &data, &settings);
+        let missing_script = bare.uninstall_impl(false, None, &mut log);
+        assert!(!missing_script.ok);
+        assert_eq!(missing_script.code, Some(3));
+        assert!(missing_script.message.contains("卸载脚本不存在："));
+
+        let root = temp_test_dir("uninstall-root");
+        fs::create_dir_all(root.join("tools")).expect("tools dir");
+        fs::write(root.join("tools").join("vdd_uninstall.ps1"), b"exit 77\n").expect("script");
+        let vdd = Vdd::with_settings(&root, &data, &settings);
+
+        let no_ps = vdd.uninstall_impl(false, None, &mut log);
+        assert!(!no_ps.ok);
+        assert_eq!(no_ps.code, Some(1));
+        assert_eq!(
+            no_ps.message,
+            "找不到 PowerShell（powershell.exe / pwsh.exe），无法卸载驱动。"
+        );
+        assert!(no_ps.log.is_empty());
+
+        let no_admin = vdd.uninstall_impl(false, Some(Path::new("powershell.exe")), &mut log);
+        assert!(!no_admin.ok);
+        assert_eq!(no_admin.code, Some(EXIT_ADMIN_REQUIRED));
+        assert_eq!(no_admin.message, UNINSTALL_ADMIN_REQUIRED_MESSAGE);
+        assert!(no_admin.log.is_empty());
+        assert!(logs.is_empty());
+        assert!(
+            !data.join("tmp").exists(),
+            "uninstall must not start anything"
+        );
+        let _ = fs::remove_dir_all(&bare_root);
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&data);
+        let _ = fs::remove_dir_all(&settings);
+    }
+
+    #[test]
+    fn read_text_lossy_strips_bom() {
+        let dir = temp_test_dir("bom");
         let p = dir.join("bom.txt");
         let mut bytes = vec![0xEF, 0xBB, 0xBF];
         bytes.extend_from_slice("hello\r\n".as_bytes());

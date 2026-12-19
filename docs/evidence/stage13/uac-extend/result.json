@@ -1,0 +1,798 @@
+{
+  "elevated": {
+    "pid": 6412,
+    "ppid": 27764,
+    "elevated": true
+  },
+  "timeline": {
+    "elevated_seen": 21.89812159538269,
+    "gui_window": 22.17112398147583,
+    "DroidExtend v3\\.1\\.0 启动": 22.171831369400024,
+    "=== 投屏已开始：extend 1920x1080@60": 29.088520765304565,
+    "first frame rendered": 32.71452617645264,
+    "手机: decoder configured": 32.714943408966064,
+    "采集 \\d+ fps": 41.13656783103943,
+    "原生采集输出:|采集 native|采集 ddagrab": 41.13732385635376,
+    "编码器 h264_nvenc": 41.13750767707825,
+    "close_exit": 30.145175218582153
+  },
+  "checks": [
+    {
+      "name": "baseline_vdd_not_active",
+      "ok": true,
+      "detail": "{\"admin\": false, \"monitors\": 1, \"ours\": 0, \"state\": \"node\", \"vdd_enabled\": false, \"vdd_state\": \"node\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 22, \"status\": \"Error\"}]}"
+    },
+    {
+      "name": "elevated_process_started",
+      "ok": true,
+      "detail": "pid=6412 elevated=True"
+    },
+    {
+      "name": "launcher_exited_after_relaunch",
+      "ok": true,
+      "detail": "orig pid=27764 exit=0"
+    },
+    {
+      "name": "gui_window_visible",
+      "ok": true,
+      "detail": "hwnd=4916954 rect=(320, 320, 1642, 1308)"
+    },
+    {
+      "name": "log_started",
+      "ok": true,
+      "detail": "host log bytes=64"
+    },
+    {
+      "name": "stream_started_extend",
+      "ok": true,
+      "detail": "log has 投屏已开始 extend 1920x1080@60=True"
+    },
+    {
+      "name": "phone_first_frame_rendered",
+      "ok": true,
+      "detail": "log has 手机: first frame rendered to the surface"
+    },
+    {
+      "name": "phone_decoder_configured",
+      "ok": true,
+      "detail": "log has 手机: decoder configured"
+    },
+    {
+      "name": "host_stats_line",
+      "ok": true,
+      "detail": "02:17:40 采集 60 fps · 发送 9.4 Mbps · 手机 收 60 fps / 显示 60 fps · 17 ms"
+    },
+    {
+      "name": "native_capture_or_ddagrab",
+      "ok": true,
+      "detail": "native/ddagrab line present"
+    },
+    {
+      "name": "encoder_h264_nvenc",
+      "ok": true,
+      "detail": "encoding line present"
+    },
+    {
+      "name": "display_ours_active",
+      "ok": true,
+      "detail": "ours=1 monitors=2 state=ready"
+    },
+    {
+      "name": "display_monitor_count_added",
+      "ok": true,
+      "detail": "baseline=1 now=2"
+    },
+    {
+      "name": "display_vdd_enabled",
+      "ok": true,
+      "detail": "enabled=True state=ready nodes=[{'id': 'ROOT\\\\DISPLAY\\\\0001', 'problem': 0, 'status': 'OK'}]"
+    },
+    {
+      "name": "phone_screenshot_nonblank",
+      "ok": true,
+      "detail": "size=[3200, 2136] bytes=4025039 path=D:\\probe_test\\stage13\\uac-extend\\uac-extend-phone.png"
+    },
+    {
+      "name": "phone_perf_logcat",
+      "ok": true,
+      "detail": "12-20 02:17:40.058 26730 26773 I DroidExtend: perf fps=60 mbps=9.50 latency_p50_ms=17 latency_p90_ms=22 latency_max_ms=41 dropped_out=1 skipped=10 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=11 samples=121"
+    },
+    {
+      "name": "no_uac_after_stream_start",
+      "ok": true,
+      "detail": "episodes=1 after_stream=0"
+    },
+    {
+      "name": "no_console_windows",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no_shell_children",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "wm_close_exit",
+      "ok": false,
+      "detail": "{\"hwnd\": 4916954, \"wm_close_posted\": false, \"exited\": false}"
+    },
+    {
+      "name": "single_uac_prompt_or_none_auto",
+      "ok": true,
+      "detail": "consent.exe episodes=1"
+    },
+    {
+      "name": "no_uac_during_shutdown",
+      "ok": true,
+      "detail": "consent during shutdown=0"
+    }
+  ],
+  "baseline_status": {
+    "admin": false,
+    "monitors": 1,
+    "ours": 0,
+    "state": "node",
+    "vdd_enabled": false,
+    "vdd_state": "node",
+    "nodes": [
+      {
+        "id": "ROOT\\DISPLAY\\0001",
+        "problem": 22,
+        "status": "Error"
+      }
+    ]
+  },
+  "streaming_status": {
+    "admin": false,
+    "monitors": 2,
+    "ours": 1,
+    "state": "ready",
+    "vdd_enabled": true,
+    "vdd_state": "ready",
+    "nodes": [
+      {
+        "id": "ROOT\\DISPLAY\\0001",
+        "problem": 0,
+        "status": "OK"
+      }
+    ]
+  },
+  "consent_episodes": [
+    {
+      "first": 1797704219.6596193,
+      "last": 1797704241.295894,
+      "pids": [
+        23632
+      ]
+    }
+  ],
+  "new_processes": {
+    "27764": {
+      "pid": 27764,
+      "ppid": 35312,
+      "name": "DroidExtend.exe",
+      "first": 1797704219.4358072,
+      "last": 1797704241.295894
+    },
+    "23632": {
+      "pid": 23632,
+      "ppid": 12704,
+      "name": "consent.exe",
+      "first": 1797704219.6596193,
+      "last": 1797704241.295894
+    },
+    "40072": {
+      "pid": 40072,
+      "ppid": 4656,
+      "name": "TabTip.exe",
+      "first": 1797704219.7771256,
+      "last": 1797704241.295894
+    },
+    "33580": {
+      "pid": 33580,
+      "ppid": 4656,
+      "name": "ctfmon.exe",
+      "first": 1797704219.7771256,
+      "last": 1797704244.2914948
+    },
+    "6412": {
+      "pid": 6412,
+      "ppid": 27764,
+      "name": "DroidExtend.exe",
+      "first": 1797704241.407701,
+      "last": 1797704278.6638777
+    },
+    "29860": {
+      "pid": 29860,
+      "ppid": 6412,
+      "name": "reg.exe",
+      "first": 1797704241.407701,
+      "last": 1797704241.407701
+    },
+    "42552": {
+      "pid": 42552,
+      "ppid": 29860,
+      "name": "conhost.exe",
+      "first": 1797704241.407701,
+      "last": 1797704241.407701
+    },
+    "6876": {
+      "pid": 6876,
+      "ppid": 6412,
+      "name": "msedgewebview2.exe",
+      "first": 1797704241.5210958,
+      "last": 1797704278.6638777
+    },
+    "27180": {
+      "pid": 27180,
+      "ppid": 6876,
+      "name": "msedgewebview2.exe",
+      "first": 1797704241.6343982,
+      "last": 1797704278.6638777
+    },
+    "39628": {
+      "pid": 39628,
+      "ppid": 6876,
+      "name": "msedgewebview2.exe",
+      "first": 1797704241.86039,
+      "last": 1797704278.6638777
+    },
+    "31624": {
+      "pid": 31624,
+      "ppid": 6876,
+      "name": "msedgewebview2.exe",
+      "first": 1797704241.86039,
+      "last": 1797704278.6638777
+    },
+    "33612": {
+      "pid": 33612,
+      "ppid": 6876,
+      "name": "msedgewebview2.exe",
+      "first": 1797704241.86039,
+      "last": 1797704278.6638777
+    },
+    "28948": {
+      "pid": 28948,
+      "ppid": 6876,
+      "name": "msedgewebview2.exe",
+      "first": 1797704241.86039,
+      "last": 1797704278.6638777
+    },
+    "41444": {
+      "pid": 41444,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704241.985808,
+      "last": 1797704241.985808
+    },
+    "9648": {
+      "pid": 9648,
+      "ppid": 41444,
+      "name": "conhost.exe",
+      "first": 1797704241.985808,
+      "last": 1797704241.985808
+    },
+    "39908": {
+      "pid": 39908,
+      "ppid": 6412,
+      "name": "pnputil.exe",
+      "first": 1797704242.1074228,
+      "last": 1797704242.1074228
+    },
+    "23768": {
+      "pid": 23768,
+      "ppid": 39908,
+      "name": "conhost.exe",
+      "first": 1797704242.1074228,
+      "last": 1797704242.1074228
+    },
+    "37544": {
+      "pid": 37544,
+      "ppid": 1948,
+      "name": "WUDFHost.exe",
+      "first": 1797704242.1074228,
+      "last": 1797704278.6638777
+    },
+    "39948": {
+      "pid": 39948,
+      "ppid": 2844,
+      "name": "dxgiadaptercache.exe",
+      "first": 1797704242.2227428,
+      "last": 1797704250.7106802
+    },
+    "34100": {
+      "pid": 34100,
+      "ppid": 1948,
+      "name": "svchost.exe",
+      "first": 1797704242.2227428,
+      "last": 1797704278.6638777
+    },
+    "37352": {
+      "pid": 37352,
+      "ppid": 8,
+      "name": "dllhost.exe",
+      "first": 1797704242.3409233,
+      "last": 1797704278.6638777
+    },
+    "40828": {
+      "pid": 40828,
+      "ppid": 31692,
+      "name": "RSServCmd.exe",
+      "first": 1797704242.456018,
+      "last": 1797704242.5707939
+    },
+    "29736": {
+      "pid": 29736,
+      "ppid": 40828,
+      "name": "AMDRSServ.exe",
+      "first": 1797704242.5707939,
+      "last": 1797704242.5707939
+    },
+    "26616": {
+      "pid": 26616,
+      "ppid": 37936,
+      "name": "RSServCmd.exe",
+      "first": 1797704242.6854582,
+      "last": 1797704242.8014333
+    },
+    "41776": {
+      "pid": 41776,
+      "ppid": 26304,
+      "name": "WerFault.exe",
+      "first": 1797704242.8014333,
+      "last": 1797704242.9159927
+    },
+    "41616": {
+      "pid": 41616,
+      "ppid": 15988,
+      "name": "displayUtil.exe",
+      "first": 1797704243.3746216,
+      "last": 1797704243.3746216
+    },
+    "41372": {
+      "pid": 41372,
+      "ppid": 41616,
+      "name": "conhost.exe",
+      "first": 1797704243.3746216,
+      "last": 1797704243.3746216
+    },
+    "25904": {
+      "pid": 25904,
+      "ppid": 15988,
+      "name": "displayUtil.exe",
+      "first": 1797704243.488165,
+      "last": 1797704243.488165
+    },
+    "37788": {
+      "pid": 37788,
+      "ppid": 25904,
+      "name": "conhost.exe",
+      "first": 1797704243.488165,
+      "last": 1797704243.488165
+    },
+    "34268": {
+      "pid": 34268,
+      "ppid": 31668,
+      "name": "QQ.exe",
+      "first": 1797704243.8296897,
+      "last": 1797704245.4634545
+    },
+    "11476": {
+      "pid": 11476,
+      "ppid": 15988,
+      "name": "displayUtil.exe",
+      "first": 1797704244.05781,
+      "last": 1797704244.05781
+    },
+    "24816": {
+      "pid": 24816,
+      "ppid": 11476,
+      "name": "conhost.exe",
+      "first": 1797704244.05781,
+      "last": 1797704244.05781
+    },
+    "37820": {
+      "pid": 37820,
+      "ppid": 15988,
+      "name": "displayUtil.exe",
+      "first": 1797704244.1777744,
+      "last": 1797704244.1777744
+    },
+    "39076": {
+      "pid": 39076,
+      "ppid": 37820,
+      "name": "conhost.exe",
+      "first": 1797704244.1777744,
+      "last": 1797704244.1777744
+    },
+    "7000": {
+      "pid": 7000,
+      "ppid": 10400,
+      "name": "SearchProtocolHost.exe",
+      "first": 1797704244.4043171,
+      "last": 1797704278.6638777
+    },
+    "18700": {
+      "pid": 18700,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704244.9858732,
+      "last": 1797704244.9858732
+    },
+    "13480": {
+      "pid": 13480,
+      "ppid": 18700,
+      "name": "conhost.exe",
+      "first": 1797704244.9858732,
+      "last": 1797704244.9858732
+    },
+    "13436": {
+      "pid": 13436,
+      "ppid": 27040,
+      "name": "conhost.exe",
+      "first": 1797704245.106661,
+      "last": 1797704245.106661
+    },
+    "39932": {
+      "pid": 39932,
+      "ppid": 31668,
+      "name": "QQ.exe",
+      "first": 1797704245.106661,
+      "last": 1797704278.6638777
+    },
+    "12936": {
+      "pid": 12936,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704245.2229037,
+      "last": 1797704245.2229037
+    },
+    "19976": {
+      "pid": 19976,
+      "ppid": 12936,
+      "name": "conhost.exe",
+      "first": 1797704245.2229037,
+      "last": 1797704245.2229037
+    },
+    "25576": {
+      "pid": 25576,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704245.3432682,
+      "last": 1797704245.3432682
+    },
+    "1932": {
+      "pid": 1932,
+      "ppid": 25576,
+      "name": "conhost.exe",
+      "first": 1797704245.3432682,
+      "last": 1797704245.3432682
+    },
+    "39988": {
+      "pid": 39988,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704245.4634545,
+      "last": 1797704245.4634545
+    },
+    "42096": {
+      "pid": 42096,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704245.4634545,
+      "last": 1797704245.4634545
+    },
+    "8164": {
+      "pid": 8164,
+      "ppid": 39988,
+      "name": "conhost.exe",
+      "first": 1797704245.4634545,
+      "last": 1797704245.4634545
+    },
+    "23372": {
+      "pid": 23372,
+      "ppid": 42096,
+      "name": "conhost.exe",
+      "first": 1797704245.4634545,
+      "last": 1797704245.4634545
+    },
+    "39376": {
+      "pid": 39376,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704245.5809262,
+      "last": 1797704247.6442668
+    },
+    "35116": {
+      "pid": 35116,
+      "ppid": 39376,
+      "name": "conhost.exe",
+      "first": 1797704245.5809262,
+      "last": 1797704247.7575917
+    },
+    "40036": {
+      "pid": 40036,
+      "ppid": 26000,
+      "name": "RSServCmd.exe",
+      "first": 1797704245.7023137,
+      "last": 1797704245.8210628
+    },
+    "30364": {
+      "pid": 30364,
+      "ppid": 40036,
+      "name": "AMDRSServ.exe",
+      "first": 1797704245.9341693,
+      "last": 1797704278.6638777
+    },
+    "38020": {
+      "pid": 38020,
+      "ppid": 30364,
+      "name": "AMDRSSrcExt.exe",
+      "first": 1797704246.0476024,
+      "last": 1797704278.6638777
+    },
+    "36632": {
+      "pid": 36632,
+      "ppid": 30364,
+      "name": "amdow.exe",
+      "first": 1797704246.0476024,
+      "last": 1797704278.6638777
+    },
+    "39568": {
+      "pid": 39568,
+      "ppid": 39948,
+      "name": "DismHost.exe",
+      "first": 1797704246.5024893,
+      "last": 1797704248.7769475
+    },
+    "42764": {
+      "pid": 42764,
+      "ppid": 1948,
+      "name": "TrustedInstaller.exe",
+      "first": 1797704246.8455846,
+      "last": 1797704278.6638777
+    },
+    "6480": {
+      "pid": 6480,
+      "ppid": 8,
+      "name": "TiWorker.exe",
+      "first": 1797704246.8455846,
+      "last": 1797704278.6638777
+    },
+    "8128": {
+      "pid": 8128,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704248.0983114,
+      "last": 1797704248.0983114
+    },
+    "40884": {
+      "pid": 40884,
+      "ppid": 8128,
+      "name": "conhost.exe",
+      "first": 1797704248.0983114,
+      "last": 1797704248.0983114
+    },
+    "41964": {
+      "pid": 41964,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704248.2126029,
+      "last": 1797704248.2126029
+    },
+    "41432": {
+      "pid": 41432,
+      "ppid": 41964,
+      "name": "conhost.exe",
+      "first": 1797704248.2126029,
+      "last": 1797704248.2126029
+    },
+    "37744": {
+      "pid": 37744,
+      "ppid": 8,
+      "name": "backgroundTaskHost.exe",
+      "first": 1797704249.1174064,
+      "last": 1797704249.1174064
+    },
+    "37836": {
+      "pid": 37836,
+      "ppid": 8,
+      "name": "RuntimeBroker.exe",
+      "first": 1797704249.2299185,
+      "last": 1797704278.6638777
+    },
+    "42220": {
+      "pid": 42220,
+      "ppid": 6412,
+      "name": "adb.exe",
+      "first": 1797704249.5760727,
+      "last": 1797704250.366459
+    },
+    "42184": {
+      "pid": 42184,
+      "ppid": 42220,
+      "name": "conhost.exe",
+      "first": 1797704249.5760727,
+      "last": 1797704250.366459
+    },
+    "16832": {
+      "pid": 16832,
+      "ppid": 6412,
+      "name": "DroidCapture.exe",
+      "first": 1797704250.4810457,
+      "last": 1797704250.4810457
+    },
+    "25832": {
+      "pid": 25832,
+      "ppid": 16832,
+      "name": "conhost.exe",
+      "first": 1797704250.4810457,
+      "last": 1797704250.4810457
+    },
+    "29880": {
+      "pid": 29880,
+      "ppid": 6412,
+      "name": "DroidCapture.exe",
+      "first": 1797704250.5968103,
+      "last": 1797704278.6638777
+    },
+    "33528": {
+      "pid": 33528,
+      "ppid": 29880,
+      "name": "conhost.exe",
+      "first": 1797704250.5968103,
+      "last": 1797704278.6638777
+    },
+    "13012": {
+      "pid": 13012,
+      "ppid": 2476,
+      "name": "winrtutil64.exe",
+      "first": 1797704251.6142564,
+      "last": 1797704252.9949129
+    },
+    "13452": {
+      "pid": 13452,
+      "ppid": 2844,
+      "name": "taskhostw.exe",
+      "first": 1797704251.6142564,
+      "last": 1797704251.6142564
+    },
+    "6248": {
+      "pid": 6248,
+      "ppid": 2844,
+      "name": "taskhostw.exe",
+      "first": 1797704252.4198468,
+      "last": 1797704278.6638777
+    },
+    "36872": {
+      "pid": 36872,
+      "ppid": 8,
+      "name": "dllhost.exe",
+      "first": 1797704252.4198468,
+      "last": 1797704278.6638777
+    },
+    "42712": {
+      "pid": 42712,
+      "ppid": 36872,
+      "name": "rundll32.exe",
+      "first": 1797704252.5342917,
+      "last": 1797704252.8735218
+    },
+    "41072": {
+      "pid": 41072,
+      "ppid": 8,
+      "name": "dllhost.exe",
+      "first": 1797704252.9949129,
+      "last": 1797704257.9892032
+    },
+    "20308": {
+      "pid": 20308,
+      "ppid": 35312,
+      "name": "adb.exe",
+      "first": 1797704263.6096888,
+      "last": 1797704265.7499542
+    },
+    "36960": {
+      "pid": 36960,
+      "ppid": 35312,
+      "name": "adb.exe",
+      "first": 1797704265.9826336,
+      "last": 1797704266.4326608
+    }
+  },
+  "new_windows": [
+    {
+      "cls": "Window Class",
+      "title": "DroidExtend",
+      "pid": 6412,
+      "rect": [
+        320,
+        320,
+        1642,
+        1308
+      ],
+      "count": 56
+    },
+    {
+      "cls": "Tao Thread Event Target",
+      "title": "",
+      "pid": 6412,
+      "rect": [
+        0,
+        0,
+        18,
+        18
+      ],
+      "count": 56
+    }
+  ],
+  "descendants": [
+    1932,
+    6876,
+    8128,
+    8164,
+    9648,
+    12936,
+    13480,
+    16832,
+    18700,
+    19976,
+    23372,
+    23768,
+    25576,
+    25832,
+    27180,
+    28948,
+    29860,
+    29880,
+    31624,
+    33528,
+    33612,
+    35116,
+    39376,
+    39628,
+    39908,
+    39988,
+    40884,
+    41432,
+    41444,
+    41964,
+    42096,
+    42184,
+    42220,
+    42552
+  ],
+  "phone_shot": {
+    "path": "D:\\probe_test\\stage13\\uac-extend\\uac-extend-phone.png",
+    "bytes": 4025039,
+    "sha256": "6467cd4b983d141657769210f07c2d996a4d84f9a2e68eb952d32af7a9ac73a5",
+    "size": [
+      3200,
+      2136
+    ],
+    "nonblank": true
+  },
+  "phone_perf": "12-20 02:17:40.058 26730 26773 I DroidExtend: perf fps=60 mbps=9.50 latency_p50_ms=17 latency_p90_ms=22 latency_max_ms=41 dropped_out=1 skipped=10 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=11 samples=121",
+  "close": {
+    "hwnd": 4916954,
+    "wm_close_posted": false,
+    "exited": false
+  },
+  "new_interested_names": [
+    "DroidCapture.exe",
+    "DroidExtend.exe",
+    "WerFault.exe",
+    "adb.exe",
+    "conhost.exe",
+    "consent.exe",
+    "msedgewebview2.exe",
+    "pnputil.exe",
+    "reg.exe"
+  ],
+  "host_log_lines": 39,
+  "passed": 21,
+  "total": 22,
+  "ok": false,
+  "finished_at": "2026-12-20 02:17:58"
+}

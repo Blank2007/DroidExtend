@@ -11,7 +11,7 @@ use crate::capture::CaptureSource;
 
 /// Hint appended to the capture-lost log when DXGI reports `ACCESS_LOST`.
 pub const ACCESS_LOST_HINT: &str =
-    "（DXGI 报 887a0026 ACCESS_LOST：显示模式变了，或者刚弹过 UAC 提权窗口）";
+    "（DXGI 报 887a0026 ACCESS_LOST：显示模式变了，或者显示器被切换/重启了）";
 
 /// Reason reported when the capture process exited.
 pub const DEAD_REASON: &str = "采集进程已退出";

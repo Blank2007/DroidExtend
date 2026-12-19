@@ -31,6 +31,8 @@ pub use bridge::{
     E_UNKNOWN_METHOD, MAX_PAYLOAD_BYTES, SET_FIELD_NAMES,
 };
 pub use close::{CloseDecision, CloseMachine, CloseState, DEFAULT_ASK_TIMEOUT_MS};
+#[cfg(windows)]
+pub use tray::show_balloon;
 
 use std::fmt;
 use std::path::PathBuf;

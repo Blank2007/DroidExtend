@@ -4,7 +4,7 @@
 //! schema (ADR-005):
 //!
 //! - The 44 frozen keys keep their names, types, defaults and semantics; theme,
-//!   auto_extra and schema_version are added, giving 47 known keys.
+//!   auto_extra, log_verbose and schema_version are added, giving 48 known keys.
 //! - Schema v1 parsing is strict: booleans accept only JSON true/false,
 //!   integers only JSON integers (no floats, strings or booleans) and strings only
 //!   JSON strings. Wrong types and out-of-range or invalid enum values fall back
@@ -105,9 +105,9 @@ pub const FROZEN_KEYS: [&str; 44] = [
     "update_offered",
 ];
 
-/// All 47 keys known to schema v1: schema_version, the 44 frozen keys, and
-/// the restored theme and auto_extra keys.
-pub const KNOWN_KEYS: [&str; 47] = [
+/// All 48 keys known to schema v1: schema_version, the 44 frozen keys, and
+/// the restored theme, auto_extra and log_verbose keys.
+pub const KNOWN_KEYS: [&str; 48] = [
     "schema_version",
     "width",
     "height",
@@ -155,6 +155,7 @@ pub const KNOWN_KEYS: [&str; 47] = [
     "update_offered",
     "theme",
     "auto_extra",
+    "log_verbose",
 ];
 
 /// Session-only keys that are never persisted. If a file happens to contain one,
@@ -250,6 +251,10 @@ pub struct Settings {
     pub language: String,
     /// UI theme: auto, light or dark (default auto).
     pub theme: String,
+    /// Whether the log keeps diagnostic detail (pointer shapes, internal
+    /// trace lines) in addition to the concise 2.x-style output (default
+    /// false: concise log).
+    pub log_verbose: bool,
     /// Saved window geometry string (default empty).
     pub window: String,
     /// Custom resolution marker (default empty).
@@ -312,6 +317,7 @@ impl Settings {
             close_action: "ask".to_string(),
             language: "auto".to_string(),
             theme: "auto".to_string(),
+            log_verbose: false,
             window: String::new(),
             custom_res: String::new(),
             privacy_accepted: String::new(),
@@ -322,7 +328,7 @@ impl Settings {
         }
     }
 
-    /// Serialize the settings into a JSON object containing all 47 known keys
+    /// Serialize the settings into a JSON object containing all 48 known keys
     /// plus every unknown key from Settings::extra. Known fields override
     /// same-named entries in extra; object keys are sorted lexicographically.
     #[must_use]
@@ -396,6 +402,7 @@ impl Settings {
         );
         map.insert("language".to_string(), Value::String(self.language.clone()));
         map.insert("theme".to_string(), Value::String(self.theme.clone()));
+        map.insert("log_verbose".to_string(), Value::Bool(self.log_verbose));
         map.insert("window".to_string(), Value::String(self.window.clone()));
         map.insert(
             "custom_res".to_string(),
@@ -1047,6 +1054,8 @@ pub fn parse_settings_value(value: &Value) -> Result<SettingsParse> {
         false,
         &mut issues,
     );
+    settings.log_verbose =
+        parse_bool_field("log_verbose", get("log_verbose"), mode, false, &mut issues);
     settings.rate_control = parse_enum_field(
         "rate_control",
         get("rate_control"),
@@ -1677,7 +1686,7 @@ mod tests {
     }
 
     #[test]
-    fn defaults_have_all_47_keys_and_expected_values() {
+    fn defaults_have_all_48_keys_and_expected_values() {
         let settings = Settings::defaults();
         assert_eq!(settings, Settings::default());
         assert_eq!(settings.schema_version, SCHEMA_VERSION);
@@ -1722,6 +1731,7 @@ mod tests {
         assert_eq!(settings.close_action, "ask");
         assert_eq!(settings.language, "auto");
         assert_eq!(settings.theme, "auto");
+        assert!(!settings.log_verbose);
         assert_eq!(settings.window, "");
         assert_eq!(settings.custom_res, "");
         assert_eq!(settings.privacy_accepted, "");
@@ -1732,7 +1742,7 @@ mod tests {
 
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 47);
+        assert_eq!(object.len(), 48);
         let keys: Vec<&str> = object.keys().map(String::as_str).collect();
         let mut expected: Vec<&str> = KNOWN_KEYS.to_vec();
         expected.sort_unstable();
@@ -1743,7 +1753,7 @@ mod tests {
     fn constants_match_contract() {
         assert_eq!(SCHEMA_VERSION, 1);
         assert_eq!(FROZEN_KEYS.len(), 44);
-        assert_eq!(KNOWN_KEYS.len(), 47);
+        assert_eq!(KNOWN_KEYS.len(), 48);
         assert_eq!(
             SESSION_ONLY_KEYS,
             ["spatial_aq", "gop", "monitor", "auto_launch"]
@@ -1759,8 +1769,8 @@ mod tests {
         let mut known_sorted = KNOWN_KEYS.to_vec();
         known_sorted.sort_unstable();
         known_sorted.dedup();
-        assert_eq!(known_sorted.len(), 47);
-        for extra in ["schema_version", "theme", "auto_extra"] {
+        assert_eq!(known_sorted.len(), 48);
+        for extra in ["schema_version", "theme", "auto_extra", "log_verbose"] {
             assert!(KNOWN_KEYS.contains(&extra));
             assert!(!FROZEN_KEYS.contains(&extra));
         }
@@ -1783,7 +1793,7 @@ mod tests {
             .insert("aaa_future".to_string(), Value::String("保留".to_string()));
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 49);
+        assert_eq!(object.len(), 50);
         assert_eq!(object.get("width"), Some(&Value::from(1280)));
         assert_eq!(
             object.get("aaa_future"),
@@ -1847,7 +1857,7 @@ mod tests {
         assert_eq!(settings.pos_y, 45);
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 47);
+        assert_eq!(object.len(), 48);
         for (key, expected) in fixture_object {
             assert_eq!(object.get(key), Some(expected), "fixture key {key}");
         }
@@ -2987,7 +2997,7 @@ mod tests {
         assert!(object.contains_key("schema_version"));
         assert!(object.contains_key("theme"));
         assert!(object.contains_key("auto_extra"));
-        assert_eq!(object.len(), 47);
+        assert_eq!(object.len(), 48);
     }
 
     #[test]

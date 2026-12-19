@@ -6,17 +6,23 @@
 //! best effort: I/O failures are recorded in [`Logger::last_error`] and never
 //! panic.
 //!
-//! Line prefixes use UTC `HH:MM:SS` timestamps and the startup header uses a
-//! UTC `YYYY-MM-DD HH:MM:SS` timestamp, both sourced from the injected
-//! [`Clock`].
+//! By default line prefixes use UTC `HH:MM:SS` timestamps and the startup
+//! header uses a UTC `YYYY-MM-DD HH:MM:SS` timestamp, both sourced from the
+//! injected [`Clock`]. The GUI opts into the 2.x-style local-time format
+//! (`local_time = true`, `show_level = false`) with runtime toggles so the
+//! verbosity can change without reopening the file.
 
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::clock::{format_log_time, format_log_timestamp, Clock, SystemClock};
+use crate::clock::{
+    format_local_log_time, format_local_log_timestamp, format_log_time, format_log_timestamp,
+    Clock, SystemClock,
+};
 
 /// Default rotation threshold: 2 MiB.
 pub const DEFAULT_MAX_BYTES: u64 = 2 * 1024 * 1024;
@@ -77,6 +83,10 @@ pub struct LogOptions {
     pub max_bytes: u64,
     /// Clock used for timestamps; `None` uses [`SystemClock`].
     pub clock: Option<Arc<dyn Clock>>,
+    /// Use the system local time zone for headers and line prefixes.
+    pub local_time: bool,
+    /// Include the `[LEVEL]` tag in [`Logger::log`] lines.
+    pub show_level: bool,
 }
 
 impl Default for LogOptions {
@@ -86,6 +96,8 @@ impl Default for LogOptions {
             console: false,
             max_bytes: DEFAULT_MAX_BYTES,
             clock: None,
+            local_time: false,
+            show_level: true,
         }
     }
 }
@@ -97,6 +109,8 @@ impl fmt::Debug for LogOptions {
             .field("console", &self.console)
             .field("max_bytes", &self.max_bytes)
             .field("clock_set", &self.clock.is_some())
+            .field("local_time", &self.local_time)
+            .field("show_level", &self.show_level)
             .finish()
     }
 }
@@ -110,10 +124,12 @@ struct State {
 struct Inner {
     path: PathBuf,
     prefix: String,
-    min_level: Level,
+    min_level: AtomicU8,
+    show_level: AtomicBool,
     console: bool,
     max_bytes: u64,
     clock: Arc<dyn Clock>,
+    local_time: bool,
     state: Mutex<State>,
 }
 
@@ -131,9 +147,11 @@ impl fmt::Debug for Logger {
         f.debug_struct("Logger")
             .field("path", &self.inner.path)
             .field("prefix", &self.inner.prefix)
-            .field("min_level", &self.inner.min_level)
+            .field("min_level", &self.min_level())
+            .field("show_level", &self.show_level())
             .field("console", &self.inner.console)
             .field("max_bytes", &self.inner.max_bytes)
+            .field("local_time", &self.inner.local_time)
             .field("file_open", &file_open)
             .finish()
     }
@@ -162,10 +180,12 @@ impl Logger {
             inner: Arc::new(Inner {
                 path,
                 prefix,
-                min_level: options.min_level,
+                min_level: AtomicU8::new(level_to_u8(options.min_level)),
+                show_level: AtomicBool::new(options.show_level),
                 console: options.console,
                 max_bytes: options.max_bytes,
                 clock,
+                local_time: options.local_time,
                 state: Mutex::new(State {
                     file: None,
                     last_error: None,
@@ -195,12 +215,37 @@ impl Logger {
         self.lock_state().last_error.clone()
     }
 
+    /// Current minimum level for [`Logger::log`].
+    #[must_use]
+    pub fn min_level(&self) -> Level {
+        u8_to_level(self.inner.min_level.load(Ordering::Relaxed)).unwrap_or(Level::Info)
+    }
+
+    /// Change the minimum level at runtime (for example when the user toggles
+    /// verbose logging in the GUI).
+    pub fn set_min_level(&self, level: Level) {
+        self.inner
+            .min_level
+            .store(level_to_u8(level), Ordering::Relaxed);
+    }
+
+    /// Whether [`Logger::log`] lines carry a `[LEVEL]` tag.
+    #[must_use]
+    pub fn show_level(&self) -> bool {
+        self.inner.show_level.load(Ordering::Relaxed)
+    }
+
+    /// Toggle the `[LEVEL]` tag at runtime.
+    pub fn set_show_level(&self, show: bool) {
+        self.inner.show_level.store(show, Ordering::Relaxed);
+    }
+
     /// Write a line stamped `HH:MM:SS message`, regardless of `min_level`.
     ///
     /// Embedded newlines in `message` are preserved. When `console` is
     /// enabled the entry is also written to stdout.
     pub fn line(&self, message: &str) {
-        let time = format_log_time(self.now_unix_ms());
+        let time = self.format_time(self.now_unix_ms());
         let entry = format!("{time} {message}\n");
         if self.write_entry(&entry) && self.inner.console {
             write_console(Stream::Out, &entry);
@@ -213,12 +258,15 @@ impl Logger {
     /// enabled, debug/info entries go to stdout and warn/error entries go to
     /// stderr.
     pub fn log(&self, level: Level, message: &str) {
-        if level < self.inner.min_level {
+        if level < self.min_level() {
             return;
         }
-        let time = format_log_time(self.now_unix_ms());
-        let tag = level.as_str();
-        let entry = format!("{time} [{tag}] {message}\n");
+        let time = self.format_time(self.now_unix_ms());
+        let entry = if self.show_level() {
+            format!("{time} [{}] {message}\n", level.as_str())
+        } else {
+            format!("{time} {message}\n")
+        };
         if self.write_entry(&entry) && self.inner.console {
             let stream = if matches!(level, Level::Warn | Level::Error) {
                 Stream::Err
@@ -294,6 +342,14 @@ impl Logger {
         self.inner.clock.now_unix_ms()
     }
 
+    fn format_time(&self, unix_ms: u64) -> String {
+        if self.inner.local_time {
+            format_local_log_time(unix_ms)
+        } else {
+            format_log_time(unix_ms)
+        }
+    }
+
     fn lock_state(&self) -> MutexGuard<'_, State> {
         self.inner
             .state
@@ -333,7 +389,12 @@ impl Logger {
             .open(&self.inner.path)
         {
             Ok(mut file) => {
-                if let Err(err) = write_header(&mut file, self.now_unix_ms(), &self.inner.prefix) {
+                if let Err(err) = write_header(
+                    &mut file,
+                    self.now_unix_ms(),
+                    &self.inner.prefix,
+                    self.inner.local_time,
+                ) {
                     Self::record_error(
                         &mut state,
                         format!("write header {}: {err}", self.inner.path.display()),
@@ -377,7 +438,12 @@ impl Logger {
             .open(&self.inner.path)
         {
             Ok(mut file) => {
-                if let Err(err) = write_header(&mut file, self.now_unix_ms(), &self.inner.prefix) {
+                if let Err(err) = write_header(
+                    &mut file,
+                    self.now_unix_ms(),
+                    &self.inner.prefix,
+                    self.inner.local_time,
+                ) {
                     Self::record_error(
                         state,
                         format!("write header {}: {err}", self.inner.path.display()),
@@ -443,8 +509,31 @@ fn backup_path(path: &Path) -> PathBuf {
     PathBuf::from(os)
 }
 
-fn write_header(file: &mut File, unix_ms: u64, prefix: &str) -> io::Result<()> {
-    let stamp = format_log_timestamp(unix_ms);
+fn level_to_u8(level: Level) -> u8 {
+    match level {
+        Level::Debug => 0,
+        Level::Info => 1,
+        Level::Warn => 2,
+        Level::Error => 3,
+    }
+}
+
+fn u8_to_level(value: u8) -> Option<Level> {
+    match value {
+        0 => Some(Level::Debug),
+        1 => Some(Level::Info),
+        2 => Some(Level::Warn),
+        3 => Some(Level::Error),
+        _ => None,
+    }
+}
+
+fn write_header(file: &mut File, unix_ms: u64, prefix: &str, local_time: bool) -> io::Result<()> {
+    let stamp = if local_time {
+        format_local_log_timestamp(unix_ms)
+    } else {
+        format_log_timestamp(unix_ms)
+    };
     let header = format!("\n=== {stamp} {prefix} ===\n");
     file.write_all(header.as_bytes())?;
     file.flush()
@@ -537,6 +626,7 @@ mod tests {
             console: false,
             max_bytes,
             clock: Some(clock),
+            ..LogOptions::default()
         }
     }
 
@@ -901,9 +991,13 @@ mod tests {
         assert_eq!(defaults.max_bytes, DEFAULT_MAX_BYTES);
         assert_eq!(DEFAULT_MAX_BYTES, 2 * 1024 * 1024);
         assert!(defaults.clock.is_none());
+        assert!(!defaults.local_time);
+        assert!(defaults.show_level);
         let defaults_debug = format!("{defaults:?}");
         assert!(defaults_debug.contains("min_level: Info"));
         assert!(defaults_debug.contains("clock_set: false"));
+        assert!(defaults_debug.contains("local_time: false"));
+        assert!(defaults_debug.contains("show_level: true"));
 
         let clock: Arc<dyn Clock> = test_clock();
         let with_clock = LogOptions {
@@ -929,5 +1023,41 @@ mod tests {
             expected_header("DroidExtend")
         );
         logger.close();
+    }
+
+    #[test]
+    fn local_time_and_level_toggles_apply_to_headers_and_lines() {
+        let dir = TestDir::new("local-verbose");
+        let path = dir.path().join("app.log");
+        let clock = test_clock();
+        let logger = Logger::open(
+            path.clone(),
+            "Local",
+            LogOptions {
+                local_time: true,
+                show_level: false,
+                min_level: Level::Info,
+                clock: Some(clock.clone()),
+                ..LogOptions::default()
+            },
+        );
+        let header = fs::read_to_string(&path).expect("read header");
+        let expected_stamp = crate::clock::format_local_log_timestamp(TEST_UNIX_MS);
+        assert_eq!(header, format!("\n=== {expected_stamp} Local ===\n"));
+        logger.info("simple line");
+        logger.debug("hidden debug");
+        logger.set_min_level(Level::Debug);
+        logger.set_show_level(true);
+        logger.debug("visible debug");
+        logger.close();
+        let content = fs::read_to_string(&path).expect("read log");
+        let local_time = crate::clock::format_local_log_time(TEST_UNIX_MS);
+        assert!(content.contains(&format!("{local_time} simple line\n")));
+        assert!(!content.contains("hidden debug"));
+        assert!(content.contains(&format!("{local_time} [DEBUG] visible debug\n")));
+        assert_eq!(logger.min_level(), Level::Debug);
+        assert!(logger.show_level());
+        let debug = format!("{logger:?}");
+        assert!(debug.contains("local_time: true"));
     }
 }

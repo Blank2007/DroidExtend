@@ -21,7 +21,7 @@
 
 * 画质、帧率、分辨率、刷新率、码率**全部可调**
 * 走 USB 数据线（adb），**不依赖 Wi-Fi、不需要同网段、不装任何第三方 App**
-* 电脑端：Rust 原生程序（`rust/` 下的 `dx-app` / `dx-shell` 等 crate；3.0.0 起默认宿主，不再需要 Python；3.0.1 起构建与发版也迁入 Rust 的 `xtask`，仓库不再含 Python 开发工具；3.0.2 修复 2.4.9 旧版程序内更新安装时报「您必须输入一个带驱动器盘符的完整路径」的问题），界面由系统自带的 WebView2 渲染（2.4.2 起）；采集走自带的原生采集器（桌面复制 → NVENC 硬件编码，不经过 ffmpeg），没有 NVIDIA 卡时自动用 ffmpeg 的 ddagrab
+* 电脑端：Rust 原生程序（`rust/` 下的 `dx-app` / `dx-shell` 等 crate；3.0.0 起默认宿主，不再需要 Python；3.0.1 起构建与发版也迁入 Rust 的 `xtask`，仓库不再含 Python 开发工具；3.0.2 修复 2.4.9 旧版程序内更新安装时报「您必须输入一个带驱动器盘符的完整路径」的问题；3.1.0 起程序启动时只请求一次管理员权限，之后整个会话不再弹 UAC，后台命令不再出现 PowerShell / cmd 控制台窗口，日志默认与 2.x 一样简洁并可在设置里勾选「完整日志」），界面由系统自带的 WebView2 渲染（2.4.2 起）；采集走自带的原生采集器（桌面复制 → NVENC 硬件编码，不经过 ffmpeg），没有 NVIDIA 卡时自动用 ffmpeg 的 ddagrab
 * 手机端：随包附带的 `dist/DroidExtend.apk`
 
 ---
@@ -47,10 +47,10 @@
 | 🧹 **停止即消失** | 点「停止」或直接退出程序，虚拟屏立刻从系统里摘掉，不留幽灵显示器；只拔线没点停止时，屏会先留在系统里，重连后点一次停止就收回 |
 | 🎛️ **全硬件链路** | 原生采集(零拷贝桌面复制) → `h264_nvenc`(GPU 编码) → `MediaCodec`(手机硬解)，采集编码几乎不吃 CPU；没有 NVIDIA 卡时自动回落 ffmpeg `ddagrab` |
 | 📦 **开箱即用** | 约 28 MB 的安装包（3.0.0 起不含 Python 运行时与 `_internal\`），ffmpeg / adb / 驱动 / APK 全在里面，装完不用再准备任何东西 |
-| 🔄 **校验过的更新包** | 更新校验（大小 / SHA256 / 文件格式，**校验不过就不装**）已在 Rust `dx-update` 中实现；3.0.0 的 GUI 尚未接入「检查更新 / 下载并安装」（返回 `E_UNIMPLEMENTED`，见「已知限制」），当前请从 Releases 手动下载安装包。2.4.9 仍提供程序内更新（2.4.9 下载 3.0.2 安装包时传入的 `/DIR=D:\` 问题已在 3.0.2 安装器中修复） |
+| 🔄 **校验过的更新包** | 更新校验（大小 / SHA256 / 文件格式，**校验不过就不装**）已在 Rust `dx-update` 中实现；3.1.0 的 GUI 尚未接入「检查更新 / 下载并安装」（返回 `E_UNIMPLEMENTED`，见「已知限制」），当前请从 Releases 手动下载安装包。2.4.9 仍提供程序内更新（2.4.9 下载 3.0.2 安装包时传入的 `/DIR=D:\` 问题已在 3.0.2 安装器中修复） |
 
 > **想直接拿现成的？**
-> * 安装程序 ⬇️ **[最新版本](https://github.com/Blank2007/DroidExtend/releases/latest)**（文件名形如 `DroidExtend-Setup-3.0.2.exe`，约 28 MB）
+> * 安装程序 ⬇️ **[最新版本](https://github.com/Blank2007/DroidExtend/releases/latest)**（文件名形如 `DroidExtend-Setup-3.1.0.exe`，约 28 MB）
 > * 手机端 App ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)**（约 160 KB）
 > * 想留在旧版或需要回退：2.4.9（Python + pywebview 宿主，可回退的旧稳定版）的安装包仍保留在 [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9)（`DroidExtend-Setup-2.4.9.exe`，约 41 MB）
 >
@@ -63,22 +63,22 @@
 放在 **[开发日志.md](开发日志.md)** 里（英文版：**[CHANGELOG.en.md](CHANGELOG.en.md)**），
 一版一节，附带当时的实测数据和踩过的坑。这里只讲怎么用。
 
-Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告见 [阶段0验收报告.md](docs/阶段0验收报告.md)；该阶段的云端备份发布为 [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1)（预发布，行为等同 2.4.9，不含 Rust 替换实现）。阶段 1（Rust workspace 与应用骨架）已验收（2026-12-15），验收报告见 [阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md)，云端备份发布为 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（预发布，行为等同 2.4.9，不含阶段 2 实现）。阶段 2（ADB 与 Android 设备管理）已验收（2026-12-16），验收报告见 [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md)，云端备份发布为 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)（预发布，行为等同 2.4.9，不含后续阶段实现）。每阶段验收后的 beta 预发布由 `tools/auto_release.py`（阶段 11 起为 `cargo xtask auto-release`，旧脚本已移除）自动完成（正文顶部固定三行 beta 警告），稳定版以 2.4.9 为准（3.0.0 起为 Rust GUI 宿主）。阶段 3（协议与会话管理）已完成实现与真机验证，并按用户指示于 2026-12-17 自动发布预发布 [v3.0.0-beta.4](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `49840877062` success）；验收报告见 [阶段3-协议与会话.md](docs/阶段3-协议与会话.md)。阶段 4（显示控制：`dx-display` 与 `display` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.5](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.5)（行为等同 2.4.9，不含后续阶段实现，待验收）；验收报告见 [阶段4-显示控制.md](docs/阶段4-显示控制.md)（英文：[STAGE4_DISPLAY_CONTROL.en.md](docs/STAGE4_DISPLAY_CONTROL.en.md)）。阶段 5（采集与媒体编排：`dx-media` 与 `dx-session` 测量链、`media` / `session --capture` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.6](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `50326151361` success）；验收报告见 [阶段5-采集与媒体编排.md](docs/阶段5-采集与媒体编排.md)（英文：[STAGE5_MEDIA_CAPTURE.en.md](docs/STAGE5_MEDIA_CAPTURE.en.md)）。阶段 6（输入与触摸移植：`dx-input`、`dx-session` 触摸集成与 `input` / `session --touch` CLI）已完成实现、独立验证与真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7)（行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告 §5.3 与 [开发日志.md](开发日志.md) §67）；验收报告见 [阶段6-输入与触摸.md](docs/阶段6-输入与触摸.md)（英文：[STAGE6_INPUT_AND_TOUCH.en.md](docs/STAGE6_INPUT_AND_TOUCH.en.md)）。阶段 7（GUI 与应用集成：Rust 原生窗口 `dx-shell` 与 opt-in 的 `dx-app gui` 宿主）已完成实现与真实窗口/真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.8](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8)（默认宿主仍是旧 pywebview `DroidExtend.exe`，行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告与 [开发日志.md](开发日志.md) §69）；验收报告见 [阶段7-GUI与应用集成.md](docs/阶段7-GUI与应用集成.md)（英文：[STAGE7_GUI_APP_INTEGRATION.en.md](docs/STAGE7_GUI_APP_INTEGRATION.en.md)）。阶段 8（Android 客户端适配：触摸认证握手与滚动归一化）已完成实现与真机矩阵验证（2026-12-19），验收报告见 [阶段8-Android客户端适配.md](docs/阶段8-Android客户端适配.md)（英文：[STAGE8_ANDROID_CLIENT_AUTH.en.md](docs/STAGE8_ANDROID_CLIENT_AUTH.en.md)）；Android 客户端改动已随预发布 [v3.0.0-beta.9](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9) 的 APK 构建生效（2026-12-19 自动发布；发布事实见验收报告 §7.3 与 [开发日志.md](开发日志.md) §71）。阶段 9（构建与升级链）已完成实现、本地验证与独立复验（2026-12-19，verifier PASS 限本地可验证边界）：`xtask` 新增 `verify-version`/`hash`/`build-info`/`build`/`release --dry-run` 子命令（构建/发布 dry-run 零副作用），安装器卸载默认保留用户数据并清理自启（`/DELETEUSERDATA` 才删数据、绝不删 token），`android/build.py` 增加 keystore 守卫，`tools/toolchain.lock.json` 固定工具链版本，`rust.yml` 增加版本/哈希校验与 Python 打包测试步骤；验收报告见 [阶段9-构建与升级链.md](docs/阶段9-构建与升级链.md)（英文：[STAGE9_BUILD_AND_UPGRADE.en.md](docs/STAGE9_BUILD_AND_UPGRADE.en.md)），证据见 `docs/evidence/stage9/`；预发布 [v3.0.0-beta.10](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.10) 已于 2026-12-19 自动发布（发布提交 `7d2bd03`，prerelease，`latest` 仍为 v2.4.9；发布事实见 [开发日志.md](开发日志.md) §73.3 与验收报告 §8.3；真实构建、UAC 安装/升级/卸载、CI runner 与 `dx-update` 端到端未验证）；旧 2.4.9 是 3.0.0 之前的默认宿主与最新稳定版（升级与回退路径见下）。阶段 10（默认宿主切换与 Python 运行时移除）已实现并随 3.0.0 正式版发布（2026-12-19）：安装后的 `DroidExtend.exe` 即 Rust GUI 宿主（由 `dx-app-3.0.0.exe` 改名，`gui` 子命令显式/隐式启动），Python 运行时、旧 pywebview 主机与 PyInstaller 打包链已移除，前端资源迁至 `rust/dx-shell/web`；验收报告见 [阶段10-3.0.0正式版与Python移除.md](docs/阶段10-3.0.0正式版与Python移除.md)（英文：[STAGE10_3_0_0_RELEASE.en.md](docs/STAGE10_3_0_0_RELEASE.en.md)），验证与发布事实见 [开发日志.md](开发日志.md) §75 与发布页 [v3.0.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0)（正式版，release id `488608897`，`prerelease=false`；发布后 `latest` 已指向 `v3.0.0`；发布提交 `68d2fa0`，6 个资产大小/SHA-256 见发布页与开发日志 §75.3）；2.4.9（Python 宿主）保留安装包、分支与 tag，可随时回退。阶段 11（构建/发版/测试工具链迁入 `xtask`、移除全部 Python 开发工具、修复自启项归属 MINOR-1，并修复真机完整测试发现的两个用户可见缺陷：mirror 模式按被镜像显示器原生分辨率完整输出、设置页复选框状态同步）已完成实现、本地验证与真机完整测试（2026-12-19）；正式版 [v3.0.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.1) 已于 2026-12-19 17:52:04 +08 发布（release id `488964569`，`prerelease=false`、`draft=false`，发布后 `latest` 已指向 `v3.0.1`；发布提交 `0278e50`，annotated tag `v3.0.1`，6 个资产大小/SHA-256 与自动追加的「### 校验」表见发布页与 [开发日志.md](开发日志.md) §77.3）；`Rust CI` 在发布提交 `0278e50` 上因 `xtask` 的 1 个 CRLF 版本重写测试失败，fix-forward 提交 `a7e9d90` 修复后 CI run `50474774336` success（tag 与产物不变，修复后本地门禁 31 套件 / 1368 passed）；独立 verifier 结论 `PASS`（本地可验证范围，带边界；BLOCKER 0 / MAJOR 0，MINOR-1..6 与 GAP-1/3/4、UNVERIFIED-2 关闭，GAP-2/5 与 UNVERIFIED-3 仍开放）；验收报告见 [阶段11-构建发版迁移与3.0.1.md](docs/阶段11-构建发版迁移与3.0.1.md)（英文：[STAGE11_NATIVE_TOOLCHAIN_AND_3_0_1.en.md](docs/STAGE11_NATIVE_TOOLCHAIN_AND_3_0_1.en.md)），证据见 `docs/evidence/stage11/`。阶段 12（3.0.2 hotfix）修复了 2.4.9 应用内更新失败的问题：2.4.9 的旧更新器把 `/DIR=D:\` 传给安装程序，Inno Setup 拒绝驱动器根目录并报「您必须输入一个带驱动器盘符的完整路径」，安装以退出码 1 结束；3.0.2 安装器在 `InitializeWizard` 中识别不可用的 `/DIR` 值并回退到旧的安装路径或默认目录（安装日志记录 `Ignoring unusable /DIR value`），合法的 `/DIR` 不受影响；真实 2.4.9→3.0.2 升级两次成功（19:58 早期构建 20.28 s；20:40 最终冻结包 `6e5b974f…` 6.12 s，用户点击 UAC，退出码 0）与升级后冒烟 9/9 通过。验收报告见 [阶段12-修复2.4.9应用内更新失败与3.0.2.md](docs/阶段12-修复2.4.9应用内更新失败与3.0.2.md)（英文：[STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md](docs/STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md)）；正式版 [v3.0.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.2) 已于 2026-12-19 21:52:35 +08 发布（release id `489128311`，`prerelease=false`、`draft=false`，发布后 `latest` 已指向 `v3.0.2`；发布提交 `de34e9a`，annotated tag `v3.0.2`，6 个资产大小/SHA-256 与自动追加的「### 校验」表见发布页与 [开发日志.md](开发日志.md) §78.3）；`Rust CI` run `50495409668` 在发布提交 `de34e9a` 上 success。
+Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告见 [阶段0验收报告.md](docs/阶段0验收报告.md)；该阶段的云端备份发布为 [v3.0.0-beta.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.1)（预发布，行为等同 2.4.9，不含 Rust 替换实现）。阶段 1（Rust workspace 与应用骨架）已验收（2026-12-15），验收报告见 [阶段1-工作区与应用骨架.md](docs/阶段1-工作区与应用骨架.md)，云端备份发布为 [v3.0.0-beta.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.2)（预发布，行为等同 2.4.9，不含阶段 2 实现）。阶段 2（ADB 与 Android 设备管理）已验收（2026-12-16），验收报告见 [阶段2-ADB与Android设备管理.md](docs/阶段2-ADB与Android设备管理.md)，云端备份发布为 [v3.0.0-beta.3](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.3)（预发布，行为等同 2.4.9，不含后续阶段实现）。每阶段验收后的 beta 预发布由 `tools/auto_release.py`（阶段 11 起为 `cargo xtask auto-release`，旧脚本已移除）自动完成（正文顶部固定三行 beta 警告），稳定版以 2.4.9 为准（3.0.0 起为 Rust GUI 宿主）。阶段 3（协议与会话管理）已完成实现与真机验证，并按用户指示于 2026-12-17 自动发布预发布 [v3.0.0-beta.4](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.4)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `49840877062` success）；验收报告见 [阶段3-协议与会话.md](docs/阶段3-协议与会话.md)。阶段 4（显示控制：`dx-display` 与 `display` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.5](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.5)（行为等同 2.4.9，不含后续阶段实现，待验收）；验收报告见 [阶段4-显示控制.md](docs/阶段4-显示控制.md)（英文：[STAGE4_DISPLAY_CONTROL.en.md](docs/STAGE4_DISPLAY_CONTROL.en.md)）。阶段 5（采集与媒体编排：`dx-media` 与 `dx-session` 测量链、`media` / `session --capture` CLI）已完成实现、独立验证与真机验证（2026-12-18），并按用户指示自动发布预发布 [v3.0.0-beta.6](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.6)（行为等同 2.4.9，不含后续阶段实现，待验收；`Rust CI` run `50326151361` success）；验收报告见 [阶段5-采集与媒体编排.md](docs/阶段5-采集与媒体编排.md)（英文：[STAGE5_MEDIA_CAPTURE.en.md](docs/STAGE5_MEDIA_CAPTURE.en.md)）。阶段 6（输入与触摸移植：`dx-input`、`dx-session` 触摸集成与 `input` / `session --touch` CLI）已完成实现、独立验证与真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.7](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.7)（行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告 §5.3 与 [开发日志.md](开发日志.md) §67）；验收报告见 [阶段6-输入与触摸.md](docs/阶段6-输入与触摸.md)（英文：[STAGE6_INPUT_AND_TOUCH.en.md](docs/STAGE6_INPUT_AND_TOUCH.en.md)）。阶段 7（GUI 与应用集成：Rust 原生窗口 `dx-shell` 与 opt-in 的 `dx-app gui` 宿主）已完成实现与真实窗口/真机验证（2026-12-19），并按用户指示由 `tools/auto_release.py` 自动发布预发布 [v3.0.0-beta.8](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.8)（默认宿主仍是旧 pywebview `DroidExtend.exe`，行为等同 2.4.9，不含后续阶段实现，待验收；发布事实见验收报告与 [开发日志.md](开发日志.md) §69）；验收报告见 [阶段7-GUI与应用集成.md](docs/阶段7-GUI与应用集成.md)（英文：[STAGE7_GUI_APP_INTEGRATION.en.md](docs/STAGE7_GUI_APP_INTEGRATION.en.md)）。阶段 8（Android 客户端适配：触摸认证握手与滚动归一化）已完成实现与真机矩阵验证（2026-12-19），验收报告见 [阶段8-Android客户端适配.md](docs/阶段8-Android客户端适配.md)（英文：[STAGE8_ANDROID_CLIENT_AUTH.en.md](docs/STAGE8_ANDROID_CLIENT_AUTH.en.md)）；Android 客户端改动已随预发布 [v3.0.0-beta.9](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.9) 的 APK 构建生效（2026-12-19 自动发布；发布事实见验收报告 §7.3 与 [开发日志.md](开发日志.md) §71）。阶段 9（构建与升级链）已完成实现、本地验证与独立复验（2026-12-19，verifier PASS 限本地可验证边界）：`xtask` 新增 `verify-version`/`hash`/`build-info`/`build`/`release --dry-run` 子命令（构建/发布 dry-run 零副作用），安装器卸载默认保留用户数据并清理自启（`/DELETEUSERDATA` 才删数据、绝不删 token），`android/build.py` 增加 keystore 守卫，`tools/toolchain.lock.json` 固定工具链版本，`rust.yml` 增加版本/哈希校验与 Python 打包测试步骤；验收报告见 [阶段9-构建与升级链.md](docs/阶段9-构建与升级链.md)（英文：[STAGE9_BUILD_AND_UPGRADE.en.md](docs/STAGE9_BUILD_AND_UPGRADE.en.md)），证据见 `docs/evidence/stage9/`；预发布 [v3.0.0-beta.10](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0-beta.10) 已于 2026-12-19 自动发布（发布提交 `7d2bd03`，prerelease，`latest` 仍为 v2.4.9；发布事实见 [开发日志.md](开发日志.md) §73.3 与验收报告 §8.3；真实构建、UAC 安装/升级/卸载、CI runner 与 `dx-update` 端到端未验证）；旧 2.4.9 是 3.0.0 之前的默认宿主与最新稳定版（升级与回退路径见下）。阶段 10（默认宿主切换与 Python 运行时移除）已实现并随 3.0.0 正式版发布（2026-12-19）：安装后的 `DroidExtend.exe` 即 Rust GUI 宿主（由 `dx-app-3.0.0.exe` 改名，`gui` 子命令显式/隐式启动），Python 运行时、旧 pywebview 主机与 PyInstaller 打包链已移除，前端资源迁至 `rust/dx-shell/web`；验收报告见 [阶段10-3.0.0正式版与Python移除.md](docs/阶段10-3.0.0正式版与Python移除.md)（英文：[STAGE10_3_0_0_RELEASE.en.md](docs/STAGE10_3_0_0_RELEASE.en.md)），验证与发布事实见 [开发日志.md](开发日志.md) §75 与发布页 [v3.0.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.0)（正式版，release id `488608897`，`prerelease=false`；发布后 `latest` 已指向 `v3.0.0`；发布提交 `68d2fa0`，6 个资产大小/SHA-256 见发布页与开发日志 §75.3）；2.4.9（Python 宿主）保留安装包、分支与 tag，可随时回退。阶段 11（构建/发版/测试工具链迁入 `xtask`、移除全部 Python 开发工具、修复自启项归属 MINOR-1，并修复真机完整测试发现的两个用户可见缺陷：mirror 模式按被镜像显示器原生分辨率完整输出、设置页复选框状态同步）已完成实现、本地验证与真机完整测试（2026-12-19）；正式版 [v3.0.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.1) 已于 2026-12-19 17:52:04 +08 发布（release id `488964569`，`prerelease=false`、`draft=false`，发布后 `latest` 已指向 `v3.0.1`；发布提交 `0278e50`，annotated tag `v3.0.1`，6 个资产大小/SHA-256 与自动追加的「### 校验」表见发布页与 [开发日志.md](开发日志.md) §77.3）；`Rust CI` 在发布提交 `0278e50` 上因 `xtask` 的 1 个 CRLF 版本重写测试失败，fix-forward 提交 `a7e9d90` 修复后 CI run `50474774336` success（tag 与产物不变，修复后本地门禁 31 套件 / 1368 passed）；独立 verifier 结论 `PASS`（本地可验证范围，带边界；BLOCKER 0 / MAJOR 0，MINOR-1..6 与 GAP-1/3/4、UNVERIFIED-2 关闭，GAP-2/5 与 UNVERIFIED-3 仍开放）；验收报告见 [阶段11-构建发版迁移与3.0.1.md](docs/阶段11-构建发版迁移与3.0.1.md)（英文：[STAGE11_NATIVE_TOOLCHAIN_AND_3_0_1.en.md](docs/STAGE11_NATIVE_TOOLCHAIN_AND_3_0_1.en.md)），证据见 `docs/evidence/stage11/`。阶段 12（3.0.2 hotfix）修复了 2.4.9 应用内更新失败的问题：2.4.9 的旧更新器把 `/DIR=D:\` 传给安装程序，Inno Setup 拒绝驱动器根目录并报「您必须输入一个带驱动器盘符的完整路径」，安装以退出码 1 结束；3.0.2 安装器在 `InitializeWizard` 中识别不可用的 `/DIR` 值并回退到旧的安装路径或默认目录（安装日志记录 `Ignoring unusable /DIR value`），合法的 `/DIR` 不受影响；真实 2.4.9→3.0.2 升级两次成功（19:58 早期构建 20.28 s；20:40 最终冻结包 `6e5b974f…` 6.12 s，用户点击 UAC，退出码 0）与升级后冒烟 9/9 通过。验收报告见 [阶段12-修复2.4.9应用内更新失败与3.0.2.md](docs/阶段12-修复2.4.9应用内更新失败与3.0.2.md)（英文：[STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md](docs/STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md)）；正式版 [v3.0.2](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.2) 已于 2026-12-19 21:52:35 +08 发布（release id `489128311`，`prerelease=false`、`draft=false`，发布后 `latest` 已指向 `v3.0.2`；发布提交 `de34e9a`，annotated tag `v3.0.2`，6 个资产大小/SHA-256 与自动追加的「### 校验」表见发布页与 [开发日志.md](开发日志.md) §78.3）；`Rust CI` run `50495409668` 在发布提交 `de34e9a` 上 success。阶段 13（3.1.0：启动一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档）已完成实现、真机验证与独立 verifier 复核（2026-12-20）：GUI 与 `--fix-display` 在启动时经 `ShellExecuteExW runas` 自提权一次，整个会话内驱动启用/禁用/重启不再弹 UAC（`consent.exe` 全程 1 次、关窗 0 次）；设备节点操作改为原生 `pnputil`，`reg`/`schtasks`/采集/ffmpeg/adb 等全部隐藏运行，托盘通知改原生气泡；日志默认与 2.x 一样简洁（本地时间、无 `[INFO]`/`[DEBUG]`、隐藏 `[native]` 诊断与鼠标绘制细节），设置页新增「完整日志」开关（`logVerbose`）。真机证据：扩展屏 UAC 自提权探针 21/22（唯一失败为非提权探针 `WM_CLOSE` 被 UIPI 拦截）+ 手动关窗 5/5；最终 exe 全量 e2e 163/163；日志探针 28/28 与 34/34；GUI 稳定性按用户要求提前收束（21 分钟、43 采样、4 次交互正常、存活）。验收报告见 [阶段13-UAC自提权去窗口与日志两档.md](docs/阶段13-UAC自提权去窗口与日志两档.md)（英文：[STAGE13_UAC_ELEVATION_WINDOWLESS_LOGS.en.md](docs/STAGE13_UAC_ELEVATION_WINDOWLESS_LOGS.en.md)），证据见 `docs/evidence/stage13/`；3.1.0 正式版发布事实见验收报告 §5.2 与 [开发日志.md](开发日志.md) §79。
 
 ---
 
-## 已知限制（3.0.2）
+## 已知限制（3.1.0）
 
-3.0.2 沿用 3.0.0 的 Rust GUI 宿主（`rust/`）。下面这些地方和 2.4.9 不一样，或者还没验证到：
+3.1.0 沿用 3.0.0 的 Rust GUI 宿主（`rust/`）。下面这些地方和 2.4.9 不一样，或者还没验证到：
 
-* **5 个界面入口暂未实现**：设置页的「检查更新」「下载并安装」，设备页「诊断与工具」里的「测一下数据线速度」「光标绘制检测」「安装 USB 驱动」。在 3.0.2 里点它们会返回 `E_UNIMPLEMENTED`（不假装成功）；需要更新请从 [Releases](https://github.com/Blank2007/DroidExtend/releases) 手动下载安装包，需要测速或安装 USB 驱动等可先用 2.4.9。
-* **安装器的 UAC 与升级边界**：阶段 12 已真实演练 2.4.9→3.0.2 升级两次（19:58 早期构建 20.28 s；20:40 最终冻结包 28,164,666 B / `6e5b974f…` 6.12 s；用户点击 UAC，退出码 0；升级后冒烟 9/9；证据 `docs/evidence/stage12/` 与验收报告），验证了安装器对 `/DIR=D:\` 的容错与升级覆盖。Inno Setup 输出带时间戳、不可字节级复现，冻结后未重建；冻结安装包内嵌的是 20:34 的 README 快照（仍含 `RELEASE_FACTS` 占位标记 且只记 19:58 首次升级），仓库与 docs 已回填完整事实。全新安装、真实卸载、2.4.9 GUI 内点击更新的下载环节以及其他旧版本逐项升级仍需在正常桌面环境确认；本阶段验证由 lead 复核（独立验证代理因上游配额 429 未运行）。
+* **5 个界面入口暂未实现**：设置页的「检查更新」「下载并安装」，设备页「诊断与工具」里的「测一下数据线速度」「光标绘制检测」「安装 USB 驱动」。在 3.1.0 里点它们会返回 `E_UNIMPLEMENTED`（不假装成功）；需要更新请从 [Releases](https://github.com/Blank2007/DroidExtend/releases) 手动下载安装包，需要测速或安装 USB 驱动等可先用 2.4.9。
+* **UAC 与升级边界**：3.1.0 起 GUI 启动时只请求一次管理员权限（`ShellExecuteExW runas`；取消或失败会弹窗说明并退出，退出码 1）；安装器仍是 `PrivilegesRequired=admin`，安装本身仍会弹一次 UAC。阶段 13 在真机上验证了启动自提权（整个扩展屏会话期间 `consent.exe` 只出现 1 次，流开始后 0 次，关窗收尾 0 次）；安装器相对 3.0.2 仅改 AppVer 与内嵌 README，没有重新演练真实安装 / 升级 / 卸载（3.0.2 已演练两次 2.4.9→3.0.2 升级）；冻结安装包内嵌的是 3.1.0 发布前的 README 快照。
 * **Rust crates 第三方许可清单仍缺**：`第三方组件许可.txt` 只列主要第三方组件（VDD、nefcon、FFmpeg、adb、R8/D8、WebView2、Inno Setup 与没有用到的），未包含完整 Rust crates 许可报告（`cargo metadata` / `cargo deny`）。
 * **多指触摸、锁屏等场景未在真机上验证**：阶段 6 的多指驳回、锁屏限制等只在 loopback 与单元测试覆盖；Win32 `SendInput` 被拒绝/吞掉的分支只在源码层审查。触摸认证默认 `compat`（旧 2.4.9 APK 仍可连）；`strict` 会拒绝旧 APK 的触摸。
-* **开机自启在非提权环境下回退到当前用户 Run 键**：`DroidExtend.exe` 以 asInvoker 运行（无 UAC manifest），非提权环境下 `schtasks /Create /SC ONLOGON /RL HIGHEST` 返回 `Access is denied`（`/SC ONCE` 可用；2.4.9 同样先试 schtasks 再回退），因此显式开启自启会回退写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自己的值并记录日志「已设置开机自动启动：…」，关闭时删除；外来项（指向其它副本）保留并记录日志，不会清掉。
-* **触摸通道关闭再打开后的第一次点按用于重连**：Android `InputClient` 只在写失败时才发现旧连接已断开，重新开启触摸后的第一次点按会触发重连（该次点按不生效），之后恢复正常；3.0.0 APK 同样行为（`classes.dex` 相同），不是 3.0.2 的回归。
-* **真机完整测试与剩余边界**：阶段 11 已完成真机完整测试（2026-12-19 全量合并轮 163/163：mirror60 47/47、mirror30 24/24、mirror120 24/24、auto 26/26、ui 20/20、minor1 22/22；修复后手机显示完整 2560×1600 桌面、绿窗 bbox 误差 0/-1 px、触摸映射精确）；40 分钟 GUI 稳定性测试 PASS（16:44:40 启动，2403.8 s，samples 80：window_alive 80/80、responsive 80/80、crash=0、RSS +0.75 MB、交互 7/7、截图 8/8，证据 `docs/evidence/stage11/real-device/stability/`）；多指触摸、锁屏/来电中断与 Win32 `SendInput` 异常分支仍沿用阶段 6 的未验证边界。
-* **`STAGE` 常量仍为 7 / `gui-app-integration`**：这是历史值，`--version` 输出 `DroidExtend 3.0.2 (stage 7: gui-app-integration)`。
+* **开机自启与非提权模式**：正常启动时程序已自提权，显式开启自启会通过 `schtasks /Create /SC ONLOGON /RL HIGHEST` 写入计划任务；在以 `--no-elevate` / `DX_NO_ELEVATE` 启动的非提权模式下，`schtasks` 返回 `Access is denied`，会回退写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自己的值并记录日志「已设置开机自动启动：…」，关闭时删除；外来项（指向其它副本）保留并记录日志，不会清掉。
+* **触摸通道关闭再打开后的第一次点按用于重连**：Android `InputClient` 只在写失败时才发现旧连接已断开，重新开启触摸后的第一次点按会触发重连（该次点按不生效），之后恢复正常；3.0.0 APK 同样行为（`classes.dex` 相同），不是 3.1.0 的回归。
+* **真机完整测试与剩余边界**：阶段 13 用最终 exe `a3d1daaf…` 完成 mirror 全量真机 e2e 163/163（2026-12-20：mirror60 47/47、mirror30 24/24、mirror120 首轮 23/24、单跑 24/24、auto 26/26、ui 20/20、minor1 22/22）；扩展屏 UAC 自提权探针 21/22（唯一失败为非提权探针 `WM_CLOSE` 被 UIPI 拦截）加用户手动关窗收尾 5/5，`consent.exe` 全程仅 1 次、关窗 0 次、无控制台/shell 窗口；日志探针 28/28 与 34/34；阶段 13 的 GUI 稳定性测试按用户要求于 21 分钟提前结束（1260 s / 2400 s，43 采样，4 次交互正常，存活，RSS 27.15 MB），**没有跑满 40 分钟**（阶段 11 曾 PASS 一次 40 分钟：16:44:40 启动，2403.8 s，samples 80，证据 `docs/evidence/stage11/real-device/stability/`）；多指触摸、锁屏/来电中断与 Win32 `SendInput` 异常分支仍沿用阶段 6 的未验证边界。
+* **`STAGE` 常量仍为 7 / `gui-app-integration`**：这是历史值，`--version` 输出 `DroidExtend 3.1.0 (stage 7: gui-app-integration)`。
 
 ---
 
@@ -110,7 +110,7 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 
 > 安装包只往你的用户目录里放文件，**不动系统**。之所以仍要一次管理员权限，
 > 是因为程序运行时要往自己的目录里写 adb 的临时文件（装在 `Program Files` 下时普通权限写不进去）。
-> 虚拟显示驱动是另一件事：由程序里「设置 → 设备 → 安装 / 修复驱动」单独装（见下面第 1 步），那一步会再弹一次 UAC。
+> 虚拟显示驱动是另一件事：由程序里「设置 → 设备 → 安装 / 修复驱动」单独装（见下面第 1 步）；3.1.0 起程序启动时已请求过一次管理员权限，装驱动不会再单独弹 UAC。
 
 ---
 
@@ -118,10 +118,9 @@ Rust 重写按阶段推进。阶段 0（基线与准入冻结）的验收报告�
 
 ### 1. 装虚拟显示器驱动（只需一次）
 
-**装过安装包的话**：打开 DroidExtend → 点标题栏右边的 **≡** → 左侧 **设备** →
-**「安装 / 修复驱动」** → 弹出 UAC 时点“**是**”。
+**装过安装包的话**：打开 DroidExtend，在启动时的 UAC 弹窗点一次“**是**”（之后整个运行期间不再弹 UAC）→ 点标题栏右边的 **≡** → 左侧 **设备** → **「安装 / 修复驱动」**。
 
-**用免安装版的话**：双击 **`安装虚拟显示器驱动.bat`** → 同样点“**是**”。
+**用免安装版的话**：双击 **DroidExtend.exe**，同样在启动时的 UAC 弹窗点一次“**是**”；管理员命令提示符下运行 **`安装虚拟显示器驱动.bat`** 也可以。
 
 大约 10 秒后日志里出现 `device ROOT\DISPLAY\0001  status=OK` 就成功了。
 
@@ -310,7 +309,7 @@ Windows 设置里关掉了本程序的通知、或者开着「专注助手」—
 两个文件永远待在**同一个目录**里：
 
 * `settings.json` —— 你调好的分辨率 / 帧率 / 码率 / 模式 / 屏幕位置 / 窗口大小
-* `DroidExtend.log` —— 运行日志（界面日志区里那些行，同一个文件里也有；超过 2 MB 自动滚成 `.1`）
+* `DroidExtend.log` —— 运行日志（界面日志区里那些行，同一个文件里也有；超过 2 MB 自动滚成 `.1`）。3.1.0 起默认和 2.x 一样简洁：只留用户关心的行，用本地时间、不带 `[INFO]`/`[DEBUG]` 之类级别标签，隐藏 `[native]` 调试与鼠标绘制细节；想看全部诊断就在 `≡ → 设置 → 启动与退出 → 日志` 勾选「完整日志（包含诊断和鼠标绘制细节）」（即 `settings.json` 的 `logVerbose`）
 
 默认就是**程序所在目录**——用安装包装的话，就是你安装时选的那个目录。
 `≡ → 设置 → 关于 → 目录` 里有两个按钮：「打开程序目录」「打开配置目录」，直接在资源管理器里打开。日志卡右上角还有「复制」「另存」「清空」「展开 —— 展开后铺满整个窗口」。
@@ -586,32 +585,21 @@ A：有，而且跟驱动装没装好、模式表有多大都没关系。一块*
 
 **1.9.2 起**，程序会：① 从驱动**此刻**报的模式表里挑最接近的一个再 attach；② 每一轮重新解析显示号（日志里的「显示号变了：…」）；③ 六轮都不行就**重启一次驱动设备节点**再试三轮（日志「重启虚拟屏的设备节点再试」「重启驱动之后它上桌面了」）；④ 仍然失败时打一行「诊断：…」，把驱动状态、设备节点开关、适配器、显示器个数、可用模式数、桌面路径数都写出来。真遇到还是开不起来，把带「诊断：」的那一行连同前后十行发到 issue 里就够了。
 
-**Q：点「安装 / 修复驱动」只弹一句「驱动安装未成功，详见日志」，日志里也没有内容？**
-A：**1.8.7 起这种情况会直接说明原因**，不再只说「详见日志」。日志一字没有、退出码是
-`4294901760`（0xFFFF0000）的时候，几乎只有一个原因：这台机器上的 Windows PowerShell
-起不来 —— 安装脚本一行都没跑，所以日志才会是空的。常见于「纯净版」、LTSC 一类精简过的
-Windows。修法：在「管理员: 命令提示符」里依次运行
-
-```powershell
-sfc /scannow
-DISM /Online /Cleanup-Image /RestoreHealth
-```
-
-或安装 [PowerShell 7](https://aka.ms/powershell) 之后再点一次按钮。程序启动日志里现在会先写一行
-`PowerShell: …`（版本号 + 路径），那一行写着「没有可用的 PowerShell」就是这个问题。
-
-**还是装不上怎么办？** 1.8.7 起，安装失败时程序会问一句「驱动没装上，用备用方式再试一次？」——这是**一条完全不用 PowerShell 的安装路**：只用 Windows 自带的 `certutil` 和随包的 `nefcon` 把驱动装进去（签名者证书随包装在 `tools\vdd_signer.cer`），做的事和原来的脚本一样。同意之后会再弹一次 UAC，装完照常提示结果，失败时同样把日志最后几行摊在弹窗里。
+**Q：点「安装 / 修复驱动」失败或没有反应？**
+A：**3.1.0 起驱动开关不再经过 PowerShell**，而是直接调用系统自带的 `pnputil`（隐藏运行，不弹窗口）；只有安装 / 卸载驱动仍在后台隐藏运行随包的 `tools\vdd_install.ps1` / `tools\vdd_uninstall.ps1`。
+如果这台机器上的 Windows PowerShell 起不来（常见于「纯净版」、LTSC 一类精简过的 Windows，脚本一行都没跑，所以日志会是空的），可以用管理员身份打开命令提示符，运行 `tools\vdd_install_cmd.bat` —— 这是一条**完全不用 PowerShell 的安装路**：只用 Windows 自带的 `certutil` 和随包的 `nefcon` 把驱动装进去（签名者证书随包装在 `tools\vdd_signer.cer`）。
+启动日志不再打印 `PowerShell:` 行；在以 `--no-elevate` / `DX_NO_ELEVATE` 非提权方式启动时，需要管理员权限的操作会直接提示「没有管理员权限」。
 
 
 **Q：怎么升级到新版本？**
-A：3.0.2 的 Rust GUI 里「检查更新 / 下载并安装」两个入口暂未实现（返回 `E_UNIMPLEMENTED`，见「已知限制」），
+A：3.1.0 的 Rust GUI 里「检查更新 / 下载并安装」两个入口暂未实现（返回 `E_UNIMPLEMENTED`，见「已知限制」），
 请从 [Releases](https://github.com/Blank2007/DroidExtend/releases) 手动下载新的安装程序，退出 DroidExtend 后覆盖安装：
 安装器会先结束运行中的 `DroidExtend.exe`，覆盖旧卸载日志并清理旧 `_internal` / `_runtime` 目录（升级后再卸载不会误删设置），
 备份 `settings.json`（防御性，新文件就位后若缺失则恢复），清理旧的自启项并重写为 `gui` 启动。
 更新包校验逻辑（地址必须是 GitHub 官方域名 https、官方必须给出 SHA256、字节数一致、SHA256 匹配、文件开头是 `MZ`——**任何一条不过就不安装**）
 已在 `dx-update` 中实现，GUI 接入在后续阶段完成。
 2.4.9（旧 Python 宿主，可回退）保留原来的程序内「检查更新」，具体提示以它读到的 GitHub 最新发布为准。
-想看测试版：2.4.9 的同一页勾上「测试版也算上」会把 beta 一起看；3.0.x 当前请直接到 Releases 页面选预发布版本。
+想看测试版：2.4.9 的同一页勾上「测试版也算上」会把 beta 一起看；3.1.0 当前请直接到 Releases 页面选预发布版本。
 测试版是拿来试新东西的，可能不稳，不想尝鲜就保持不装。
 
 **Q：更新时提示“本程序没有代码签名证书”，是不是不安全？**
@@ -621,7 +609,7 @@ A：这是实情，得说清楚：这个项目没有买（也不打算买）代�
 正文里的校验表，两处必须对得上才会安装。这能挡住下载被篡改、被中间人换包、
 以及代理返回半截文件，但挡不住「GitHub 仓库本身被人控制」这种前提性攻击。
 介意的话可以只从 [Releases](https://github.com/Blank2007/DroidExtend/releases)
-页面手动下载，并自己核对那里的 SHA256。3.0.2 当前正是手动下载安装包，请在下载后核对 release 页给出的校验表。
+页面手动下载，并自己核对那里的 SHA256。3.1.0 当前正是手动下载安装包，请在下载后核对 release 页给出的校验表。
 
 **Q：手机画面上只有壁纸和任务栏，看着跟主屏一模一样？**
 A：这正是**扩展成功**的样子 —— 新接上的显示器默认就是一张同样的壁纸，
@@ -736,15 +724,15 @@ cargo xtask build installer     # 自动查找 ISCC（DX_ISCC → %LOCALAPPDATA%
 正式版（不带 beta 警告）：
 
 ```powershell
-cargo xtask release 3.0.2 --notes dist\notes-3.0.2.release.md `
-  --asset dist\Stage12-AcceptanceReport-zh.md --asset dist\Stage12-AcceptanceReport-en.md `
-  --asset dist\Stage12-Evidence-and-Release.zip --branch rust-rewrite
+cargo xtask release 3.1.0 --notes dist\notes-3.1.0.release.md `
+  --asset dist\Stage13-AcceptanceReport-zh.md --asset dist\Stage13-AcceptanceReport-en.md `
+  --asset dist\Stage13-Evidence-and-Release.zip --branch rust-rewrite
 ```
 
 beta 预发布：
 
 ```powershell
-cargo xtask auto-release 3.0.3 --notes dist\notes-3.0.3.release.md
+cargo xtask auto-release 3.1.1 --notes dist\notes-3.1.1.release.md
 ```
 
 * `release` 只发布不重建：先 `cargo xtask build all` 并人工检查产物；它负责 `set-version` 等版本同步、`git add` / `commit` / annotated tag / push、GitHub Release 与资产上传，并在正文末尾追加各资产大小与 SHA256 的「校验」表（笔记已含 `## 校验` 或 `### 校验` 时不重复追加）。支持 `--dry-run`、`--prerelease`、`--bump`、`--message`、`--build`。

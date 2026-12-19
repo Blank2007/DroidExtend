@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "passed": 5,
+  "total": 5,
+  "checks": [
+    {
+      "name": "window_closed_by_user",
+      "ok": true,
+      "detail": "exit after 140.8s"
+    },
+    {
+      "name": "no_uac_on_close",
+      "ok": true,
+      "detail": "consent episodes=0"
+    },
+    {
+      "name": "log_clean_shutdown",
+      "ok": true,
+      "detail": "tail: 02:21:58 退出前把虚拟显示器设备节点禁用了。 | 02:21:58 虚拟屏已彻底关闭（0.0 秒）：设备节点已禁用，重启也不会自己回来 | 02:22:01 已撤掉 adb 端口转发并关掉 adb 服务。 | 02:22:01 收尾完成，退出。"
+    },
+    {
+      "name": "vdd_released_after_quit",
+      "ok": true,
+      "detail": "monitors=1 ours=0 vdd_enabled=False state=node nodes=[{'id': 'ROOT\\\\DISPLAY\\\\0001', 'problem': 22, 'status': 'Error'}]"
+    },
+    {
+      "name": "no_leftover_capture_or_consent",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "before": {
+    "monitors": 2,
+    "ours": 1,
+    "state": "ready",
+    "vdd_enabled": true,
+    "vdd_state": "ready",
+    "nodes": [
+      {
+        "id": "ROOT\\DISPLAY\\0001",
+        "problem": 0,
+        "status": "OK"
+      }
+    ]
+  },
+  "after": {
+    "monitors": 1,
+    "ours": 0,
+    "state": "node",
+    "vdd_enabled": false,
+    "vdd_state": "node",
+    "nodes": [
+      {
+        "id": "ROOT\\DISPLAY\\0001",
+        "problem": 22,
+        "status": "Error"
+      }
+    ]
+  },
+  "closed": true,
+  "exit_elapsed_s": 140.85,
+  "consent_episodes": [],
+  "tail": [
+    "02:17:40 采集 60 fps · 发送 9.4 Mbps · 手机 收 60 fps / 显示 60 fps · 17 ms",
+    "02:21:58   native 采集已停止: 帧 15985，字节 304775904，dropped 0",
+    "02:21:58 会话已停止",
+    "02:21:58 已停流，把虚拟屏从桌面摘下来了",
+    "02:21:58 桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY31",
+    "02:21:58 已关闭残留的虚拟屏 \\\\.\\DISPLAY31",
+    "02:21:58 退出前把虚拟显示器设备节点禁用了。",
+    "02:21:58 虚拟屏已彻底关闭（0.0 秒）：设备节点已禁用，重启也不会自己回来",
+    "02:22:01 已撤掉 adb 端口转发并关掉 adb 服务。",
+    "02:22:01 收尾完成，退出。"
+  ]
+}

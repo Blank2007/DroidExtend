@@ -528,6 +528,12 @@ function renderBoot(box, f) {
   }
   s3.appendChild(line("", off));
   box.appendChild(s3);
+
+  const sLog = section("日志");
+  sLog.appendChild(line("", check("logVerbose", f.logVerbose, "完整日志（包含诊断和鼠标绘制细节）")));
+  sLog.appendChild(line("", el("div", "note",
+    "关闭时只记录与 2.x 版一致的常规日志；排查问题时再打开，日志会详细记录采集、画面与鼠标绘制细节。")));
+  box.appendChild(sLog);
 }
 function selectBoxWait(cur) {
   const d = el("div", "sel");

@@ -18,7 +18,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use dx_core::clock::{format_log_time, now_unix_ms, SystemClock};
+use dx_core::clock::{format_local_log_time, now_unix_ms, SystemClock};
 use dx_core::i18n::{resolve_code, Language, SystemLanguage};
 use dx_core::log::{Level, LogOptions, Logger};
 use dx_core::paths::{PathEnvironment, PathResolver};
@@ -127,14 +127,10 @@ const RATE_CONTROL: [(&str, &str, &str); 2] = [
     ("cbr", "CBR 固定码率", "CBR"),
 ];
 const OFF_MODES: [(&str, &str, &str); 2] = [
-    (
-        "deep",
-        "开机时连设备一起关掉（需要 UAC）",
-        "Turn the device itself off (needs UAC)",
-    ),
+    ("deep", "开机时连设备一起关掉", "Turn the device itself off"),
     (
         "desk",
-        "设备留着，但不放到桌面上（不需要 UAC）",
+        "设备留着，但不放到桌面上",
         "Keep the device, just keep it off the desktop",
     ),
 ];
@@ -267,6 +263,34 @@ fn failure_text(f: &DeviceFailure, lang: &str) -> String {
     }
 }
 
+/// Builds a console-program command that never flashes a console window.
+#[cfg(windows)]
+fn hidden_command(program: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    let mut cmd = Command::new(program);
+    cmd.creation_flags(0x0800_0000);
+    cmd
+}
+
+/// Builds a console-program command that never flashes a console window.
+#[cfg(not(windows))]
+fn hidden_command(program: &str) -> Command {
+    Command::new(program)
+}
+
+/// Opens a URL or directory through the shell without spawning cmd.exe.
+fn shell_open_external(target: &str) -> bool {
+    #[cfg(windows)]
+    {
+        crate::win::shell_open(target)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = target;
+        false
+    }
+}
+
 /// Detects the Windows display language via the registry locale name.
 fn detect_system_language() -> SystemLanguage {
     // Deterministic override for tests and localized-runner diagnostics:
@@ -280,7 +304,7 @@ fn detect_system_language() -> SystemLanguage {
             return SystemLanguage::Chinese;
         }
     }
-    if let Ok(out) = Command::new("reg")
+    if let Ok(out) = hidden_command("reg")
         .args([
             "query",
             r"HKCU\Control Panel\International",
@@ -303,7 +327,7 @@ fn detect_system_language() -> SystemLanguage {
 
 /// Reads AppsUseLightTheme from the registry; defaults to dark when unknown.
 fn detect_system_dark() -> bool {
-    if let Ok(out) = Command::new("reg")
+    if let Ok(out) = hidden_command("reg")
         .args([
             "query",
             r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
@@ -393,6 +417,10 @@ struct Shared {
     inner: Mutex<Inner>,
     cond: Condvar,
     logger: Option<Logger>,
+    /// When false (the default) diagnostic lines (capture stderr detail,
+    /// mouse-shape tracking, shell internals) are dropped from both the file
+    /// log and the in-memory ring so the output matches the 2.x format.
+    verbose: AtomicBool,
 }
 
 fn lock_inner(shared: &Shared) -> MutexGuard<'_, Inner> {
@@ -432,11 +460,20 @@ impl Shared {
             }),
             cond: Condvar::new(),
             logger: None,
+            verbose: AtomicBool::new(false),
         }
     }
 
     /// Appends one log line to the ring (and the file log when enabled).
+    ///
+    /// Diagnostic entries (`debug` level from the shell, or `[native]` /
+    /// `[ffmpeg]` stderr detail) are only recorded when `verbose` is on;
+    /// otherwise the output stays at the 2.x level of detail.
     fn log(&self, level: &str, msg: &str) {
+        let diagnostic = level == "debug" || msg.starts_with("  [");
+        if diagnostic && !self.verbose.load(Ordering::Relaxed) {
+            return;
+        }
         let tag: &'static str = match level {
             "ok" => "ok",
             "err" => "err",
@@ -446,6 +483,7 @@ impl Shared {
             match level {
                 "err" => logger.error(msg),
                 "warn" => logger.warn(msg),
+                "debug" => logger.debug(msg),
                 _ => logger.info(msg),
             }
         }
@@ -454,7 +492,7 @@ impl Shared {
         let n = g.seq;
         g.logs.push_back(LogLine {
             n,
-            t: format_log_time(now_unix_ms()),
+            t: format_local_log_time(now_unix_ms()),
             m: msg.to_string(),
             tag,
         });
@@ -623,26 +661,34 @@ impl GuiBackend {
         let data_dir = resolver.data_dir();
         let root = resolver.root().to_path_buf();
         let mut shared = Shared::new();
+        let mut load_error: Option<String> = None;
+        let mut settings = match load_settings(&settings_path) {
+            Ok(outcome) => outcome.settings,
+            Err(err) => {
+                load_error = Some(err.to_string());
+                Settings::defaults()
+            }
+        };
+        settings.install_apk = true;
+        let verbose = settings.log_verbose;
+        shared.verbose.store(verbose, Ordering::Relaxed);
         if !headless {
             let logger = Logger::open(
                 resolver.log_path(),
                 "gui",
                 LogOptions {
-                    min_level: Level::Info,
+                    min_level: if verbose { Level::Debug } else { Level::Info },
+                    local_time: true,
+                    show_level: verbose,
                     ..LogOptions::default()
                 },
             );
             shared.logger = Some(logger);
         }
         let shared = Arc::new(shared);
-        let mut settings = match load_settings(&settings_path) {
-            Ok(outcome) => outcome.settings,
-            Err(err) => {
-                shared.log("err", &format!("读取设置失败: {err}"));
-                Settings::defaults()
-            }
-        };
-        settings.install_apk = true;
+        if let Some(err) = &load_error {
+            shared.log("err", &format!("读取设置失败: {err}"));
+        }
         let system_lang = detect_system_language();
         let lang = resolve_code(&settings.language, system_lang);
         let system_dark = detect_system_dark();
@@ -673,6 +719,16 @@ impl GuiBackend {
 
     fn log(&self, level: &str, msg: &str) {
         self.shared.log(level, msg);
+    }
+
+    /// Applies the current `log_verbose` setting to the live logger and ring.
+    fn apply_log_settings(&self) {
+        let verbose = self.settings.log_verbose;
+        self.shared.verbose.store(verbose, Ordering::Relaxed);
+        if let Some(logger) = &self.shared.logger {
+            logger.set_min_level(if verbose { Level::Debug } else { Level::Info });
+            logger.set_show_level(verbose);
+        }
     }
 
     fn ctx(&self) -> Ctx {
@@ -864,7 +920,7 @@ impl GuiBackend {
                 }
             }
             AutostartAction::Write { clear_run } => {
-                let created = Command::new("schtasks")
+                let created = hidden_command("schtasks")
                     .args([
                         "/Create",
                         "/F",
@@ -884,14 +940,14 @@ impl GuiBackend {
                     .unwrap_or(false);
                 if created {
                     if clear_run {
-                        let _ = Command::new("reg")
+                        let _ = hidden_command("reg")
                             .args(["delete", AUTOSTART_RUN_KEY, "/v", "DroidExtend", "/f"])
                             .stdout(Stdio::null())
                             .stderr(Stdio::null())
                             .status();
                     }
                 } else {
-                    let _ = Command::new("reg")
+                    let _ = hidden_command("reg")
                         .args([
                             "add",
                             AUTOSTART_RUN_KEY,
@@ -915,14 +971,14 @@ impl GuiBackend {
                 foreign_kept,
             } => {
                 if task {
-                    let _ = Command::new("schtasks")
+                    let _ = hidden_command("schtasks")
                         .args(["/Delete", "/F", "/TN", "DroidExtend"])
                         .stdout(Stdio::null())
                         .stderr(Stdio::null())
                         .status();
                 }
                 if run {
-                    let _ = Command::new("reg")
+                    let _ = hidden_command("reg")
                         .args(["delete", AUTOSTART_RUN_KEY, "/v", "DroidExtend", "/f"])
                         .stdout(Stdio::null())
                         .stderr(Stdio::null())
@@ -1108,6 +1164,7 @@ impl GuiBackend {
             },
             "checkUpdates": s.check_updates,
             "checkPrerelease": s.check_prerelease,
+            "logVerbose": s.log_verbose,
         })
     }
 
@@ -1338,6 +1395,7 @@ impl GuiBackend {
                 "autostart" => set_bool(value, &mut s.autostart),
                 "checkUpdates" => set_bool(value, &mut s.check_updates),
                 "checkPrerelease" => set_bool(value, &mut s.check_prerelease),
+                "logVerbose" => set_bool(value, &mut s.log_verbose),
                 _ => false,
             };
             if !ok {
@@ -1371,6 +1429,14 @@ impl GuiBackend {
                     }
                     Err(err) => self.log("err", &format!("切换触控失败: {err}")),
                 }
+            }
+        }
+        if field == "logVerbose" {
+            self.apply_log_settings();
+            if self.settings.log_verbose {
+                self.log("info", "已开启完整日志（包含诊断与鼠标绘制细节）。");
+            } else {
+                self.log("info", "已关闭完整日志，恢复简洁日志输出。");
             }
         }
         if matches!(field, "autostart" | "autoStream" | "closeAction") {
@@ -1666,7 +1732,7 @@ enum AutostartAction {
 }
 
 fn query_autostart_task() -> Option<String> {
-    let out = Command::new("schtasks")
+    let out = hidden_command("schtasks")
         .args(["/Query", "/TN", "DroidExtend", "/FO", "LIST", "/V"])
         .output()
         .ok()?;
@@ -1678,7 +1744,7 @@ fn query_autostart_task() -> Option<String> {
 }
 
 fn query_autostart_run() -> Option<String> {
-    let out = Command::new("reg")
+    let out = hidden_command("reg")
         .args(["query", AUTOSTART_RUN_KEY, "/v", "DroidExtend"])
         .output()
         .ok()?;
@@ -2081,43 +2147,20 @@ fn timestamp_name(unix_ms: u64) -> String {
     format!("{year:04}{mo:02}{d:02}-{h:02}{m:02}{s:02}")
 }
 
-/// Shows a Windows toast notification via PowerShell (best effort).
+/// Shows a notification as a native tray balloon (no PowerShell, no window).
 fn toast(title: &str, body: &str) -> Result<(), String> {
-    let esc = |s: &str| {
-        s.replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-            .replace('"', "&quot;")
-    };
-    let xml = format!(
-        "<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{}</text><text id=\"2\">{}</text></binding></visual></toast>",
-        esc(title),
-        esc(body)
-    );
-    let script = format!(
-        "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null; $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; $xml.LoadXml('{}'); $toast = New-Object Windows.UI.Notifications.ToastNotification $xml; [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('DroidExtend').Show($toast)",
-        xml.replace('\'', "''")
-    );
-    let out = Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            &script,
-        ])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if out.status.success() {
-        Ok(())
-    } else {
-        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        Err(if err.is_empty() {
-            format!("exit {}", out.status)
+    #[cfg(windows)]
+    {
+        if dx_shell::show_balloon(title, body) {
+            Ok(())
         } else {
-            err
-        })
+            Err("系统托盘还没有就绪".to_string())
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (title, body);
+        Err("通知需要 Windows".to_string())
     }
 }
 
@@ -2561,10 +2604,7 @@ fn task_install_driver(ctx: Ctx) {
         ctx.log("info", "驱动已经装好，只是处于关闭状态，现在打开它…");
         display.set_enabled(true, &mut |line| ctx.log("info", line))
     } else {
-        ctx.log(
-            "info",
-            "正在安装 / 修复虚拟显示器驱动（会弹一次 UAC，请点“是”）…",
-        );
+        ctx.log("info", "正在安装 / 修复虚拟显示器驱动…");
         display.install(&mut |line| ctx.log("info", line))
     };
     if op.ok {
@@ -2584,7 +2624,7 @@ fn task_install_driver(ctx: Ctx) {
 
 fn task_uninstall_driver(ctx: Ctx) {
     let display = ctx.display();
-    ctx.log("info", "正在卸载虚拟显示器驱动（会弹一次 UAC，请点“是”）…");
+    ctx.log("info", "正在卸载虚拟显示器驱动…");
     let op = display.uninstall(&mut |line| ctx.log("info", line));
     if op.ok {
         ctx.log("ok", "虚拟显示器驱动已卸载。");
@@ -3159,13 +3199,7 @@ impl HostBackend for GuiBackend {
         if self.headless {
             return true;
         }
-        let ok = Command::new("cmd")
-            .args(["/C", "start", "", url])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .is_ok();
+        let ok = shell_open_external(url);
         if !ok {
             self.log("err", &format!("打不开链接：{url}"));
         }
@@ -3176,13 +3210,7 @@ impl HostBackend for GuiBackend {
         if self.headless {
             return path.is_dir();
         }
-        let ok = Command::new("explorer")
-            .arg(path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .is_ok();
+        let ok = shell_open_external(&path.to_string_lossy());
         if !ok {
             self.log("err", &format!("打不开目录：{}", path.display()));
         }
@@ -3261,6 +3289,7 @@ impl HostBackend for GuiBackend {
         let mapped = match level {
             "err" | "error" => "err",
             "warn" | "warning" => "warn",
+            "debug" => "debug",
             _ => "info",
         };
         self.shared.log(mapped, message);
@@ -3286,6 +3315,8 @@ pub struct GuiCliOptions {
     pub data_dir: Option<PathBuf>,
     /// Optional settings path override.
     pub config: Option<PathBuf>,
+    /// Skip the startup elevation request (tests, automation, mirror-only runs).
+    pub no_elevate: bool,
 }
 
 /// Parses the tokens that follow the gui subcommand.
@@ -3298,6 +3329,7 @@ pub fn parse_gui_args(tokens: &[OsString]) -> Result<GuiCliOptions, String> {
         match token {
             "--minimized" => options.minimized = true,
             "--stream" => options.stream = true,
+            "--no-elevate" => options.no_elevate = true,
             "-h" | "--help" => options.help = true,
             "--data-dir" | "--config" => {
                 let Some(value) = tokens.get(index + 1) else {
@@ -3333,7 +3365,7 @@ pub fn parse_gui_args(tokens: &[OsString]) -> Result<GuiCliOptions, String> {
 /// Help text of dx-app gui.
 pub fn gui_usage_text() -> String {
     format!(
-        "DroidExtend dx-app gui -- native window host (stage {}: {})\n\nUsage:\n  dx-app gui [--minimized] [--stream] [--data-dir <DIR>] [--config <FILE>] [--help]\n\nOptions:\n  --minimized        Start hidden in the tray (autostart mode)\n  --stream           Start streaming automatically once a phone is ready\n  --data-dir <DIR>   Override the data directory (settings and logs)\n  --config <FILE>    Settings file path (defaults to <data-dir>/settings.json)\n  -h, --help         Show this help\n",
+        "DroidExtend dx-app gui -- native window host (stage {}: {})\n\nUsage:\n  dx-app gui [--minimized] [--stream] [--no-elevate] [--data-dir <DIR>] [--config <FILE>] [--help]\n\nOptions:\n  --minimized        Start hidden in the tray (autostart mode)\n  --stream           Start streaming automatically once a phone is ready\n  --no-elevate       Do not request administrator rights at startup\n  --data-dir <DIR>   Override the data directory (settings and logs)\n  --config <FILE>    Settings file path (defaults to <data-dir>/settings.json)\n  -h, --help         Show this help\n",
         dx_core::STAGE,
         dx_core::STAGE_NAME
     )
@@ -3341,6 +3373,75 @@ pub fn gui_usage_text() -> String {
 
 /// Runs gui tokens produced by dispatch_tokens_os (leading "gui" already removed).
 pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
+    run_gui_prepared(tokens, None)
+}
+
+/// Stage 13 launch gate for the real GUI entry point: when another copy owns
+/// the single-instance mutex, bring its window forward and exit quietly
+/// instead of prompting for UAC; otherwise ask for administrator rights once
+/// in release builds. `--no-elevate` or `DX_NO_ELEVATE=1` skips elevation.
+fn gui_launch_gate(raw_args: &[OsString]) -> Option<CliRun> {
+    #[cfg(windows)]
+    {
+        if dx_shell::single::instance_running(dx_shell::single::SINGLE_INSTANCE_NAME) {
+            let _ = dx_shell::single::activate_existing_with_retry(dx_shell::WINDOW_TITLE, 10);
+            return Some(CliRun {
+                code: 0,
+                stdout: String::new(),
+                stderr: String::new(),
+            });
+        }
+    }
+    #[cfg(all(windows, not(debug_assertions)))]
+    {
+        use crate::win::{ensure_elevated, ElevateResult};
+        match ensure_elevated(raw_args) {
+            ElevateResult::AlreadyAdmin | ElevateResult::Skipped => None,
+            ElevateResult::Relaunched => Some(CliRun {
+                code: 0,
+                stdout: String::new(),
+                stderr: String::new(),
+            }),
+            ElevateResult::Cancelled => {
+                crate::win::message_box(
+                    "DroidExtend",
+                    "没有获得管理员权限，程序已退出。\n\nDroidExtend 只在启动时请求一次管理员权限；同意后本次运行期间不再弹出权限窗口。",
+                );
+                Some(CliRun {
+                    code: 1,
+                    stdout: String::new(),
+                    stderr: "dx-app gui: 未获得管理员授权，程序已退出。\n".to_string(),
+                })
+            }
+            ElevateResult::Failed(err) => {
+                crate::win::message_box(
+                    "DroidExtend",
+                    &format!(
+                        "请求管理员权限失败：{err}\n\n请稍后重试，或用管理员身份运行 DroidExtend。"
+                    ),
+                );
+                Some(CliRun {
+                    code: 1,
+                    stdout: String::new(),
+                    stderr: format!("dx-app gui: 请求管理员权限失败: {err}\n"),
+                })
+            }
+        }
+    }
+    #[cfg(not(all(windows, not(debug_assertions))))]
+    {
+        let _ = raw_args;
+        None
+    }
+}
+
+/// Real process entry for the GUI: parses arguments and shows help/usage errors
+/// before running the single-instance and one-time UAC gate.
+pub(crate) fn run_gui_entry(tokens: &[OsString], raw_args: &[OsString]) -> CliRun {
+    run_gui_prepared(tokens, Some(raw_args))
+}
+
+fn run_gui_prepared(tokens: &[OsString], raw_args: Option<&[OsString]>) -> CliRun {
     let options = match parse_gui_args(tokens) {
         Ok(options) => options,
         Err(message) => {
@@ -3358,6 +3459,15 @@ pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
             stderr: String::new(),
         };
     }
+    // Only the real process entry (`run_gui_entry`) runs the launch gate:
+    // in-process tests (`run_gui_cli`) and the string CLI never touch the
+    // single-instance mutex or open a UAC prompt.
+    if let Some(raw_args) = raw_args {
+        if let Some(run) = gui_launch_gate(raw_args) {
+            return run;
+        }
+    }
+    let _ = options.no_elevate;
     let resolver = if let Some(dir) = &options.data_dir {
         let mut env = PathEnvironment::from_process(root_dir());
         env.env_data_dir = Some(dir.clone());
@@ -3449,7 +3559,7 @@ pub(crate) fn implicit_gui_tokens_for_exe(
         let raw = args[index].to_string_lossy();
         let token: &str = raw.as_ref();
         match token {
-            "--minimized" | "--stream" => tokens.push(args[index].clone()),
+            "--minimized" | "--stream" | "--no-elevate" => tokens.push(args[index].clone()),
             "--data-dir" | "--config" => {
                 let value = args.get(index + 1)?;
                 if value.is_empty() {
@@ -3638,6 +3748,11 @@ mod tests {
         assert_eq!(
             implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--minimized", "--stream"])),
             Some(args(&["--minimized", "--stream"]))
+        );
+        // automation runs may skip the startup elevation prompt
+        assert_eq!(
+            implicit_gui_tokens_for_exe("DroidExtend.exe", &args(&["--minimized", "--no-elevate"])),
+            Some(args(&["--minimized", "--no-elevate"]))
         );
         assert_eq!(
             implicit_gui_tokens_for_exe("droidextend.EXE", &args(&["--data-dir", "D:\\d"])),

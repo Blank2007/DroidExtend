@@ -1,0 +1,38 @@
+DroidExtend 3.1.0 — frozen artifacts and build log map
+======================================================================
+
+Version: 3.1.0 / versionCode 79 (STAGE=7 historical; 24 version literals)
+Bump: cargo xtask bump minor (3.0.2 -> 3.1.0; bump.log, verify-version PASS)
+
+Final frozen artifacts (do not rebuild Setup; Inno output is not byte-reproducible):
+
+  dist/dx-app-3.1.0.exe
+    size   4,901,888 bytes
+    sha256 a3d1daaf39d98876c9d52a5a7ded5f784cc743b659742c94f4531640c316835a
+    built  2026-12-20 01:25:42 (build_exe_2.log; copied to dist 02:24:13)
+    --version: DroidExtend 3.1.0 (stage 7: gui-app-integration)
+
+  dist/DroidExtend.apk
+    size   157,987 bytes
+    sha256 628d1270a7879ebcc307d23cf60a7c24dafa96df4fc315b0a18f8246e8fb8326
+    built  2026-12-20 02:24:12; versionCode 79 / versionName 3.1.0 (Android side version bump only)
+
+  dist/DroidExtend-Setup-3.1.0.exe
+    size   28,168,109 bytes
+    sha256 4657defd17741122a18f9f7a17886013ac1088ac8a464f04a47298b508809b22
+    built  2026-12-20 02:57:13 via: cargo run --offline --manifest-path rust\Cargo.toml -p xtask -- build installer
+    frozen before release; embeds the 02:56 README snapshot
+
+Other release inputs:
+  dist/notes-3.1.0.release.md   21,852 bytes  3f9a8ad858775c60b119b93ce5468d674ab4628c0df31555876993dda5be7935
+  docs/evidence/stage13/verifier-report.md (pre-release)  21,212 bytes  3708b34b0fc46e257c3fe1a531b6b498220416e632bbd5e7d2df9a994e25e0f3
+
+Build log map (build/):
+  bump.log              cargo xtask bump minor -> 3.1.0 / vc79, verify-version PASS
+  build-exe-1.log       first release exe build (pre bridge allow-list fix; historical, superseded)
+  build_exe_2.log       final exe build -> dist/dx-app-3.1.0.exe (4,901,888 B, sha256 a3d1daaf...)
+  build-all-3.1.0.log   earlier `build all` at 00:09 (Setup 28,169,465 B / 098c61df...) - PRE-FINAL, superseded
+                        by the 02:57 frozen Setup built with `build installer` (no separate log captured;
+                        hash verified from dist/DroidExtend-Setup-3.1.0.exe on disk at 03:05).
+
+Final frozen Setup hash was verified on disk on 2026-12-20 03:05 (Get-FileHash -Algorithm SHA256).

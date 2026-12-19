@@ -1,0 +1,39 @@
+{
+  "started_at": "2026-12-20T02:02:57+0800",
+  "exe": "D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe",
+  "exe_sha256": "a3d1daaf39d98876c9d52a5a7ded5f784cc743b659742c94f4531640c316835a",
+  "results": {
+    "mirror120": {
+      "checks": {
+        "mirror120_window_appeared": true,
+        "mirror120_stream_started": true,
+        "mirror120_log_start_line": true,
+        "mirror120_log_original_res_note": true,
+        "mirror120_log_gdigrab_size": true,
+        "mirror120_log_phone_connected": true,
+        "mirror120_log_first_frame": true,
+        "mirror120_log_touch_listen": true,
+        "mirror120_capture_fps": true,
+        "mirror120_phone_display_fps": true,
+        "mirror120_latency_bounded": true,
+        "mirror120_bitrate_positive": true,
+        "mirror120_phone_perf_fps": true,
+        "mirror120_phone_perf_p50": true,
+        "mirror120_phone_landscape": true,
+        "mirror120_phone_nonblank": true,
+        "mirror120_phone_full_frame_bbox": true,
+        "mirror120_stop_ok": true,
+        "mirror120_restart_stream": true,
+        "mirror120_restart_stats_present": true,
+        "mirror120_restart_bbox_ok": true,
+        "mirror120_second_stop_ok": true,
+        "mirror120_exit_code_0": true,
+        "mirror120_no_leftover_process": true
+      },
+      "error": null,
+      "pass": 24,
+      "total": 24
+    }
+  },
+  "finished_at": "2026-12-20T02:03:40+0800"
+}

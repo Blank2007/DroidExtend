@@ -936,13 +936,12 @@ impl DisplayBackend {
         self.vdd.ensure_on(log)
     }
 
-    /// Enable or disable the MttVDD device node (PowerShell path).
+    /// Enable or disable the MttVDD device node with pnputil (needs admin).
     pub fn set_enabled(&self, on: bool, log: &mut dyn FnMut(&str)) -> VddOperation {
         self.vdd.set_enabled(on, log)
     }
 
-    /// Toggle the device node with pnputil (bounded wait), falling back to
-    /// \`set_enabled\` when pnputil is unavailable or refuses.
+    /// Toggle the device node with pnputil (bounded wait, needs admin).
     pub fn set_enabled_fast(
         &self,
         on: bool,

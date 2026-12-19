@@ -1,3 +1,12 @@
+v3.1.0  (2026-12-20)
+  • Administrator rights are requested once, at start-up: accept Windows' UAC prompt when you open the program, and installing/repairing the driver, toggling the virtual screen and shutdown all run without further prompts for the rest of that run. If you decline, the program exits and asks again next time.
+  • No PowerShell or cmd windows any more: driver install/removal, the virtual-screen switch, autostart, notifications and opening links all use native Windows APIs in the background.
+  • The log is back to the regular 2.x level by default (connection, streaming, failure reasons) and no longer floods with capture diagnostics or pointer-shape details; tick "Verbose log" under Settings -> Start-up and quit -> "Log" when troubleshooting.
+  • Log lines use local time and no longer carry an [INFO] level prefix (verbose mode still shows levels).
+  • Notifications use a tray balloon instead of a PowerShell notification script.
+  • Compatibility fix: an in-app update from 2.4.9 to 3.x no longer fails in Setup with "you must enter a full path with a drive letter" (3.0.2).
+  • Full changes for 1.7.0-3.0.2 are in GitHub Releases and in 开发日志.md / CHANGELOG.en.md in the program folder.
+
 v1.6.9  (2026-10-19)
   • The program now asks for administrator rights on every start (one Windows prompt). Two things come out of it: touch injection is no longer blocked by a foreground window with a higher integrity level, and switching the virtual display on or off no longer raises its own separate approval prompt.
   • Autostart now uses a scheduled task with highest privileges, so signing in does not raise a prompt.

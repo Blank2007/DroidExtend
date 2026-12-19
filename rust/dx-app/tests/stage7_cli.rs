@@ -300,6 +300,7 @@ fn snapshot_exposes_all_frontend_keys() {
         "notify",
         "checkUpdates",
         "checkPrerelease",
+        "logVerbose",
     ] {
         assert!(form.get(key).is_some(), "form misses {key}: {form}");
     }
@@ -749,6 +750,7 @@ fn set_validates_ranges_and_enumerations() {
         "autoStream",
         "checkUpdates",
         "checkPrerelease",
+        "logVerbose",
     ] {
         assert_eq!(
             act(&mut backend, "set", json!({"field": field, "value": true})),
@@ -1413,7 +1415,9 @@ fn shell_log_is_routed_to_the_log_ring() {
 #[test]
 fn gui_cli_parses_flags_and_reports_errors() {
     let parsed = parse_gui_args(&os(&["--minimized", "--stream"])).unwrap();
-    assert!(parsed.minimized && parsed.stream && !parsed.help);
+    assert!(parsed.minimized && parsed.stream && !parsed.help && !parsed.no_elevate);
+    let parsed = parse_gui_args(&os(&["--no-elevate"])).unwrap();
+    assert!(parsed.no_elevate && !parsed.minimized && !parsed.stream);
     let parsed = parse_gui_args(&os(&["--help"])).unwrap();
     assert!(parsed.help);
     let parsed = parse_gui_args(&os(&["-h"])).unwrap();
@@ -1441,6 +1445,7 @@ fn gui_help_and_dispatch_through_the_cli() {
         "dx-app gui",
         "--minimized",
         "--stream",
+        "--no-elevate",
         "--help",
         "--data-dir",
         "--config",

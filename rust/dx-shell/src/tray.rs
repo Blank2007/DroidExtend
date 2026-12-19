@@ -9,13 +9,19 @@
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::ptr;
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Mutex;
 use std::thread::{self, JoinHandle};
 
 use crate::ShellError;
 
 /// Callback message sent by the shell to the tray window.
 pub const WM_TRAY_CALLBACK: u32 = 0x8001;
+/// Custom message posted by [`show_balloon`] to ask the tray thread to display
+/// a balloon notification. It is `WM_APP + 2` so it can never collide with the
+/// shell callback message above (`WM_APP + 1`).
+pub const WM_TRAY_NOTIFY: u32 = WM_APP + 2;
 /// `WM_LBUTTONUP`
 pub const WM_LBUTTONUP: usize = 0x0202;
 /// `WM_LBUTTONDBLCLK`
@@ -28,10 +34,13 @@ const WM_NULL: u32 = 0x0000;
 const WM_APP: u32 = 0x8000;
 
 const NIM_ADD: u32 = 0x0000;
+const NIM_MODIFY: u32 = 0x0001;
 const NIM_DELETE: u32 = 0x0002;
 const NIF_MESSAGE: u32 = 0x0001;
 const NIF_ICON: u32 = 0x0002;
 const NIF_TIP: u32 = 0x0004;
+const NIF_INFO: u32 = 0x0010;
+const NIIF_INFO: u32 = 0x0001;
 const IDI_APPLICATION: usize = 32512;
 
 const MF_STRING: u32 = 0x0000;
@@ -69,6 +78,25 @@ pub fn tray_event_from_menu_id(id: u32) -> Option<TrayEvent> {
     match id {
         TRAY_MENU_SHOW => Some(TrayEvent::MenuShow),
         TRAY_MENU_EXIT => Some(TrayEvent::MenuExit),
+        _ => None,
+    }
+}
+
+/// Kind of a message delivered to the tray window procedure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrayMessageKind {
+    /// Shell callback for mouse input on the tray icon (`WM_TRAY_CALLBACK`).
+    Callback,
+    /// Balloon request posted by [`show_balloon`] (`WM_TRAY_NOTIFY`).
+    Notify,
+}
+
+/// Maps a tray window message id to its kind (pure).
+#[must_use]
+pub fn tray_message_kind(msg: u32) -> Option<TrayMessageKind> {
+    match msg {
+        WM_TRAY_CALLBACK => Some(TrayMessageKind::Callback),
+        WM_TRAY_NOTIFY => Some(TrayMessageKind::Notify),
         _ => None,
     }
 }
@@ -177,15 +205,35 @@ thread_local! {
     static TRAY_SENDER: RefCell<Option<Sender<TrayEvent>>> = const { RefCell::new(None) };
 }
 
+/// HWND of the live tray window (`0` when no tray exists).
+static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+/// Latest balloon payload waiting for the tray thread to display it.
+static PENDING_BALLOON: Mutex<Option<(String, String)>> = Mutex::new(None);
+
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-fn copy_tip(dst: &mut [u16; 128], tip: &str) {
-    let units: Vec<u16> = tip.encode_utf16().take(127).collect();
-    for (slot, ch) in dst.iter_mut().zip(units) {
-        *slot = ch;
+/// Copies `text` into a fixed-size UTF-16 buffer as a NUL-terminated string.
+///
+/// At most `dst.len() - 1` code units are written; embedded NULs are dropped
+/// and a surrogate pair is never split at the truncation boundary.
+pub fn copy_utf16(dst: &mut [u16], text: &str) {
+    dst.fill(0);
+    let Some(limit) = dst.len().checked_sub(1) else {
+        return;
+    };
+    let mut units: Vec<u16> = text.encode_utf16().filter(|&u| u != 0).collect();
+    if units.len() > limit {
+        units.truncate(limit);
+        if units
+            .last()
+            .is_some_and(|&u| (0xD800..=0xDBFF).contains(&u))
+        {
+            units.pop();
+        }
     }
+    dst[..units.len()].copy_from_slice(&units);
 }
 
 fn empty_nid(hwnd: isize) -> NotifyIconDataW {
@@ -205,6 +253,59 @@ fn empty_nid(hwnd: isize) -> NotifyIconDataW {
         dw_info_flags: 0,
         guid_item: [0; 16],
         h_balloon_icon: 0,
+    }
+}
+
+/// Builds the `NOTIFYICONDATAW` used to show a balloon on the tray icon (pure).
+fn balloon_nid(hwnd: isize, title: &str, body: &str) -> NotifyIconDataW {
+    let mut nid = empty_nid(hwnd);
+    nid.u_flags = NIF_INFO;
+    nid.dw_info_flags = NIIF_INFO;
+    copy_utf16(&mut nid.sz_info_title, title);
+    copy_utf16(&mut nid.sz_info, body);
+    nid
+}
+
+/// Shows a balloon through the tray icon owned by `hwnd`.
+fn display_balloon(hwnd: isize, title: &str, body: &str) -> bool {
+    let nid = balloon_nid(hwnd, title, body);
+    // SAFETY: `nid` is a fully initialized NOTIFYICONDATAW for our tray icon.
+    unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid) != 0 }
+}
+
+/// Queues a balloon on `hwnd` and wakes the tray thread with [`WM_TRAY_NOTIFY`].
+fn post_balloon(hwnd: isize, title: &str, body: &str) -> bool {
+    if hwnd == 0 {
+        return false;
+    }
+    let Ok(mut slot) = PENDING_BALLOON.lock() else {
+        return false;
+    };
+    *slot = Some((title.to_string(), body.to_string()));
+    // SAFETY: `hwnd` is the tray window; PostMessageW fails safely once it has
+    // been destroyed.
+    let posted = unsafe { PostMessageW(hwnd, WM_TRAY_NOTIFY, 0, 0) } != 0;
+    if !posted {
+        *slot = None;
+    }
+    posted
+}
+
+/// Shows a tray balloon notification from any thread.
+///
+/// Returns `false` when no tray icon is alive or the request could not be
+/// queued for the tray thread.
+#[must_use]
+pub fn show_balloon(title: &str, body: &str) -> bool {
+    let hwnd = TRAY_HWND.load(Ordering::Acquire);
+    post_balloon(hwnd, title, body)
+}
+
+/// Displays the latest queued balloon on the tray thread (if any).
+fn handle_balloon(hwnd: isize) {
+    let payload = PENDING_BALLOON.lock().ok().and_then(|mut slot| slot.take());
+    if let Some((title, body)) = payload {
+        let _ = display_balloon(hwnd, &title, &body);
     }
 }
 
@@ -244,6 +345,10 @@ fn show_popup_menu(hwnd: isize) -> Option<TrayEvent> {
 
 extern "system" fn tray_wnd_proc(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize {
     match msg {
+        WM_TRAY_NOTIFY => {
+            handle_balloon(hwnd);
+            0
+        }
         WM_TRAY_CALLBACK => {
             let low = (lparam as usize) & 0xFFFF;
             if let Some(event) = tray_event_from_callback(low) {
@@ -269,6 +374,7 @@ extern "system" fn tray_wnd_proc(hwnd: isize, msg: u32, wparam: usize, lparam: i
             0
         }
         WM_DESTROY => {
+            let _ = TRAY_HWND.compare_exchange(hwnd, 0, Ordering::AcqRel, Ordering::Acquire);
             let nid = empty_nid(hwnd);
             // SAFETY: removing our own icon.
             unsafe {
@@ -350,7 +456,7 @@ impl Tray {
                 nid.u_callback_message = WM_TRAY_CALLBACK;
                 // SAFETY: LoadIconW with a system icon id.
                 nid.h_icon = unsafe { LoadIconW(0, IDI_APPLICATION as *const u16) };
-                copy_tip(&mut nid.sz_tip, &tip);
+                copy_utf16(&mut nid.sz_tip, &tip);
                 // SAFETY: nid is a valid NOTIFYICONDATAW.
                 if unsafe { Shell_NotifyIconW(NIM_ADD, &nid) } == 0 {
                     let _ = init_tx.send(Err("Shell_NotifyIconW(NIM_ADD) failed".into()));
@@ -358,6 +464,7 @@ impl Tray {
                     unsafe { DestroyWindow(hwnd) };
                     return;
                 }
+                TRAY_HWND.store(hwnd, Ordering::Release);
                 let _ = init_tx.send(Ok(hwnd));
                 let mut msg = Msg {
                     hwnd: 0,
@@ -378,6 +485,7 @@ impl Tray {
                 TRAY_SENDER.with(|cell| {
                     *cell.borrow_mut() = None;
                 });
+                let _ = TRAY_HWND.compare_exchange(hwnd, 0, Ordering::AcqRel, Ordering::Acquire);
                 // SAFETY: unregister the class registered on this thread.
                 unsafe { UnregisterClassW(class_name.as_ptr(), instance) };
             })
@@ -395,6 +503,12 @@ impl Tray {
                 "tray thread did not start in time".into(),
             )),
         }
+    }
+
+    /// Shows a balloon notification through this tray icon.
+    #[must_use]
+    pub fn notify(&self, title: &str, body: &str) -> bool {
+        post_balloon(self.hwnd, title, body)
     }
 }
 
@@ -416,6 +530,18 @@ const _: u32 = WM_APP;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Serializes tests that touch the process-wide tray handle.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn lock() -> std::sync::MutexGuard<'static, ()> {
+        TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn wide_text(buf: &[u16]) -> String {
+        let end = buf.iter().position(|&u| u == 0).unwrap_or(buf.len());
+        String::from_utf16_lossy(&buf[..end])
+    }
 
     #[test]
     fn notify_icon_data_layout() {
@@ -450,8 +576,86 @@ mod tests {
     }
 
     #[test]
+    fn notify_message_is_distinct_and_mapped() {
+        assert_eq!(WM_TRAY_NOTIFY, WM_APP + 2);
+        assert_ne!(WM_TRAY_NOTIFY, WM_TRAY_CALLBACK);
+        assert_eq!(
+            tray_message_kind(WM_TRAY_CALLBACK),
+            Some(TrayMessageKind::Callback)
+        );
+        assert_eq!(
+            tray_message_kind(WM_TRAY_NOTIFY),
+            Some(TrayMessageKind::Notify)
+        );
+        assert_eq!(tray_message_kind(WM_CLOSE), None);
+        assert_eq!(tray_message_kind(WM_APP), None);
+    }
+
+    #[test]
+    fn copy_utf16_truncates_safely_and_terminates() {
+        let mut buf = [0xFFFFu16; 8];
+        copy_utf16(&mut buf, "abc");
+        assert_eq!(wide_text(&buf), "abc");
+        assert!(buf[4..].iter().all(|&u| u == 0));
+
+        let mut tiny = [0xFFFFu16; 4];
+        copy_utf16(&mut tiny, "abcdef");
+        assert_eq!(wide_text(&tiny), "abc");
+        assert_eq!(tiny[3], 0);
+
+        let mut nul = [0xFFFFu16; 8];
+        copy_utf16(&mut nul, "a\0b");
+        assert_eq!(wide_text(&nul), "ab");
+
+        // "a😀" is 'a' plus a surrogate pair; a 3-unit buffer leaves room for
+        // two code units, so the pair is dropped rather than split.
+        let mut emoji = [0xFFFFu16; 3];
+        copy_utf16(&mut emoji, "a😀");
+        assert_eq!(wide_text(&emoji), "a");
+        assert_eq!(emoji[2], 0);
+
+        let mut fits = [0xFFFFu16; 4];
+        copy_utf16(&mut fits, "a😀");
+        assert_eq!(wide_text(&fits), "a😀");
+
+        copy_utf16(&mut [], "x");
+    }
+
+    #[test]
+    fn balloon_nid_fills_info_fields() {
+        let title = "DroidExtend ".repeat(20);
+        let body = "通知".repeat(300);
+        let nid = balloon_nid(77, &title, &body);
+        assert_eq!(nid.hwnd, 77);
+        assert_eq!(nid.u_id, 1);
+        assert_eq!(nid.u_flags, NIF_INFO);
+        assert_eq!(nid.dw_info_flags, NIIF_INFO);
+        assert_eq!(nid.sz_info_title[63], 0);
+        assert_eq!(nid.sz_info[255], 0);
+        assert_eq!(wide_text(&nid.sz_info_title).chars().count(), 63);
+        assert_eq!(wide_text(&nid.sz_info).chars().count(), 255);
+
+        let short = balloon_nid(5, "标题", "正文");
+        assert_eq!(wide_text(&short.sz_info_title), "标题");
+        assert_eq!(wide_text(&short.sz_info), "正文");
+    }
+
+    #[test]
+    fn balloon_without_tray_returns_false() {
+        let _guard = lock();
+        assert_eq!(TRAY_HWND.load(Ordering::Acquire), 0);
+        assert!(!show_balloon("title", "body"));
+        assert!(!post_balloon(0, "title", "body"));
+        assert!(PENDING_BALLOON.lock().expect("pending").is_none());
+    }
+
+    #[test]
     fn tray_spawns_and_removes_cleanly() {
+        let _guard = lock();
         let (tray, _rx) = Tray::spawn("DroidExtend").expect("tray spawn");
+        assert_eq!(TRAY_HWND.load(Ordering::Acquire), tray.hwnd);
         drop(tray);
+        assert_eq!(TRAY_HWND.load(Ordering::Acquire), 0);
+        assert!(!show_balloon("DroidExtend", "tray removed"));
     }
 }

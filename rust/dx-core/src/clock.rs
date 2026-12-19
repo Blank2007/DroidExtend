@@ -1,10 +1,11 @@
-//! Clocks and UTC formatting for the DroidExtend host.
+//! Clocks and timestamp formatting for the DroidExtend host.
 //!
-//! The workspace forbids `unsafe` and does not pull in a calendar crate, so
-//! this module converts Unix milliseconds to civil UTC dates with the standard
-//! civil-from-days algorithm. Log timestamps are UTC; the old Python host used
-//! local time, which is acceptable for the stage 1 foundation and will be
-//! revisited when the log pipeline is migrated (stage 5/7).
+//! The workspace forbids `unsafe` outside small, audited FFI shims and does
+//! not pull in a calendar crate, so this module converts Unix milliseconds to
+//! civil UTC dates with the standard civil-from-days algorithm and offers a
+//! local-time formatting helper for the 2.x-compatible log mode (stage 13).
+//! The local-time helper uses the Win32 FileTime conversion on Windows and
+//! falls back to UTC on other platforms.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -213,6 +214,105 @@ pub fn format_log_time(unix_ms: u64) -> String {
     UtcDateTime::from_unix_ms(unix_ms).to_log_time()
 }
 
+/// Format Unix milliseconds as `YYYY-MM-DD HH:MM:SS` in the system local time
+/// zone (falls back to UTC when the platform cannot convert local time).
+#[must_use]
+pub fn format_local_log_timestamp(unix_ms: u64) -> String {
+    match local::local_parts(unix_ms) {
+        Some((year, month, day, hour, minute, second)) => {
+            format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}")
+        }
+        None => format_log_timestamp(unix_ms),
+    }
+}
+
+/// Format Unix milliseconds as `HH:MM:SS` in the system local time zone
+/// (falls back to UTC when the platform cannot convert local time).
+#[must_use]
+pub fn format_local_log_time(unix_ms: u64) -> String {
+    match local::local_parts(unix_ms) {
+        Some((_, _, _, hour, minute, second)) => format!("{hour:02}:{minute:02}:{second:02}"),
+        None => format_log_time(unix_ms),
+    }
+}
+
+#[cfg(windows)]
+mod local {
+    //! Minimal Win32 FFI for local-time formatting.
+    #![allow(unsafe_code)]
+
+    #[repr(C)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+
+    #[repr(C)]
+    struct SystemTime {
+        year: u16,
+        month: u16,
+        day_of_week: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        milliseconds: u16,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn FileTimeToLocalFileTime(ft: *const FileTime, local: *mut FileTime) -> i32;
+        fn FileTimeToSystemTime(ft: *const FileTime, st: *mut SystemTime) -> i32;
+    }
+
+    /// Converts Unix milliseconds to local `(year, month, day, hour, minute, second)`.
+    pub(super) fn local_parts(unix_ms: u64) -> Option<(i32, u32, u32, u32, u32, u32)> {
+        // Windows FILETIME counts 100 ns ticks since 1601-01-01 UTC.
+        let unix_100ns: u128 = u128::from(unix_ms) * 10_000;
+        let filetime_100ns = unix_100ns.checked_add(116_444_736_000_000_000)?;
+        let filetime_100ns = u64::try_from(filetime_100ns).ok()?;
+        let utc = FileTime {
+            low: (filetime_100ns & 0xFFFF_FFFF) as u32,
+            high: (filetime_100ns >> 32) as u32,
+        };
+        let mut local_ft = FileTime { low: 0, high: 0 };
+        let mut st = SystemTime {
+            year: 0,
+            month: 0,
+            day_of_week: 0,
+            day: 0,
+            hour: 0,
+            minute: 0,
+            second: 0,
+            milliseconds: 0,
+        };
+        // SAFETY: both pointers reference valid stack values and the calls are
+        // independent Win32 conversions with no aliasing requirements.
+        let ok = unsafe {
+            FileTimeToLocalFileTime(&utc, &mut local_ft) != 0
+                && FileTimeToSystemTime(&local_ft, &mut st) != 0
+        };
+        if !ok {
+            return None;
+        }
+        Some((
+            i32::from(st.year),
+            u32::from(st.month),
+            u32::from(st.day),
+            u32::from(st.hour),
+            u32::from(st.minute),
+            u32::from(st.second),
+        ))
+    }
+}
+
+#[cfg(not(windows))]
+mod local {
+    pub(super) fn local_parts(_unix_ms: u64) -> Option<(i32, u32, u32, u32, u32, u32)> {
+        None
+    }
+}
+
 /// Days since 1970-01-01 to proleptic Gregorian (year, month, day).
 ///
 /// Algorithm from Howard Hinnant's "chrono-Compatible Low-Level Date
@@ -308,6 +408,34 @@ mod tests {
         handle.join().expect("thread");
         assert_eq!(clock.now_unix_ms(), 15);
         assert_eq!(clock.now_monotonic_ms(), 25);
+    }
+
+    #[test]
+    fn local_log_formats_match_shape_and_use_one_local_zone() {
+        let ms = 1_797_372_630_000u64;
+        let ts = format_local_log_timestamp(ms);
+        let time = format_local_log_time(ms);
+        assert_eq!(ts.len(), 19, "{ts}");
+        assert_eq!(time.len(), 8, "{time}");
+        assert_eq!(&ts[11..], time);
+        assert_eq!(&ts[4..5], "-");
+        assert_eq!(&ts[7..8], "-");
+        assert_eq!(&ts[10..11], " ");
+        #[cfg(windows)]
+        {
+            let parts = local::local_parts(ms).expect("local time");
+            assert_eq!(
+                format!(
+                    "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+                    parts.0, parts.1, parts.2, parts.3, parts.4, parts.5
+                ),
+                ts
+            );
+        }
+        // A different instant still produces a valid local stamp.
+        let later = format_local_log_timestamp(ms + 3_600_000);
+        assert_eq!(later.len(), 19);
+        assert_ne!(later, ts);
     }
 
     #[test]

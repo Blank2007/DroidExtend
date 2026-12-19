@@ -11,6 +11,8 @@
 #![recursion_limit = "512"]
 
 pub mod cli;
+#[cfg(windows)]
+pub mod win;
 
 /// Cargo package name.
 pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");

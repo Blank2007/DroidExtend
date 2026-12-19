@@ -2,7 +2,7 @@
   <b>简体中文</b> · <a href="ADR.en.md">English</a>
 </p>
 
-# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-014）
+# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-015）
 
 > **阶段 0 基线文档（2026-12-15）**。依据 [Rust迁移深度审计报告.md](Rust迁移深度审计报告.md) 的 §7.4、§7.5、§7.6、§9、§11，以及用户已接受的 §11 十四项推荐默认（下称“已接受默认”）撰写。本文只记录决策，不重复审计报告的证据链，也不新增实测结论；凡依赖真机或运行时的结论，均在“验证 / 回滚”中标注为阶段门禁。
 
@@ -31,6 +31,7 @@
 | ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3/4/5/6/7/8 沿用；阶段 9/10 扩展到构建与发布工具链校验；阶段 11 构建/发版/测试工具链原生 Rust 化、CI 去 Python） | 阶段 0、1、9、10、11 |
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受（阶段 9 卸载保留数据与自启清理；阶段 10 3.0.0 切换并保留 2.4.9 回退；阶段 11 发布工具迁入 `xtask release` / `auto-release`；阶段 12 修复 2.4.x 应用内更新并发布 3.0.2；更新链与回执仍为 GAP） | 阶段 0、9、10、11、12 |
 | ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过；3.0.2 已于 2026-12-19 21:52:35 +08 发布，release id `489128311`） | 阶段 12 |
+| ADR-015 | 启动时一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档 | 已接受（阶段 13 已实施；3.1.0 发布事实发布后回填） | 阶段 13 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -504,6 +505,23 @@
 
 **验证 / 回滚**：独立探针 6 场景全部符合预期：旧 ISS 无 hotfix 时 `/VERYSILENT /DIR=D:\` exit 1 且日志含 `You must enter a full path with drive letter`；热修 `/DIR=D:\` 且存在旧注册表时 exit 0 装到旧路径、无旧注册表时 exit 0 装到默认 per-user 目录；合法 `/DIR=` 两种 ISS 均 exit 0 且无 `Ignoring` 行；19/19 路径判定矩阵与 Inno 规则一致。真实升级两次（`docs/evidence/stage12/`）：19:58 早期 3.0.2 构建 20.28 s exit 0；20:40:39–20:40:43 最终冻结 `DroidExtend-Setup-3.0.2.exe`（28,164,666 B / `6E5B974FD0C3CE98CAC620EC41A9433DBA7D354A8C3B522A34E7C98C1CC14943`）以 `-Verb RunAs` `/SILENT /NORESTART /DIR=D:\` 从 2.4.9 升级，6.12 s exit 0（UAC 由用户点「是」），日志含 `Ignoring unusable /DIR value "D:\"; installing to "D:\DroidExtend" instead.`、`Will overwrite existing uninstall log`、`Installation process succeeded.`；升级后 `D:\DroidExtend\DroidExtend.exe` = 4,889,600 B / `1E177F74E205AFF89D8C79DD6FA97F04A1D4012F18419542F91F182A11E804A7`，`_internal` 已删、`settings.json` 内容一致、`unins000.dat` 533,399 → 17,961 B（旧 2.4.9 日志含 `{app}\*`/settings/DroidExtend.log/LocalAppData 全部丢弃），文件 153 → 35，升级后冒烟 9/9。回滚：改动集中在 `[Code] InitializeWizard`，移除即回到 3.0.1 安装器行为（但 2.4.9 应用内更新会继续失败）；3.0.1、3.0.0、2.4.9 安装包与 tag 均保留。限制：真实 UAC 由用户点击，非提权自动化无法独立复跑；冻结 Setup 内嵌 README 为 20:34 快照（未含最终升级/复核结论），以发布页与 docs 为准。发布：3.0.2 由 `cargo xtask release` 于 2026-12-19 21:52:35 +08 发布（GitHub Release [`v3.0.2`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.2)，release id `489128311`，`prerelease=false`、`draft=false`，`latest=v3.0.2`；发布提交 `de34e9a`，tag `v3.0.2`，6 资产 API size/digest 与本地一致；`Rust CI` run `50495409668` success）；发布后仅回填 docs，已发布 ZIP 与 `dist/` 快照不改写（见 `docs/evidence/stage12/release/release-record.md`）。
 
+## ADR-015 启动一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档
+
+**状态**：已接受（阶段 13 已实施；3.1.0 发布事实发布后回填）。
+
+**背景**：用户提出三项体验问题（2026-12-20 凌晨）：① 程序启动后不自动申请管理员权限，后续每次驱动开关/重启或采集/显示操作都要再弹 UAC；② 后台频繁出现 PowerShell / cmd 黑色窗口（驱动启停脚本、reg/schtasks 自启、子进程控制台）；③ 日志混入大量鼠标绘制数据（`  [native] pointer shape:` 等启动诊断）与调试残留、带 UTC 时间与 `[INFO]/[DEBUG]` 标签，期望默认回到 2.x 的简洁输出、由用户自行选择完整日志。用户澄清（m70017）：只要求在开启软件时自动请求一次 UAC，后续不再要求。
+
+**决策**：
+
+1. **启动一次自提权**：`rust/dx-app/src/win.rs` 新增 `is_admin` / `ensure_elevated`（`ShellExecuteExW` `runas`，返回 `AlreadyAdmin` / `Relaunched` / `Skipped` / `Cancelled` / `Failed`）与 `--no-elevate` / `DX_NO_ELEVATE` 跳过开关；GUI 入口 `gui_launch_gate` 在 help 与单实例检查之后、创建窗口之前调用，`--fix-display` 同样走 `elevate_early`；取消或失败以原生 `MessageBoxW` 提示并以退出码 1 结束。提权后的进程会话内驱动启用/禁用/重启全部在进程内完成，不再弹 UAC。
+2. **去 PowerShell / cmd 窗口**：`dx-display/src/vdd.rs` 的节点启停/重启改为直接调用系统 `pnputil.exe`（`/enable-device` `/disable-device` `/restart-device`，`CREATE_NO_WINDOW`，20 s 超时；非管理员返回 `EXIT_ADMIN_REQUIRED=2`），驱动安装/卸载仍用既有 PS 脚本但在管理员进程内隐藏执行；`reg`/`schtasks`（`gui.rs` `hidden_command`）、采集器（`dx-media`）、adb（`dx-device`）等所有子进程一律 `CREATE_NO_WINDOW`；托盘通知改 `Shell_NotifyIconW` 气泡（`dx-shell` `show_balloon`）；链接/目录打开改 `ShellExecuteW`；release 构建 `windows_subsystem = "windows"`，CLI 需要时 `AttachConsole`。
+3. **日志两档**：`dx-core` 日志写入支持本地时间（`clock.rs` FFI）与运行时级别/级别前缀切换（`log.rs` 原子开关）；GUI 默认 `local_time=true, show_level=false`，简洁模式丢弃 `debug` 级与 `  [` 开头的诊断行（`[native]` 启动诊断、`pointer shape`），保留 2.x 口径的采集/解码/统计/起停行；`settings.rs` 新增 `log_verbose`（默认 false，`KNOWN_KEYS` 48，`FROZEN` 44 不变），设置页「启动与退出 → 日志」复选框 `logVerbose`（`bridge.rs` 白名单与 `app.js`），切换即时生效并持久化。`dx-shell` 内部 11 处日志降为 debug；托盘气泡通知不依赖控制台。
+4. **文案与资产**：`watchdog.rs` `ACCESS_LOST_HINT`、`vdd.rs` UAC 文案改为「没有管理员权限」口径；`assets/{about,changelog,manual}_{zh,en}.txt` 与 README 中英同步到 3.1.0（删除 Python/pywebview/Tcl-Tk/PyInstaller 描述，补 3.1.0 条目与一次 UAC/无窗口/完整日志说明）。
+
+**影响**：正常启动每次仅一次 UAC，会话内与关窗均不再弹；后台不再出现控制台/PS 窗口（`probe_native_verbose.py` 869 次采样零可见窗口）；日志从约 237 行（其中 173 行 `[native] pointer shape:`）回到约 20–40 行简洁行，需要诊断时一键切完整日志。边界：`--no-elevate` 下驱动开关不可用；管理员隐藏运行 PS 安装/卸载脚本的能力沿用；CLI 子命令仍以 UTC + `[INFO]` 写同一日志（MINOR-1，留 3.1.1）；`FileTimeToLocalFileTime` 对历史时刻跨 DST 边界可能偏差 1 小时。
+
+**验证 / 回滚**：门禁 39 suites / 1388 passed；探针 28/28 与 34/34；全量真机 e2e 163/163；扩展屏 UAC 自提权真机 21/22（唯一失败为非提权探针 `WM_CLOSE` 被 UIPI 拦截）与用户手动关窗 5/5（`consent.exe` 全程 1 次，流中与关窗 0 次）；GUI 稳定性 1260 s / 2400 s 提前结束（4 次交互正常、存活）；独立 verifier 带条件 PASS（BLOCKER 0，MAJOR-1 已修，MINOR-1 接受，MINOR-2 误判已澄清）。回滚：改动集中在 `win.rs`、`vdd.rs`、`gui.rs`、日志与设置，`--no-elevate` 可禁用自提权；3.0.2/3.0.1/3.0.0/2.4.9 安装包、分支与 tag 保留，覆盖安装可回退。发布：3.1.0 正式版（versionCode 79）发布事实发布后回填。
+
 ## 与 §11 十四项已接受默认的对应
 
 | 默认项 | 摘要 | 落实位置 |
@@ -526,7 +544,7 @@
 ## 变更控制与复核
 
 - 本文件是阶段 0 决策基线；每个 ADR 的状态变化与实施分支定案（如标题栏、脚本或原生后端、shim 或 Rust IPC、证书可用性、helper 可行性）以“修订记录”方式补充，必要时新开 ADR 取代旧项并标注被取代关系。
-- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）；未通过门禁不得进入下一阶段（§9.3）。
+- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）；未通过门禁不得进入下一阶段（§9.3）。
 - 证据要求：每个阶段报告必须给出实际运行的测试/基准/真机结果；未测项标注“未验证”，不得用“已编译”代替；性能数据必须附环境、哈希、链路与原始样本（§10）。
 - 回滚总则：每阶段独立 tag；阶段 10 前旧 Python 主机与旧安装包始终可回退；协议保持向后兼容；配置/数据迁移前备份；VDD 驱动不卸载（§9.3）。
 - 语言与格式：遵循 AGENTS，新增文档中英双语；本文与 [ADR.en.md](ADR.en.md) 内容对应，格式遵循仓库 docs 门禁（UTF-8 无 BOM、LF、无 tab、无行尾空白、标题不跳级、结尾单换行、表格列一致）。

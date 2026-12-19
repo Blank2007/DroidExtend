@@ -1,0 +1,1 @@
+close the DroidExtend window manually

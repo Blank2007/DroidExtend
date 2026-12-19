@@ -199,7 +199,7 @@ fn corrupt_copies(dir: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn crate_metadata_identifies_stage1_version() {
-    assert_eq!(dx_core::VERSION, "3.0.2");
+    assert_eq!(dx_core::VERSION, "3.1.0");
     assert_eq!(dx_core::version(), dx_core::VERSION);
     assert_eq!(dx_core::STAGE, 7);
     assert_eq!(dx_core::STAGE_NAME, "gui-app-integration");
@@ -210,13 +210,13 @@ fn crate_metadata_identifies_stage1_version() {
     let current = Version::current();
     assert_eq!(current.to_string(), dx_core::VERSION);
     assert!(!current.is_prerelease());
-    assert_eq!(current, Version::parse("3.0.2").expect("parse current"));
+    assert_eq!(current, Version::parse("3.1.0").expect("parse current"));
 }
 
 #[test]
 fn frozen_key_tables_match_contract() {
     assert_eq!(FROZEN_KEYS.len(), 44);
-    assert_eq!(KNOWN_KEYS.len(), 47);
+    assert_eq!(KNOWN_KEYS.len(), 48);
     assert_eq!(SESSION_ONLY_KEYS.len(), 4);
     let frozen: BTreeSet<&str> = FROZEN_KEYS.iter().copied().collect();
     assert_eq!(frozen.len(), 44, "FROZEN_KEYS must not contain duplicates");
@@ -269,10 +269,11 @@ fn frozen_key_tables_match_contract() {
     let frozen_strings: BTreeSet<String> = frozen.iter().map(|key| (*key).to_string()).collect();
     assert_eq!(frozen_strings, expected_frozen);
     let known: BTreeSet<&str> = KNOWN_KEYS.iter().copied().collect();
-    assert_eq!(known.len(), 47, "KNOWN_KEYS must not contain duplicates");
+    assert_eq!(known.len(), 48, "KNOWN_KEYS must not contain duplicates");
     assert!(known.contains("schema_version"));
     assert!(known.contains("theme"));
     assert!(known.contains("auto_extra"));
+    assert!(known.contains("log_verbose"));
     for key in FROZEN_KEYS {
         assert!(
             known.contains(key),
@@ -291,7 +292,7 @@ fn frozen_key_tables_match_contract() {
     }
     assert_eq!(KNOWN_KEYS[0], "schema_version");
     assert_eq!(FROZEN_KEYS.len(), 44);
-    assert_eq!(KNOWN_KEYS.len(), 47);
+    assert_eq!(KNOWN_KEYS.len(), 48);
     assert_eq!(
         SESSION_ONLY_KEYS,
         ["spatial_aq", "gop", "monitor", "auto_launch"]
@@ -310,7 +311,7 @@ fn defaults_cover_all_known_keys_and_frozen_values() {
     assert!(defaults.extra.is_empty());
     let value = defaults.to_value();
     let map = value.as_object().expect("to_value returns an object");
-    assert_eq!(map.len(), 47);
+    assert_eq!(map.len(), 48);
     for key in KNOWN_KEYS {
         assert!(map.contains_key(key), "missing known key {key}");
     }
@@ -356,6 +357,7 @@ fn defaults_cover_all_known_keys_and_frozen_values() {
         "close_action": "ask",
         "language": "auto",
         "theme": "auto",
+        "log_verbose": false,
         "window": "",
         "custom_res": "",
         "privacy_accepted": "",
@@ -436,13 +438,14 @@ fn parse_fixture_legacy_file() {
     let value = parsed.settings.to_value();
     let actual = value.as_object().expect("object");
     let expected_map = expected.as_object().expect("object");
-    assert_eq!(actual.len(), 47);
+    assert_eq!(actual.len(), 48);
     for key in FROZEN_KEYS {
         assert_eq!(actual.get(key), expected_map.get(key), "mismatch for {key}");
     }
     assert_eq!(actual.get("schema_version"), Some(&json!(1)));
     assert_eq!(actual.get("theme"), Some(&json!("auto")));
     assert_eq!(actual.get("auto_extra"), Some(&json!("")));
+    assert_eq!(actual.get("log_verbose"), Some(&json!(false)));
 }
 
 #[test]
@@ -1109,7 +1112,7 @@ fn unknown_keys_are_preserved_verbatim() {
     }
     let value = p.settings.to_value();
     let map = value.as_object().expect("object");
-    assert_eq!(map.len(), 47 + expected_keys.len());
+    assert_eq!(map.len(), 48 + expected_keys.len());
     for key in &expected_keys {
         assert_eq!(map.get(key), source.get(key), "serialized value for {key}");
     }
@@ -1138,7 +1141,7 @@ fn unknown_keys_are_preserved_verbatim() {
     assert_eq!(map.get("width"), Some(&json!(1024)));
     assert_eq!(map.get("theme"), Some(&json!("auto")));
     assert_eq!(map.get("custom"), Some(&json!(5)));
-    assert_eq!(map.len(), 48);
+    assert_eq!(map.len(), 49);
     // Unknown keys survive a save/load round trip on disk.
     let temp = TempDir::new("unknown-roundtrip");
     let path = temp.join("settings.json");
@@ -2045,6 +2048,7 @@ fn test_log_options(min_level: Level, max_bytes: u64, unix_ms: u64) -> LogOption
         console: false,
         max_bytes,
         clock: Some(Arc::new(FixedClock::with_monotonic(unix_ms, 0))),
+        ..LogOptions::default()
     }
 }
 

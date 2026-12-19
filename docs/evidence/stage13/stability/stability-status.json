@@ -1,0 +1,36 @@
+{
+  "updated_at": "2026-12-20T02:44:45+0800",
+  "started_at": "2026-12-20T02:23:43+0800",
+  "elapsed_s": 1260.0,
+  "planned_duration_s": 2400,
+  "samples": 43,
+  "last_rss_mb": 27.15,
+  "last_cpu_pct": 0.94,
+  "alive": true,
+  "window_alive": true,
+  "last_interaction": {
+    "index": 4,
+    "mode": "about_open_close",
+    "at_elapsed_s": 1200.0,
+    "at_local": "2026-12-20T02:43:45+0800",
+    "ok": true,
+    "screenshot": {
+      "file": "i04_about_settings.png",
+      "bytes": 38085,
+      "width": 1322,
+      "height": 988,
+      "stddev": 22.12,
+      "mean": 16.6,
+      "nonblank": true
+    },
+    "screenshot2": {
+      "file": "i04_main_after.png",
+      "bytes": 41186,
+      "width": 1322,
+      "height": 988,
+      "stddev": 20.35,
+      "mean": 18.77,
+      "nonblank": true
+    }
+  }
+}

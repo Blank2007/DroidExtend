@@ -11,12 +11,15 @@ use crate::ShellError;
 pub const SINGLE_INSTANCE_NAME: &str = "Local\\DroidExtend.SingleInstance";
 
 const ERROR_ALREADY_EXISTS: u32 = 183;
+const ERROR_ACCESS_DENIED: u32 = 5;
+const SYNCHRONIZE: u32 = 0x0010_0000;
 const SW_RESTORE: i32 = 9;
 const SW_SHOW: i32 = 5;
 
 #[link(name = "kernel32")]
 extern "system" {
     fn CreateMutexW(attrs: *const c_void, initial_owner: i32, name: *const u16) -> isize;
+    fn OpenMutexW(access: u32, inherit: i32, name: *const u16) -> isize;
     fn CloseHandle(handle: isize) -> i32;
     fn GetLastError() -> u32;
     fn GetCurrentProcessId() -> u32;
@@ -81,6 +84,23 @@ fn last_error() -> u32 {
     unsafe { GetLastError() }
 }
 
+/// Returns `true` when a mutex named `name` currently exists.
+///
+/// A mutex held by a process at a higher integrity level cannot be opened for
+/// `SYNCHRONIZE`; `ERROR_ACCESS_DENIED` still proves that it exists.
+#[must_use]
+pub fn instance_running(name: &str) -> bool {
+    let wname = wide(name);
+    // SAFETY: `wname` is a valid NUL-terminated wide string for the call.
+    let handle = unsafe { OpenMutexW(SYNCHRONIZE, 0, wname.as_ptr()) };
+    if handle != 0 {
+        // SAFETY: closing the handle we just opened.
+        unsafe { CloseHandle(handle) };
+        return true;
+    }
+    last_error() == ERROR_ACCESS_DENIED
+}
+
 /// Brings the existing `DroidExtend` window to the foreground (second launch).
 ///
 /// Returns `true` when a window with `title` was found.
@@ -141,5 +161,17 @@ mod tests {
         assert!(!activate_existing_window(
             "DroidExtend.NoSuchWindow.For.Unit.Test"
         ));
+    }
+
+    #[test]
+    fn instance_running_tracks_live_mutex() {
+        let name = format!("Local\\DroidExtend.Running.Test.{}.11", std::process::id());
+        assert!(!instance_running(&name));
+        let guard = SingleInstance::acquire(&name)
+            .expect("acquire")
+            .expect("primary instance");
+        assert!(instance_running(&name));
+        drop(guard);
+        assert!(!instance_running(&name));
     }
 }

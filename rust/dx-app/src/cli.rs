@@ -781,6 +781,16 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
     match display::scan_fix_display_os(args) {
         display::FixDisplayScan::NotPresent => {}
         display::FixDisplayScan::Present(options) => {
+            // `--json` / `--no-box` callers are automation; keep them in the
+            // calling process so stdout and the exit code stay observable.
+            let scripted = args
+                .iter()
+                .any(|a| matches!(a.to_string_lossy().as_ref(), "--json" | "--no-box"));
+            if !scripted {
+                if let Some(run) = elevate_early(args, "dx-app --fix-display") {
+                    return run;
+                }
+            }
             return display::run_fix_display(&options, None);
         }
         display::FixDisplayScan::Invalid(error) => {
@@ -788,7 +798,7 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
         }
     }
     if let Some(tokens) = gui::implicit_gui_tokens_os(args) {
-        return gui::run_gui_cli_real(&tokens);
+        return gui::run_gui_entry(&tokens, args);
     }
     if let Some(tokens) = device::dispatch_tokens_os(args) {
         return device::run_device_cli_real(&tokens);
@@ -809,13 +819,47 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
         return display::run_display_cli_real(&tokens);
     }
     if let Some(tokens) = gui::dispatch_tokens_os(args) {
-        return gui::run_gui_cli_real(&tokens);
+        return gui::run_gui_entry(&tokens, args);
     }
     let lossy: Vec<String> = args
         .iter()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
     run_with(&lossy, None)
+}
+
+/// Stage 13: request administrator rights exactly once at launch for release
+/// builds. The elevated copy handles VDD toggling and driver scripts directly,
+/// so no later action asks for UAC again. Debug/test builds never prompt (tests
+/// and development runs stay unattended); `--no-elevate` or `DX_NO_ELEVATE=1`
+/// skips elevation explicitly.
+fn elevate_early(args: &[std::ffi::OsString], label: &str) -> Option<CliRun> {
+    #[cfg(all(windows, not(debug_assertions)))]
+    {
+        match crate::win::ensure_elevated(args) {
+            crate::win::ElevateResult::AlreadyAdmin | crate::win::ElevateResult::Skipped => None,
+            crate::win::ElevateResult::Relaunched => Some(CliRun {
+                code: 0,
+                stdout: String::new(),
+                stderr: String::new(),
+            }),
+            crate::win::ElevateResult::Cancelled => Some(CliRun {
+                code: 1,
+                stdout: String::new(),
+                stderr: format!("{label}: 未获得管理员授权，程序已退出。\n"),
+            }),
+            crate::win::ElevateResult::Failed(err) => Some(CliRun {
+                code: 1,
+                stdout: String::new(),
+                stderr: format!("{label}: 请求管理员权限失败: {err}\n"),
+            }),
+        }
+    }
+    #[cfg(not(all(windows, not(debug_assertions))))]
+    {
+        let _ = (args, label);
+        None
+    }
 }
 
 #[cfg(test)]
@@ -1217,7 +1261,7 @@ mod tests {
         assert_eq!(run.code, 0, "stderr: {}", run.stderr);
         assert_eq!(value["source"], "missing");
         assert_eq!(value["schema_version"], 1);
-        assert_eq!(value["known_keys"], 47);
+        assert_eq!(value["known_keys"], 48);
         assert!(value["saved"]["path"]
             .as_str()
             .unwrap()

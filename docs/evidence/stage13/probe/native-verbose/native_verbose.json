@@ -1,0 +1,65 @@
+{
+  "exe_sha256": "a3d1daaf39d98876c9d52a5a7ded5f784cc743b659742c94f4531640c316835a",
+  "checks": {
+    "r1_window_appeared": true,
+    "r1_started": true,
+    "r1_simple_has_native_output": true,
+    "r1_simple_backend_native": true,
+    "r1_simple_no_native_diag": true,
+    "r1_simple_no_pointer_shape": true,
+    "r1_simple_no_level_tags": true,
+    "r1_simple_no_shell_debug": true,
+    "r1_has_stats": true,
+    "r1_native_child_running": true,
+    "r1_native_no_shell_or_ffmpeg_child": true,
+    "r1_stop_ok": true,
+    "r1_exit_0": true,
+    "r2_window_appeared": true,
+    "r2_started": true,
+    "r2_verbose_has_info": true,
+    "r2_verbose_has_native_diag": true,
+    "r2_verbose_has_pointer_shape": true,
+    "r2_verbose_has_native_output": true,
+    "r2_has_stats": true,
+    "r2_stop_ok": true,
+    "r2_exit_0": true,
+    "r3_window_appeared": true,
+    "r3_started": true,
+    "r3_gdigrab_backend": true,
+    "r3_simple_no_level_tags": true,
+    "r3_ffmpeg_child_hidden": true,
+    "r3_no_shell_child": true,
+    "r3_stop_ok": true,
+    "r3_exit_0": true,
+    "nowindow_samples": true,
+    "nowindow_no_visible_console": true,
+    "nowindow_no_shell_children": true,
+    "nowindow_app_window_seen": true
+  },
+  "audit": {
+    "samples": 869,
+    "bad_windows": [],
+    "bad_procs": {},
+    "descendants": [
+      "adb.exe",
+      "conhost.exe",
+      "droidcapture.exe",
+      "ffmpeg.exe",
+      "msedgewebview2.exe",
+      "reg.exe",
+      "schtasks.exe"
+    ],
+    "visible_app": [
+      [
+        "Window Class",
+        "DroidExtend"
+      ],
+      [
+        "Tao Thread Event Target",
+        ""
+      ]
+    ]
+  },
+  "pass": 34,
+  "total": 34
+}

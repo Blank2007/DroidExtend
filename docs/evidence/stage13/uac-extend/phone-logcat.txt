@@ -1,0 +1,124 @@
+--------- beginning of main
+12-20 02:03:06.126 24393 24393 I DroidExtend: main  启动 v3.1.0  fill=false hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false auth=off
+12-20 02:03:06.178 24393 24393 I DroidExtend: surface created frame=3200x1800 valid=true
+12-20 02:03:06.178 24393 24393 I DroidExtend: surface created frame=3200x1800 valid=true
+12-20 02:03:06.179 24393 24393 I DroidExtend: client started
+12-20 02:03:06.179 24393 24393 I DroidExtend: surface changed to 3200x1800 frame=3200x1800 valid=true
+12-20 02:03:06.179 24393 24393 I DroidExtend: surface changed to 3200x1800 frame=3200x1800 valid=true
+12-20 02:03:06.187 24393 24444 I DroidExtend: input channel connected to 127.0.0.1:27184
+12-20 02:03:06.217 24393 24445 I DroidExtend: handshake 2560x1600@120 skew=70059450980us note=x264 VBR Q20 · 40Mbps
+12-20 02:03:06.217 24393 24393 I DroidExtend: display 120fps -> mode 1@120 requested, panel now 120Hz
+12-20 02:03:06.224 24393 24393 I DroidExtend: surface changed to 3200x2000 frame=3200x2000 valid=true
+12-20 02:03:06.224 24393 24393 I DroidExtend: surface changed to 3200x2000 frame=3200x2000 valid=true
+12-20 02:03:06.233 24393 24393 I DroidExtend: display 120fps -> mode 1@120 already set, panel now 120Hz
+12-20 02:03:07.480 24393 24445 I DroidExtend: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-20 02:03:07.491 24393 24445 I DroidExtend: decoder uses hardware codec c2.qti.avc.decoder
+12-20 02:03:07.507 24393 24445 I DroidExtend: decoder configured video/avc 2560x1600 lowLatency=true csd=37
+12-20 02:03:07.515 24393 24445 I DroidExtend: clock fix (early): frames arrived -4.751 ms before they were sent, offset corrected
+12-20 02:03:07.518 24393 24445 I DroidExtend: decoder input queue full, waiting for it to drain
+12-20 02:03:07.523 24393 24481 I DroidExtend: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=1, feature-secure-playback=0, color-transfer=3, sar-height=1, crop-bottom=1599, max-width=7680, crop-left=0, width=2560, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=120, height=1600}
+12-20 02:03:07.525 24393 24481 I DroidExtend: first frame rendered to the surface
+12-20 02:03:09.530 24393 24445 I DroidExtend: clock fix: frames arrived -4.385 ms before they were sent, offset corrected
+12-20 02:03:11.530 24393 24445 I DroidExtend: perf fps=113 mbps=2.44 latency_p50_ms=34 latency_p90_ms=47 latency_max_ms=55 dropped_out=2 skipped=0 net_ms=2 dec_ms=27 iq_ms=2 codec_ms=16 samples=226 (dropped decoded frames)
+12-20 02:03:13.559 24393 24445 I DroidExtend: clock resync: the two clocks drifted -0.16 ms, offset corrected
+12-20 02:03:15.583 24393 24445 I DroidExtend: clock resync: the two clocks drifted 0.533 ms, offset corrected
+12-20 02:03:15.583 24393 24445 I DroidExtend: perf fps=112 mbps=2.21 latency_p50_ms=35 latency_p90_ms=47 latency_max_ms=55 dropped_out=6 skipped=0 net_ms=4 dec_ms=17 iq_ms=2 codec_ms=15 samples=226 (dropped decoded frames)
+12-20 02:03:17.591 24393 24445 I DroidExtend: clock resync: the two clocks drifted -0.442 ms, offset corrected
+12-20 02:03:17.592 24393 24445 I DroidExtend: perf fps=120 mbps=2.27 latency_p50_ms=34 latency_p90_ms=46 latency_max_ms=52 dropped_out=9 skipped=0 net_ms=1 dec_ms=19 iq_ms=2 codec_ms=15 samples=242 (dropped decoded frames)
+12-20 02:03:19.603 24393 24445 I DroidExtend: clock resync: the two clocks drifted 0.114 ms, offset corrected
+12-20 02:03:19.603 24393 24445 I DroidExtend: perf fps=116 mbps=2.26 latency_p50_ms=36 latency_p90_ms=48 latency_max_ms=56 dropped_out=12 skipped=0 net_ms=3 dec_ms=23 iq_ms=2 codec_ms=16 samples=233 (dropped decoded frames)
+12-20 02:03:21.631 24393 24445 I DroidExtend: clock resync: the two clocks drifted -0.24 ms, offset corrected
+12-20 02:03:21.632 24393 24445 I DroidExtend: perf fps=117 mbps=2.49 latency_p50_ms=34 latency_p90_ms=46 latency_max_ms=54 dropped_out=13 skipped=0 net_ms=2 dec_ms=22 iq_ms=2 codec_ms=15 samples=238 (dropped decoded frames)
+12-20 02:03:23.652 24393 24445 I DroidExtend: clock resync: the two clocks drifted 0.379 ms, offset corrected
+12-20 02:03:23.653 24393 24445 I DroidExtend: perf fps=113 mbps=2.25 latency_p50_ms=35 latency_p90_ms=48 latency_max_ms=56 dropped_out=14 skipped=0 net_ms=2 dec_ms=14 iq_ms=2 codec_ms=16 samples=229 (dropped decoded frames)
+12-20 02:03:23.732 24393 24445 W DroidExtend: stream ended: java.io.IOException: eof
+12-20 02:03:30.131 24601 24601 I DroidExtend: main  启动 v3.1.0  fill=false hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false auth=off
+12-20 02:03:30.186 24601 24601 I DroidExtend: surface created frame=3200x1800 valid=true
+12-20 02:03:30.186 24601 24601 I DroidExtend: surface created frame=3200x1800 valid=true
+12-20 02:03:30.187 24601 24601 I DroidExtend: client started
+12-20 02:03:30.187 24601 24601 I DroidExtend: surface changed to 3200x1800 frame=3200x1800 valid=true
+12-20 02:03:30.187 24601 24601 I DroidExtend: surface changed to 3200x1800 frame=3200x1800 valid=true
+12-20 02:03:30.194 24601 24643 I DroidExtend: input channel connected to 127.0.0.1:27184
+12-20 02:03:30.213 24601 24601 I DroidExtend: display 120fps -> mode 1@120 requested, panel now 120Hz
+12-20 02:03:30.213 24601 24644 I DroidExtend: handshake 2560x1600@120 skew=70059450643us note=x264 VBR Q20 · 40Mbps
+12-20 02:03:30.215 24601 24601 I DroidExtend: surface changed to 3200x2000 frame=3200x2000 valid=true
+12-20 02:03:30.215 24601 24601 I DroidExtend: surface changed to 3200x2000 frame=3200x2000 valid=true
+12-20 02:03:30.240 24601 24601 I DroidExtend: display 120fps -> mode 1@120 already set, panel now 120Hz
+12-20 02:03:31.477 24601 24644 I DroidExtend: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-20 02:03:31.487 24601 24644 I DroidExtend: decoder uses hardware codec c2.qti.avc.decoder
+12-20 02:03:31.503 24601 24644 I DroidExtend: decoder configured video/avc 2560x1600 lowLatency=true csd=37
+12-20 02:03:31.515 24601 24644 I DroidExtend: decoder input queue full, waiting for it to drain
+12-20 02:03:31.522 24601 24673 W DroidExtend: dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-20 02:03:31.525 24601 24644 I DroidExtend: behind (input queue full), asking the host for a keyframe
+12-20 02:03:31.567 24601 24644 I DroidExtend: clock fix (early): frames arrived -8.22 ms before they were sent, offset corrected
+12-20 02:03:32.406 24601 24677 I DroidExtend: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=1, feature-secure-playback=0, color-transfer=3, sar-height=1, crop-bottom=1599, max-width=7680, crop-left=0, width=2560, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=120, height=1600}
+12-20 02:03:32.409 24601 24677 I DroidExtend: first frame rendered to the surface
+12-20 02:03:33.598 24601 24644 I DroidExtend: perf fps=118 mbps=2.40 latency_p50_ms=31 latency_p90_ms=44 latency_max_ms=53 dropped_out=1 skipped=110 net_ms=2 dec_ms=27 iq_ms=1 codec_ms=14 samples=240 (dropped decoded frames)
+12-20 02:03:35.602 24601 24644 I DroidExtend: clock resync: the two clocks drifted 0.556 ms, offset corrected
+12-20 02:03:35.603 24601 24644 I DroidExtend: perf fps=117 mbps=2.60 latency_p50_ms=33 latency_p90_ms=47 latency_max_ms=60 dropped_out=3 skipped=110 net_ms=2 dec_ms=12 iq_ms=2 codec_ms=14 samples=234 (dropped decoded frames)
+12-20 02:03:37.603 24601 24644 I DroidExtend: clock resync: the two clocks drifted 0.054 ms, offset corrected
+12-20 02:03:39.363 24601 24644 W DroidExtend: stream ended: java.io.IOException: eof
+12-20 02:04:00.553 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 41394) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 30)
+12-20 02:04:21.711 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 46150) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 60)
+12-20 02:04:40.062 24601 24601 I DroidExtend: 和电脑端的连接断了一会儿了，先松开屏幕，继续等它回来
+12-20 02:04:42.879 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 56506) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 90)
+12-20 02:05:04.043 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 45470) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 120)
+12-20 02:05:25.210 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 58510) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 150)
+12-20 02:05:46.377 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 35292) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 180)
+12-20 02:06:07.534 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 60626) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 210)
+12-20 02:06:28.684 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 40464) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 240)
+12-20 02:06:49.839 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 40868) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 270)
+12-20 02:07:11.000 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 34100) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 300)
+12-20 02:07:32.161 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 33844) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 330)
+12-20 02:07:53.320 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 52420) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 360)
+12-20 02:08:14.485 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 43994) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 390)
+12-20 02:08:35.631 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 60764) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 420)
+12-20 02:08:56.782 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 40808) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 450)
+12-20 02:09:03.497 24601 24601 I DroidExtend: display 120fps -> mode 1@120 already set, panel now 120Hz
+12-20 02:09:17.912 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 40872) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 480)
+12-20 02:09:39.067 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 39076) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 510)
+12-20 02:10:00.216 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 57640) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 540)
+12-20 02:10:21.368 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 36676) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 570)
+12-20 02:10:42.522 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 49518) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 600)
+12-20 02:11:03.676 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 43664) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 630)
+12-20 02:11:24.833 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 36100) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 660)
+12-20 02:11:45.980 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 53448) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 690)
+12-20 02:12:07.137 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 50764) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 720)
+12-20 02:12:28.296 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 43476) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 750)
+12-20 02:12:49.460 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 43218) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 780)
+12-20 02:13:10.617 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 58828) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 810)
+12-20 02:13:31.773 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 55666) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 840)
+12-20 02:13:52.935 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 41040) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 870)
+12-20 02:14:14.091 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 52496) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 900)
+12-20 02:14:35.247 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 59824) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 930)
+12-20 02:14:56.403 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 51102) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 960)
+12-20 02:15:17.562 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 51988) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 990)
+12-20 02:15:38.724 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 60070) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 1020)
+12-20 02:15:59.877 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 48486) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 1050)
+12-20 02:16:21.028 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 36068) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 1080)
+12-20 02:16:42.186 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 38838) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 1110)
+12-20 02:17:03.344 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 35258) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 1140)
+12-20 02:17:24.488 24601 24644 W DroidExtend: stream ended: java.net.ConnectException: failed to connect to /127.0.0.1 (port 27183) from /127.0.0.1 (port 44492) after 3000ms: isConnected failed: ECONNREFUSED (Connection refused) (retry 1170)
+12-20 02:17:27.888 26730 26730 I DroidExtend: main  启动 v3.1.0  fill=false hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false auth=off
+12-20 02:17:27.936 26730 26730 I DroidExtend: surface created frame=3200x1800 valid=true
+12-20 02:17:27.936 26730 26730 I DroidExtend: surface created frame=3200x1800 valid=true
+12-20 02:17:27.937 26730 26730 I DroidExtend: client started
+12-20 02:17:27.937 26730 26730 I DroidExtend: surface changed to 3200x1800 frame=3200x1800 valid=true
+12-20 02:17:27.937 26730 26730 I DroidExtend: surface changed to 3200x1800 frame=3200x1800 valid=true
+12-20 02:17:27.939 26730 26772 I DroidExtend: input channel connected to 127.0.0.1:27184
+12-20 02:17:29.995 26730 26773 I DroidExtend: handshake 1920x1080@60 skew=70921244925us note=NVENC VBR Q20 · 40Mbps
+12-20 02:17:29.997 26730 26730 I DroidExtend: display 60fps -> mode 4@60 requested, panel now 120Hz
+12-20 02:17:31.383 26730 26773 I DroidExtend: decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-20 02:17:31.420 26730 26773 I DroidExtend: decoder uses hardware codec c2.qti.avc.decoder
+12-20 02:17:31.461 26730 26773 I DroidExtend: decoder configured video/avc 1920x1080 lowLatency=true csd=35
+12-20 02:17:31.467 26730 26813 W DroidExtend: dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-20 02:17:31.473 26730 26773 I DroidExtend: behind (behind by 131 ms), asking the host for a keyframe
+12-20 02:17:31.517 26730 26817 I DroidExtend: decoder output format: {crop-right=1919, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=1, feature-secure-playback=0, color-transfer=3, sar-height=1, crop-bottom=1079, max-width=7680, crop-left=0, width=1920, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=60, height=1088}
+12-20 02:17:31.522 26730 26817 I DroidExtend: first frame rendered to the surface
+12-20 02:17:34.009 26730 26773 I DroidExtend: perf fps=60 mbps=9.34 latency_p50_ms=17 latency_p90_ms=22 latency_max_ms=25 dropped_out=1 skipped=10 net_ms=2 dec_ms=16 iq_ms=2 codec_ms=12 samples=120 (dropped decoded frames)
+12-20 02:17:36.023 26730 26773 I DroidExtend: clock resync: the two clocks drifted 0.092 ms, offset corrected
+12-20 02:17:38.037 26730 26773 I DroidExtend: clock resync: the two clocks drifted -0.058 ms, offset corrected
+12-20 02:17:40.057 26730 26773 I DroidExtend: clock resync: the two clocks drifted 0.184 ms, offset corrected
+12-20 02:17:40.058 26730 26773 I DroidExtend: perf fps=60 mbps=9.50 latency_p50_ms=17 latency_p90_ms=22 latency_max_ms=41 dropped_out=1 skipped=10 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=11 samples=121
+12-20 02:17:42.070 26730 26773 I DroidExtend: clock resync: the two clocks drifted 0.133 ms, offset corrected
+12-20 02:17:44.076 26730 26773 I DroidExtend: clock resync: the two clocks drifted -0.054 ms, offset corrected

@@ -20,10 +20,14 @@ DroidExtend manual   v2.4.9
 
 [3] First run
   Step 1  Install the virtual display driver
-          Press ≡ at the right end of the title bar -> Settings -> Devices, then
-          "Install / repair", and accept Windows' UAC prompt.  This is a one-time
-          install; the "Display" row on the same page says what the screen is
-          called right now.
+          DroidExtend asks for administrator rights once, when it starts (accept
+          Windows' UAC prompt); after that, installing the driver, toggling the
+          virtual screen and shutdown all run without further prompts.  If you do
+          not accept, the program exits and will ask again next time.
+          Then press ≡ at the right end of the title bar -> Settings -> Devices,
+          and "Install / repair".  Everything runs in the background -- no
+          PowerShell or cmd window pops up.  This is a one-time install; the
+          "Display" row on the same page says what the screen is called right now.
 
   Step 2  Connect the phone with the USB cable
           Just plug it in: the status line refreshes itself every four seconds and
@@ -122,6 +126,13 @@ DroidExtend manual   v2.4.9
                          up, or a step fails, a Windows notification says so (a
                          tray balloon when there is an icon); pressing Start or
                          Stop by hand makes it stand down.
+  Verbose log            In ≡ -> Settings -> Start-up and quit -> "Log".  Off by
+                         default: only the regular log lines matching 2.x are
+                         written (connection, streaming, failure reasons), not
+                         capture diagnostics or pointer-shape details.  Tick it
+                         while troubleshooting and the log records capture,
+                         picture and mouse-drawing details, each line with a
+                         local timestamp and level.
 
 [6] Common questions
   Q: The phone shows a picture, but it is only wallpaper and a taskbar, and it
@@ -273,8 +284,8 @@ DroidExtend manual   v2.4.9
      three situations you are in; after the 2.4.2 interface rewrite the Devices page
      has a single "Install / repair" button that works it out itself: a missing driver
      gets installed, one whose node is switched off just has the node switched back on
-     (no reinstall, no waiting through a second UAC prompt to copy files that are
-     already there).  The "Display" row on the same page says what the screen is
+     (no reinstall, no re-copying files that are already there).  The "Display"
+     row on the same page says what the screen is
      called and at which mode -- nothing there means it really is not ready.
 
   Q: How do I remove the virtual display driver completely? (1.9.1)
@@ -309,11 +320,13 @@ DroidExtend manual   v2.4.9
   Q: Installing the driver only says "see the log", and the log is empty? (1.8.7)
   A: That is Windows PowerShell failing to start (exit code 0xFFFF0000 is its
      signature): the script never ran a line, so of course the log is empty.  Since
-     1.8.7 the program says so, and offers the fallback that does not use PowerShell at
-     all (certutil + nefcon, plain command line).  If both fail, repair PowerShell as the
-     log suggests: sfc /scannow and DISM /Online /Cleanup-Image /RestoreHealth in an
-     admin prompt, or install PowerShell 7.  The log line "PowerShell: 5 ..." at startup
-     says which one is in use.
+     3.1.0 installing the driver, removing it and toggling the virtual screen all run
+     hidden in the background; no PowerShell or cmd window pops up any more.
+     If PowerShell itself is broken and the script fails, run tools\vdd_install_cmd.bat
+     from the program folder as administrator as a fallback (certutil + nefcon, plain
+     command line, no PowerShell).  Or repair PowerShell as the log suggests:
+     sfc /scannow and DISM /Online /Cleanup-Image /RestoreHealth in an admin prompt, or
+     install PowerShell 7.
 
   Q: What is that "Capture GPU" line under the status row, and why does it say "-"? (1.8.5)
   A: It names the graphics card the picture is actually copied from, for example
@@ -348,6 +361,11 @@ DroidExtend manual   v2.4.9
     launch.
   . Tick "include pre-releases" on the same page and that check looks at betas too.
     A beta exists to try new things and can be rough -- leave it off if you do not want that.
+  . Log file: DroidExtend.log in the program folder (once it passes 2 MiB it is kept
+    as DroidExtend.log.1 and a fresh file is opened); every line uses local time.  Only
+    the regular log is written by default; tick ≡ -> Settings -> Start-up and quit ->
+    "Log" -> "Verbose log" to also record capture diagnostics, pointer-shape details
+    and similar troubleshooting data.
   . README.md in the program folder has the longer story, and the development log
     (Chinese) records how the thing was built.
 
@@ -360,7 +378,8 @@ DroidExtend manual   v2.4.9
     process)  https://ffmpeg.org/  this build is gyan.dev's 6.0-essentials
   . Android SDK Platform-Tools (adb) -- Apache License 2.0
   . R8 / D8 (Android SDK build-tools) -- BSD 3-Clause
-  . Python / PyInstaller / pywebview / pythonnet -- see their own licence files
+  . Microsoft Edge WebView2 -- the browser control the interface runs in (the copy
+    already installed on the machine)
   . The installer is built with Inno Setup; the icon is drawn by a script, no
     stock artwork was used.
 

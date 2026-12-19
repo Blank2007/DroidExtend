@@ -4,8 +4,7 @@
 //! safe Rust built on these thin, documented wrappers: GDI display enumeration
 //! and modes, CCD path queries/topology, DPI awareness, SetupAPI + Configuration
 //! Manager PnP device nodes (no PowerShell, no admin needed to enumerate),
-//! elevation checks and the `ShellExecuteExW` fallback used when PowerShell
-//! cannot start.
+//! elevation checks and message boxes.
 //!
 //! Struct layouts mirror the Win32 headers (and the Python `ctypes` layouts the
 //! old host validated on real machines); compile-time assertions below guard
@@ -66,11 +65,7 @@ const DN_STARTED: u32 = 0x0000_0008;
 const DEVPROP_TYPE_STRING: u32 = 0x0000_0012;
 const DEVPROP_TYPE_STRING_LIST: u32 = 0x0000_2012;
 
-const SEE_MASK_NOCLOSEPROCESS: u32 = 0x0000_0040;
-const SW_SHOWNORMAL: i32 = 1;
 const SW_RESTORE: i32 = 9;
-const WAIT_OBJECT_0: u32 = 0;
-const WAIT_TIMEOUT: u32 = 0x0000_0102;
 
 const MB_ICONINFORMATION: u32 = 0x0000_0040;
 const MB_ICONWARNING: u32 = 0x0000_0030;
@@ -335,25 +330,6 @@ struct SpDevInfoData {
     reserved: usize,
 }
 
-#[repr(C)]
-struct ShellExecuteInfoW {
-    cb_size: u32,
-    f_mask: u32,
-    hwnd: *mut c_void,
-    lp_verb: *const u16,
-    lp_file: *const u16,
-    lp_parameters: *const u16,
-    lp_directory: *const u16,
-    n_show: i32,
-    h_inst_app: *mut c_void,
-    lp_id_list: *mut c_void,
-    lp_class: *const u16,
-    hkey_class: *mut c_void,
-    dw_hot_key: u32,
-    h_icon_or_monitor: *mut c_void,
-    h_process: *mut c_void,
-}
-
 // Sizes that Win32 writes to; a mismatch corrupts memory instead of failing.
 const _: () = assert!(size_of::<DisplayDeviceW>() == 840);
 const _: () = assert!(size_of::<DevModeW>() == 220);
@@ -365,7 +341,6 @@ const _: () = assert!(size_of::<SourceMode>() == 20);
 const _: () = assert!(size_of::<TargetDeviceName>() == 420);
 const _: () = assert!(size_of::<SourceDeviceName>() == 84);
 const _: () = assert!(size_of::<SpDevInfoData>() == 32);
-const _: () = assert!(size_of::<ShellExecuteInfoW>() == 112);
 
 // ---------------------------------------------------------------------------
 // DLL imports
@@ -434,14 +409,10 @@ extern "system" {
 #[link(name = "shell32")]
 extern "system" {
     fn IsUserAnAdmin() -> i32;
-    fn ShellExecuteExW(exec_info: *mut ShellExecuteInfoW) -> i32;
 }
 
 #[link(name = "kernel32")]
 extern "system" {
-    fn WaitForSingleObject(handle: *mut c_void, milliseconds: u32) -> u32;
-    fn GetExitCodeProcess(process: *mut c_void, exit_code: *mut u32) -> i32;
-    fn CloseHandle(object: *mut c_void) -> i32;
     fn GetLastError() -> u32;
 }
 
@@ -1141,85 +1112,6 @@ pub(crate) fn enumerate_display_nodes() -> std::result::Result<Vec<PnpNode>, Str
     unsafe { SetupDiDestroyDeviceInfoList(hdev) };
     Ok(nodes)
 }
-
-// ---------------------------------------------------------------------------
-// ShellExecuteExW fallback for machines where PowerShell cannot start
-// ---------------------------------------------------------------------------
-
-/// Result of launching an elevated batch file through `ShellExecuteExW`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ElevatedRun {
-    /// Process exited normally with this code.
-    Exited(i32),
-    /// The user declined the UAC prompt (error 1223).
-    Cancelled,
-    /// The process did not exit within the timeout.
-    TimedOut,
-    /// The process could not be started.
-    Failed(String),
-}
-
-/// Run a `.bat`/`.cmd` elevated with the `runas` verb and wait for it.
-///
-/// A `.bat` is wrapped in `cmd.exe /c ""bat" params"` because handing it
-/// straight to `runas` drops the arguments.  Non-batch files are launched
-/// directly.  `working_dir` becomes the process working directory.
-pub(crate) fn shell_exec_runas(
-    file: &str,
-    params: &str,
-    working_dir: &str,
-    timeout_ms: u32,
-) -> ElevatedRun {
-    let (lp_file, lp_params) = if file.to_ascii_lowercase().ends_with(".bat")
-        || file.to_ascii_lowercase().ends_with(".cmd")
-    {
-        let comspec = std::env::var("ComSpec")
-            .unwrap_or_else(|_| "C:\\Windows\\System32\\cmd.exe".to_string());
-        (comspec, format!("/c \"\"{file}\" {params}\"\""))
-    } else {
-        (file.to_string(), params.to_string())
-    };
-    let verb = wide("runas");
-    let w_file = wide(&lp_file);
-    let w_params = wide(&lp_params);
-    let w_dir = wide(working_dir);
-    let mut sei: ShellExecuteInfoW = unsafe { zeroed() };
-    sei.cb_size = size_of::<ShellExecuteInfoW>() as u32;
-    sei.f_mask = SEE_MASK_NOCLOSEPROCESS;
-    sei.lp_verb = verb.as_ptr();
-    sei.lp_file = w_file.as_ptr();
-    sei.lp_parameters = w_params.as_ptr();
-    sei.lp_directory = w_dir.as_ptr();
-    sei.n_show = SW_SHOWNORMAL;
-    if unsafe { ShellExecuteExW(&mut sei) } == 0 {
-        let err = unsafe { GetLastError() };
-        if err == 1223 {
-            return ElevatedRun::Cancelled;
-        }
-        return ElevatedRun::Failed(format!("ShellExecuteExW failed, error {err}"));
-    }
-    if sei.h_process.is_null() {
-        return ElevatedRun::Failed("no process handle came back".to_string());
-    }
-    let wait = unsafe { WaitForSingleObject(sei.h_process, timeout_ms) };
-    if wait == WAIT_TIMEOUT || wait == 122 {
-        unsafe { CloseHandle(sei.h_process) };
-        return ElevatedRun::TimedOut;
-    }
-    let mut code: u32 = 0;
-    let ok = unsafe { GetExitCodeProcess(sei.h_process, &mut code) } != 0;
-    unsafe { CloseHandle(sei.h_process) };
-    if ok {
-        ElevatedRun::Exited(code as i32)
-    } else {
-        ElevatedRun::Failed("could not read the exit code".to_string())
-    }
-}
-
-// `WAIT_OBJECT_0` is only used by tests/documentation today; keep the constant
-// checked so a future wait implementation cannot silently change semantics.
-const _: () = assert!(WAIT_OBJECT_0 == 0);
-const _: () = assert!(SW_SHOWNORMAL == 1);
 
 #[cfg(test)]
 mod tests {
