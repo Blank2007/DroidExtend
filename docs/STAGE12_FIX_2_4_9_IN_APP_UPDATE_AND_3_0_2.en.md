@@ -1,9 +1,9 @@
 # DroidExtend Stage 12 Acceptance Report: Fixing the 2.4.9 In-App Update Failure and 3.0.2
 
 > - Report date: 2026-12-19 (Asia/Shanghai)
-> - Baseline: branch `rust-rewrite`, development HEAD `893f2e9c797b34887306ff91f9be4e9c63364cf0` (`893f2e9`, 2026-12-19 18:31:38 +0800, `docs: 对齐英文阶段11报告与验证员发布后附录`); Stage 12 changes are the uncommitted working tree (12 modified files, +252/−66, plus this report, the Chinese report, and new files under `docs/evidence/stage12/`; committed by `cargo xtask release` at publication)
+> - Baseline: branch `rust-rewrite`, development HEAD `893f2e9c797b34887306ff91f9be4e9c63364cf0` (`893f2e9`, 2026-12-19 18:31:38 +0800, `docs: 对齐英文阶段11报告与验证员发布后附录`); Stage 12 changes are the uncommitted working tree (12 modified files, +252/−66, plus this report, the Chinese report, and new files under `docs/evidence/stage12/`; committed by `cargo xtask release` at publication as `de34e9aa68930fbea0579246f1c811a9a52967fa` (short `de34e9a`))
 > - Target version: **3.0.2** (stable hotfix, not a prerelease; based on 3.0.1; older 2.4.9, 3.0.0 and 3.0.1 installers/branches/tags remain in `dist/` and on GitHub)
-> - Status: **PASS (with boundaries)** — the 2.4.9 in-app update defect has been traced to its source root cause (2.4.2-beta2..2.4.9 `host/webui/core.py` computes the install directory as `D:\` when frozen and passes `/DIR=D:\`); the installer hotfix (`tools/installer/DroidExtend.iss` L315–400) tolerates an unusable `/DIR` value, adds 3 regression tests, and all gates pass (first run 20:26–20:28, post-freeze re-run 20:48: 31 suites **1,371 passed**, `xtask check` 39 suites 1,371 passed, `verify-version` PASS with 24 literals, English locale exit 0); **two real 2.4.9→3.0.2 upgrades succeeded** (19:58 early build 20.28 s; 20:40 final frozen package 6.12 s), and the installed-build smoke test passed **9/9**; the independent verifier agent could not run due to upstream 429 and this report and `verifier-report.md` state clearly that verification was a lead re-verification (§4.5); release facts are backfilled after publication in §5.2
+> - Status: **PASS (with boundaries)** — the 2.4.9 in-app update defect has been traced to its source root cause (2.4.2-beta2..2.4.9 `host/webui/core.py` computes the install directory as `D:\` when frozen and passes `/DIR=D:\`); the installer hotfix (`tools/installer/DroidExtend.iss` L315–400) tolerates an unusable `/DIR` value, adds 3 regression tests, and all gates pass (first run 20:26–20:28, post-freeze re-run 20:48: 31 suites **1,371 passed**, `xtask check` 39 suites 1,371 passed, `verify-version` PASS with 24 literals, English locale exit 0); **two real 2.4.9→3.0.2 upgrades succeeded** (19:58 early build 20.28 s; 20:40 final frozen package 6.12 s), and the installed-build smoke test passed **9/9**; the independent verifier agent could not run due to upstream 429 and this report and `verifier-report.md` state clearly that verification was a lead re-verification (§4.5); published as stable **v3.0.2** on 2026-12-19 21:52:35 +08 (release id `489128311`, 6 assets matching the GitHub API, `latest=v3.0.2`, `Rust CI` run `50495409668` success); release facts are in §5.2
 > - Chinese version: [阶段12-修复2.4.9应用内更新失败与3.0.2.md](阶段12-修复2.4.9应用内更新失败与3.0.2.md)
 > - Verification report: [verifier-report.md](evidence/stage12/verifier-report.md) (lead re-verification, not third-party independent verification)
 > - Evidence index: [EVIDENCE-INDEX.md](evidence/stage12/EVIDENCE-INDEX.md)
@@ -21,7 +21,7 @@
 - **Gates**: first run 20:26–20:28 and post-freeze re-run 20:48 all exit 0 (fmt, clippy, `build all`, `cargo test --workspace --all-targets` 31 segments **1,371 passed / 0 failed / 0 ignored**, `xtask check` 39 suites **1,371 passed**, `verify-version` PASS, English locale exit 0).
 - **Artifacts**: `dist/DroidExtend-Setup-3.0.2.exe` 28,164,666 B / `6e5b974fd0c3ce98cac620ec41a9433dba7d354a8c3b522a34e7c98c1cc14943` (frozen 20:37:17, not rebuilt); `dist/dx-app-3.0.2.exe` 4,889,600 B / `1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7`; `dist/DroidExtend.apk` 157,987 B / `e7f0adda7ca33091568348f3150f5f0c6c353fe2c77c05ed5c65b20713c461f3` (vc78/3.0.2; independent clean-copy rebuild yields the same SHA).
 - **Verification**: the independent verifier agent (stage5-verifier-3) could not run due to upstream quota 429; `verifier-report.md` was produced by lead as a second-pass review and explicitly states it is not third-party independent verification (§4.5, §6.3).
-- **Release**: target is stable 3.0.2 (no beta warning) with 6 assets (Setup, APK, dx-app, Chinese report, English report, evidence ZIP); release facts are backfilled in §5.2 after publication.
+- **Release**: stable 3.0.2 (no beta warning) was published on **2026-12-19 21:52:35 +08** with 6 assets (Setup, APK, dx-app, Chinese report, English report, evidence ZIP) whose API sizes/digests match local hashes; `latest` now points to `v3.0.2` and `Rust CI` run `50495409668` succeeded; see §5.2.
 - **Scope**: changes touch only the installer script, one xtask test fix, 3 new packaging regression tests, and version literals. Stage 12 does not change Rust product code (`dx-app`/`dx-shell`/`dx-core`/`dx-input`/`dx-session`/`dx-media` logic is unchanged). A 2.4.9 backup is kept at `D:\probe_test\backup-2.4.9`; old artifacts in `dist/` are not removed.
 
 ### 1.2 DoD mapping
@@ -38,7 +38,7 @@
 | 8 | Real 2.4.9→3.0.2 upgrade with the failing command `/DIR=D:\` | **Done (twice, including final frozen package)** | 19:58 exit 0 / 20.28 s; 20:40 final frozen package exit 0 / 6.12 s; log `Ignoring unusable /DIR value`, `Installation process succeeded.`; directory 153→35 files, `_internal` removed, registry 3.0.2, settings preserved; §4.3 |
 | 9 | Post-upgrade smoke test of the installed build | **Done (9/9)** | `post-upgrade-smoke.json`: `--version` 3.0.2, window 0.2 s, About page 3.0.2, `WM_CLOSE` exit 0; §4.3 |
 | 10 | Verification (originally by independent verifier) | **Done (lead re-verification; independent agent unavailable due to 429)** | `docs/evidence/stage12/verifier-report.md` (14,919 B / `26934d5c…`); §4.5 |
-| 11 | Publish 3.0.2 (6 assets, stable) | **Backfilled after publication (§5.2)** | Release plan §5.1 |
+| 11 | Publish 3.0.2 (6 assets, stable) | **Done** | Published 2026-12-19 21:52:35 +08: release id `489128311`, tag `v3.0.2` (`de34e9a`), 6 assets matching the GitHub API, `latest=v3.0.2`, `Rust CI` run `50495409668` success; §5.2 |
 
 ### 1.3 Deliverables
 
@@ -49,9 +49,9 @@
 | `rust/xtask/src/release.rs` | Modified: `stale_pin_refs_detects_leftover_literals` derives from fixture (test only, 31 lines) |
 | Version files (8) | `rust/Cargo.toml`, `rust/Cargo.lock`, `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml`, `rust/dx-core/src/version.rs`, `rust/dx-core/tests/stage1_contract.rs`, `rust/dx-device/tests/stage2_contract.rs`, `rust/dx-device/src/apk/tests.rs` |
 | `dist/DroidExtend-Setup-3.0.2.exe`, `dist/dx-app-3.0.2.exe`, `dist/DroidExtend.apk` | Final 3.0.2 artifacts (frozen hashes §7.3) |
-| `docs/阶段12-修复2.4.9应用内更新失败与3.0.2.md`, `docs/STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md` | Chinese/English acceptance reports (docs versions backfilled after release in §5.2; `dist/Stage12-AcceptanceReport-{zh,en}.md` are publish-time snapshots) |
+| `docs/阶段12-修复2.4.9应用内更新失败与3.0.2.md`, `docs/STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md` | Chinese/English acceptance reports (docs versions backfilled with the release facts in §5.2; `dist/Stage12-AcceptanceReport-{zh,en}.md` are publish-time snapshots) |
 | `docs/evidence/stage12/` and `dist/Stage12-Evidence-and-Release.zip` | Evidence (gates, upgrade, upgrade-final, probe, build, release, scripts, verifier-report, index/summary/inventory) and publish-time snapshot ZIP |
-| `dist/notes-3.0.2.release.md`; README.md / README.en.md / ADR.md / ADR.en.md / 开发日志.md / CHANGELOG.en.md | Release notes and documentation (3.0.2 sections, ADR-014, §78, post-publication backfill) |
+| `dist/notes-3.0.2.release.md`; README.md / README.en.md / ADR.md / ADR.en.md / 开发日志.md / CHANGELOG.en.md | Release notes and documentation (3.0.2 sections, ADR-014, §78; release facts backfilled) |
 
 ### 1.4 Not included in this stage
 
@@ -196,9 +196,14 @@ Evidence: `probe/README.md`, `results.json`, `logs/*.log`, `compile-*.log`, `run
 - **Release command**: `cargo run --offline -p xtask -- release 3.0.2 --notes dist/notes-3.0.2.release.md --asset dist/dx-app-3.0.2.exe --asset dist/Stage12-AcceptanceReport-zh.md --asset dist/Stage12-AcceptanceReport-en.md --asset dist/Stage12-Evidence-and-Release.zip --branch rust-rewrite` (environment: `GIT_EXE=D:\probe_test\git\cmd\git.exe`, `DX_UPLOAD_PROXY=http://127.0.0.1:7897`); Setup/APK are default assets and must not be repeated via `--asset` (otherwise `资产文件名重复`); notes has no checksum section and `release` appends the Chinese “### 校验” table at the end.
 - **Retained**: installers, branches and tags for 2.4.9, 3.0.0 and 3.0.1 remain.
 
-### 5.2 Release facts (backfilled after publication)
+### 5.2 Release facts (backfilled)
 
-- **To backfill after publication**: release commit / tag / release id / URL / `published_at` / `latest` state, 6 asset API sizes and SHA256, release body checksum table, and `Rust CI` result will be backfilled in this section, `docs/evidence/stage12/release/release-record.md`, README, ADR, 开发日志 §78 and CHANGELOG §78 after publication. Published `dist/` snapshots and the ZIP are not rewritten.
+- **Release**: published as stable (not a prerelease, no beta warning) by `cargo xtask release` on 2026-12-19 21:52:35 +08: GitHub Release [`v3.0.2`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.2), release id `489128311`, name `DroidExtend 3.0.2`, `prerelease=false`, `draft=false`, `published_at` `2026-12-19T13:52:35Z` = 2026-12-19 21:52:35 +08; after publication `/releases/latest` returns `v3.0.2` (`v2.4.9`, `v3.0.0` and `v3.0.1` are kept for rollback and are no longer `latest`).
+- **Commit and tag**: release commit `de34e9aa68930fbea0579246f1c811a9a52967fa` (short `de34e9a`, title 「DroidExtend 3.0.2 — 阶段 12 hotfix：修复 2.4.9 应用内更新失败（`/DIR=D:\`）」; parent `893f2e9`), pushed to `rust-rewrite`; annotated tag `v3.0.2` (local tag object `dfa4e8a5ffbc5e66da0c88de5a6867dbf8f4e4fe` -> `de34e9a`; GitHub API tag object `5df2c3c187d1cf80152fecc9fda2d613c25bbdf9`, tagger `Void_Blank`, 2026-12-19T13:52:28Z -> `de34e9a`).
+- **6 assets** (GitHub API size and sha256 digest match the local SHA-256 one by one): `DroidExtend-Setup-3.0.2.exe` 28,164,666 B / `6e5b974fd0c3ce98cac620ec41a9433dba7d354a8c3b522a34e7c98c1cc14943`; `DroidExtend.apk` 157,987 B / `e7f0adda7ca33091568348f3150f5f0c6c353fe2c77c05ed5c65b20713c461f3`; `dx-app-3.0.2.exe` 4,889,600 B / `1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7`; `Stage12-AcceptanceReport-zh.md` 34,050 B / `d15c968801dce92fca1c097a865e5d2d21b80ab31999fe23096213ac56cb77ea`; `Stage12-AcceptanceReport-en.md` 35,858 B / `7a1779d53f52597564b4c68cb57120eb5af768c44bff640941866a2fba8c1415`; `Stage12-Evidence-and-Release.zip` 1,309,913 B / `5b1d4686cfd5b7146055d97a475798f959ecedf21d7ea27126c2f19c3fb5266b`.
+- **Release body**: 21,275 characters, with the Chinese 「### 校验」 table for the 6 assets appended automatically by `release`; each size and SHA-256 matches local and the GitHub API.
+- **CI**: `Rust CI` run [`50495409668`](https://github.com/Blank2007/DroidExtend/actions/runs/50495409668) (2026-12-19 21:52:27–21:56:26 +08) **success** on release commit `de34e9a`.
+- **Backfill scope**: this section, `docs/evidence/stage12/release/{README.md,release-record.md}`, `docs/evidence/stage12/verifier-report.md` §8, README / README.en, ADR-014, dev log §78.3 and CHANGELOG §78.3. Published `dist/` snapshots (`dist/Stage12-*`, the ZIP and `dist/notes-3.0.2.release.md`) are not rewritten; the pre-release ZIP and index remain snapshots.
 
 ## 6 Remaining Items and Boundaries
 
@@ -233,7 +238,7 @@ Evidence: `probe/README.md`, `results.json`, `logs/*.log`, `compile-*.log`, `run
 - `docs/evidence/stage12/probe/`: `README.md`, `results.json`, `old.iss`/`probe.iss`/`matrix.iss`, `hotfix.inc`, `run_probe.ps1`, `logs/`, `compile-*.log`.
 - `docs/evidence/stage12/upgrade/`: logs, before/after snapshots and smoke evidence of the first (19:58) upgrade.
 - `docs/evidence/stage12/upgrade-final/`: `run-result-final.json`, `real-install-final.log`, `before.json`, `after.json`, `upgrade-analysis.json`, `post_upgrade_smoke_final.py`, `evidence/` (3 screenshots, `post-upgrade-smoke.json`, `installed-smoke.log`), etc. for the final frozen-package (20:40) upgrade.
-- `docs/evidence/stage12/verifier-report.md`, `docs/evidence/stage12/release/`, `docs/evidence/stage12/scripts/`, `EVIDENCE-INDEX.md`, `INVENTORY.txt`, `SUMMARY.md`, `MANIFEST.sha256` (inside the archive).
+- `docs/evidence/stage12/verifier-report.md`, `docs/evidence/stage12/release/` (`README.md` plus the post-release `release-record.md`; the latter is not in the ZIP snapshot), `docs/evidence/stage12/scripts/`, `EVIDENCE-INDEX.md`, `INVENTORY.txt`, `SUMMARY.md`, `MANIFEST.sha256` (inside the archive; the index/inventory/ZIP are pre-release snapshots and are not rewritten).
 
 ### 7.2 Reproduction commands
 
@@ -275,4 +280,4 @@ Final hashes of release assets are governed by §5.2 and the release page checks
 
 - The blocking defect of Stage 12 (2.4.9→3.0.1 in-app update reporting InvalidPath) has a confirmed root cause; the hotfix is in place and verified by static tests, a 19-path rule table, a 6-scenario low-privilege probe, two real 2.4.9→3.0.2 upgrades (including the final frozen package), and a 9/9 post-upgrade smoke test; all gates are green.
 - Boundaries: **no third-party independent verification** (agent 429); real uninstall/fresh install/2.4.9 GUI download loop not exercised; the README inside the frozen Setup is the 20:34 snapshot; the Rust 3.x in-app update chain remains a gap.
-- Follow-up: publish 3.0.2 (§5.2 backfill); if the user needs it, re-check fresh install/uninstall/3.0.1→3.0.2 and a third-party review in a clean environment; `dx-update` chain, install receipts, and real uninstall drills remain for later stages.
+- Follow-up: 3.0.2 is published (release facts in §5.2; `latest=v3.0.2`, CI success); if the user needs it, re-check fresh install/uninstall/3.0.1→3.0.2 and a third-party review in a clean environment; `dx-update` chain, install receipts, and real uninstall drills remain for later stages.

@@ -1,7 +1,8 @@
 # Stage 12 验证报告 — 2.4.9 应用内更新修复与 3.0.2（lead 复核）
 
 > 日期：2026-12-19（Asia/Shanghai）
-> 基线：`rust-rewrite`，开发 HEAD `893f2e9c797b34887306ff91f9be4e9c63364cf0`（`893f2e9`）；阶段 12 改动在发布前为未提交工作树（12 文件 +252/−66，另有本目录与报告新文件）
+> 基线：`rust-rewrite`，开发 HEAD `893f2e9c797b34887306ff91f9be4e9c63364cf0`（`893f2e9`）；阶段 12 改动在发布前为未提交工作树（12 文件 +252/−66，另有本目录与报告新文件），发布时提交为 `de34e9aa68930fbea0579246f1c811a9a52967fa`（`de34e9a`）
+> 版本说明：本文件在证据 ZIP 内的版本为发布前快照（14,919 B / `26934d5c…`）；docs 工作树版本在发布后回填 §8 与 GAP-1（并更新基线/结论行），未改写 ZIP 快照。
 > 目标版本：**3.0.2**（稳定 hotfix，versionCode 78，24 处版本字面量）
 
 ## 0. 执行者与独立性声明（必读）
@@ -15,7 +16,7 @@
 ## 1. 结论
 
 - **本地可验证范围内结论：PASS（带边界）**。
-- **BLOCKER 0 / MAJOR 0 / MINOR 2（见 §4，发布前文档同步类，发布时关闭）/ OBS 4 / GAP 2 / UNVERIFIED 3（见 §6）**。
+- **BLOCKER 0 / MAJOR 0 / MINOR 2（见 §4，发布前文档同步类，发布时关闭）/ OBS 4 / GAP 2（GAP-1 已由发布与 CI 关闭，见 §8）/ UNVERIFIED 3（见 §6）**。
 - 根因、修复、回归测试、真实 2.4.9→3.0.2 升级（两次，含最终冻结包）、升级后冒烟 9/9、门禁 31 套件 / 1371 passed、APK 独立副本可复现、探针 6 个场景全部符合预期，均已复核。
 
 ## 2. 复核方法
@@ -93,7 +94,7 @@
 - 19:58 首次升级用的是早期构建；最终冻结包的 20:40 升级为权威证据。
 - 未重跑 2.4.9 GUI 内「检查更新」的下载环节（只复现其最终命令 `/DIR=D:\`）；干净安装、真实卸载、3.0.0/3.0.1→3.0.2 升级未逐项演练。
 
-## 4. 问题清单（发布前）
+## 4. 问题清单（发布前发现并处理）
 
 | 编号 | 级别 | 状态 | 内容 |
 |---|---|---|---|
@@ -112,7 +113,7 @@
 - **UNVERIFIED-1（第三方独立验证）**：独立验证代理因上游 429 未运行；本报告为 lead 自验。发布后建议由第三方或用户在干净环境复核。
 - **UNVERIFIED-2（2.4.9 GUI 内下载→更新全链路）**：未重跑下载/校验/回执环节；只以旧更新器实际产生的参数 `/SILENT /NORESTART /DIR=D:\` 运行安装器复现并修复。
 - **UNVERIFIED-3（其他升级/安装/卸载路径）**：全新安装（无旧注册表）、真实卸载与 `/DELETEUSERDATA`、3.0.0/3.0.1→3.0.2 覆盖安装、多语言安装界面未逐项演练。
-- **GAP-1（真实发布与 CI）**：本报告定稿时 3.0.2 尚未发布；发布后以 `cargo xtask release` 真实结果、GitHub API 资产核对与 Rust CI 结论为准（回填于 §8 与验收报告 §5.2）。
+- **GAP-1（真实发布与 CI）**：**已关闭（发布后）**——2026-12-19 21:52:35 +08 由 `cargo xtask release` 发布 `v3.0.2`（release id `489128311`，6 资产 API size/digest 与本地一致，`latest=v3.0.2`），`Rust CI` run `50495409668` 在发布提交 `de34e9a` 上 success；详见 §8 与验收报告 §5.2。
 - **GAP-2（Rust 3.x GUI 程序内更新链）**：`checkUpdate`/`installUpdate` 仍为 `E_UNIMPLEMENTED`（ADR-008 GAP），非本热修复范围。
 
 ## 7. 复核用命令与证据索引
@@ -124,6 +125,11 @@
 - 报告与 notes：`docs/阶段12-修复2.4.9应用内更新失败与3.0.2.md`、`docs/STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md`、`dist/notes-3.0.2.release.md`；
 - 归档：`docs/evidence/stage12/EVIDENCE-INDEX.md`、`INVENTORY.txt`、`SUMMARY.md`、`dist/Stage12-Evidence-and-Release.zip`。
 
-## 8. 发布后回填（发布时填写）
+## 8. 发布后回填（已完成）
 
-- 待发布：`cargo xtask release 3.0.2 ...` 结果、release commit / tag / release id / URL、6 资产 SHA256、`latest` 状态与 Rust CI 结论在发布后回填于本目录 `release/release-record.md` 与验收报告 §5.2；已发布的 ZIP 与 dist 快照不改写。
+- **发布**：2026-12-19 21:52:35 +08 `cargo xtask release` 成功：GitHub Release [`v3.0.2`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.2)，release id `489128311`，`prerelease=false`、`draft=false`，`published_at` `2026-12-19T13:52:35Z`；发布后 `/releases/latest` 实测为 `v3.0.2`。
+- **提交与 tag**：发布提交 `de34e9aa68930fbea0579246f1c811a9a52967fa`（短 `de34e9a`，父 `893f2e9`）；本地 annotated tag `v3.0.2` 对象 `dfa4e8a5ffbc5e66da0c88de5a6867dbf8f4e4fe`、GitHub API tag 对象 `5df2c3c187d1cf80152fecc9fda2d613c25bbdf9`，均指向 `de34e9a`；远端 `rust-rewrite` = `de34e9a`。
+- **6 个资产**（GitHub API size/sha256 digest 与本地逐一一致）：`DroidExtend-Setup-3.0.2.exe` 28,164,666 / `6e5b974fd0c3ce98cac620ec41a9433dba7d354a8c3b522a34e7c98c1cc14943`；`DroidExtend.apk` 157,987 / `e7f0adda7ca33091568348f3150f5f0c6c353fe2c77c05ed5c65b20713c461f3`；`dx-app-3.0.2.exe` 4,889,600 / `1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7`；`Stage12-AcceptanceReport-zh.md` 34,050 / `d15c968801dce92fca1c097a865e5d2d21b80ab31999fe23096213ac56cb77ea`；`Stage12-AcceptanceReport-en.md` 35,858 / `7a1779d53f52597564b4c68cb57120eb5af768c44bff640941866a2fba8c1415`；`Stage12-Evidence-and-Release.zip` 1,309,913 / `5b1d4686cfd5b7146055d97a475798f959ecedf21d7ea27126c2f19c3fb5266b`。
+- **发布正文**：21,275 字符，末尾含 `release` 自动追加的 6 资产中文「### 校验」表，与本地/API 一致。
+- **CI**：`Rust CI` run [`50495409668`](https://github.com/Blank2007/DroidExtend/actions/runs/50495409668)（2026-12-19 21:52:27–21:56:26 +08）在 `de34e9a` 上 **success**。
+- **回填范围与快照**：本节、`release/release-record.md`、验收报告 §5.2、README/README.en、ADR-014、开发日志 §78.3 / CHANGELOG §78.3；发布前 ZIP（含其内 `release/README.md`、本报告 14,919 B 版本、索引/清单/摘要）与 `dist/` 发布快照不改写，docs 工作树版本为发布后回填版本。

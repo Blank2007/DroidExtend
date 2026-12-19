@@ -30,7 +30,7 @@
 | ADR-011 | 27184 触摸认证与最小提权 helper 评估 | 阶段 0 接受（阶段 6 已实施兼容认证；阶段 8 已实施 Android 客户端握手与滚动归一化；阶段 10 未实施最小提权 helper 评估） | 阶段 6、8、9、10 |
 | ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3/4/5/6/7/8 沿用；阶段 9/10 扩展到构建与发布工具链校验；阶段 11 构建/发版/测试工具链原生 Rust 化、CI 去 Python） | 阶段 0、1、9、10、11 |
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受（阶段 9 卸载保留数据与自启清理；阶段 10 3.0.0 切换并保留 2.4.9 回退；阶段 11 发布工具迁入 `xtask release` / `auto-release`；阶段 12 修复 2.4.x 应用内更新并发布 3.0.2；更新链与回执仍为 GAP） | 阶段 0、9、10、11、12 |
-| ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过） | 阶段 12 |
+| ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过；3.0.2 已于 2026-12-19 21:52:35 +08 发布，release id `489128311`） | 阶段 12 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -488,7 +488,7 @@
 
 ## ADR-014 2.4.x 应用内更新到 3.x：/DIR 盘符根容错与安装目录回退
 
-**状态**：已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过）。
+**状态**：已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过；3.0.2 已于 2026-12-19 21:52:35 +08 发布，release id `489128311`）。
 
 **背景**：2.4.2-beta2 起的 WebUI 版 2.4.9 安装包（PyInstaller onedir）在应用内更新时，以 `host/webui/core.py` 的 `os.path.dirname(HOST)` 作为 `install_dir`。冻结后 PYZ 模块 `__file__` 位于 `_internal`，`HOST = D:\DroidExtend`，于是 `dirname(HOST) = D:\`，更新器通过 `apply_update.ps1` 以 `/DIR=D:\` 调起 Inno Setup。Inno 6.7.3 默认 `AllowRootDirectory=no`，`ValidateCustomDirEdit` 要求非 UNC 路径长度 ≥ 4（`D:\` 仅 3 字符）→ 报「您必须输入一个带驱动器盘符的完整路径，例如： C:\App 或UNC路径： \\server\share」（`msgInvalidPath`），安装器 exit 1。2.4.9 的 exe 已发布、无法修改，且该 bug 自 2.4.2-beta2 起一直存在（旧 Tk 版 `app.py` 用 `ROOT` 所以历史升级成功），因此必须在 3.x 安装器侧容错。
 
@@ -502,7 +502,7 @@
 
 **影响**：2.4.9（及任何同样传 `/DIR=<盘符根>` 的旧版本）用户点击应用内更新可成功升级并落回原安装目录，无需手动重装；合法 `/DIR=` 行为完全不变；安装日志多一行 `Ignoring unusable /DIR value …`。边界：若旧卸载注册表缺失且 `/DIR=` 不可用，热修安装到默认 per-user 目录而非猜测盘符根；本热修只对 3.0.2 及以后安装器生效，已发布 2.4.9 内部的缺陷无法在其自身修复。
 
-**验证 / 回滚**：独立探针 6 场景全部符合预期：旧 ISS 无 hotfix 时 `/VERYSILENT /DIR=D:\` exit 1 且日志含 `You must enter a full path with drive letter`；热修 `/DIR=D:\` 且存在旧注册表时 exit 0 装到旧路径、无旧注册表时 exit 0 装到默认 per-user 目录；合法 `/DIR=` 两种 ISS 均 exit 0 且无 `Ignoring` 行；19/19 路径判定矩阵与 Inno 规则一致。真实升级两次（`docs/evidence/stage12/`）：19:58 早期 3.0.2 构建 20.28 s exit 0；20:40:39–20:40:43 最终冻结 `DroidExtend-Setup-3.0.2.exe`（28,164,666 B / `6E5B974FD0C3CE98CAC620EC41A9433DBA7D354A8C3B522A34E7C98C1CC14943`）以 `-Verb RunAs` `/SILENT /NORESTART /DIR=D:\` 从 2.4.9 升级，6.12 s exit 0（UAC 由用户点「是」），日志含 `Ignoring unusable /DIR value "D:\"; installing to "D:\DroidExtend" instead.`、`Will overwrite existing uninstall log`、`Installation process succeeded.`；升级后 `D:\DroidExtend\DroidExtend.exe` = 4,889,600 B / `1E177F74E205AFF89D8C79DD6FA97F04A1D4012F18419542F91F182A11E804A7`，`_internal` 已删、`settings.json` 内容一致、`unins000.dat` 533,399 → 17,961 B（旧 2.4.9 日志含 `{app}\*`/settings/DroidExtend.log/LocalAppData 全部丢弃），文件 153 → 35，升级后冒烟 9/9。回滚：改动集中在 `[Code] InitializeWizard`，移除即回到 3.0.1 安装器行为（但 2.4.9 应用内更新会继续失败）；3.0.1、3.0.0、2.4.9 安装包与 tag 均保留。限制：真实 UAC 由用户点击，非提权自动化无法独立复跑；冻结 Setup 内嵌 README 为 20:34 快照（未含最终升级/复核结论），以发布页与 docs 为准。
+**验证 / 回滚**：独立探针 6 场景全部符合预期：旧 ISS 无 hotfix 时 `/VERYSILENT /DIR=D:\` exit 1 且日志含 `You must enter a full path with drive letter`；热修 `/DIR=D:\` 且存在旧注册表时 exit 0 装到旧路径、无旧注册表时 exit 0 装到默认 per-user 目录；合法 `/DIR=` 两种 ISS 均 exit 0 且无 `Ignoring` 行；19/19 路径判定矩阵与 Inno 规则一致。真实升级两次（`docs/evidence/stage12/`）：19:58 早期 3.0.2 构建 20.28 s exit 0；20:40:39–20:40:43 最终冻结 `DroidExtend-Setup-3.0.2.exe`（28,164,666 B / `6E5B974FD0C3CE98CAC620EC41A9433DBA7D354A8C3B522A34E7C98C1CC14943`）以 `-Verb RunAs` `/SILENT /NORESTART /DIR=D:\` 从 2.4.9 升级，6.12 s exit 0（UAC 由用户点「是」），日志含 `Ignoring unusable /DIR value "D:\"; installing to "D:\DroidExtend" instead.`、`Will overwrite existing uninstall log`、`Installation process succeeded.`；升级后 `D:\DroidExtend\DroidExtend.exe` = 4,889,600 B / `1E177F74E205AFF89D8C79DD6FA97F04A1D4012F18419542F91F182A11E804A7`，`_internal` 已删、`settings.json` 内容一致、`unins000.dat` 533,399 → 17,961 B（旧 2.4.9 日志含 `{app}\*`/settings/DroidExtend.log/LocalAppData 全部丢弃），文件 153 → 35，升级后冒烟 9/9。回滚：改动集中在 `[Code] InitializeWizard`，移除即回到 3.0.1 安装器行为（但 2.4.9 应用内更新会继续失败）；3.0.1、3.0.0、2.4.9 安装包与 tag 均保留。限制：真实 UAC 由用户点击，非提权自动化无法独立复跑；冻结 Setup 内嵌 README 为 20:34 快照（未含最终升级/复核结论），以发布页与 docs 为准。发布：3.0.2 由 `cargo xtask release` 于 2026-12-19 21:52:35 +08 发布（GitHub Release [`v3.0.2`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.2)，release id `489128311`，`prerelease=false`、`draft=false`，`latest=v3.0.2`；发布提交 `de34e9a`，tag `v3.0.2`，6 资产 API size/digest 与本地一致；`Rust CI` run `50495409668` success）；发布后仅回填 docs，已发布 ZIP 与 `dist/` 快照不改写（见 `docs/evidence/stage12/release/release-record.md`）。
 
 ## 与 §11 十四项已接受默认的对应
 
