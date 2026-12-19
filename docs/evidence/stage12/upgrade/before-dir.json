@@ -1,0 +1,102 @@
+﻿[
+    {
+        "Name":  "assets",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1793281644675)\/"
+    },
+    {
+        "Name":  "diagnostics",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1796656886175)\/"
+    },
+    {
+        "Name":  "dist",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1796041372309)\/"
+    },
+    {
+        "Name":  "logs",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1795978387141)\/"
+    },
+    {
+        "Name":  "tmp",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1793851070578)\/"
+    },
+    {
+        "Name":  "tools",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1796041372260)\/"
+    },
+    {
+        "Name":  "updates",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1797676503123)\/"
+    },
+    {
+        "Name":  "_internal",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1796041370168)\/"
+    },
+    {
+        "Name":  "_runtime",
+        "Length":  null,
+        "LastWriteTime":  "\/Date(1797676522253)\/"
+    },
+    {
+        "Name":  "cursor-profile.json",
+        "Length":  4725,
+        "LastWriteTime":  "\/Date(1795978953037)\/"
+    },
+    {
+        "Name":  "DroidExtend.exe",
+        "Length":  6256700,
+        "LastWriteTime":  "\/Date(1796041318000)\/"
+    },
+    {
+        "Name":  "DroidExtend.ico",
+        "Length":  27428,
+        "LastWriteTime":  "\/Date(1795877416000)\/"
+    },
+    {
+        "Name":  "DroidExtend.log",
+        "Length":  600756,
+        "LastWriteTime":  "\/Date(1795764027621)\/"
+    },
+    {
+        "Name":  "LICENSE",
+        "Length":  1079,
+        "LastWriteTime":  "\/Date(1791783160000)\/"
+    },
+    {
+        "Name":  "README.md",
+        "Length":  63628,
+        "LastWriteTime":  "\/Date(1796014920000)\/"
+    },
+    {
+        "Name":  "settings.json",
+        "Length":  1039,
+        "LastWriteTime":  "\/Date(1797676466461)\/"
+    },
+    {
+        "Name":  "unins000.dat",
+        "Length":  533399,
+        "LastWriteTime":  "\/Date(1796041372430)\/"
+    },
+    {
+        "Name":  "unins000.exe",
+        "Length":  4377800,
+        "LastWriteTime":  "\/Date(1796041338777)\/"
+    },
+    {
+        "Name":  "vdd_install.log",
+        "Length":  1766,
+        "LastWriteTime":  "\/Date(1795783661032)\/"
+    },
+    {
+        "Name":  "第三方组件许可.txt",
+        "Length":  21648,
+        "LastWriteTime":  "\/Date(1795967916000)\/"
+    }
+]

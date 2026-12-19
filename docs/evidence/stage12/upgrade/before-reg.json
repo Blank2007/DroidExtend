@@ -1,0 +1,8 @@
+﻿{
+    "DisplayVersion":  "2.4.9",
+    "Inno Setup: App Path":  "D:\\DroidExtend",
+    "InstallLocation":  "D:\\DroidExtend\\",
+    "Setup Version":  null,
+    "Language":  null,
+    "UninstallString":  "\"D:\\DroidExtend\\unins000.exe\""
+}

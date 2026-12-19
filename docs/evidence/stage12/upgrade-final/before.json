@@ -1,0 +1,623 @@
+{
+  "tag": "before",
+  "exe_size": 6256700,
+  "exe_sha256": "69a1af1c6ef1017ed4a6eb1321e4376d4a66d79fc4e008044ca5d5a809549cf1",
+  "files": [
+    {
+      "rel": "DroidExtend.exe",
+      "size": 6256700
+    },
+    {
+      "rel": "DroidExtend.ico",
+      "size": 27428
+    },
+    {
+      "rel": "DroidExtend.log",
+      "size": 600756
+    },
+    {
+      "rel": "LICENSE",
+      "size": 1079
+    },
+    {
+      "rel": "README.md",
+      "size": 63628
+    },
+    {
+      "rel": "_internal\\VCRUNTIME140.dll",
+      "size": 178616
+    },
+    {
+      "rel": "_internal\\VCRUNTIME140_1.dll",
+      "size": 50112
+    },
+    {
+      "rel": "_internal\\_asyncio.pyd",
+      "size": 78048
+    },
+    {
+      "rel": "_internal\\_bz2.pyd",
+      "size": 88288
+    },
+    {
+      "rel": "_internal\\_cffi_backend.cp314-win_amd64.pyd",
+      "size": 181248
+    },
+    {
+      "rel": "_internal\\_ctypes.pyd",
+      "size": 142560
+    },
+    {
+      "rel": "_internal\\_decimal.pyd",
+      "size": 291552
+    },
+    {
+      "rel": "_internal\\_elementtree.pyd",
+      "size": 138976
+    },
+    {
+      "rel": "_internal\\_hashlib.pyd",
+      "size": 69344
+    },
+    {
+      "rel": "_internal\\_lzma.pyd",
+      "size": 160992
+    },
+    {
+      "rel": "_internal\\_multiprocessing.pyd",
+      "size": 38624
+    },
+    {
+      "rel": "_internal\\_overlapped.pyd",
+      "size": 58080
+    },
+    {
+      "rel": "_internal\\_queue.pyd",
+      "size": 36576
+    },
+    {
+      "rel": "_internal\\_socket.pyd",
+      "size": 87776
+    },
+    {
+      "rel": "_internal\\_ssl.pyd",
+      "size": 190688
+    },
+    {
+      "rel": "_internal\\_tkinter.pyd",
+      "size": 70880
+    },
+    {
+      "rel": "_internal\\_uuid.pyd",
+      "size": 28384
+    },
+    {
+      "rel": "_internal\\_wmi.pyd",
+      "size": 40160
+    },
+    {
+      "rel": "_internal\\_zstd.pyd",
+      "size": 503520
+    },
+    {
+      "rel": "_internal\\base_library.zip",
+      "size": 1394319
+    },
+    {
+      "rel": "_internal\\clr_loader\\ffi\\dlls\\amd64\\ClrLoader.dll",
+      "size": 10752
+    },
+    {
+      "rel": "_internal\\clr_loader\\ffi\\dlls\\x86\\ClrLoader.dll",
+      "size": 10752
+    },
+    {
+      "rel": "_internal\\libcrypto-3.dll",
+      "size": 6242552
+    },
+    {
+      "rel": "_internal\\libffi-8.dll",
+      "size": 39696
+    },
+    {
+      "rel": "_internal\\libssl-3.dll",
+      "size": 1329912
+    },
+    {
+      "rel": "_internal\\libtommath.dll",
+      "size": 81408
+    },
+    {
+      "rel": "_internal\\pyexpat.pyd",
+      "size": 222944
+    },
+    {
+      "rel": "_internal\\python314.dll",
+      "size": 6785760
+    },
+    {
+      "rel": "_internal\\pythonnet\\DroidExtend.exe.config",
+      "size": 291
+    },
+    {
+      "rel": "_internal\\pythonnet\\runtime\\Python.Runtime.deps.json",
+      "size": 5984
+    },
+    {
+      "rel": "_internal\\pythonnet\\runtime\\Python.Runtime.dll",
+      "size": 451584
+    },
+    {
+      "rel": "_internal\\pythonnet\\runtime\\Python.Runtime.xml",
+      "size": 189214
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\INSTALLER",
+      "size": 4
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\METADATA",
+      "size": 4937
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\RECORD",
+      "size": 8531
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\REQUESTED",
+      "size": 0
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\WHEEL",
+      "size": 91
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\entry_points.txt",
+      "size": 64
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\licenses\\LICENSE",
+      "size": 1518
+    },
+    {
+      "rel": "_internal\\pywebview-6.2.1.dist-info\\top_level.txt",
+      "size": 8
+    },
+    {
+      "rel": "_internal\\select.pyd",
+      "size": 33504
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\INSTALLER",
+      "size": 2
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\METADATA",
+      "size": 4670
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\RECORD",
+      "size": 1868
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\REQUESTED",
+      "size": 0
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\WHEEL",
+      "size": 91
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\licenses\\LICENSE",
+      "size": 10278
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\top_level.txt",
+      "size": 19
+    },
+    {
+      "rel": "_internal\\setuptools\\_vendor\\jaraco\\text\\Lorem ipsum.txt",
+      "size": 1335
+    },
+    {
+      "rel": "_internal\\tcl90.dll",
+      "size": 3369299
+    },
+    {
+      "rel": "_internal\\tcl9tk90.dll",
+      "size": 2138360
+    },
+    {
+      "rel": "_internal\\unicodedata.pyd",
+      "size": 759008
+    },
+    {
+      "rel": "_internal\\web\\app.js",
+      "size": 36598
+    },
+    {
+      "rel": "_internal\\web\\assets\\donate-alipay.png",
+      "size": 156466
+    },
+    {
+      "rel": "_internal\\web\\assets\\donate-wechat.png",
+      "size": 105062
+    },
+    {
+      "rel": "_internal\\web\\index.html",
+      "size": 5142
+    },
+    {
+      "rel": "_internal\\web\\style.css",
+      "size": 17619
+    },
+    {
+      "rel": "_internal\\webview\\__init__.py",
+      "size": 16979
+    },
+    {
+      "rel": "_internal\\webview\\__pyinstaller\\__init__.py",
+      "size": 72
+    },
+    {
+      "rel": "_internal\\webview\\__pyinstaller\\hook-webview.py",
+      "size": 295
+    },
+    {
+      "rel": "_internal\\webview\\_version.py",
+      "size": 520
+    },
+    {
+      "rel": "_internal\\webview\\dom\\__init__.py",
+      "size": 1162
+    },
+    {
+      "rel": "_internal\\webview\\dom\\classlist.py",
+      "size": 1495
+    },
+    {
+      "rel": "_internal\\webview\\dom\\dom.py",
+      "size": 2628
+    },
+    {
+      "rel": "_internal\\webview\\dom\\element.py",
+      "size": 15292
+    },
+    {
+      "rel": "_internal\\webview\\dom\\event.py",
+      "size": 1089
+    },
+    {
+      "rel": "_internal\\webview\\dom\\propsdict.py",
+      "size": 6178
+    },
+    {
+      "rel": "_internal\\webview\\errors.py",
+      "size": 93
+    },
+    {
+      "rel": "_internal\\webview\\event.py",
+      "size": 2462
+    },
+    {
+      "rel": "_internal\\webview\\guilib.py",
+      "size": 3823
+    },
+    {
+      "rel": "_internal\\webview\\http.py",
+      "size": 8192
+    },
+    {
+      "rel": "_internal\\webview\\js\\api.js",
+      "size": 8612
+    },
+    {
+      "rel": "_internal\\webview\\js\\customize.js",
+      "size": 4443
+    },
+    {
+      "rel": "_internal\\webview\\js\\finish.js",
+      "size": 357
+    },
+    {
+      "rel": "_internal\\webview\\js\\lib\\dom_json.js",
+      "size": 26097
+    },
+    {
+      "rel": "_internal\\webview\\js\\lib\\polyfill.js",
+      "size": 27434
+    },
+    {
+      "rel": "_internal\\webview\\js\\state.js",
+      "size": 1828
+    },
+    {
+      "rel": "_internal\\webview\\lib\\Microsoft.Web.WebView2.Core.dll",
+      "size": 649800
+    },
+    {
+      "rel": "_internal\\webview\\lib\\Microsoft.Web.WebView2.WinForms.dll",
+      "size": 39016
+    },
+    {
+      "rel": "_internal\\webview\\lib\\WebBrowserInterop.x64.dll",
+      "size": 7168
+    },
+    {
+      "rel": "_internal\\webview\\lib\\WebBrowserInterop.x86.dll",
+      "size": 7168
+    },
+    {
+      "rel": "_internal\\webview\\lib\\pywebview-android.jar",
+      "size": 14309
+    },
+    {
+      "rel": "_internal\\webview\\lib\\runtimes\\win-arm64\\native\\WebView2Loader.dll",
+      "size": 147016
+    },
+    {
+      "rel": "_internal\\webview\\lib\\runtimes\\win-x64\\native\\WebView2Loader.dll",
+      "size": 161864
+    },
+    {
+      "rel": "_internal\\webview\\lib\\runtimes\\win-x86\\native\\WebView2Loader.dll",
+      "size": 121928
+    },
+    {
+      "rel": "_internal\\webview\\localization.py",
+      "size": 926
+    },
+    {
+      "rel": "_internal\\webview\\menu.py",
+      "size": 721
+    },
+    {
+      "rel": "_internal\\webview\\models.py",
+      "size": 568
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\__init__.py",
+      "size": 0
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\__init__.py",
+      "size": 18631
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\app.py",
+      "size": 2352
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\base.py",
+      "size": 1789
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\event.py",
+      "size": 2840
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\__init__.py",
+      "size": 989
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\app.py",
+      "size": 11819
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\content.py",
+      "size": 901
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\net.py",
+      "size": 1140
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\os.py",
+      "size": 976
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\view.py",
+      "size": 3822
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jclass\\webkit.py",
+      "size": 18777
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jinterface\\__init__.py",
+      "size": 510
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jinterface\\pywebview.py",
+      "size": 3598
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jinterface\\view.py",
+      "size": 1793
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\android\\jinterface\\webkit.py",
+      "size": 2434
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\cef.py",
+      "size": 10786
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\cocoa.py",
+      "size": 61743
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\edgechromium.py",
+      "size": 14174
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\gtk.py",
+      "size": 35877
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\mshtml.py",
+      "size": 8989
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\qt.py",
+      "size": 39176
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\win32.py",
+      "size": 2932
+    },
+    {
+      "rel": "_internal\\webview\\platforms\\winforms.py",
+      "size": 37327
+    },
+    {
+      "rel": "_internal\\webview\\py.typed",
+      "size": 0
+    },
+    {
+      "rel": "_internal\\webview\\screen.py",
+      "size": 1228
+    },
+    {
+      "rel": "_internal\\webview\\state.py",
+      "size": 4347
+    },
+    {
+      "rel": "_internal\\webview\\util.py",
+      "size": 17225
+    },
+    {
+      "rel": "_internal\\webview\\window.py",
+      "size": 19106
+    },
+    {
+      "rel": "_internal\\zlib1.dll",
+      "size": 102912
+    },
+    {
+      "rel": "assets\\donate\\alipay.png",
+      "size": 156466
+    },
+    {
+      "rel": "assets\\donate\\wechat.png",
+      "size": 105062
+    },
+    {
+      "rel": "cursor-profile.json",
+      "size": 4725
+    },
+    {
+      "rel": "diagnostics\\cursor-report-20261207-232125.zip",
+      "size": 16269
+    },
+    {
+      "rel": "dist\\DroidExtend.apk",
+      "size": 153891
+    },
+    {
+      "rel": "logs\\boot.log",
+      "size": 332
+    },
+    {
+      "rel": "settings.json",
+      "size": 1039
+    },
+    {
+      "rel": "tmp\\droidextend_vdd_reload.ps1",
+      "size": 861
+    },
+    {
+      "rel": "tmp\\droidextend_vdd_toggle.ps1",
+      "size": 1104
+    },
+    {
+      "rel": "tools\\ffmpeg\\bin\\ffmpeg.exe",
+      "size": 81114624
+    },
+    {
+      "rel": "tools\\native\\DroidCapture.exe",
+      "size": 221696
+    },
+    {
+      "rel": "tools\\platform-tools\\AdbWinApi.dll",
+      "size": 108184
+    },
+    {
+      "rel": "tools\\platform-tools\\AdbWinUsbApi.dll",
+      "size": 73368
+    },
+    {
+      "rel": "tools\\platform-tools\\adb.exe",
+      "size": 8273560
+    },
+    {
+      "rel": "tools\\tmp\\adb.log",
+      "size": 2191270
+    },
+    {
+      "rel": "tools\\vdd\\nefcon\\x64\\nefconw.exe",
+      "size": 807904
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\MttVDD.dll",
+      "size": 251640
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\MttVDD.inf",
+      "size": 4132
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\mttvdd.cat",
+      "size": 13017
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\vdd_settings.xml",
+      "size": 3518
+    },
+    {
+      "rel": "tools\\vdd_install.ps1",
+      "size": 10201
+    },
+    {
+      "rel": "tools\\vdd_install_cmd.bat",
+      "size": 7404
+    },
+    {
+      "rel": "tools\\vdd_signer.cer",
+      "size": 1794
+    },
+    {
+      "rel": "tools\\vdd_uninstall.ps1",
+      "size": 15125
+    },
+    {
+      "rel": "tools\\vdd_uninstall_cmd.bat",
+      "size": 15083
+    },
+    {
+      "rel": "unins000.dat",
+      "size": 533399
+    },
+    {
+      "rel": "unins000.exe",
+      "size": 4377800
+    },
+    {
+      "rel": "updates\\apply_update.log",
+      "size": 3855
+    },
+    {
+      "rel": "vdd_install.log",
+      "size": 1766
+    },
+    {
+      "rel": "第三方组件许可.txt",
+      "size": 21648
+    }
+  ],
+  "reg": "\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1\n    Inno Setup: Setup Version    REG_SZ    6.7.3\n    Inno Setup: App Path    REG_SZ    D:\\DroidExtend\n    InstallLocation    REG_SZ    D:\\DroidExtend\\\n    Inno Setup: Icon Group    REG_SZ    DroidExtend\n    Inno Setup: User    REG_SZ    15530\n    Inno Setup: Selected Tasks    REG_SZ    \n    Inno Setup: Deselected Tasks    REG_SZ    desktopicon\n    Inno Setup: Language    REG_SZ    cn\n    DisplayName    REG_SZ    DroidExtend\n    DisplayIcon    REG_SZ    D:\\DroidExtend\\DroidExtend.exe\n    UninstallString    REG_SZ    \"D:\\DroidExtend\\unins000.exe\"\n    QuietUninstallString    REG_SZ    \"D:\\DroidExtend\\unins000.exe\" /SILENT\n    DisplayVersion    REG_SZ    3.0.2\n    Publisher    REG_SZ    DroidExtend\n    Comments    REG_SZ    用数据线把安卓手机变成 Windows 的拓展屏 / Turn an Android phone into a Windows extended display over USB\n    NoModify    REG_DWORD    0x1\n    NoRepair    REG_DWORD    0x1\n    InstallDate    REG_SZ    20261219\n    MajorVersion    REG_DWORD    0x3\n    MinorVersion    REG_DWORD    0x0\n    VersionMajor    REG_DWORD    0x3\n    VersionMinor    REG_DWORD    0x0\n    EstimatedSize    REG_DWORD    0x1804b\n\n",
+  "settings": "{\r\n  \"animations\": true,\r\n  \"auto_stream\": false,\r\n  \"auto_stream_wait\": 30,\r\n  \"autostart\": false,\r\n  \"backend\": \"native\",\r\n  \"bitrate_mbps\": 50,\r\n  \"check_prerelease\": true,\r\n  \"check_updates\": true,\r\n  \"close_action\": \"ask\",\r\n  \"custom_res\": \"1\",\r\n  \"delete_installer\": true,\r\n  \"draw_mouse\": true,\r\n  \"encoder\": \"h264_nvenc\",\r\n  \"fps\": 120,\r\n  \"height\": 1700,\r\n  \"hz\": 120,\r\n  \"install_apk\": true,\r\n  \"language\": \"auto\",\r\n  \"match_phone\": false,\r\n  \"mode\": \"extend\",\r\n  \"notify\": true,\r\n  \"notify_apk\": true,\r\n  \"notify_driver\": true,\r\n  \"notify_fail\": true,\r\n  \"notify_manual\": true,\r\n  \"notify_misc\": true,\r\n  \"notify_stream\": true,\r\n  \"notify_update\": true,\r\n  \"pointer_default\": true,\r\n  \"pos_x\": 0,\r\n  \"pos_y\": 0,\r\n  \"position\": \"left\",\r\n  \"preset\": \"p1\",\r\n  \"privacy_accepted\": \"1\",\r\n  \"quality\": 20,\r\n  \"rate_control\": \"vbr\",\r\n  \"reinstall_apk\": false,\r\n  \"touch\": false,\r\n  \"tray_on_close\": true,\r\n  \"update_dir\": \"\",\r\n  \"update_offered\": \"3.0.1\",\r\n  \"vdd_off_mode\": \"deep\",\r\n  \"width\": 2560,\r\n  \"window\": \"1607x918+187+307\"\r\n}",
+  "unins_dat_size": 533399,
+  "unins_dat_sha256": "285067fc4267156e3fd51a08459122e38c6f1666d6a30ca54a9372c5290192ab"
+}

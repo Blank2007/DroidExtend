@@ -2858,35 +2858,48 @@ mod tests {
     fn stale_pin_refs_detects_leftover_literals() {
         let fixture = make_fixture("stale-pins");
         let root = &fixture.root;
-        assert!(set_version(root, "3.0.1").unwrap().check.is_ok());
-        assert!(stale_pin_refs(root, "3.0.0", Some(76), "3.0.1").is_empty());
+        let base = read_workspace_version(root).unwrap();
+        let base_code = crate::manifest_version_code(root).unwrap();
+        let (major, minor, patch) = semver_parts(&base);
+        let target = format!("{major}.{minor}.{}", patch + 1);
+        let target_code = base_code + 1;
+        assert!(set_version(root, &target).unwrap().check.is_ok());
+        assert!(stale_pin_refs(root, &base, Some(base_code), &target).is_empty());
 
         let manifest_path = root.join("android/AndroidManifest.xml");
         let manifest = fs::read_to_string(&manifest_path).unwrap();
         let stale = manifest
             .replace(
-                "android:versionName=\"3.0.1\"",
-                "android:versionName=\"3.0.0\"",
+                &format!("android:versionName=\"{target}\""),
+                &format!("android:versionName=\"{base}\""),
             )
-            .replace("android:versionCode=\"77\"", "android:versionCode=\"76\"");
+            .replace(
+                &format!("android:versionCode=\"{target_code}\""),
+                &format!("android:versionCode=\"{base_code}\""),
+            );
         assert_ne!(stale, manifest);
         fs::write(&manifest_path, stale).unwrap();
 
         let version_path = root.join("rust/dx-core/src/version.rs");
         let version_rs = fs::read_to_string(&version_path).unwrap();
         let stale_rs = version_rs.replace(
-            "assert_eq!(current, parse(\"3.0.1\"));",
-            "assert_eq!(current, parse(\"3.0.0\"));",
+            &format!("assert_eq!(current, parse(\"{target}\"));"),
+            &format!("assert_eq!(current, parse(\"{base}\"));"),
         );
+        assert_ne!(stale_rs, version_rs);
         fs::write(&version_path, stale_rs).unwrap();
 
         let lock_path = root.join("rust/Cargo.lock");
         let lock = fs::read_to_string(&lock_path).unwrap();
-        let stale_lock = lock.replacen("version = \"3.0.1\"", "version = \"3.0.0\"", 1);
+        let stale_lock = lock.replacen(
+            &format!("version = \"{target}\""),
+            &format!("version = \"{base}\""),
+            1,
+        );
         assert_ne!(stale_lock, lock);
         fs::write(&lock_path, stale_lock).unwrap();
 
-        let pins = stale_pin_refs(root, "3.0.0", Some(76), "3.0.1");
+        let pins = stale_pin_refs(root, &base, Some(base_code), &target);
         assert!(
             pins.iter()
                 .any(|hit| hit.starts_with("android/AndroidManifest.xml:")),

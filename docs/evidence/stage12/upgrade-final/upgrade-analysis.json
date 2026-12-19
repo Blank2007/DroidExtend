@@ -1,0 +1,35 @@
+{
+  "before_files": 153,
+  "after_files": 35,
+  "before_exe": [
+    6256700,
+    "69a1af1c6ef1017ed4a6eb1321e4376d4a66d79fc4e008044ca5d5a809549cf1"
+  ],
+  "after_exe": [
+    4889600,
+    "1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7"
+  ],
+  "before_unins": [
+    533399,
+    "285067fc4267156e3fd51a08459122e38c6f1666d6a30ca54a9372c5290192ab"
+  ],
+  "after_unins": [
+    17961,
+    "d6e39d0f5962beb40ec6dd597f4b08f83be503957ed808fdf276a03f7b05117a"
+  ],
+  "settings_equal": true,
+  "internal_exists_after": false,
+  "unins_patterns": {
+    "star_wildcard": 0,
+    "_internal": 0,
+    "localappdata": 1,
+    "cursor-profile": 0,
+    "settings.json": 3,
+    "DroidExtend.log": 1,
+    "updates": 1,
+    "logs": 0,
+    "diagnostics": 1,
+    "tmp": 3
+  },
+  "after_reg": "\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1\n    Inno Setup: Setup Version    REG_SZ    6.7.3\n    Inno Setup: App Path    REG_SZ    D:\\DroidExtend\n    InstallLocation    REG_SZ    D:\\DroidExtend\\\n    Inno Setup: Icon Group    REG_SZ    DroidExtend\n    Inno Setup: User    REG_SZ    15530\n    Inno Setup: Selected Tasks    REG_SZ    \n    Inno Setup: Deselected Tasks    REG_SZ    desktopicon\n    Inno Setup: Language    REG_SZ    cn\n    DisplayName    REG_SZ    DroidExtend\n    DisplayIcon    REG_SZ    D:\\DroidExtend\\DroidExtend.exe\n    UninstallString    REG_SZ    \"D:\\DroidExtend\\unins000.exe\"\n    QuietUninstallString    REG_SZ    \"D:\\DroidExtend\\unins000.exe\" /SILENT\n    DisplayVersion    REG_SZ    3.0.2\n    Publisher    REG_SZ    DroidExtend\n    Comments    REG_SZ    用数据线把安卓手机变成 Windows 的拓展屏 / Turn an Android phone into a Windows extended display over USB\n    NoModify    REG_DWORD    0x1\n    NoRepair    REG_DWORD    0x1\n    InstallDate    REG_SZ    20261219\n    MajorVersion    REG_DWORD    0x3\n    MinorVersion    REG_DWORD    0x0\n    VersionMajor    REG_DWORD    0x3\n    VersionMinor    REG_DWORD    0x0\n    EstimatedSize    REG_DWORD    0x1804d\n\n"
+}

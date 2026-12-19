@@ -1,0 +1,1 @@
+﻿DroidExtend 3.0.2 (stage 7: gui-app-integration)

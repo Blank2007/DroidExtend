@@ -1,0 +1,151 @@
+{
+  "tag": "after",
+  "exe_size": 4889600,
+  "exe_sha256": "1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7",
+  "files": [
+    {
+      "rel": "DroidExtend.exe",
+      "size": 4889600
+    },
+    {
+      "rel": "DroidExtend.ico",
+      "size": 27428
+    },
+    {
+      "rel": "DroidExtend.log",
+      "size": 600756
+    },
+    {
+      "rel": "LICENSE",
+      "size": 1079
+    },
+    {
+      "rel": "README.md",
+      "size": 84714
+    },
+    {
+      "rel": "assets\\donate\\alipay.png",
+      "size": 156466
+    },
+    {
+      "rel": "assets\\donate\\wechat.png",
+      "size": 105062
+    },
+    {
+      "rel": "cursor-profile.json",
+      "size": 4725
+    },
+    {
+      "rel": "diagnostics\\cursor-report-20261207-232125.zip",
+      "size": 16269
+    },
+    {
+      "rel": "dist\\DroidExtend.apk",
+      "size": 157987
+    },
+    {
+      "rel": "logs\\boot.log",
+      "size": 332
+    },
+    {
+      "rel": "settings.json",
+      "size": 1039
+    },
+    {
+      "rel": "tmp\\droidextend_vdd_reload.ps1",
+      "size": 861
+    },
+    {
+      "rel": "tmp\\droidextend_vdd_toggle.ps1",
+      "size": 1104
+    },
+    {
+      "rel": "tools\\ffmpeg\\bin\\ffmpeg.exe",
+      "size": 81114624
+    },
+    {
+      "rel": "tools\\native\\DroidCapture.exe",
+      "size": 221696
+    },
+    {
+      "rel": "tools\\platform-tools\\AdbWinApi.dll",
+      "size": 108184
+    },
+    {
+      "rel": "tools\\platform-tools\\AdbWinUsbApi.dll",
+      "size": 73368
+    },
+    {
+      "rel": "tools\\platform-tools\\adb.exe",
+      "size": 8273560
+    },
+    {
+      "rel": "tools\\tmp\\adb.log",
+      "size": 2191270
+    },
+    {
+      "rel": "tools\\vdd\\nefcon\\x64\\nefconw.exe",
+      "size": 807904
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\MttVDD.dll",
+      "size": 251640
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\MttVDD.inf",
+      "size": 4132
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\mttvdd.cat",
+      "size": 13017
+    },
+    {
+      "rel": "tools\\vdd\\vdd25\\VirtualDisplayDriver\\vdd_settings.xml",
+      "size": 3518
+    },
+    {
+      "rel": "tools\\vdd_install.ps1",
+      "size": 13153
+    },
+    {
+      "rel": "tools\\vdd_install_cmd.bat",
+      "size": 21223
+    },
+    {
+      "rel": "tools\\vdd_signer.cer",
+      "size": 1794
+    },
+    {
+      "rel": "tools\\vdd_uninstall.ps1",
+      "size": 15146
+    },
+    {
+      "rel": "tools\\vdd_uninstall_cmd.bat",
+      "size": 15083
+    },
+    {
+      "rel": "unins000.dat",
+      "size": 17961
+    },
+    {
+      "rel": "unins000.exe",
+      "size": 4377928
+    },
+    {
+      "rel": "updates\\apply_update.log",
+      "size": 3855
+    },
+    {
+      "rel": "vdd_install.log",
+      "size": 1766
+    },
+    {
+      "rel": "第三方组件许可.txt",
+      "size": 13916
+    }
+  ],
+  "reg": "\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1\n    Inno Setup: Setup Version    REG_SZ    6.7.3\n    Inno Setup: App Path    REG_SZ    D:\\DroidExtend\n    InstallLocation    REG_SZ    D:\\DroidExtend\\\n    Inno Setup: Icon Group    REG_SZ    DroidExtend\n    Inno Setup: User    REG_SZ    15530\n    Inno Setup: Selected Tasks    REG_SZ    \n    Inno Setup: Deselected Tasks    REG_SZ    desktopicon\n    Inno Setup: Language    REG_SZ    cn\n    DisplayName    REG_SZ    DroidExtend\n    DisplayIcon    REG_SZ    D:\\DroidExtend\\DroidExtend.exe\n    UninstallString    REG_SZ    \"D:\\DroidExtend\\unins000.exe\"\n    QuietUninstallString    REG_SZ    \"D:\\DroidExtend\\unins000.exe\" /SILENT\n    DisplayVersion    REG_SZ    3.0.2\n    Publisher    REG_SZ    DroidExtend\n    Comments    REG_SZ    用数据线把安卓手机变成 Windows 的拓展屏 / Turn an Android phone into a Windows extended display over USB\n    NoModify    REG_DWORD    0x1\n    NoRepair    REG_DWORD    0x1\n    InstallDate    REG_SZ    20261219\n    MajorVersion    REG_DWORD    0x3\n    MinorVersion    REG_DWORD    0x0\n    VersionMajor    REG_DWORD    0x3\n    VersionMinor    REG_DWORD    0x0\n    EstimatedSize    REG_DWORD    0x1804d\n\n",
+  "settings": "{\r\n  \"animations\": true,\r\n  \"auto_stream\": false,\r\n  \"auto_stream_wait\": 30,\r\n  \"autostart\": false,\r\n  \"backend\": \"native\",\r\n  \"bitrate_mbps\": 50,\r\n  \"check_prerelease\": true,\r\n  \"check_updates\": true,\r\n  \"close_action\": \"ask\",\r\n  \"custom_res\": \"1\",\r\n  \"delete_installer\": true,\r\n  \"draw_mouse\": true,\r\n  \"encoder\": \"h264_nvenc\",\r\n  \"fps\": 120,\r\n  \"height\": 1700,\r\n  \"hz\": 120,\r\n  \"install_apk\": true,\r\n  \"language\": \"auto\",\r\n  \"match_phone\": false,\r\n  \"mode\": \"extend\",\r\n  \"notify\": true,\r\n  \"notify_apk\": true,\r\n  \"notify_driver\": true,\r\n  \"notify_fail\": true,\r\n  \"notify_manual\": true,\r\n  \"notify_misc\": true,\r\n  \"notify_stream\": true,\r\n  \"notify_update\": true,\r\n  \"pointer_default\": true,\r\n  \"pos_x\": 0,\r\n  \"pos_y\": 0,\r\n  \"position\": \"left\",\r\n  \"preset\": \"p1\",\r\n  \"privacy_accepted\": \"1\",\r\n  \"quality\": 20,\r\n  \"rate_control\": \"vbr\",\r\n  \"reinstall_apk\": false,\r\n  \"touch\": false,\r\n  \"tray_on_close\": true,\r\n  \"update_dir\": \"\",\r\n  \"update_offered\": \"3.0.1\",\r\n  \"vdd_off_mode\": \"deep\",\r\n  \"width\": 2560,\r\n  \"window\": \"1607x918+187+307\"\r\n}",
+  "unins_dat_size": 17961,
+  "unins_dat_sha256": "d6e39d0f5962beb40ec6dd597f4b08f83be503957ed808fdf276a03f7b05117a"
+}

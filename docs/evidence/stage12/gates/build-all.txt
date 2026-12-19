@@ -1,0 +1,124 @@
+[build] step apk: C:/Users/15530/AppData/Roaming/.minecraft/runtime/java-runtime-delta/bin/javac.exe
+  args: jvm-tests aapt2-compile aapt2-link javac d8 package-dex zipalign apksigner-sign apksigner-verify
+  inputs: 12 checked, 0 missing
+    [ok] android/AndroidManifest.xml
+    [ok] android/src
+    [ok] android/res
+    [ok] android/test
+    [ok] android/droidextend.keystore
+    [ok] rust/xtask/src/build.rs
+    [ok] tools/sdk/build-tools/34.0.0/aapt2.exe
+    [ok] tools/sdk/build-tools/34.0.0/zipalign.exe
+    [ok] tools/sdk/build-tools/34.0.0/apksigner.bat
+    [ok] tools/sdk/build-tools/34.0.0/d8.bat
+    [ok] tools/sdk/build-tools/r8-9.5.23.jar
+    [ok] tools/sdk/platforms/android-34/android.jar
+  note: native Android build: JVM tests, aapt2 compile/link, javac, D8 (R8 9.5.23 jar or d8.bat fallback), ZIP classes*.dex, zipalign, apksigner -> dist/DroidExtend.apk
+
+[0/7] jvm tests
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\javac.exe -encoding UTF-8 -nowarn -d "D:\dsh projects\droid-extend\android\build\jvmtest" ...
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\java.exe -ea -cp "D:\dsh projects\droid-extend\android\build\jvmtest" com.droidextend.InputQueueTest
+    InputQueueTest: InputQueueTest: all checks passed
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\javac.exe -encoding UTF-8 -nowarn -d "D:\dsh projects\droid-extend\android\build\jvmtest" ...
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\java.exe -ea -cp "D:\dsh projects\droid-extend\android\build\jvmtest" com.droidextend.TouchAuthTest
+    TouchAuthTest: TouchAuthTest: 28/28 passed
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\javac.exe -encoding UTF-8 -nowarn -d "D:\dsh projects\droid-extend\android\build\jvmtest" ...
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\java.exe -ea -cp "D:\dsh projects\droid-extend\android\build\jvmtest" com.droidextend.TouchMathTest
+    TouchMathTest: TouchMathTest: 15/15 passed
+source files: 15
+
+[1/7] aapt2 compile
+  $ "D:\dsh projects\droid-extend\tools/sdk/build-tools/34.0.0\aapt2.exe" compile --dir "D:\dsh projects\droid-extend\android\res" -o "D:\dsh projects\droid-extend\android\build\res.zip"
+    compiled 25 resource files -> 91.1 KB
+
+[2/7] aapt2 link
+  $ "D:\dsh projects\droid-extend\tools/sdk/build-tools/34.0.0\aapt2.exe" link -o "D:\dsh projects\droid-extend\android\build\base.apk" -I "D:\dsh projects\droid-extend\tools/sdk/platforms/android-34/android.jar" ...
+    generated 1 R.java
+
+[3/7] javac
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\javac.exe -encoding UTF-8 -nowarn -source 8 ...
+    ע: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+    ע: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+
+[4/7] d8 (R8 9.5.23)
+  $ C:\Users\15530\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\java.exe -cp "D:\dsh projects\droid-extend\tools/sdk/build-tools/r8-9.5.23.jar" com.android.tools.r8.D8 --release --min-api ...
+
+[5/7] packaging classes.dex
+    dex files: classes.dex  ->  145.5 KB
+
+[6/7] zipalign
+  $ "D:\dsh projects\droid-extend\tools/sdk/build-tools/34.0.0\zipalign.exe" -f -p 4 "D:\dsh projects\droid-extend\android\build\unsigned.apk" "D:\dsh projects\droid-extend\android\build\aligned.apk"
+
+[7/7] sign
+  $ "D:\dsh projects\droid-extend\tools/sdk/build-tools/34.0.0\apksigner.bat" sign --ks "D:\dsh projects\droid-extend\android\droidextend.keystore" --ks-pass pass:droidextend ...
+
+    verify:
+  $ "D:\dsh projects\droid-extend\tools/sdk/build-tools/34.0.0\apksigner.bat" verify --print-certs -v "D:\dsh projects\droid-extend\dist/DroidExtend.apk"
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=DroidExtend, OU=dev, O=droidextend, L=NA, ST=NA, C=CN
+Signer #1 certificate SHA-256 digest: ab3adb4388901843afc76e19f03772806a0c54ef3f2d3309b3fde54471170072
+Signer #1 certificate SHA-1 digest: 7f14ec43704f3f475a01beccbc3539e74390d037
+Signer #1 certificate MD5 digest: 408a568288a165b441015079c8162543
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 9bf35331007539bce0dc893345ea86d389cbcc2f6d1d040c3f21eafb30100a22
+Signer #1 public key SHA-1 digest: 487768c097d0bdd9a14f4a6cdc7385639bdc8bb4
+Signer #1 public key MD5 digest: 83b9f0cb38360b800f46b1f4b1931ec9
+
+
+APK -> dist/DroidExtend.apk  (0.16 MB, 7.5s total)
+    157987 bytes  sha256 e7f0adda7ca33091568348f3150f5f0c6c353fe2c77c05ed5c65b20713c461f3
+[build] step exe: C:\Users\15530\.rustup\toolchains\1.100.1-x86_64-pc-windows-msvc\bin\cargo.exe
+  args: build -p dx-app --release --offline
+  inputs: 6 checked, 0 missing
+    [ok] rust/xtask/src/build.rs
+    [ok] rust/Cargo.toml
+    [ok] rust/Cargo.lock
+    [ok] rust/dx-app
+    [ok] rust/dx-shell
+    [ok] DroidExtend.ico
+  note: cargo --release build of dx-app in rust/ -> dist/dx-app-<version>.exe (installed as DroidExtend.exe)
+  building dx-app.exe (cargo build -p dx-app --release --offline) ...
+  $ C:\Users\15530\.rustup\toolchains\1.100.1-x86_64-pc-windows-msvc\bin\cargo.exe build -p dx-app --release --offline
+    Finished `release` profile [optimized] target(s) in 0.30s
+  -> dist/dx-app-3.0.2.exe (4889600 bytes)
+     sha256 1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7
+[build] step installer: C:\Users\15530\AppData\Local\Programs\Inno Setup 6\ISCC.exe
+  args: tools/installer/DroidExtend.iss
+  inputs: 24 checked, 0 missing
+    [ok] tools/installer/DroidExtend.iss
+    [ok] tools/installer/ChineseSimplified.isl
+    [ok] dist
+    [ok] DroidExtend.ico
+    [ok] README.md
+    [ok] 第三方组件许可.txt
+    [ok] LICENSE
+    [ok] tools/ffmpeg/bin/ffmpeg.exe
+    [ok] tools/native/DroidCapture.exe
+    [ok] tools/platform-tools/adb.exe
+    [ok] tools/platform-tools/AdbWinApi.dll
+    [ok] tools/platform-tools/AdbWinUsbApi.dll
+    [ok] tools/vdd_install.ps1
+    [ok] tools/vdd_install_cmd.bat
+    [ok] tools/vdd_signer.cer
+    [ok] tools/vdd_uninstall.ps1
+    [ok] tools/vdd_uninstall_cmd.bat
+    [ok] tools/vdd/nefcon/x64/nefconw.exe
+    [ok] tools/vdd/vdd25/VirtualDisplayDriver
+    [ok] dist/DroidExtend.apk
+    [ok] assets/donate/wechat.png
+    [ok] assets/donate/alipay.png
+    [ok] rust/xtask/src/build.rs
+    [ok] dist/dx-app-3.0.2.exe
+  note: Inno Setup 6 compile -> dist/DroidExtend-Setup-<version>.exe
+  building the installer (Inno Setup) ...
+  $ C:\Users\15530\AppData\Local\Programs\Inno Setup 6\ISCC.exe tools/installer/DroidExtend.iss
+  -> dist/DroidExtend-Setup-3.0.2.exe (28162908 bytes)
+     sha256 f35a3b02f40bb7df4ac558718ee2f7c7e31fd2bd41e40e01568faaefa3acd0c3

@@ -501,3 +501,7 @@ Source: `docs/ADR.md` L282-L325 (status L284, background L286, decisions L290-L2
 5. **Audit §10.7 report template mapping**: conclusion/verdict -> §1.1; environment and configuration -> §4.1, §6.3; test matrix and configuration -> §3.1-3.4, §4.1-4.3; result tables -> §4.1-4.6; deviations and unverified items -> §4.5, §6.1-6.3; raw data and hashes -> §7.1, §7.3; reproduction steps -> §7.2; rollback and next steps -> §5.1, §5.2, §6.1.
 
 — End of report —
+
+---
+
+> **Stage 12 follow-up note (2026-12-19)**: A user reported that clicking the in-app update from installed 2.4.9 to this version (3.0.1) made Inno Setup show "You must enter a full path with drive letter…" and exit with code 1. The root cause is that WebUI builds since 2.4.2-beta2 compute the install directory as `D:\` and launch the installer with `/DIR=D:\`, which Inno rejects by default; the 3.0.1 installer itself cannot fix this, so Stage 12 adds `/DIR` drive-root tolerance in the installer `[Code] InitializeWizard` handler and ships **3.0.2** (ADR-014; `docs/STAGE12_FIX_2_4_9_IN_APP_UPDATE_AND_3_0_2.en.md`). The real-UAC upgrade item (GAP-2) left open in the 3.0.1 report is partially closed by two real 2.4.9 → 3.0.2 upgrades in Stage 12 (user-clicked UAC; early build at 19:58 and the final frozen build at 20:40, both exit 0): 2.4.9 → 3.0.2 is verified; the 3.0.1 installer, tag, published report and ZIP remain unchanged. 3.0.2 release facts are in `docs/evidence/stage12/release/` and dev log §78.

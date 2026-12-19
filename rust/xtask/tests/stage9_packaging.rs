@@ -266,6 +266,90 @@ mod iss_uninstall_policy {
 }
 
 // ---------------------------------------------------------------------------
+// Installer upgrade path: tolerate the legacy 2.4.x updater's `/DIR=D:\`.
+// ---------------------------------------------------------------------------
+
+mod iss_legacy_upgrade_dir {
+    use super::*;
+
+    const ISS: &str = "tools/installer/DroidExtend.iss";
+
+    #[test]
+    fn test_initialize_wizard_recovers_unusable_legacy_dir() {
+        let code = section(&read(ISS), "Code");
+        assert!(
+            code.contains("procedure InitializeWizard();"),
+            "[Code] must define InitializeWizard to repair a malformed /DIR= value"
+        );
+        assert!(
+            code.contains("RequestedDir := WizardForm.DirEdit.Text;"),
+            "InitializeWizard must read the directory parsed from /DIR="
+        );
+        assert!(
+            code.contains("if IsUsableInstallDir(RequestedDir) then"),
+            "a usable /DIR= value must be kept untouched"
+        );
+        assert!(
+            code.contains("FixedDir := PreviousInstallDir();"),
+            "an unusable /DIR= value must fall back to the previous install directory"
+        );
+        assert!(
+            code.contains("ExpandConstant('{localappdata}\\Programs\\{#AppName}')"),
+            "without a previous install the fallback must be the default directory"
+        );
+        assert!(
+            code.contains("WizardForm.DirEdit.Text := FixedDir;"),
+            "InitializeWizard must write the repaired directory back into DirEdit"
+        );
+        assert!(
+            code.contains("Ignoring unusable /DIR value"),
+            "the fallback must be logged for upgrade diagnostics"
+        );
+    }
+
+    #[test]
+    fn test_dir_validation_matches_inno_install_rules() {
+        let code = section(&read(ISS), "Code");
+        for needle in [
+            "Length(P) > 240",
+            "Length(P) < 4",
+            "P[2] <> ':'",
+            "P[3] <> '\\'",
+            "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'",
+            "(P[1] = '\\') and (P[2] = '\\')",
+            "Pos('\\', Copy(P, 3, Length(P) - 2)) > 0",
+            "StringChangeEx(P, '/', '\\', True)",
+        ] {
+            assert!(
+                code.contains(needle),
+                "[Code] directory validation should contain `{needle}`"
+            );
+        }
+    }
+
+    #[test]
+    fn test_previous_install_dir_reads_uninstall_registry_key() {
+        let code = section(&read(ISS), "Code");
+        assert!(
+            code.contains(r"Uninstall\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1"),
+            "PreviousInstallDir must read the real Inno uninstall key"
+        );
+        assert!(
+            code.contains("'Inno Setup: App Path'"),
+            "PreviousInstallDir must read the Inno Setup: App Path value"
+        );
+        for hive in ["HKLM64", "HKLM32", "HKCU64", "HKCU32"] {
+            assert!(
+                code.contains(&format!(
+                    "RegQueryStringValue({hive}, Key, 'Inno Setup: App Path', Value)"
+                )),
+                "PreviousInstallDir must check {hive}"
+            );
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // APK signing key guard: the Rust builder never generates a key.
 // ---------------------------------------------------------------------------
 

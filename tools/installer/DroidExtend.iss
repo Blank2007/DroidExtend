@@ -32,7 +32,7 @@
 
 #define P "..\.."
 #define AppName "DroidExtend"
-#define AppVer "3.0.1"
+#define AppVer "3.0.2"
 
 [Setup]
 AppId={{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}
@@ -310,6 +310,93 @@ function InitializeUninstall(): Boolean;
 begin
   DeleteUserDataRequested := WantsDeleteUserData();
   Result := True;
+end;
+
+// 3.0.2 hotfix (stage 12, 2.4.x -> 3.x in-app update):
+// The 2.4.2-beta2 .. 2.4.9 in-app updater passed /DIR=<drive root> (for example
+// /DIR=D:\) because it computed install_dir = dirname(dirname(core.__file__)),
+// which on a PyInstaller onedir build resolves to the drive root. Inno Setup
+// rejects a root path with msgInvalidPath ("You must enter a full path with
+// drive letter") during Install, before any file is copied, so those users
+// could never update from inside the app (2.4.9 -> 3.0.1 exited 1). The old
+// exe cannot be changed, so the installer tolerates it: a malformed /DIR=
+// value is ignored and the previous install directory (from the uninstall
+// registry) or the default directory is used instead. This must run in
+// InitializeWizard: the wizard already holds the /DIR= text at that point,
+// and silent mode validates DirEdit later, at the start of Install.
+function NormalizeInstallDir(const Path: String): String;
+var
+  P: String;
+begin
+  P := Trim(Path);
+  StringChangeEx(P, '/', '\', True);
+  while (Length(P) > 3) and (P[Length(P)] = '\') do
+    P := Copy(P, 1, Length(P) - 1);
+  Result := P;
+end;
+
+function IsUsableInstallDir(const Path: String): Boolean;
+var
+  P: String;
+  I: Integer;
+  Ch: Char;
+begin
+  Result := False;
+  P := NormalizeInstallDir(Path);
+  if Length(P) > 240 then
+    Exit;
+  // UNC path: Inno accepts \\server\share; leave it alone if well formed.
+  if (Length(P) >= 2) and (P[1] = '\') and (P[2] = '\') then
+  begin
+    Result := Pos('\', Copy(P, 3, Length(P) - 2)) > 0;
+    Exit;
+  end;
+  // Inno requires at least 4 characters (X:\dir) when root directories are
+  // not allowed; this also rejects drive roots such as "D:\".
+  if Length(P) < 4 then
+    Exit;
+  if Pos(UpperCase(Copy(P, 1, 1)), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') = 0 then
+    Exit;
+  if (P[2] <> ':') or (P[3] <> '\') then
+    Exit;
+  for I := 3 to Length(P) do
+  begin
+    Ch := P[I];
+    if (Ch = '/') or (Ch = ':') or (Ch = '*') or (Ch = '?') or (Ch = '"') or
+       (Ch = '<') or (Ch = '>') or (Ch = '|') or (Ord(Ch) < 32) then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function PreviousInstallDir(): String;
+var
+  Key, Value: String;
+begin
+  Result := '';
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1';
+  if RegQueryStringValue(HKLM64, Key, 'Inno Setup: App Path', Value) and IsUsableInstallDir(Value) then
+    Result := NormalizeInstallDir(Value)
+  else if RegQueryStringValue(HKLM32, Key, 'Inno Setup: App Path', Value) and IsUsableInstallDir(Value) then
+    Result := NormalizeInstallDir(Value)
+  else if RegQueryStringValue(HKCU64, Key, 'Inno Setup: App Path', Value) and IsUsableInstallDir(Value) then
+    Result := NormalizeInstallDir(Value)
+  else if RegQueryStringValue(HKCU32, Key, 'Inno Setup: App Path', Value) and IsUsableInstallDir(Value) then
+    Result := NormalizeInstallDir(Value);
+end;
+
+procedure InitializeWizard();
+var
+  RequestedDir, FixedDir: String;
+begin
+  RequestedDir := WizardForm.DirEdit.Text;
+  if IsUsableInstallDir(RequestedDir) then
+    Exit;
+  FixedDir := PreviousInstallDir();
+  if FixedDir = '' then
+    FixedDir := ExpandConstant('{localappdata}\Programs\{#AppName}');
+  Log(Format('Ignoring unusable /DIR value "%s"; installing to "%s" instead.', [RequestedDir, FixedDir]));
+  WizardForm.DirEdit.Text := FixedDir;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

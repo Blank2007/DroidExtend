@@ -1,0 +1,134 @@
+{
+  "exe": "D:\\DroidExtend\\DroidExtend.exe",
+  "exe_sha256": "1e177f74e205aff89d8c79dd6fa97f04a1d4012f18419542f91f182a11e804a7",
+  "exe_bytes": 4889600,
+  "at": "2026-12-19T20:05:53+0800",
+  "checks": {
+    "version_3_0_2": {
+      "ok": true,
+      "detail": "DroidExtend 3.0.2 (stage 7: gui-app-integration)"
+    },
+    "window_appears": {
+      "ok": true,
+      "detail": {
+        "pid": 39584,
+        "hwnd": 30607352,
+        "window_s": 0.2
+      }
+    },
+    "log_version_3_0_2": {
+      "ok": true,
+      "detail": [
+        "12:05:53 [INFO] DroidExtend v3.0.2 启动"
+      ]
+    },
+    "log_tray_ready": {
+      "ok": true,
+      "detail": [
+        "12:05:53 [INFO] tray icon ready"
+      ]
+    },
+    "main_screenshot": {
+      "ok": true,
+      "detail": {
+        "path": "D:\\probe_test\\stage12-upgrade\\evidence\\01_installed_main.png",
+        "bytes": 53471,
+        "sha256": "ca25497a75f46ea3ee1700245778035a74a92a634c26b7756e53c13e23cfaee4",
+        "size": [
+          1322,
+          988
+        ],
+        "nonblank": true
+      }
+    },
+    "settings_opened": {
+      "ok": true,
+      "detail": {
+        "activated": true
+      }
+    },
+    "about_page_rendered": {
+      "ok": true,
+      "detail": {
+        "size": [
+          1322,
+          988
+        ]
+      }
+    },
+    "clean_exit": {
+      "ok": true,
+      "detail": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 0.2
+      }
+    },
+    "no_leftover_process": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "version": {
+    "rc": 0,
+    "stdout": "DroidExtend 3.0.2 (stage 7: gui-app-integration)",
+    "stderr": ""
+  },
+  "launch": {
+    "pid": 39584,
+    "hwnd": 30607352,
+    "window_s": 0.2
+  },
+  "shot_main": {
+    "path": "D:\\probe_test\\stage12-upgrade\\evidence\\01_installed_main.png",
+    "bytes": 53471,
+    "sha256": "ca25497a75f46ea3ee1700245778035a74a92a634c26b7756e53c13e23cfaee4",
+    "size": [
+      1322,
+      988
+    ],
+    "nonblank": true
+  },
+  "shot_settings": {
+    "path": "D:\\probe_test\\stage12-upgrade\\evidence\\02_installed_settings.png",
+    "bytes": 41237,
+    "sha256": "b277f440feb2e4adf4123e397de6c81f86eb36a1835ccc9b916efdd99ac6ccd0",
+    "size": [
+      1322,
+      988
+    ],
+    "nonblank": true
+  },
+  "shot_about": {
+    "path": "D:\\probe_test\\stage12-upgrade\\evidence\\03_installed_about.png",
+    "bytes": 60367,
+    "sha256": "f5c153251b1bfd97b36ca5d5f91bbfd7f03b44d3d839c22a98143e0b26d0117f",
+    "size": [
+      1322,
+      988
+    ],
+    "nonblank": true
+  },
+  "quit": {
+    "wm_close_sent": true,
+    "dialog_clicked": false,
+    "forced_kill": false,
+    "exit_code": 0,
+    "exit_elapsed_s": 0.2
+  },
+  "log_tail": [
+    "",
+    "=== 2026-12-19 12:05:53 gui ===",
+    "12:05:53 [INFO] DroidExtend v3.0.2 启动",
+    "12:05:53 [INFO] dx-shell stage 7 starting",
+    "12:05:53 [INFO] window created hwnd=0x1d307f8 dark=true dwm20=0 dwm19=0",
+    "12:05:53 [INFO] webview built",
+    "12:05:53 [INFO] tray icon ready",
+    "12:06:05 [INFO] shutdown requested: Quit",
+    "12:06:05 [INFO] 收尾完成，退出。"
+  ],
+  "leftover": [],
+  "finished": "2026-12-19T20:06:06+0800"
+}

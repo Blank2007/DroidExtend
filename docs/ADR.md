@@ -2,7 +2,7 @@
   <b>简体中文</b> · <a href="ADR.en.md">English</a>
 </p>
 
-# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-013）
+# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-014）
 
 > **阶段 0 基线文档（2026-12-15）**。依据 [Rust迁移深度审计报告.md](Rust迁移深度审计报告.md) 的 §7.4、§7.5、§7.6、§9、§11，以及用户已接受的 §11 十四项推荐默认（下称“已接受默认”）撰写。本文只记录决策，不重复审计报告的证据链，也不新增实测结论；凡依赖真机或运行时的结论，均在“验证 / 回滚”中标注为阶段门禁。
 
@@ -29,7 +29,8 @@
 | ADR-010 | 标题栏方案：先验证 hybrid，必要时全 HTML | 阶段 0 接受（阶段 7 定案原生 DWM 标题栏；阶段 10 资源迁入 rust/dx-shell/web、打包布局更新） | 阶段 0、7、10 |
 | ADR-011 | 27184 触摸认证与最小提权 helper 评估 | 阶段 0 接受（阶段 6 已实施兼容认证；阶段 8 已实施 Android 客户端握手与滚动归一化；阶段 10 未实施最小提权 helper 评估） | 阶段 6、8、9、10 |
 | ADR-012 | Rust 工具链、CI 与发布工具链固定校验 | 阶段 0 接受（阶段 1 已生效；阶段 2/3/4/5/6/7/8 沿用；阶段 9/10 扩展到构建与发布工具链校验；阶段 11 构建/发版/测试工具链原生 Rust 化、CI 去 Python） | 阶段 0、1、9、10、11 |
-| ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受（阶段 9 卸载保留数据与自启清理；阶段 10 3.0.0 切换并保留 2.4.9 回退；阶段 11 发布工具迁入 `xtask release` / `auto-release`；更新链与回执仍为 GAP） | 阶段 0、9、10、11 |
+| ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受（阶段 9 卸载保留数据与自启清理；阶段 10 3.0.0 切换并保留 2.4.9 回退；阶段 11 发布工具迁入 `xtask release` / `auto-release`；阶段 12 修复 2.4.x 应用内更新并发布 3.0.2；更新链与回执仍为 GAP） | 阶段 0、9、10、11、12 |
+| ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过） | 阶段 12 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -485,6 +486,24 @@
 
 **阶段 11 实施记录（2026-12-19）**：发布工具链原生 Rust 化后，`cargo xtask release 3.0.1 --notes dist/notes-3.0.1.release.md --asset …` 与 `cargo xtask auto-release` 接管发布（`release` 仅在 notes 无 `## 校验`/`### 校验` 时自动追加校验表；保留 2.4.9 安装包与 tag 的 3.0.0 回退路径；卸载保留数据与自启清理语义沿用，自启项归属保护见 ADR-005 阶段 11 记录）。3.0.1 的发布范围除工具链迁移外，还包含真机完整测试发现并修复的 mirror 原生分辨率修复、设置页复选框状态同步修复（见 ADR-009 阶段 11 记录）以及自启项归属保护（见 ADR-005 阶段 11 记录）。3.0.1 发布事实（2026-12-19 17:52:04 +08 由 `cargo xtask release` 发布；GitHub API 实测核对）：GitHub Release [`v3.0.1`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.0.1)（release id `488964569`，名称 `DroidExtend 3.0.1`，`prerelease=false`、`draft=false`，`published_at` 2026-12-19T09:52:04Z = 2026-12-19 17:52:04 +08）；发布后 `/releases/latest` 实测为 `v3.0.1`，`v2.4.9` 保留可回退但不再是 `latest`。发布提交 `0278e50e324c81adb9caa6612dc0354e50f68b56`（短 `0278e50`，标题「DroidExtend 3.0.1 — 阶段 11：工具链迁入 Rust、移除 Python 开发工具，并修复镜像分辨率与设置页状态同步」）；annotated tag `v3.0.1`（tag 对象 `7102ef1b0dce93b2fc1d57f7f132a9552b5ff6c0` → commit `0278e50`）。6 个资产（GitHub API 返回 size 与 sha256 digest，与本地 SHA-256 逐一一致）：`DroidExtend-Setup-3.0.1.exe` 28,167,575 B / `813D3ED0AD70BE81624F108FD6168FE9456E9149159C6B770443966AE53A8F41`；`DroidExtend.apk` 157,987 B / `16E12E676EA69B33A4C7F63C28EC443A7B12A7C25B4A67071AE605382900D969`；`dx-app-3.0.1.exe` 4,889,600 B / `EC40D3884C479DD7F3DC08DDF73A2E4BCFA3C3AAE911F99E03DBD6CD4F72E19D`；`Stage11-AcceptanceReport-zh.md` 88,636 B / `C58E1851AB86E299F15DC6D8DB1243467F4AF35A09BEFA05A6320527DB6B8392`；`Stage11-AcceptanceReport-en.md` 110,527 B / `DE561974002B8DC853C60140771D702603B29025EE6E7494EEC11D6AFCB830C0`；`Stage11-Evidence-and-Release.zip` 21,217,298 B / `2633D09EADBEE0325216FBB016F4E8E00E6B66BEA8F8CB71E7E5E89D993EB6DE`。发布正文 27,069 字符，末尾由 `release` 自动追加 6 资产中文「### 校验」表（与本地一致）。**CI 事实（如实记录）**：发布提交 `0278e50` 的 `Rust CI` run [`50472960871`](https://github.com/Blank2007/DroidExtend/actions/runs/50472960871)（2026-12-19 17:51:54–17:55:14 +08）结论 **failure**：fmt 与 clippy 通过，第 6 步 `cargo test --workspace --all-targets` 仅 `xtask` 的 `release::tests::set_version_same_version_does_not_bump_code_or_rewrite` 失败（xtask 85 passed / 1 failed，其余测试套件已通过）；根因是 GitHub `windows-latest` checkout 为 CRLF，`rust/xtask/src/release.rs` 的 `rewrite_version_rs` 重建 `current.is_prerelease()` 行时只保留 LF、丢掉 `\r`，导致同版本 `set_version` 误报 `changed=[rust/dx-core/src/version.rs]`；仅测试/工具代码问题，不影响已发布产物（本地 LF 工作树全绿）。修复提交 `a7e9d90ce13618a73c3e8d96f2f50b808b5efb9d`（短 `a7e9d90`，18:11:41，标题 `fix(xtask): preserve CRLF endings when rewriting version assertions`，1 文件 +27/-1：保留 LF/CRLF 并新增 CRLF fixture 回归测试），已推送；其 `Rust CI` run [`50474774336`](https://github.com/Blank2007/DroidExtend/actions/runs/50474774336)（18:11:35–18:16 +08）结论 **success**。tag `v3.0.1` 保持在 `0278e50` 不变（发布不可变），`a7e9d90` 不改变产品产物与 `dist` 快照；修复后本地门禁：fmt 0、clippy 0、`cargo test --workspace --all-targets` 31 套件 1368 passed / 0 failed / 0 ignored（`xtask` 单元 87）、`xtask check` PASS（39 suites / 1368 passed）、`xtask verify-version` PASS（3.0.1，versionCode 77，24 literals checked）；发布前门禁 1367 passed 是修复前数字（修复新增 1 个 CRLF 测试）。**独立 verifier**（`docs/evidence/stage11/verifier-report.md`，17:34 最终定稿，随 ZIP 发布版本 40,706 B / 230 行 / SHA-256 `8AEEAB040F12AD0EC7F83458996B61EF3876C7798638F73852FB2EEB909E399A`；docs 工作树版本 18:20 追加发布后附录，51,053 B / 251 行 / SHA-256 `3CB6BD60396544FA626FC4CD8E4C4E122A31B706231D540FC49593173514AC77`，不改已发布 ZIP/校验表）结论：**在本地可验证范围内 PASS（带边界）**，BLOCKER 0 / MAJOR 0；MINOR-1..6 全部关闭（MINOR-6 为发布提交 CI failure → 修复 `a7e9d90` → CI success），GAP-1/3/4 与 UNVERIFIED-2 关闭，GAP-2/5 与 UNVERIFIED-3 仍开放（真实 UAC 安装/升级/卸载；最终 Setup/exe 未在副本独立重建），UNVERIFIED-1（真实 GitHub 发布）由本次真实发布与 API 核对关闭（UNVERIFIED-4 收窄至真实 UAC）；CI 事实如实记录如上。仍未实施：`dx-update` 更新链、`update-receipt.json`、`check_prerelease` 排序与 20 条上限验证、真实 VM 升级/卸载演练（沿用阶段 9 UNVERIFIED-4）。已发布的 dist 报告副本与 ZIP 是发布时副本，不再改写。
 
+## ADR-014 2.4.x 应用内更新到 3.x：/DIR 盘符根容错与安装目录回退
+
+**状态**：已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过）。
+
+**背景**：2.4.2-beta2 起的 WebUI 版 2.4.9 安装包（PyInstaller onedir）在应用内更新时，以 `host/webui/core.py` 的 `os.path.dirname(HOST)` 作为 `install_dir`。冻结后 PYZ 模块 `__file__` 位于 `_internal`，`HOST = D:\DroidExtend`，于是 `dirname(HOST) = D:\`，更新器通过 `apply_update.ps1` 以 `/DIR=D:\` 调起 Inno Setup。Inno 6.7.3 默认 `AllowRootDirectory=no`，`ValidateCustomDirEdit` 要求非 UNC 路径长度 ≥ 4（`D:\` 仅 3 字符）→ 报「您必须输入一个带驱动器盘符的完整路径，例如： C:\App 或UNC路径： \\server\share」（`msgInvalidPath`），安装器 exit 1。2.4.9 的 exe 已发布、无法修改，且该 bug 自 2.4.2-beta2 起一直存在（旧 Tk 版 `app.py` 用 `ROOT` 所以历史升级成功），因此必须在 3.x 安装器侧容错。
+
+**决策**：
+
+1. 不改已发布的 2.4.9 exe；在 `tools/installer/DroidExtend.iss` 的 `[Code]` 新增 `InitializeWizard` 处理（执行时机在 `TMainForm.Create` 初始化 `DirEdit` 之后、`MainForm.Install` 开头 `ValidateDirEdit` 之前，静默与交互安装均经过）。
+2. 用与 Inno `ValidateCustomDirEdit` 一致的规则校验 `WizardForm.DirEdit.Text`：盘符根（`D:\`、`D:`、`d:\`）、相对路径、非法字符（`* ? < > |`）、空值等判为不可用；合法目录（含带空格、UNC、带尾反斜杠）原样保留。
+3. 不可用时回退：优先从 `HKLM64`/`HKLM32` 卸载键（`{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1`）读 `Inno Setup: App Path` / `InstallLocation` 并再次校验，合法则用它；否则用 `{localappdata}\Programs\DroidExtend`。结果写回 `WizardForm.DirEdit.Text`，并在安装日志记录 `Ignoring unusable /DIR value "<raw>"; installing to "<dir>" instead.`。
+4. 不改变 `UninstallLogMode=overwrite`、`[InstallDelete]`（清旧 `_internal`/`_runtime`）、`settings.json` 备份恢复与旧自启清理等现有升级语义；`/DIR=` 的校正只在安装器 `[Code]` 内完成，不依赖 `/LOADINF` 或交互页。
+5. 回归测试固化在 `rust/xtask/tests/stage9_packaging.rs` 的 `iss_legacy_upgrade_dir` 模块（3 个测试：InitializeWizard 恢复不可用旧目录、目录校验规则与 Inno 一致、旧安装目录读卸载注册表键）；并以独立探针 ISS（`docs/evidence/stage12/probe/`，`PrivilegesRequired=lowest`、独立 AppId）复现旧版失败与热修回退两类场景。
+
+**影响**：2.4.9（及任何同样传 `/DIR=<盘符根>` 的旧版本）用户点击应用内更新可成功升级并落回原安装目录，无需手动重装；合法 `/DIR=` 行为完全不变；安装日志多一行 `Ignoring unusable /DIR value …`。边界：若旧卸载注册表缺失且 `/DIR=` 不可用，热修安装到默认 per-user 目录而非猜测盘符根；本热修只对 3.0.2 及以后安装器生效，已发布 2.4.9 内部的缺陷无法在其自身修复。
+
+**验证 / 回滚**：独立探针 6 场景全部符合预期：旧 ISS 无 hotfix 时 `/VERYSILENT /DIR=D:\` exit 1 且日志含 `You must enter a full path with drive letter`；热修 `/DIR=D:\` 且存在旧注册表时 exit 0 装到旧路径、无旧注册表时 exit 0 装到默认 per-user 目录；合法 `/DIR=` 两种 ISS 均 exit 0 且无 `Ignoring` 行；19/19 路径判定矩阵与 Inno 规则一致。真实升级两次（`docs/evidence/stage12/`）：19:58 早期 3.0.2 构建 20.28 s exit 0；20:40:39–20:40:43 最终冻结 `DroidExtend-Setup-3.0.2.exe`（28,164,666 B / `6E5B974FD0C3CE98CAC620EC41A9433DBA7D354A8C3B522A34E7C98C1CC14943`）以 `-Verb RunAs` `/SILENT /NORESTART /DIR=D:\` 从 2.4.9 升级，6.12 s exit 0（UAC 由用户点「是」），日志含 `Ignoring unusable /DIR value "D:\"; installing to "D:\DroidExtend" instead.`、`Will overwrite existing uninstall log`、`Installation process succeeded.`；升级后 `D:\DroidExtend\DroidExtend.exe` = 4,889,600 B / `1E177F74E205AFF89D8C79DD6FA97F04A1D4012F18419542F91F182A11E804A7`，`_internal` 已删、`settings.json` 内容一致、`unins000.dat` 533,399 → 17,961 B（旧 2.4.9 日志含 `{app}\*`/settings/DroidExtend.log/LocalAppData 全部丢弃），文件 153 → 35，升级后冒烟 9/9。回滚：改动集中在 `[Code] InitializeWizard`，移除即回到 3.0.1 安装器行为（但 2.4.9 应用内更新会继续失败）；3.0.1、3.0.0、2.4.9 安装包与 tag 均保留。限制：真实 UAC 由用户点击，非提权自动化无法独立复跑；冻结 Setup 内嵌 README 为 20:34 快照（未含最终升级/复核结论），以发布页与 docs 为准。
+
 ## 与 §11 十四项已接受默认的对应
 
 | 默认项 | 摘要 | 落实位置 |
@@ -507,7 +526,7 @@
 ## 变更控制与复核
 
 - 本文件是阶段 0 决策基线；每个 ADR 的状态变化与实施分支定案（如标题栏、脚本或原生后端、shim 或 Rust IPC、证书可用性、helper 可行性）以“修订记录”方式补充，必要时新开 ADR 取代旧项并标注被取代关系。
-- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）；未通过门禁不得进入下一阶段（§9.3）。
+- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）；未通过门禁不得进入下一阶段（§9.3）。
 - 证据要求：每个阶段报告必须给出实际运行的测试/基准/真机结果；未测项标注“未验证”，不得用“已编译”代替；性能数据必须附环境、哈希、链路与原始样本（§10）。
 - 回滚总则：每阶段独立 tag；阶段 10 前旧 Python 主机与旧安装包始终可回退；协议保持向后兼容；配置/数据迁移前备份；VDD 驱动不卸载（§9.3）。
 - 语言与格式：遵循 AGENTS，新增文档中英双语；本文与 [ADR.en.md](ADR.en.md) 内容对应，格式遵循仓库 docs 门禁（UTF-8 无 BOM、LF、无 tab、无行尾空白、标题不跳级、结尾单换行、表格列一致）。

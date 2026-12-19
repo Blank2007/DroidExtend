@@ -1,0 +1,7 @@
+fmt: exit=0 duration=1.3s bytes=0
+clippy: exit=0 duration=0.9s bytes=72
+cargo-test: exit=0 duration=25.2s bytes=95439
+xtask-check: exit=0 duration=25.9s bytes=99818
+verify-version: exit=0 duration=0.2s bytes=65
+en-locale-test: exit=0 duration=24.4s bytes=95439
+build-all: exit=0 duration=25.5s (frozen 20:37:17, see build-all-final.txt; sha256 6e5b974fd0c3ce98cac620ec41a9433dba7d354a8c3b522a34e7c98c1cc14943)

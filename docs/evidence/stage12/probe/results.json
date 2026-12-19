@@ -1,0 +1,82 @@
+{
+  "run_at": "2026-12-19T21:20:38+08:00",
+  "harness": "D:\\\\probe_test\\\\stage12-probe (compiled on 2026-12-19 21:19 with Inno Setup 6.7.3)",
+  "note": "Probe uses the hotfix [Code] extracted verbatim from tools/installer/DroidExtend.iss (functions NormalizeInstallDir, IsUsableInstallDir, PreviousInstallDir, InitializeWizard) with AppId {AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}, PrivilegesRequired=lowest, AppName DroidExtendProbe12, DefaultDirName {localappdata}\\\\Programs\\\\DroidExtendProbe12Default. The old.iss probe uses the same [Setup]/[Files] without the hotfix code. Running the real 3.0.2 Setup under UAC was done separately in upgrade-final/.",
+  "matrix": {
+    "D:\\\\": false,
+    "D:": false,
+    "d:\\\\": false,
+    "D:/": false,
+    "D:\\\\dir": true,
+    "D:\\\\dir\\\\": true,
+    "C:\\\\Program Files\\\\X": true,
+    "\\\\\\\\server\\\\share": true,
+    "\\\\\\\\server": false,
+    "relative\\\\dir": false,
+    "C:relative": false,
+    "C:\\\\bad*char": false,
+    "C:\\\\bad?char": false,
+    "C:\\\\bad<char": false,
+    "C:\\\\bad|char": false,
+    "  D:\\\\dir  ": true,
+    "C:\\\\a:b": false,
+    "C:\\\\": false,
+    "": false
+  },
+  "cases": [
+    {
+      "case": "matrix",
+      "exe": "matrix-setup.exe",
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=...\\\\out\\\\matrix-target",
+      "exit": 0,
+      "installed_to": "D:\\\\probe_test\\\\stage12-probe\\\\out\\\\matrix-target",
+      "log": "logs/matrix.log"
+    },
+    {
+      "case": "old_rootdir",
+      "exe": "old-setup.exe",
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=D:\\\\",
+      "exit": 1,
+      "installed_to": null,
+      "log": "logs/old-rootdir.log",
+      "error": "You must enter a full path with drive letter; for example: C:\\\\App or a UNC path: \\\\\\\\server\\\\share"
+    },
+    {
+      "case": "probe_rootdir_prev",
+      "exe": "probe-setup.exe",
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=D:\\\\ (registry previous install = D:\\\\probe_test\\\\stage12-probe\\\\prev-install)",
+      "exit": 0,
+      "installed_to": "D:\\\\probe_test\\\\stage12-probe\\\\prev-install",
+      "log": "logs/probe-rootdir-prev.log",
+      "log_line": "Ignoring unusable /DIR value \"D:\\\\\"; installing to \"D:\\\\probe_test\\\\stage12-probe\\\\prev-install\" instead."
+    },
+    {
+      "case": "probe_rootdir_default",
+      "exe": "probe-setup.exe",
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=D:\\\\ (no previous install registry key)",
+      "exit": 0,
+      "installed_to": "C:\\\\Users\\\\15530\\\\AppData\\\\Local\\\\Programs\\\\DroidExtendProbe12",
+      "log": "logs/probe-rootdir-default.log",
+      "log_line": "Ignoring unusable /DIR value \"D:\\\\\"; installing to \"C:\\\\Users\\\\15530\\\\AppData\\\\Local\\\\Programs\\\\DroidExtendProbe12\" instead.",
+      "cleanup": "probe default install directory removed after the run"
+    },
+    {
+      "case": "probe_valid_dir",
+      "exe": "probe-setup.exe",
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=D:\\\\probe_test\\\\stage12-probe\\\\explicit",
+      "exit": 0,
+      "installed_to": "D:\\\\probe_test\\\\stage12-probe\\\\explicit",
+      "log": "logs/probe-valid-dir.log",
+      "note": "no Ignoring line; valid /DIR honored"
+    },
+    {
+      "case": "old_valid_dir",
+      "exe": "old-setup.exe",
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=D:\\\\probe_test\\\\stage12-probe\\\\old-valid",
+      "exit": 0,
+      "installed_to": "D:\\\\probe_test\\\\stage12-probe\\\\old-valid",
+      "log": "logs/old-valid-dir.log",
+      "note": "control: stock Inno accepts a normal /DIR"
+    }
+  ]
+}
