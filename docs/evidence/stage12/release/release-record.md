@@ -47,6 +47,7 @@ ZIP 由 `docs/evidence/stage12/scripts/build_stage12_archive.ps1` 生成（确�
 ## 4 发布后回填与快照关系
 
 - **docs 工作树已回填**（不重写发布快照）：阶段 12 中英文报告 §5.2、`docs/evidence/stage12/verifier-report.md` §8 与 GAP-1/基线、`docs/evidence/stage12/release/README.md` §3 与 ZIP 行、README/README.en 阶段 12 段、ADR-014（中英）、开发日志 §78.3、CHANGELOG §78.3、本节。
+- **回填提交**：`b8eaf0056fa1fea5b4637c21a2ee10fd3fc9f298`（docs-only；push 后远端 `rust-rewrite` = `b8eaf00`，因不触及 `rust.yml` paths 未触发新 CI，发布提交 `de34e9a` 的 run `50495409668` 仍为发布验证记录）。
 - **保持发布时快照不改写**：`dist/Stage12-AcceptanceReport-{zh,en}.md`、`dist/Stage12-Evidence-and-Release.zip`、`dist/notes-3.0.2.release.md`（notes 即发布正文来源，24,957 B / `823badd2…`）；ZIP 内的 `release/README.md`、`verifier-report.md`（14,919 B / `26934d5c…`）、`EVIDENCE-INDEX.md`、`INVENTORY.txt`、`SUMMARY.md` 均为发布前快照。
 - **回滚**：3.0.1、3.0.0、2.4.9 的安装包、分支与 tag 保留；2.4.9 完整备份在 `D:\probe_test\backup-2.4.9`。
 - **边界**：发布后无第三方独立验证（独立验证代理因上游 429 未运行）；真实 UAC 由用户点击；真实卸载/全新安装/2.4.9 GUI 下载环节未逐项演练（见 `verifier-report.md` §6）。
