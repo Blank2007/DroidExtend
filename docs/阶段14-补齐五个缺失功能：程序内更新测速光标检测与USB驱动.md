@@ -1,10 +1,10 @@
 > - 报告日期：2026-12-20
 > - 基线：3.1.0（versionCode 79）→ 目标版本：3.2.0（versionCode 80；APP_DATE=2026-12-20）
-> - 验收状态：**条件 PASS**——用户反馈的 3.0.2「检查更新」报错与「所有历史功能像 2.x 一样完整可用」要求对应的 5 个缺失界面功能（`checkUpdate`、`installUpdate`、`linkspeed`、`cursorCheck`、`installUsbDriver`）已全部实现，行为与日志对齐 2.4.9 旧 Python 版；最终 exe 上 GUI 自动化探针 19/19、链路测速探针 8/8、全量镜像 e2e 163/163、真实更新链 3.0.9→3.1.0 实测 27/28（唯一失败项为旧目标构建无自动检查日志，属预期）、最终门禁 39 suites / 1458 passed / 0 failed / 4 ignored；独立 verifier 结论为「带条件 PASS」（BLOCKER 0，不阻塞项见 §4.6）。
+> - 验收状态：**条件 PASS**——用户反馈的 3.0.2「检查更新」报错与「所有历史功能像 2.x 一样完整可用」要求对应的 5 个缺失界面功能（`checkUpdate`、`installUpdate`、`linkspeed`、`cursorCheck`、`installUsbDriver`）已全部实现，行为与日志对齐 2.4.9 旧 Python 版；最终 exe 上 GUI 自动化探针 19/19、链路测速探针 8/8、全量镜像 e2e 163/163、真实更新链 3.0.9→3.1.0 实测 27/28（唯一失败项为旧目标构建无自动检查日志，属预期）、最终门禁 39 suites / 1458 passed / 0 failed / 4 ignored；独立 verifier 结论为「带条件 PASS」（BLOCKER 0，不阻塞项见 §4.6）；3.2.0 已于 2026-12-20 16:57:16 +08 发布（release id `489853263`）。
 > - 英文版：[STAGE14_IN_APP_UPDATE_LINKSPEED_CURSOR_USB_DRIVER.en.md](STAGE14_IN_APP_UPDATE_LINKSPEED_CURSOR_USB_DRIVER.en.md)
 > - 验证报告：[docs/evidence/stage14/verifier-report.md](evidence/stage14/verifier-report.md)
-> - 证据索引：[docs/evidence/stage14/EVIDENCE-INDEX.md](evidence/stage14/EVIDENCE-INDEX.md)；归档包 `dist/Stage14-Evidence-and-Release.zip`（SHA-256 与发布事实见 §5.2 回填）
-> - 说明：发布事实见 §5.2（发布后回填）；`dist/Stage14-AcceptanceReport-{zh,en}.md` 与 ZIP 为发布时快照，发布后不改写。
+> - 证据索引：[docs/evidence/stage14/EVIDENCE-INDEX.md](evidence/stage14/EVIDENCE-INDEX.md)；归档包 `dist/Stage14-Evidence-and-Release.zip`（17,518,041 B，SHA-256 `f20a2397…76a4d`；发布事实见 §5.2）
+> - 说明：发布事实见 §5.2（发布后已回填）；`dist/Stage14-AcceptanceReport-{zh,en}.md` 与 ZIP 为发布时快照，发布后不改写（本报告 docs 版在发布后回填了 §5.2 与发布后事实）。
 
 ## 1 结论与范围
 
@@ -38,10 +38,10 @@
 | 12 | 文档与 assets 同步：changelog/manual、notes、ADR-016、开发日志/CHANGELOG §80、本报告中英两份 | 完成（应用内 changelog/manual、本报告、notes、ADR-016、开发日志/CHANGELOG §80 均已更新；发布事实与回填见 §5.2） | §3.7、§5.1、§7.1 |
 | 13 | 门禁（fmt / clippy / 全量测试 / xtask check / verify-version / 英文环境） | 完成：fmt / clippy / tests（39 suites / 1458 passed / 0 failed / 4 ignored）/ verify-version / 英文环境全绿；`xtask check` 未在最终轮重跑（首轮失败为 xtask TMP 隔离环境限制，见 §4.1） | §4.1 |
 | 14 | 真机全量镜像 e2e（163/163） | 完成：163/163（最终 exe，15:49–15:55） | §4.3 |
-| 15 | 真实更新链实测（下载 → 校验 → 退出 → 静默安装 → 重启） | 完成（受限）：3.0.9 测试构建 → 已发布 3.1.0 实测 27/28，唯一 FAIL 为预期 N/A；3.0.9→3.2.0 于发布后补测 | §4.4、§5.2 |
+| 15 | 真实更新链实测（下载 → 校验 → 退出 → 静默安装 → 重启） | 完成（受限）：3.0.9 测试构建 → 已发布 3.1.0 实测 27/28，唯一 FAIL 为预期 N/A；发布后补测 3.0.9→3.2.0 两次：发现/下载/校验/交接与 Setup 启动、UAC 弹窗实测通过，但 UAC 未在时限内确认，Setup 退出码 2，静默安装未完成（见 §4.4、§5.2） | §4.4、§5.2 |
 | 16 | GUI 稳定性 | 未重跑 40 分钟（按用户要求缩短测试；沿用阶段 13 的 21 分钟提前结束记录，见 §4.5） | §4.5 |
 | 17 | 独立 verifier 复核 | 带条件 PASS（BLOCKER 0；ENV-1、MINOR-1、MINOR-2 不阻塞，见 §4.6） | §4.6 |
-| 18 | 发布 3.2.0（6 资产、正式版）与 CI | 发布后回填（见 §5.2） | §5.2 |
+| 18 | 发布 3.2.0（6 资产、正式版）与 CI | 完成：2026-12-20 16:57:16 +08 发布（release id `489853263`，6 资产，`latest=v3.2.0`）；发布提交 CI run `50604604707` 因测试机系统光标位图断言失败，仅测试修复 `4819fd4` 后 run `50606353692` success（tag/资产不变，见 §5.2） | §5.2 |
 
 ### 1.3 交付物
 
@@ -49,7 +49,7 @@
 - **代码**：17 个已跟踪文件修改（`17 files changed, 1885 insertions(+), 74 deletions(-)`），新增 `rust/dx-app/src/cli/tools.rs`（2,410 行）、`rust/dx-update/src/http.rs`（695 行）、`rust/dx-update/src/install.rs`（441 行）、`rust/dx-update/src/tests.rs`（1,298 行）；`rust/dx-update/src/lib.rs` 增至 1,208 行，`rust/dx-app/src/cli/gui.rs` +485 行。
 - **测试**：`dx-update` 48 个（`http.rs` 7、`install.rs` 7、`tests.rs` 34；其中 4 个 `#[ignore]` 为联网/注册表 live 测试）、`dx-app` `cli/tools.rs` 24 个、`cli/gui.rs` 14 个、`tests/stage7_cli.rs` 27 个。
 - **文档**：本报告中英两份、`dist/notes-3.2.0.release.md`（22,712 B，SHA256 `2486b811e985566705424717cbf1839e7ec5cc852f07678881018ad255a60b6d`）、ADR-016、开发日志与 CHANGELOG §80、应用内 changelog 与 manual（中英）。
-- **证据**：`docs/evidence/stage14/`（索引见 §7.1）与 `dist/Stage14-Evidence-and-Release.zip`（哈希见 §5.2 回填）。
+- **证据**：`docs/evidence/stage14/`（索引见 §7.1）与 `dist/Stage14-Evidence-and-Release.zip`（17,518,041 B，SHA-256 `f20a23970ad2234f7ef19cfbfda957081ccf6d3da2aabdf011d518011a276a4d`）。
 
 ### 1.4 本阶段不包含
 
@@ -183,11 +183,12 @@
 ### 4.4 真实更新链实测
 
 - **结果**：**27/28**（2026-12-20 16:19:44–16:21:40；`update-chain/run/result.json`）。唯一 FAIL `new_app_auto_check_latest` 属预期 N/A：被安装目标是从 GitHub 下载的已发布 3.1.0 旧构建（`a3d1daaf…`，4,901,888 B），本身没有自动检查功能与日志。
-- **构建与边界**：更新端是把当前 3.2.0 源码版本号临时改为 3.0.9 后重建的测试构建（`dist/dx-app-3.0.9.exe`，5,450,240 B，SHA256 `7f36b6db2fd780d82db71b23b30b075c8afd0328c52720490cb9433d2dd83c3c`；仅版本号不同，其余代码与最终 3.2.0 一致）；测试在独立目录 `D:\probe_test\stage14\update-chain\app` 进行（默认数据目录 = exe 目录，不触碰用户 `D:\DroidExtend`），启动时用 `--no-elevate` + `HTTPS_PROXY=http://127.0.0.1:7897`（重启出的新 exe 继承环境变量），因此全程仅 Setup 安装提权 1 次 UAC。3.2.0 尚未发布，无法安装 3.2.0 Setup；3.0.9→3.2.0 的真实链在 3.2.0 发布后补测（见 §5.2 回填）。
+- **构建与边界**：更新端是把当前 3.2.0 源码版本号临时改为 3.0.9 后重建的测试构建（`dist/dx-app-3.0.9.exe`，5,450,240 B，SHA256 `7f36b6db2fd780d82db71b23b30b075c8afd0328c52720490cb9433d2dd83c3c`；仅版本号不同，其余代码与最终 3.2.0 一致）；测试在独立目录 `D:\probe_test\stage14\update-chain\app` 进行（默认数据目录 = exe 目录，不触碰用户 `D:\DroidExtend`），启动时用 `--no-elevate` + `HTTPS_PROXY=http://127.0.0.1:7897`（重启出的新 exe 继承环境变量），因此全程仅 Setup 安装提权 1 次 UAC。3.2.0 尚未发布，无法安装 3.2.0 Setup；3.0.9→3.2.0 的真实链在 3.2.0 发布后补测（见下）。
 - **实测时间线**：16:19:44 启动 → 16:19:48 自动查询 → 16:19:50 发现 v3.1.0（当前 v3.0.9）弹窗（`01-update-modal.png`）→ 16:19:53 点击「下载并安装」→ 16:19:54 开始下载 `DroidExtend-Setup-3.1.0.exe`（28,168,109 B）→ 16:20:51 下载完成并通过校验（`sha256 4657defd…`）→ 16:20:52 写入 `apply_update.ps1` 并退出（`02-downloading.png`、`03-installing.png`）→ 用户点击一次 UAC（16:20:53，`consent.exe` 共 1 次）→ 静默安装 → 16:21:00 `installer exit code 0`、重启新版本（新 pid 39068）→ 16:21:00 `DroidExtend v3.1.0 启动`（`04-updated-window.png` 仍为 40 Mbps/1920x1080 设置）→ 16:21:40 `WM_CLOSE` 0.6 s 正常退出，`收尾完成，退出。`
 - **apply_update.log**：`16:20:52 started; waiting for the running app to exit` → `app is gone; running the installer` → `16:21:00 installer exit code 0` → `starting the new build` → `installer removed` → `done`。
 - **校验**：安装后 `app\DroidExtend.exe` 4,901,888 B、SHA256 `a3d1daaf…`（与 GitHub API 上 v3.1.0 的 `dx-app-3.1.0.exe` digest 一致），`--version` = `DroidExtend 3.1.0 (stage 7: gui-app-integration)`；`updates\` 只剩 `apply_update.log`（Setup 与脚本已自删）；`settings.json` 保留（mode=mirror、bitrate=40、check_updates=true、update_offered=3.1.0）；更新后无额外 UAC；无残留安装器/脚本/进程。
 - **说明**：3.0.2 / 3.1.0 的已安装版本没有更新实现，必须手动安装一次 3.2.0（见 §6.2）；因此「旧版 → 3.2.0」的自动更新链只能在 3.2.0 发布后验证。
+- **发布后补测（3.0.9 → 3.2.0，两次尝试）**：发布后于 16:59 与 17:04 各跑一次（`update-chain/3.2.0-attempts/`，脚本 `update_chain_probe_320.py`；独立数据目录，`--no-elevate` + 代理，不触碰用户 `D:\DroidExtend`）。两次都实测到：3.0.9 自动发现 v3.2.0 并弹窗（`01-update-modal.png`）→ 点击「下载并安装」→ 下载 `DroidExtend-Setup-3.2.0.exe`（28,322,162 B，`02-downloading.png`）→ 17:05:20 下载完成并通过校验（`sha256 74f1c6d5…`）→ 写 `apply_update.ps1` 交接并退出（launcher exit 0）→ 启动 Setup 并弹出 UAC（`consent.exe` 各 1 次，17:05:23）。但两次 UAC 均未在时限内被确认：attempt 1 于 17:01:46、attempt 2 于 17:07:24 以 `installer exit code 2` 结束，脚本重启原 3.0.9，未实际安装。attempt 2 结果 23/28（`run/result.json`）：失败项为 `apply_log_installer_exit_code_0`、`installed_exe_matches_320`、`installed_exe_version_320`、`new_app_log_320`、`new_app_auto_check_latest`；安装后 `app\DroidExtend.exe` 仍为 5,450,240 B / `7f36b6db…`，`--version` 仍为 3.0.9，`updates\` 只剩 `apply_update.log`，`settings.json` 保留，优雅退出 0.6–1.4 s、exit 0。结论：发现、下载、校验、交接、Setup 启动与 UAC 弹窗均真机通过；**3.2.0 安装器自身的静默安装未在真机完成**（见 §6.3 边界）；完整静默安装 → 重启 → 自动检查链由 3.0.9→3.1.0 的 27/28 覆盖，3.2.0 Setup 与 3.1.0 共用同一 Inno 脚本（仅 AppVer 与内嵌 README 变化）。
 
 ### 4.5 稳定性
 
@@ -195,7 +196,7 @@
 
 ### 4.6 复核报告
 
-独立 verifier（只读审查 + 独立复跑 + 证据核对）结论：**带条件 PASS**。BLOCKER 0；原 MAJOR-1 因 xtask TMP 隔离目录的 Low 完整性级别导致 `dx-update` 安装测试挂起，已归为 ENV-1（环境限制 / 非缺陷，不阻塞发布）；MINOR-1：`linkspeed` 两行日志为 info 级而非旧版 ok/err（文本逐字一致，仅颜色差异，不阻塞）；MINOR-2：证据边界（3.2.0 发布前无法验证 3.0.9→3.2.0 实装链与 Setup 归档，已随发布补齐/说明，不阻塞）；OBS-1..8 与 NIT-1 均为观察项（含首轮 UI 17/19 系既有 Edge 窗口、英文界面 USB 提示沿用中文旧文案等）。verifier 已独立核对真实更新链 27/28、e2e 163/163、UI 19/19、linkspeed 8/8、gates-final，并独立复跑 `dx-update` + `dx-app` 测试（256 passed / 0 failed / 4 ignored）。完整报告见 `docs/evidence/stage14/verifier-report.md`（终稿在发布材料补齐后定稿）。
+独立 verifier（只读审查 + 独立复跑 + 证据核对）结论：**带条件 PASS**。BLOCKER 0；原 MAJOR-1 因 xtask TMP 隔离目录的 Low 完整性级别导致 `dx-update` 安装测试挂起，已归为 ENV-1（环境限制 / 非缺陷，不阻塞发布）；MINOR-1：`linkspeed` 两行日志为 info 级而非旧版 ok/err（文本逐字一致，仅颜色差异，不阻塞）；MINOR-2：证据边界（3.2.0 发布前无法验证 3.0.9→3.2.0 实装链与 Setup 归档，已随发布补齐/说明，不阻塞）；OBS-1..8 与 NIT-1 均为观察项（含首轮 UI 17/19 系既有 Edge 窗口、英文界面 USB 提示沿用中文旧文案等）。verifier 已独立核对真实更新链 27/28、e2e 163/163、UI 19/19、linkspeed 8/8、gates-final，并独立复跑 `dx-update` + `dx-app` 测试（256 passed / 0 failed / 4 ignored）。完整报告见 `docs/evidence/stage14/verifier-report.md`（发布前定稿快照，46,556 B，SHA-256 `28decc6121f33ee0435a89a2cc82e734e356a883acbd6cdad131b54321ac13d7`；发布后事实与 3.0.9→3.2.0 补测记录在 `docs/evidence/stage14/release/release-record.md`，未改写 verifier 报告）。
 
 ## 5 发布
 
@@ -209,11 +210,13 @@
 
 ### 5.2 发布事实（发布后回填）
 
-- 发布事实：待发布后回填（release id、发布时间、tag、发布提交、6 资产大小与 SHA-256、正文长度、CI run）。
-
-- 回填提交与文档链接：待发布后回填（见 `docs/evidence/stage14/release/release-record.md`）。
-
-- **回填范围**：本节、报告顶部状态与 §8、`docs/evidence/stage14/release/`（发布记录与 GitHub API 返回）、README / README.en、ADR-016（中英）、开发日志 / CHANGELOG §80；已发布的 `dist/Stage14-*` 快照与 ZIP 不改写。
+- **发布**：3.2.0 正式版于 **2026-12-20 16:57:16 +08** 发布为 [v3.2.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.2.0)（release id `489853263`，`draft=false`、`prerelease=false`，正文无 beta 三行警告，`latest` 指向 `v3.2.0`；发布正文 18,641 字符，含自动追加的 6 资产「### 校验」表，大小/SHA-256 与 API digest 及本地文件一致）。
+- **tag 与提交**：发布提交 `aad22673b65e4dd08a9b595ef412ebad3f10f2ac`（父 `397ba60`，2026-12-20 16:56:55 +08）；annotated tag `v3.2.0`（tag 对象 `31f610ff445a11bb7d58530e86b05500f9d73bb3` → `aad2267`）。
+- **6 个资产**（API size / sha256 与本地逐一一致）：`DroidExtend-Setup-3.2.0.exe` 28,322,162 B `74f1c6d5af2ca6cc2b61247bde5e62c840c4cb9a768a5d74256225c643655ff4`；`DroidExtend.apk` 157,987 B `37064405f83ad24059123363f6b09f6969de5fb9cd904ce514d164ec344fab96`；`dx-app-3.2.0.exe` 5,450,240 B `d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb`；`Stage14-AcceptanceReport-zh.md` 43,563 B `767b9cf5313b669a99964959ab6c45b6db4df8183d0a195d9a6f92a2d2f4a13f`；`Stage14-AcceptanceReport-en.md` 47,401 B `0003bd5bf07cd16d7902559d30b9714e06291b3bd1fb53f971b87dde98f0beb3`；`Stage14-Evidence-and-Release.zip` 17,518,041 B `f20a23970ad2234f7ef19cfbfda957081ccf6d3da2aabdf011d518011a276a4d`。
+- **CI**：发布提交 `aad2267` 的 `Rust CI` run `50604604707`（16:57:07–16:59:17 +08）**failure**：Check formatting、clippy 通过，`Build and run tests` 唯一失败 `cli::tools::tests::cursor_report_smoke_writes_zip`（断言开发机固定系统光标位图，GitHub runner 的光标位图不同；非产品缺陷）；fix-forward 提交 `4819fd4`（仅 `#[cfg(test)]` 测试代码，改为从报告解析尺寸校验布局契约）后 run `50606353692`（17:15:06–17:18:28 +08）**success**（job `156152432165` 11 步全过，含 `xtask check` 全量 workspace 测试）；tag `v3.2.0` 与 6 资产不变，远端 `rust-rewrite` 现为 `4819fd4`。
+- **发布后补测 3.0.9→3.2.0**：两次尝试（`update-chain/3.2.0-attempts/`）均完成发现 v3.2.0、下载 28,322,162 B 并通过校验 `74f1c6d5…`、写 `apply_update.ps1` 交接、启动 Setup 并弹出 UAC（各 1 次），但两次 UAC 均未在 2 分钟时限内被确认（17:01:46 / 17:07:24），Setup 以退出码 2 结束，未实际安装（attempt 2 为 23/28，安装目录仍为 3.0.9）；**3.2.0 安装器自身的静默安装未在真机完成**，完整静默升级链由 3.0.9→3.1.0 的 27/28 覆盖（3.2.0 Setup 与 3.1.0 共用同一 Inno 脚本，仅 AppVer 与内嵌 README 变化）。
+- **回填提交与文档链接**：docs-only 回填提交记录在 `docs/evidence/stage14/release/release-record.md`；发布记录、GitHub API 快照（`github-*.json`）、失败 job 日志与 `3.2.0-attempts/` 均为发布后新增，不在 ZIP/MANIFEST 内。
+- **回填范围**：本节、报告顶部状态与 §1.2/§4.4/§4.6/§6/§7/§8、`docs/evidence/stage14/release/` 与 `update-chain/3.2.0-attempts/`、README / README.en、ADR-016（中英）、开发日志 / CHANGELOG §80；已发布的 `dist/Stage14-*` 快照与 ZIP 不改写。
 
 ## 6 遗留与边界
 
@@ -221,8 +224,8 @@
 
 | 项 | 阶段 14 状态 |
 |---|---|
-| 5 个界面入口（更新、测速、光标检测、USB 驱动等） | **已完成**：5 个 act 全部实现，行为对齐 2.4.9（§3） |
-| Rust GUI 程序内更新链（`checkUpdate`/`installUpdate`） | **已完成**：`dx-update` 完整实现 + GUI 接线 + `apply_update.ps1` 交接（§3.1–§3.2、§3.6）；真实更新链 3.0.9→3.1.0 实测 27/28（唯一失败项为预期 N/A），3.0.9→3.2.0 发布后补测 |
+| 5 个界面入口（更新、测速、光标检测、USB 驱动等） | **已完成**：5 个 act 全部实现，行为对齐 2.4.9（§3）；已随 3.2.0 发布（2026-12-20 16:57:16 +08） |
+| Rust GUI 程序内更新链（`checkUpdate`/`installUpdate`） | **已完成**：`dx-update` 完整实现 + GUI 接线 + `apply_update.ps1` 交接（§3.1–§3.2、§3.6）；真实更新链 3.0.9→3.1.0 实测 27/28（唯一失败项为预期 N/A）；发布后补测 3.0.9→3.2.0 两次：发现/下载/校验/交接与 UAC 弹窗通过，静默安装因 UAC 未在时限内确认未完成（Setup 退出码 2，见 §4.4、§6.3） |
 | 40 分钟稳定性 | 未重跑（按用户要求缩短测试；沿用阶段 13 的 21 分钟提前结束记录，见 §4.5） |
 | CLI 子命令日志（阶段 13 MINOR-1） | 仍开放（未在本阶段修改，3.1.1 候选） |
 | 真实 UAC 升级/卸载、干净机安装、Rust crates 完整许可 | 沿用开放 |
@@ -244,12 +247,12 @@
 ### 6.3 验证边界
 
 - GUI 探针（19/19）与链路探针（8/8）均运行于最终 exe `d8b829f3…`（15:32 重建，含 3.2.0 changelog 与 manual 更新）；全量镜像 e2e 163/163 与真实更新链（3.0.9 测试构建 → 3.1.0）亦在该最终源码构建上完成（3.0.9 只改版本号）。
-- 探针时 GitHub 上最新正式版仍是 3.1.0（3.2.0 尚未发布），实测覆盖「查询 → 已是最新 v3.2.0」；「发现新版 → 托盘通知 / 弹窗 / 下载安装」路径由单元测试与真实更新链（3.0.9 测试构建 → 3.1.0，27/28）覆盖；3.2.0 发布后补测 3.0.9→3.2.0 实装链与新版本自动检查（结果见 §5.2 回填）。
+- 探针时 GitHub 上最新正式版仍是 3.1.0（3.2.0 尚未发布），实测覆盖「查询 → 已是最新 v3.2.0」；「发现新版 → 托盘通知 / 弹窗 / 下载安装」路径由单元测试与真实更新链（3.0.9 测试构建 → 3.1.0，27/28）覆盖；3.2.0 发布后补测 3.0.9→3.2.0：发现新版、下载并校验 Setup（`74f1c6d5…`）、交接与 UAC 弹窗均通过；两次尝试的 UAC 均未在时限内被确认，Setup 以退出码 2 结束，静默安装与新版自动检查未在真机完成（见 §4.4、§5.2）。
 - `installUsbDriver` 的随包 pnputil 分支仅单测覆盖；真机只验证未随包分支。
 - 光标检测真机为当前 Windows 默认 15 个光标；未覆盖非默认光标方案或高 DPI 自定义光标。
 - 测速值随 USB 链路负载波动（本阶段实测 505.4 / 745.9 Mbps，均判 USB 3.x 级别），阈值分档与 cap 逻辑由单测覆盖。
 - 40 分钟稳定性未重跑（按用户要求缩短测试，见 §4.5）。
-- 独立 verifier 以 `docs/evidence/stage14/verifier-report.md` 为准（带条件 PASS）；Setup 与 3.2.0 的发布后验证见 §5.2 回填。
+- 独立 verifier 以 `docs/evidence/stage14/verifier-report.md` 为准（带条件 PASS，发布前快照）；3.2.0 安装器自身的静默安装/覆盖升级未在真机完成（两次 UAC 未在时限内确认，Setup 退出码 2）；3.2.0 Setup 与 3.1.0 共用同一 Inno 脚本（仅 AppVer 与内嵌 README 变化），完整静默升级链由 3.0.9→3.1.0 的 27/28 覆盖；用户从 3.0.2 手动安装 3.2.0 时将是 3.2.0 Setup 的首次真机安装。
 
 ## 7 证据与复现
 
@@ -265,18 +268,18 @@
 | `probe/ui-actions/` | `probe_ui_actions_final.py`、result.json、DroidExtend.log、cursor-report.zip、截图、首轮 17/19 日志 |
 | `probe/linkspeed/` | `probe_linkspeed_final.py`、result.json、DroidExtend.log、截图 |
 | `e2e/` | 全量镜像 e2e 日志、summary 与 6 个 phase 目录 |
-| `update-chain/` | 真实更新链日志、result.json、apply_update.log、截图、前后版本证据 |
+| `update-chain/` | 真实更新链日志、result.json、apply_update.log、截图、前后版本证据（3.0.9→3.1.0）；`3.2.0-attempts/` 为发布后 3.0.9→3.2.0 两次尝试（`update_chain_probe_320.py`、probe.log、result.json、截图、apply_update.log；不在 ZIP 内） |
 | `stability/` | `README.md`（说明按用户要求未重跑 40 分钟稳定性） |
 | `scripts/` | 探针、门禁、e2e、更新链与归档脚本 |
 | `verifier-report.md` | 独立 verifier 报告 |
-| `release/` | 发布快照（README/notes）、发布记录与 GitHub API 快照 |
+| `release/` | 发布快照（README/notes）、发布记录 `release-record.md`、GitHub API 快照与 CI 失败 job 日志（后三者及 `3.2.0-attempts/` 为发布后新增，不在 ZIP/MANIFEST 内） |
 
 ### 7.2 复现命令
 
 - 门禁（最终轮）：`python D:\probe_test\stage14\run_gates_final.py`（在 `rust/` 下依次执行 fmt / clippy / tests / verify-version，再跑 `DX_SYSTEM_LANG=en` 的 stage7_cli；日志写入 `D:\probe_test\stage14\gates-final\`）；首轮全量脚本 `run_gates.py`（含 `xtask check` 与全量英文测试，日志 `gates/`）。
 - 探针：`python D:\probe_test\stage14\probe_ui_actions_final.py`、`python D:\probe_test\stage14\probe_linkspeed_final.py`（需连接真机 `adb` 与 `D:\probe_test\stage11-e2e\stage\DroidExtend.exe` = 最终 exe `d8b829f3…`）。
 - 全量 e2e：`python D:\probe_test\stage14\run_e2e_final.py`（调用 `D:\probe_test\stage11-e2e\real11_full.py --phase all`）。
-- 真实更新链：`python D:\probe_test\stage14\update_chain_probe.py`（3.0.9 测试构建由 `build_309.py` 从最终源码临时改版本号重建；数据目录 `update-chain\app`，`--no-elevate` + 本地代理 127.0.0.1:7897；安装时需在 UAC 弹窗点一次「是」）。
+- 真实更新链：`python D:\probe_test\stage14\update_chain_probe.py`（3.0.9 测试构建由 `build_309.py` 从最终源码临时改版本号重建；数据目录 `update-chain\app`，`--no-elevate` + 本地代理 127.0.0.1:7897；安装时需在 UAC 弹窗点一次「是」）；发布后 3.0.9→3.2.0 补测：`python D:\probe_test\stage14\update_chain_probe_320.py`（数据目录 `update-chain-320\app`，需在 2 分钟 UAC 窗口内点「是」）。
 - 构建：`cargo run --offline --manifest-path rust\Cargo.toml -p xtask -- build exe|apk|all`；Setup 在 README 定稿后 `cargo run --offline --manifest-path rust\Cargo.toml -p xtask -- build installer`（目标名为 `installer`，不是 `setup`）。
 - 联网单测（默认 `#[ignore]`）：`cargo test --offline -p dx-update -- --ignored`（需要可访问 `api.github.com`，其中下载测试约 28 MB）。
 - 发布：`cargo run --offline -p xtask -- release 3.2.0 --notes dist/notes-3.2.0.release.md --asset … --branch rust-rewrite`。
@@ -290,7 +293,7 @@
 | `dist/DroidExtend-Setup-3.2.0.exe` | 28,322,162 B | `74f1c6d5af2ca6cc2b61247bde5e62c840c4cb9a768a5d74256225c643655ff4` |
 | `dist/notes-3.2.0.release.md` | 22,712 B | `2486b811e985566705424717cbf1839e7ec5cc852f07678881018ad255a60b6d` |
 
-`dist/Stage14-AcceptanceReport-{zh,en}.md`、`dist/Stage14-Evidence-and-Release.zip` 与 `docs/evidence/stage14/verifier-report.md` 的哈希记录在 §5.2 发布回填中（避免报告/ZIP/verifier 报告互相自引用）；证据目录逐文件清单与 SHA-256 见 `EVIDENCE-INDEX.md`、`INVENTORY.txt` 与 `MANIFEST.sha256`。
+`dist/Stage14-AcceptanceReport-{zh,en}.md`、`dist/Stage14-Evidence-and-Release.zip` 与 `docs/evidence/stage14/verifier-report.md` 的哈希记录在 §5.2（避免报告/ZIP/verifier 报告互相自引用）；证据目录逐文件清单与 SHA-256 见 `EVIDENCE-INDEX.md`、`INVENTORY.txt` 与 `MANIFEST.sha256`（发布后新增的 `release/release-record.md`、`release/github-*.json`、`release/ci-job-*.log`、`update-chain/3.2.0-attempts/` 不在 ZIP/MANIFEST 内）。
 
 ## 8 验收结论与后续
 
@@ -298,5 +301,5 @@
 2. 程序内更新在 Rust 中完整落地：`dx-update`（WinHTTP、白名单重定向、SHA-256/大小/MZ 校验、`.part` 原子落盘、进度/取消/上限、`update_dir`、`apply_update.ps1` 隐藏交接）+ GUI 自动/手动检查与状态机 + `dx-shell` `wants_quit` 退出。
 3. 验证结论：最终 exe 上门禁 39 suites / 1458 passed / 0 failed / 4 ignored（fmt / clippy / verify-version / 英文环境全绿；`xtask check` 未在最终轮重跑，首轮失败为 ENV-1 环境限制）、GUI 探针 19/19、链路探针 8/8、全量镜像 e2e 163/163、真实更新链 3.0.9→3.1.0 实测 27/28（唯一失败项为预期 N/A）、独立 verifier 带条件 PASS（BLOCKER 0）；40 分钟稳定性按用户要求未重跑。
 4. 用户须知：3.0.2 / 3.1.0 必须手动安装一次 3.2.0，之后程序内更新才可用（§6.2）。
-5. 发布：3.2.0 正式版 6 资产；发布事实与回填范围见 §5.2。
-6. 后续候选：代码签名与更新回执（ADR-008）；IE 代理 PAC 支持；随包 USB 驱动（授权允许时）；CLI 子命令日志统一（阶段 13 MINOR-1，3.1.1 候选）；3.2.0 发布后补测 3.0.9→3.2.0 实装链。
+5. 发布：3.2.0 正式版已于 2026-12-20 16:57:16 +08 发布（release id `489853263`，6 资产，`latest=v3.2.0`）；发布提交 CI 失败后经仅测试代码修复 `4819fd4` 转绿（run `50606353692` success，tag/资产不变）；发布事实与回填范围见 §5.2。
+6. 后续候选：代码签名与更新回执（ADR-008）；IE 代理 PAC 支持；随包 USB 驱动（授权允许时）；CLI 子命令日志统一（阶段 13 MINOR-1，3.1.1 候选）；在用户机器上首次手动安装 3.2.0 时完成 3.2.0 Setup 的真机安装/升级确认（本轮两次 3.0.9→3.2.0 补测因 UAC 未在时限内确认而未完成静默安装，见 .4）。

@@ -32,7 +32,7 @@
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受（阶段 9 卸载保留数据与自启清理；阶段 10 3.0.0 切换并保留 2.4.9 回退；阶段 11 发布工具迁入 `xtask release` / `auto-release`；阶段 12 修复 2.4.x 应用内更新并发布 3.0.2；更新链与回执仍为 GAP） | 阶段 0、9、10、11、12 |
 | ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过；3.0.2 已于 2026-12-19 21:52:35 +08 发布，release id `489128311`） | 阶段 12 |
 | ADR-015 | 启动时一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档 | 已接受（阶段 13 已实施；3.1.0 已于 2026-12-20 发布） | 阶段 13 |
-| ADR-016 | 补齐程序内更新链与三个设备诊断工具（3.2.0） | 已接受（阶段 14 已实施；3.2.0 发布事实发布后回填） | 阶段 14 |
+| ADR-016 | 补齐程序内更新链与三个设备诊断工具（3.2.0） | 已接受（阶段 14 已实施；3.2.0 于 2026-12-20 发布，release id 489853263） | 阶段 14 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -525,7 +525,7 @@
 
 ## ADR-016 补齐程序内更新链与三个设备诊断工具（3.2.0）
 
-**状态**：已接受（阶段 14 已实施；3.2.0 发布事实发布后回填）。
+**状态**：已接受（阶段 14 已实施；3.2.0 于 2026-12-20 16:57:16 +08 发布，release id 489853263）。
 
 **背景**：用户反馈（2026-12-20）：在 3.0.2 点「检查更新」报「act checkUpdate 未实现: 操作 checkUpdate 在当前 Rust 宿主中尚未实现」，并要求所有历史功能像 2.x 一样完整可用。3.0/3.1 的 GUI act 分发中 `checkUpdate`、`installUpdate`、`linkspeed`、`cursorCheck`、`installUsbDriver` 五个入口仍返回 `E_UNIMPLEMENTED`；2.4.9 旧 Python 宿主已有完整实现（旧源码 `D:\probe_test\stage14\oldhost\`）。阶段 14 补齐这五项并把行为对齐 2.4.9，同时保持 3.x 的 Rust 宿主、隐藏子进程与本地时间日志约束。
 
@@ -542,7 +542,7 @@
 
 **验证 / 回滚**：2026-12-20 最终门禁：`cargo fmt --all -- --check`、`cargo clippy --offline --workspace --all-targets -- -D warnings`、`cargo test --offline --workspace`（39 suites / 1458 passed / 0 failed / 4 ignored）、`verify-version`（3.2.0 / versionCode 80 / 24 literals）与 `DX_SYSTEM_LANG=en` 全量测试均通过；`xtask check` 未在最终轮重跑，首轮 1 项失败系 xtask TMP 隔离目录的 Low 完整性级别使 `dx-update` 安装测试挂起，属环境限制（verifier ENV-1）。最终 exe 上 GUI 自动化探针 `probe_ui_actions_final` **19/19**（自动/手动检查、光标 zip、USB 驱动文案与 URL、测速 93.24 MB/s = 745.9 Mbps → 559 Mbps 自动下调）、`probe_linkspeed_final` **8/8**（505.4 Mbps → 379 Mbps）、全量镜像 e2e **163/163**、真实更新链（3.0.9 测试构建 → 已发布 3.1.0）**27/28**（唯一 FAIL 为 3.1.0 旧构建无自动检查日志，属预期）；40 分钟稳定性按用户要求未重跑（沿用阶段 13 的 21 分钟记录）；独立 verifier 结论「带条件 PASS」（BLOCKER 0；ENV-1、MINOR-1 日志级别、MINOR-2 证据边界不阻塞）。回滚：改动集中在 `rust/dx-update`、`rust/dx-app/src/cli/{gui.rs,tools.rs}`、`rust/dx-shell` 桥接与 `app.js`；`checkUpdate` / `installUpdate` 等入口可随旧构建回退；3.1.0、3.0.2、3.0.1、3.0.0 与 2.4.9 安装包、分支与 tag 均保留，覆盖安装可回退；`settings.json` 旧键保留。
 
-**发布（待回填）**：3.2.0 发布事实（GitHub Release 链接与 release id、发布提交与 tag、6 资产大小与 SHA-256、`Rust CI` 结果、发布后仅回填 docs 的说明）待发布后回填。
+**发布**：3.2.0 正式版于 2026-12-20 16:57:16 +08 发布为 [v3.2.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.2.0)（release id `489853263`，`prerelease=false`、`draft=false`，发布后 `latest` 指向 `v3.2.0`；发布提交 `aad2267`，annotated tag `v3.2.0`，tag 对象 `31f610ff445a11bb7d58530e86b05500f9d73bb3`）。6 个资产：`DroidExtend-Setup-3.2.0.exe` 28,322,162 B `74f1c6d5af2ca6cc2b61247bde5e62c840c4cb9a768a5d74256225c643655ff4`、`DroidExtend.apk` 157,987 B `37064405f83ad24059123363f6b09f6969de5fb9cd904ce514d164ec344fab96`、`dx-app-3.2.0.exe` 5,450,240 B `d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb`、`Stage14-AcceptanceReport-zh.md` 43,563 B `767b9cf5313b669a99964959ab6c45b6db4df8183d0a195d9a6f92a2d2f4a13f`、`Stage14-AcceptanceReport-en.md` 47,401 B `0003bd5bf07cd16d7902559d30b9714e06291b3bd1fb53f971b87dde98f0beb3`、`Stage14-Evidence-and-Release.zip` 17,518,041 B `f20a23970ad2234f7ef19cfbfda957081ccf6d3da2aabdf011d518011a276a4d`。`Rust CI` 在发布提交 `aad2267` 上因测试依赖开发机系统光标位图失败（run `50604604707`），fix-forward 提交 `4819fd4` 后 run `50606353692` success（tag 与产物不变）。发布后两次 3.0.9→3.2.0 补测完成了发现、下载校验、交接与 UAC 弹出，但 UAC 未在 2 分钟时限内确认（Setup 退出码 2），3.2.0 安装器自身的静默安装未在真机完成；完整静默升级链由 3.0.9→3.1.0 的 27/28 覆盖。发布后仅回填 docs，`dist/` 快照与 ZIP 不改写；回填提交记录在 `docs/evidence/stage14/release/release-record.md`。
 
 ## 与 §11 十四项已接受默认的对应
 
