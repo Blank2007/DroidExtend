@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "checks": {
+    "pre_is_321": true,
+    "pre_lnk_args_gui": true,
+    "pre_no_app_process": true,
+    "setup_exists": true,
+    "setup_rc_zero": true,
+    "setup_fast": true,
+    "reg_version_322": true,
+    "install_location_unchanged": true,
+    "app_path_unchanged": true,
+    "exe_is_322": true,
+    "exe_version_322": true,
+    "exe_has_icon": true,
+    "post_lnk_args_gui": true,
+    "installed_apk_is_322": true,
+    "no_new_install_dir": true,
+    "no_reg_deselected_task": true,
+    "app_window_appeared": true,
+    "app_log_version_322": true,
+    "smoke_exit_zero": true,
+    "smoke_clean_shutdown": true
+  },
+  "started": "2026-12-21 02:18:08",
+  "setup": {
+    "path": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend-Setup-3.2.2.exe",
+    "size": 28338063,
+    "sha256": "0b337d7b4ceb0ac851373c0b0a6208dbffe8a52c4ad0fd538516e0ff12a57697"
+  },
+  "pre": {
+    "reg": "3.2.1|D:\\DroidExtend\\|D:\\DroidExtend|desktopicon|",
+    "lnk_args": "gui",
+    "exe_sha": "8789a59d3da8eb8241907a6133ac83aa51660f146a91d310ee5b556520a3c407",
+    "exe_size": 5522944,
+    "version": "DroidExtend 3.2.1 (stage 7: gui-app-integration)",
+    "icons": 1
+  },
+  "post": {
+    "reg": "3.2.2|D:\\DroidExtend\\|D:\\DroidExtend|desktopicon|",
+    "lnk_args": "gui",
+    "exe_sha": "50723fe4519519518b33239fe8ddf2a1260d9c6beecd5db5e313e242fd837649",
+    "exe_size": 5573632,
+    "version": "DroidExtend 3.2.2 (stage 7: gui-app-integration)",
+    "icons": 1,
+    "apk_sha": "4f679f7bb6b2f418d043636079bb4e5f244eaebb8cc7f451da2735fa2de26d99"
+  },
+  "new_dirs": {},
+  "duration_s": 6.02
+}

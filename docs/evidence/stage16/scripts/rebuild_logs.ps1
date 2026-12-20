@@ -1,0 +1,8 @@
+﻿$ErrorActionPreference='Continue'
+Set-Location 'D:\dsh projects\droid-extend'
+$env:GIT_EXE='D:\probe_test\git\cmd\git.exe'
+& cargo run --offline -q --manifest-path rust\Cargo.toml -p xtask -- build exe *> 'D:\probe_test\stage16\build_exe.log'
+"build_exe exit=$LASTEXITCODE" | Out-File -Append -Encoding utf8 'D:\probe_test\stage16\build_exe.log'
+& cargo run --offline -q --manifest-path rust\Cargo.toml -p xtask -- build apk *> 'D:\probe_test\stage16\build_apk.log'
+"build_apk exit=$LASTEXITCODE" | Out-File -Append -Encoding utf8 'D:\probe_test\stage16\build_apk.log'
+Get-FileHash 'dist\dx-app-3.2.2.exe','dist\DroidExtend.apk' -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($_.Path)" } | Out-File -Append -Encoding utf8 'D:\probe_test\stage16\build_exe.log'

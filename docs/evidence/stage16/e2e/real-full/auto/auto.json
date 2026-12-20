@@ -1,0 +1,150 @@
+{
+  "phase": "auto",
+  "started_at": "2026-12-21T02:02:35+0800",
+  "checks": {
+    "auto_window_appeared": true,
+    "auto_wait_start_log": true,
+    "auto_phone_arrived_log": true,
+    "auto_stream_started": true,
+    "auto_log_start_line": true,
+    "auto_log_original_res_note": true,
+    "auto_log_gdigrab_size": true,
+    "auto_log_phone_connected": true,
+    "auto_log_first_frame": true,
+    "auto_log_touch_listen": true,
+    "auto_capture_fps": true,
+    "auto_phone_display_fps": true,
+    "auto_latency_bounded": true,
+    "auto_bitrate_positive": true,
+    "auto_phone_perf_fps": true,
+    "auto_phone_perf_p50": true,
+    "auto_phone_landscape": true,
+    "auto_phone_nonblank": true,
+    "auto_phone_full_frame_bbox": true,
+    "auto_exit_code_0": true,
+    "auto_no_leftover_process": true,
+    "auto_off_window_appeared": true,
+    "auto_off_log_skip": true,
+    "auto_off_no_stream": true,
+    "auto_off_exit_code_0": true,
+    "auto_off_no_leftover_process": true
+  },
+  "evidence": {
+    "safe_ready": "1700,180,760,1080",
+    "auto_main": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\auto\\auto_01_main.png",
+      "bytes": 91741,
+      "sha256": "b903d14ab98bd7ca60e6af245554cc9054d162b0848a39697bb243d6157f06d4",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "auto_log_tail": [
+      "02:02:59 开机自动投屏：开始等手机（最多等 30 秒）。",
+      "02:02:59 开机自动投屏：手机到了（24091RPADC  [device]  d1de99c4），开始投屏。",
+      "02:03:01 === 投屏已开始：mirror 2560x1600@60 \\\\.\\DISPLAY1 ===",
+      "02:03:02 手机: first frame rendered to the surface"
+    ],
+    "auto_host_stats": [
+      {
+        "fps": 59,
+        "mbps": 0.3,
+        "phone_fps": 60,
+        "phone_display_fps": 61,
+        "latency_ms": 20,
+        "line": "采集 59 fps · 发送 0.3 Mbps · 手机 收 60 fps / 显示 61 fps · 20 ms"
+      }
+    ],
+    "auto_last_stat": {
+      "fps": 59,
+      "mbps": 0.3,
+      "phone_fps": 60,
+      "phone_display_fps": 61,
+      "latency_ms": 20,
+      "line": "采集 59 fps · 发送 0.3 Mbps · 手机 收 60 fps / 显示 61 fps · 20 ms"
+    },
+    "auto_perf": [
+      {
+        "fps": 59.0,
+        "mbps": 2.22,
+        "p50": 23.0,
+        "p90": 43.0,
+        "max": 50.0,
+        "line": "12-21 02:03:09.041 15096 15134 I DroidExtend: perf fps=59 mbps=2.22 latency_p50_ms=23 latency_p90_ms=43 latency_max_ms=50 dropped_out=4 skipped=0 net_ms=3 dec_ms=18 iq_ms=3 codec_ms=14 samples=119 (dropped decoded frames)"
+      },
+      {
+        "fps": 60.0,
+        "mbps": 2.24,
+        "p50": 20.0,
+        "p90": 41.0,
+        "max": 49.0,
+        "line": "12-21 02:03:13.061 15096 15134 I DroidExtend: perf fps=60 mbps=2.24 latency_p50_ms=20 latency_p90_ms=41 latency_max_ms=49 dropped_out=4 skipped=0 net_ms=1 dec_ms=18 iq_ms=2 codec_ms=14 samples=121"
+      }
+    ],
+    "auto_last_perf": {
+      "fps": 60.0,
+      "mbps": 2.24,
+      "p50": 20.0,
+      "p90": 41.0,
+      "max": 49.0,
+      "line": "12-21 02:03:13.061 15096 15134 I DroidExtend: perf fps=60 mbps=2.24 latency_p50_ms=20 latency_p90_ms=41 latency_max_ms=49 dropped_out=4 skipped=0 net_ms=1 dec_ms=18 iq_ms=2 codec_ms=14 samples=121"
+    },
+    "auto_phone_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\auto\\auto_phone.png",
+      "bytes": 1664795,
+      "sha256": "3758b98206307da803be4ab2ecdfe668ca3783da2ead194f68bdda6a0882cc78",
+      "size": [
+        3200,
+        2136
+      ],
+      "nonblank": true,
+      "green_bbox": {
+        "left": 2125,
+        "top": 293,
+        "right": 3074,
+        "bottom": 1642,
+        "width": 950,
+        "height": 1350
+      },
+      "expected_bbox": {
+        "left": 2125.0,
+        "top": 293.0,
+        "right": 3075.0,
+        "bottom": 1643.0
+      },
+      "bbox_diffs": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": -1.0,
+        "bottom": -1.0
+      },
+      "bbox_ok": true
+    },
+    "auto_desktop_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\auto\\auto_desktop.png",
+      "bytes": 417848,
+      "sha256": "532b6867a782854a255255e1596faafa07a7a0ca89e0551e2fdd448be0ab390c",
+      "size": [
+        2560,
+        1600
+      ]
+    },
+    "auto_window_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\auto\\auto_window.png",
+      "bytes": 132069,
+      "sha256": "13c6622308de52fc8974831af48dbd9ec448dfb19dd38dee14e025ca8f2dd1d8",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "auto_off_log": [
+      "02:03:20 检测到其它副本的开机自动启动项（\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized --stream），已保留未改动。",
+      "02:03:20 命令行带了 --stream，但设置里「开机后自动开始投屏」是关的，这次不自动开始。"
+    ]
+  },
+  "finished_at": "2026-12-21T02:03:21+0800"
+}

@@ -1,0 +1,222 @@
+{
+  "checks": [
+    {
+      "name": "stage_apk_is_3_2_2",
+      "ok": true,
+      "detail": "4f679f7bb6b2f418d043636079bb4e5f244eaebb8cc7f451da2735fa2de26d99"
+    },
+    {
+      "name": "exe_is_3_2_2_final",
+      "ok": true,
+      "detail": "50723fe4519519518b33239fe8ddf2a1260d9c6beecd5db5e313e242fd837649"
+    },
+    {
+      "name": "pre_node_disabled",
+      "ok": true,
+      "detail": "{\"admin\": true, \"monitors\": 1, \"ours\": 0, \"state\": \"node\", \"vdd_enabled\": false, \"vdd_state\": \"node\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 22, \"status\": \"Error\"}]}"
+    },
+    {
+      "name": "node_auto_reenabled",
+      "ok": true,
+      "detail": "reenabled by product (fallback_used=False)"
+    },
+    {
+      "name": "stream_started_extend",
+      "ok": true,
+      "detail": "6.51298451423645"
+    },
+    {
+      "name": "phone_first_frame_rendered",
+      "ok": true,
+      "detail": "10.018496990203857"
+    },
+    {
+      "name": "native_capture_started",
+      "ok": true,
+      "detail": "10.018707513809204"
+    },
+    {
+      "name": "host_stats_seen",
+      "ok": true,
+      "detail": "18.529287099838257"
+    },
+    {
+      "name": "no_enable_failure_message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "gui_window_visible",
+      "ok": true,
+      "detail": "{\"hwnd\": 14550896, \"title\": \"DroidExtend\", \"cls\": \"Window Class\", \"pid\": 1820, \"rect\": [320, 320, 1642, 1308]}"
+    },
+    {
+      "name": "vdd_enabled_in_stream",
+      "ok": true,
+      "detail": "{\"admin\": true, \"monitors\": 2, \"ours\": 1, \"state\": \"ready\", \"vdd_enabled\": true, \"vdd_state\": \"ready\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 0, \"status\": \"OK\"}]}"
+    },
+    {
+      "name": "extend_display_attached",
+      "ok": true,
+      "detail": "{\"admin\": true, \"monitors\": 2, \"ours\": 1, \"state\": \"ready\", \"vdd_enabled\": true, \"vdd_state\": \"ready\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 0, \"status\": \"OK\"}]}"
+    },
+    {
+      "name": "phone_screenshot_saved",
+      "ok": true,
+      "detail": "4058426"
+    },
+    {
+      "name": "no_visible_console_windows",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no_shell_child_processes",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "graceful_exit",
+      "ok": true,
+      "detail": "rc=0 1.0s"
+    },
+    {
+      "name": "clean_shutdown_log",
+      "ok": true,
+      "detail": "01:58:06 [INFO] 退出前把虚拟显示器设备节点禁用了。 | 01:58:06 [INFO] 虚拟屏已彻底关闭（0.0 秒）：设备节点已禁用，重启也不会自己回来 | 01:58:07 [INFO] 已撤掉 adb 端口转发并关掉 adb 服务。 | 01:58:07 [INFO] 收尾完成，退出。"
+    },
+    {
+      "name": "deep_disabled_node_logged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "vdd_released_after_quit",
+      "ok": true,
+      "detail": "{\"admin\": true, \"monitors\": 1, \"ours\": 0, \"state\": \"node\", \"vdd_enabled\": false, \"vdd_state\": \"node\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 22, \"status\": \"Error\"}]}"
+    },
+    {
+      "name": "node_disabled_after_deep_quit",
+      "ok": true,
+      "detail": "{\"admin\": true, \"monitors\": 1, \"ours\": 0, \"state\": \"node\", \"vdd_enabled\": false, \"vdd_state\": \"node\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 22, \"status\": \"Error\"}]}"
+    },
+    {
+      "name": "cleanup_node_reenabled",
+      "ok": true,
+      "detail": "{\"admin\": true, \"monitors\": 1, \"ours\": 1, \"state\": \"ready\", \"vdd_enabled\": true, \"vdd_state\": \"ready\", \"nodes\": [{\"id\": \"ROOT\\\\DISPLAY\\\\0001\", \"problem\": 0, \"status\": \"OK\"}]}"
+    }
+  ],
+  "timeline": {
+    "launch": 1797789464.0181518,
+    "log_seen": {
+      "stream_started": 6.51298451423645,
+      "first_frame": 10.018496990203857,
+      "native_started": 10.018707513809204,
+      "stats": 18.529287099838257
+    }
+  },
+  "statuses": {
+    "pre": {
+      "admin": true,
+      "monitors": 1,
+      "ours": 0,
+      "state": "node",
+      "vdd_enabled": false,
+      "vdd_state": "node",
+      "nodes": [
+        {
+          "id": "ROOT\\DISPLAY\\0001",
+          "problem": 22,
+          "status": "Error"
+        }
+      ]
+    },
+    "stream": {
+      "admin": true,
+      "monitors": 2,
+      "ours": 1,
+      "state": "ready",
+      "vdd_enabled": true,
+      "vdd_state": "ready",
+      "nodes": [
+        {
+          "id": "ROOT\\DISPLAY\\0001",
+          "problem": 0,
+          "status": "OK"
+        }
+      ]
+    },
+    "after": {
+      "admin": true,
+      "monitors": 1,
+      "ours": 0,
+      "state": "node",
+      "vdd_enabled": false,
+      "vdd_state": "node",
+      "nodes": [
+        {
+          "id": "ROOT\\DISPLAY\\0001",
+          "problem": 22,
+          "status": "Error"
+        }
+      ]
+    },
+    "cleanup": {
+      "admin": true,
+      "monitors": 1,
+      "ours": 1,
+      "state": "ready",
+      "vdd_enabled": true,
+      "vdd_state": "ready",
+      "nodes": [
+        {
+          "id": "ROOT\\DISPLAY\\0001",
+          "problem": 0,
+          "status": "OK"
+        }
+      ]
+    }
+  },
+  "audit": {
+    "samples": 134,
+    "win_samples": 134,
+    "bad_windows": [],
+    "bad_procs": [],
+    "seen": [
+      {
+        "pid": 1820,
+        "ppid": 3784,
+        "name": "DroidExtend.exe"
+      },
+      {
+        "pid": 10900,
+        "ppid": 1820,
+        "name": "DroidCapture.exe"
+      }
+    ]
+  },
+  "log_tail": [
+    "01:57:53 [INFO]   [native] idr on request (frame 11)",
+    "01:57:53 [INFO] 手机: decoder output format: {crop-right=1919, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+    "01:57:53 [INFO] 手机: first frame rendered to the surface",
+    "01:58:02 [INFO] 采集 60 fps · 发送 10.0 Mbps · 手机 收 60 fps / 显示 60 fps · 16 ms",
+    "01:58:06 [DEBUG] shutdown requested: Quit",
+    "01:58:06 [INFO]   [native] pointer shape: type=2 41x39 pitch=164 bytes=6652 hotspot=19,19",
+    "01:58:06 [INFO]   [native] pointer shape: type=2 41x39 pitch=164 bytes=6652 hotspot=13,13",
+    "01:58:06 [INFO]   native 采集已停止: 帧 763，字节 16900009，dropped 0",
+    "01:58:06 [INFO] 会话已停止",
+    "01:58:06 [INFO] 已停流，把虚拟屏从桌面摘下来了",
+    "01:58:06 [INFO] 桌面上挂着 1 块虚拟屏：\\\\.\\DISPLAY40",
+    "01:58:06 [INFO] 已关闭残留的虚拟屏 \\\\.\\DISPLAY40",
+    "01:58:06 [INFO] 退出前把虚拟显示器设备节点禁用了。",
+    "01:58:06 [INFO] 虚拟屏已彻底关闭（0.0 秒）：设备节点已禁用，重启也不会自己回来",
+    "01:58:07 [INFO] 已撤掉 adb 端口转发并关掉 adb 服务。",
+    "01:58:07 [INFO] 收尾完成，退出。"
+  ],
+  "launcher_pid": 1820,
+  "exit_code": 0,
+  "close_seconds": 1.02,
+  "exe_sha256": "50723fe4519519518b33239fe8ddf2a1260d9c6beecd5db5e313e242fd837649",
+  "started_at": "2026-12-21 01:57:37",
+  "finished_at": "2026-12-21 01:58:10"
+}

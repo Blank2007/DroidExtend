@@ -63,7 +63,7 @@ use super::CliRun;
 /// patched at runtime with the real workspace version ([VERSION]) and this
 /// date. Update this constant together with the workspace version when
 /// cutting a release.
-pub const APP_DATE: &str = "2026-12-20";
+pub const APP_DATE: &str = "2026-12-21";
 /// Version of the privacy policy / terms document (persisted in settings).
 pub const PRIVACY_VERSION: &str = "1";
 /// Maximum number of log lines kept in memory.
@@ -246,12 +246,17 @@ fn value_string(v: &Value) -> Option<String> {
     }
 }
 
-fn first_line(text: &str) -> String {
+/// Collapse a multi-line error into one readable line for the log.
+///
+/// Driver errors used to be cut at their first line, which for pnputil was
+/// just the "Microsoft PnP 工具" banner; joining the non-empty lines keeps the
+/// actual reason (and any PowerShell fallback detail) visible.
+fn message_summary(text: &str) -> String {
     text.lines()
         .map(str::trim)
-        .find(|l| !l.is_empty())
-        .unwrap_or("")
-        .to_string()
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn failure_text(f: &DeviceFailure, lang: &str) -> String {
@@ -3070,7 +3075,10 @@ fn task_install_driver(ctx: Ctx) {
         } else {
             op.message.clone()
         };
-        ctx.log("err", &format!("驱动操作没有成功：{}", first_line(&msg)));
+        ctx.log(
+            "err",
+            &format!("驱动操作没有成功：{}", message_summary(&msg)),
+        );
     }
     let latest = op.status.unwrap_or_else(|| display.status());
     let mut g = lock_inner(&ctx.shared);
@@ -3089,7 +3097,7 @@ fn task_uninstall_driver(ctx: Ctx) {
         } else {
             op.message.clone()
         };
-        ctx.log("err", &format!("卸载没有成功：{}", first_line(&msg)));
+        ctx.log("err", &format!("卸载没有成功：{}", message_summary(&msg)));
     }
     let latest = op.status.unwrap_or_else(|| display.status());
     let mut g = lock_inner(&ctx.shared);
@@ -3187,7 +3195,10 @@ fn task_vdd_off(ctx: Ctx) {
             };
             ctx.log(
                 "err",
-                &format!("彻底关闭没成功（{}），至少先把它移出桌面", first_line(&msg)),
+                &format!(
+                    "彻底关闭没成功（{}），至少先把它移出桌面",
+                    message_summary(&msg)
+                ),
             );
             cleanup_orphans_inner(&ctx);
         }
@@ -3630,7 +3641,7 @@ impl HostBackend for GuiBackend {
                         };
                         self.log(
                             "err",
-                            &format!("禁用虚拟显示器设备节点失败: {}", first_line(&msg)),
+                            &format!("禁用虚拟显示器设备节点失败: {}", message_summary(&msg)),
                         );
                     }
                 }

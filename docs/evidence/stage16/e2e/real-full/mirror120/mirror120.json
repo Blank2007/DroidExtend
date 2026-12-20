@@ -1,0 +1,190 @@
+{
+  "phase": "mirror120",
+  "fps": 120,
+  "started_at": "2026-12-21T02:01:31+0800",
+  "checks": {
+    "mirror120_window_appeared": true,
+    "mirror120_stream_started": true,
+    "mirror120_log_start_line": true,
+    "mirror120_log_original_res_note": true,
+    "mirror120_log_gdigrab_size": true,
+    "mirror120_log_phone_connected": true,
+    "mirror120_log_first_frame": true,
+    "mirror120_log_touch_listen": true,
+    "mirror120_capture_fps": true,
+    "mirror120_phone_display_fps": true,
+    "mirror120_latency_bounded": true,
+    "mirror120_bitrate_positive": true,
+    "mirror120_phone_perf_fps": true,
+    "mirror120_phone_perf_p50": true,
+    "mirror120_phone_landscape": true,
+    "mirror120_phone_nonblank": true,
+    "mirror120_phone_full_frame_bbox": true,
+    "mirror120_stop_ok": true,
+    "mirror120_restart_stream": true,
+    "mirror120_restart_stats_present": true,
+    "mirror120_restart_bbox_ok": true,
+    "mirror120_second_stop_ok": true,
+    "mirror120_exit_code_0": true,
+    "mirror120_no_leftover_process": true
+  },
+  "evidence": {
+    "main_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror120\\mirror120_main.png",
+      "bytes": 45073,
+      "sha256": "8fbfefc93730503c56db812ae6222524856dcecc3114ed86cd271a479a830f7e",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "safe_ready": "1700,180,760,1080",
+    "mirror120_host_stats": [
+      {
+        "fps": 104,
+        "mbps": 2.7,
+        "phone_fps": 97,
+        "phone_display_fps": 95,
+        "latency_ms": 29,
+        "line": "采集 104 fps · 发送 2.7 Mbps · 手机 收 97 fps / 显示 95 fps · 29 ms"
+      }
+    ],
+    "mirror120_last_stat": {
+      "fps": 104,
+      "mbps": 2.7,
+      "phone_fps": 97,
+      "phone_display_fps": 95,
+      "latency_ms": 29,
+      "line": "采集 104 fps · 发送 2.7 Mbps · 手机 收 97 fps / 显示 95 fps · 29 ms"
+    },
+    "mirror120_perf": [
+      {
+        "fps": 104.0,
+        "mbps": 2.18,
+        "p50": 31.0,
+        "p90": 45.0,
+        "max": 54.0,
+        "line": "12-21 02:02:09.821 14526 14590 I DroidExtend: perf fps=104 mbps=2.18 latency_p50_ms=31 latency_p90_ms=45 latency_max_ms=54 dropped_out=5 skipped=0 net_ms=2 dec_ms=20 iq_ms=2 codec_ms=15 samples=208 (dropped decoded frames)"
+      },
+      {
+        "fps": 97.0,
+        "mbps": 1.31,
+        "p50": 29.0,
+        "p90": 43.0,
+        "max": 50.0,
+        "line": "12-21 02:02:13.838 14526 14590 I DroidExtend: perf fps=97 mbps=1.31 latency_p50_ms=29 latency_p90_ms=43 latency_max_ms=50 dropped_out=6 skipped=0 net_ms=23 dec_ms=14 iq_ms=2 codec_ms=13 samples=194 (dropped decoded frames)"
+      }
+    ],
+    "mirror120_last_perf": {
+      "fps": 97.0,
+      "mbps": 1.31,
+      "p50": 29.0,
+      "p90": 43.0,
+      "max": 50.0,
+      "line": "12-21 02:02:13.838 14526 14590 I DroidExtend: perf fps=97 mbps=1.31 latency_p50_ms=29 latency_p90_ms=43 latency_max_ms=50 dropped_out=6 skipped=0 net_ms=23 dec_ms=14 iq_ms=2 codec_ms=13 samples=194 (dropped decoded frames)"
+    },
+    "mirror120_phone_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror120\\mirror120_phone.png",
+      "bytes": 1636459,
+      "sha256": "c8770f63edcf2da2bef78bc894ac62bc799ef36d2b441dca3541d6844f090731",
+      "size": [
+        3200,
+        2136
+      ],
+      "nonblank": true,
+      "green_bbox": {
+        "left": 2125,
+        "top": 293,
+        "right": 3074,
+        "bottom": 1642,
+        "width": 950,
+        "height": 1350
+      },
+      "expected_bbox": {
+        "left": 2125.0,
+        "top": 293.0,
+        "right": 3075.0,
+        "bottom": 1643.0
+      },
+      "bbox_diffs": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": -1.0,
+        "bottom": -1.0
+      },
+      "bbox_ok": true
+    },
+    "mirror120_desktop_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror120\\mirror120_desktop.png",
+      "bytes": 416080,
+      "sha256": "6a24a44b9acd86fd3f772823b7c37e8826b0680c78ed5f54e02ac7bf0ee4703f",
+      "size": [
+        2560,
+        1600
+      ]
+    },
+    "mirror120_window_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror120\\mirror120_window.png",
+      "bytes": 131190,
+      "sha256": "4c74c4e51dc5c158c43dc9f9d8bbf4ec159f3716dfd5b7cb94d98a3c8a06972d",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "after_stop_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror120\\mirror120_after_stop.png",
+      "bytes": 127492,
+      "sha256": "34ec974d4b50dcb4ad73453377579ba53ec9e0cefdf0e86bc410204bdcb1427b",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "mirror120_restart_stats": [
+      {
+        "fps": 104,
+        "mbps": 2.7,
+        "phone_fps": 97,
+        "phone_display_fps": 95,
+        "latency_ms": 29,
+        "line": "采集 104 fps · 发送 2.7 Mbps · 手机 收 97 fps / 显示 95 fps · 29 ms"
+      }
+    ],
+    "mirror120_restart_phone_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\mirror120\\mirror120_phone_restart.png",
+      "bytes": 1637456,
+      "sha256": "1a8db05910a5e55b6b006032b415703b94180db29689808dc924bdf182bc2308",
+      "size": [
+        3200,
+        2136
+      ],
+      "nonblank": true,
+      "green_bbox": {
+        "left": 2125,
+        "top": 293,
+        "right": 3074,
+        "bottom": 1642,
+        "width": 950,
+        "height": 1350
+      },
+      "expected_bbox": {
+        "left": 2125.0,
+        "top": 293.0,
+        "right": 3075.0,
+        "bottom": 1643.0
+      },
+      "bbox_diffs": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": -1.0,
+        "bottom": -1.0
+      },
+      "bbox_ok": true
+    }
+  },
+  "finished_at": "2026-12-21T02:02:35+0800"
+}

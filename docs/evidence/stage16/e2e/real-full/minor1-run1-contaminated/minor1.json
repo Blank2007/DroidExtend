@@ -1,0 +1,111 @@
+{
+  "phase": "minor1",
+  "started_at": "2026-12-21T02:04:31+0800",
+  "checks": {
+    "m1b_window_appeared": true,
+    "m1b_foreign_kept_log": true,
+    "m1b_foreign_kept_log2": true,
+    "m1b_foreign_run_unchanged": true,
+    "m1b_foreign_no_task_created": false,
+    "m1b_exit_code_0": true,
+    "m1b_no_leftover_process": true,
+    "m1_window_appeared": true,
+    "m1_foreign_kept_log": true,
+    "m1_foreign_kept_log2_absent_when_off": true,
+    "m1_foreign_run_unchanged": true,
+    "m1_foreign_no_task_created": false,
+    "m1_toggle_on_settings": true,
+    "m1_toggle_on_log": true,
+    "m1_toggle_on_own_entry_created": true,
+    "m1_toggle_on_foreign_run_cleared": true,
+    "m1_toggle_off_settings": true,
+    "m1_toggle_off_log": true,
+    "m1_toggle_off_task_removed": false,
+    "m1_exit_code_0": true,
+    "m1_no_leftover_process": true,
+    "m1_cleanup_clean": false
+  },
+  "evidence": {
+    "scheduler_probe": {
+      "rc": 1,
+      "out": "",
+      "err": "ERROR: Access is denied.\r\r\n"
+    },
+    "b2_log": [
+      "02:04:32 检测到其它副本的开机自动启动项（\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized --stream），已保留未改动。本次未写入本副本的开机自动启动项。"
+    ],
+    "run_before": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Other\\DroidExtend.exe\" gui --minimized"
+    },
+    "run_after_startup": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Other\\DroidExtend.exe\" gui --minimized"
+    },
+    "b_log": [
+      "02:04:35 检测到其它副本的开机自动启动项（\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized --stream），已保留未改动。"
+    ],
+    "c_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_01_settings.png",
+      "bytes": 41507,
+      "sha256": "871639212d19fb3f99a7c989b7a96c1d0feba636ff2d28700124b8e8dab4461c",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "c_boot_page": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_02_boot.png",
+      "bytes": 47666,
+      "sha256": "1596e54a481aaa46393bccf2f0186eab14d250c41c996489de22acb6b2477eff",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "c_after_on": {
+      "settings_autostart": true,
+      "task_exists": true,
+      "task_out": "Idle Time:                            Disabled\r\nPower Management:                     Stop On Battery Mode, No Start On Batteries\r\nRun As User:                          15530\r\nDelete Task If Not Rescheduled:       Disabled\r\nStop Task If Runs X Hours and X Mins: 72:00:00\r\nSchedule:                             Scheduling data is not available in this format.\r\nSchedule Type:                        At logon time\r\nStart Time:                           N/A\r\nStart Date:                           N/A\r\nEnd Date:                             N/A\r\nDays:                                 N/A\r\nMonths:                               N/A\r\nRepeat: Every:                        N/A\r\nRepeat: Until: Time:                  N/A\r\nRepeat: Until: Duration:              N/A\r\nRepeat: Stop If Still Running:        N/A\r\n",
+      "run": {
+        "type": "REG_SZ",
+        "data": "\"D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe\" gui"
+      },
+      "log": [
+        "02:04:44 已设置开机自动启动：\"D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe\" gui"
+      ]
+    },
+    "c_after_on_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_03_boot_on.png",
+      "bytes": 47948,
+      "sha256": "4602ee51b7fcbd8276e723dbec3731dea85495096df82666a1c679098d5362c5",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "c_after_off": {
+      "settings_autostart": false,
+      "task_exists": true,
+      "log": [
+        "02:04:48 已取消开机自动启动。",
+        "02:04:48 检测到其它副本的开机自动启动项（\"D:\\DroidExtend\\DroidExtend.exe\" gui --minimized --stream），已保留未改动。"
+      ]
+    },
+    "c_after_off_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_04_boot_off.png",
+      "bytes": 47664,
+      "sha256": "c8d627918d7ffecbfeb0bf68bb04d3ec7b4a312055392eb6985bd3ea4737e34f",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "cleanup_run": null
+  },
+  "finished_at": "2026-12-21T02:04:54+0800"
+}

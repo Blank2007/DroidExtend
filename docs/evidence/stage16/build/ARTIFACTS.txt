@@ -1,0 +1,33 @@
+Stage 16 (DroidExtend 3.2.2) frozen artifacts
+==============================================
+
+dist/dx-app-3.2.2.exe
+  size:   5,573,632 bytes
+  sha256: 50723fe4519519518b33239fe8ddf2a1260d9c6beecd5db5e313e242fd837649
+  built:  2026-12-21 01:42 (+08), rebuilt deterministically 02:02:57
+
+dist/DroidExtend.apk
+  size:   157,987 bytes
+  sha256: 4f679f7bb6b2f418d043636079bb4e5f244eaebb8cc7f451da2735fa2de26d99
+  versionCode 82 / versionName 3.2.2
+
+dist/DroidExtend-Setup-3.2.2.exe
+  size:   28,338,063 bytes
+  sha256: 0b337d7b4ceb0ac851373c0b0a6208dbffe8a52c4ad0fd538516e0ff12a57697
+  built:  2026-12-21 02:17:28 (+08), frozen (embeds final README; do not rebuild)
+
+dist/notes-3.2.2.release.md (pre-release)
+  size:   21,671 bytes
+  sha256: 79930d26aa408365154f2c5af76061c8e57684f903ff590b5a360c01e23fae4a
+
+dist/dx-app-3.2.1.exe (pre-upgrade baseline used in the upgrade test)
+  size:   5,522,944 bytes
+  sha256: 8789a59d3da8eb8241907a6133ac83aa51660f146a91d310ee5b556520a3c407
+
+docs/evidence/stage16/verifier-report.md (v1.1)
+  size:   42,716 bytes
+  sha256: 82fe64eb5770adb4d38e9dcc1ba7fd9bdb40ec87e728184e03a9c2bf5503d08a
+
+Gates summary (D:\probe_test\stage16\gates\summary.txt):
+  fmt exit 0; clippy exit 0; workspace tests 39 suites / 1473 passed / 0 failed / 4 ignored;
+  verify-version PASS (3.2.2, versionCode 82, 24 literals); DX_SYSTEM_LANG=en 39/1473/0/4.

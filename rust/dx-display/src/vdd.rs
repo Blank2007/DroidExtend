@@ -2,10 +2,12 @@
 //!
 //! Ownership is always decided from PnP hardware ids through SetupAPI
 //! in-process, never from instance numbers or friendly names (ADR-006).
-//! Device node enable/disable/restart uses pnputil directly (hidden, no
-//! console window) and the shipped install/uninstall scripts run hidden too.
-//! The process is expected to be elevated already; nothing here ever prompts
-//! for UAC.
+//! Device node enable/disable/restart prefers pnputil (hidden, no console
+//! window) and falls back to a hidden PowerShell (`Enable-PnpDevice` /
+//! `Disable-PnpDevice`) when pnputil refuses, e.g. exit code 1167 "device is
+//! not connected" for a node that was disabled before a reboot.  The shipped
+//! install/uninstall scripts run hidden too.  The process is expected to be
+//! elevated already; nothing here ever prompts for UAC.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -302,21 +304,16 @@ impl Vdd {
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-fn read_pipe_text<R: std::io::Read>(mut r: R) -> String {
-    let mut buf = Vec::new();
-    let _ = r.read_to_end(&mut buf);
-    String::from_utf8_lossy(&buf).into_owned()
-}
-
-/// Run an executable directly with a timeout.  Returns (exit code, output,
-/// timed_out).  The exit code is None when the process could not be started
-/// or had to be killed.
-fn run_direct(exe: &Path, args: &[String], timeout: Duration) -> (Option<i32>, String, bool) {
+/// Run an executable with a timeout, capturing stdout and stderr separately on
+/// their own threads (so a chatty child can never block on a full pipe).
+/// Returns (exit code, combined raw bytes, timed_out).  The exit code is None
+/// when the process could not be started or had to be killed.
+fn run_capture(exe: &Path, args: &[String], timeout: Duration) -> (Option<i32>, Vec<u8>, bool) {
     let mut cmd = Command::new(exe);
     cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -327,12 +324,29 @@ fn run_direct(exe: &Path, args: &[String], timeout: Duration) -> (Option<i32>, S
         Err(err) => {
             return (
                 None,
-                format!("cannot start {}: {err}", exe.display()),
+                format!("cannot start {}: {err}", exe.display()).into_bytes(),
                 false,
             )
         }
     };
+    let stdout_reader = child.stdout.take().map(|mut pipe| {
+        thread::spawn(move || {
+            use std::io::Read;
+            let mut buf = Vec::new();
+            let _ = pipe.read_to_end(&mut buf);
+            buf
+        })
+    });
+    let stderr_reader = child.stderr.take().map(|mut pipe| {
+        thread::spawn(move || {
+            use std::io::Read;
+            let mut buf = Vec::new();
+            let _ = pipe.read_to_end(&mut buf);
+            buf
+        })
+    });
     let start = Instant::now();
+    let mut timed_out = false;
     loop {
         match child.try_wait() {
             Ok(Some(_)) => break,
@@ -340,20 +354,70 @@ fn run_direct(exe: &Path, args: &[String], timeout: Duration) -> (Option<i32>, S
                 if start.elapsed() >= timeout {
                     let _ = child.kill();
                     let _ = child.wait();
-                    return (None, "timeout".to_string(), true);
+                    timed_out = true;
+                    break;
                 }
                 thread::sleep(Duration::from_millis(40));
             }
-            Err(err) => return (None, format!("wait failed: {err}"), false),
+            Err(err) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return (None, format!("wait failed: {err}").into_bytes(), false);
+            }
         }
     }
-    let output = child.stdout.take().map(read_pipe_text).unwrap_or_default();
+    let mut bytes = stdout_reader
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+    if let Some(handle) = stderr_reader {
+        if let Ok(err_bytes) = handle.join() {
+            if !err_bytes.is_empty() {
+                if !bytes.is_empty() && !bytes.ends_with(b"\n") {
+                    bytes.push(b'\n');
+                }
+                bytes.extend_from_slice(&err_bytes);
+            }
+        }
+    }
     let code = child
         .try_wait()
         .ok()
         .flatten()
         .and_then(|status| status.code());
-    (code, output, false)
+    (code, bytes, timed_out)
+}
+
+/// Run an executable and decode its output with the system OEM code page.
+/// pnputil prints localised text in the OEM code page (GBK on Chinese
+/// Windows), never UTF-8.
+fn run_direct(exe: &Path, args: &[String], timeout: Duration) -> (Option<i32>, String, bool) {
+    let (code, bytes, timed_out) = run_capture(exe, args, timeout);
+    (code, win32::decode_oem(&bytes), timed_out)
+}
+
+/// Run a PowerShell `-Command` body hidden.  The body switches the console
+/// output encoding to UTF-8, so the captured bytes are decoded as UTF-8, with
+/// the OEM code page as fallback.
+fn run_ps_body(exe: &Path, body: &str, timeout: Duration) -> (i32, String) {
+    let args = vec![
+        "-NoProfile".to_string(),
+        "-NonInteractive".to_string(),
+        "-ExecutionPolicy".to_string(),
+        "Bypass".to_string(),
+        "-WindowStyle".to_string(),
+        "Hidden".to_string(),
+        "-Command".to_string(),
+        body.to_string(),
+    ];
+    let (code, bytes, timed_out) = run_capture(exe, &args, timeout);
+    if timed_out {
+        return (1, "PowerShell 执行超时".to_string());
+    }
+    let text = match std::str::from_utf8(&bytes) {
+        Ok(text) => text.to_string(),
+        Err(_) => win32::decode_oem(&bytes),
+    };
+    (code.unwrap_or(1), text)
 }
 
 fn remove_quiet(path: &Path) {
@@ -401,13 +465,193 @@ fn pnputil_args(action: PnpAction, id: &str) -> Vec<String> {
     vec![action.flag().to_string(), id.to_string()]
 }
 
+/// Strip pnputil's banner and blank lines, joining the remaining text into one
+/// readable line, e.g. "无法启用设备:  ROOT\DISPLAY\0001 设备没有连接。".
+fn clean_pnputil_output(text: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.eq_ignore_ascii_case("Microsoft PnP 工具")
+            || line.eq_ignore_ascii_case("Microsoft PnP Utility")
+        {
+            continue;
+        }
+        parts.push(line);
+    }
+    parts.join(" ")
+}
+
 /// Build the user-facing failure message for a failed pnputil action.
 fn pnputil_failure_message(action: PnpAction, code: i32, text: &str) -> String {
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
+    let cleaned = clean_pnputil_output(text);
+    if cleaned.is_empty() {
         format!("{}（退出码 {code}）", action.failure_prefix())
     } else {
-        trimmed.to_string()
+        cleaned
+    }
+}
+
+/// True when a failed pnputil enable/disable/restart should be retried through
+/// PowerShell (`Enable-PnpDevice` / `Disable-PnpDevice`).
+///
+/// Exit code 1167 ("device is not connected") is the one that matters: a node
+/// disabled before a reboot keeps that state across boots, and pnputil refuses
+/// to enable it while `Enable-PnpDevice` brings it back.  Exit code 1223 and
+/// the install-script "no node" code already name conditions PowerShell cannot
+/// fix, so they are not retried.
+fn should_fallback_to_powershell(code: i32) -> bool {
+    !matches!(code, 0 | UAC_CANCELLED | EXIT_NO_NODE)
+}
+
+/// Quote one value for a PowerShell single-quoted string literal.
+fn ps_single_quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "''"))
+}
+
+/// PowerShell body that enables or disables every given instance id and checks
+/// the resulting `Status` (`OK` after enable, not-`OK` after disable).
+fn toggle_ps_body(on: bool, ids: &[String]) -> String {
+    let list = ids
+        .iter()
+        .map(|id| ps_single_quote(id))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let action = if on {
+        "Enable-PnpDevice"
+    } else {
+        "Disable-PnpDevice"
+    };
+    let check = if on {
+        "if ($d -and $st -eq 'OK') { $ok = $true; break }"
+    } else {
+        "if (-not $d -or $st -ne 'OK') { $ok = $true; break }"
+    };
+    let mut s = String::new();
+    s.push_str("$ErrorActionPreference = 'Continue'\n");
+    s.push_str("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n");
+    s.push_str("$OutputEncoding = [System.Text.Encoding]::UTF8\n");
+    s.push_str(&format!("$ids = @({list})\n"));
+    s.push_str("$bad = 0\n");
+    s.push_str("foreach ($id in $ids) {\n");
+    s.push_str("  try {\n");
+    s.push_str(&format!(
+        "    {action} -InstanceId $id -Confirm:$false -ErrorAction Stop | Out-Null\n"
+    ));
+    s.push_str("  } catch {\n");
+    s.push_str("    $bad++\n");
+    s.push_str("    Write-Output ($id + '|error|' + [string]$_.Exception.Message)\n");
+    s.push_str("    continue\n");
+    s.push_str("  }\n");
+    s.push_str("  $ok = $false\n");
+    s.push_str("  $st = 'unknown'\n");
+    s.push_str("  for ($i = 0; $i -lt 20; $i++) {\n");
+    s.push_str("    Start-Sleep -Milliseconds 250\n");
+    s.push_str("    $d = Get-PnpDevice -InstanceId $id -ErrorAction SilentlyContinue\n");
+    s.push_str("    $st = if ($d) { [string]$d.Status } else { 'gone' }\n");
+    s.push_str(&format!("    {check}\n"));
+    s.push_str("  }\n");
+    s.push_str("  if (-not $ok) { $bad++ }\n");
+    s.push_str("  Write-Output ($id + '|' + $st)\n");
+    s.push_str("}\n");
+    s.push_str("if ($bad -gt 0) { exit 5 }\n");
+    s.push_str("exit 0\n");
+    s
+}
+
+/// PowerShell body that restarts a device node by disabling and enabling it.
+/// Used when pnputil cannot restart the node.
+fn restart_ps_body(ids: &[String]) -> String {
+    let list = ids
+        .iter()
+        .map(|id| ps_single_quote(id))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut s = String::new();
+    s.push_str("$ErrorActionPreference = 'Continue'\n");
+    s.push_str("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n");
+    s.push_str("$OutputEncoding = [System.Text.Encoding]::UTF8\n");
+    s.push_str(&format!("$ids = @({list})\n"));
+    s.push_str("$bad = 0\n");
+    s.push_str("foreach ($id in $ids) {\n");
+    s.push_str("  try {\n");
+    s.push_str(
+        "    Disable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction Stop | Out-Null\n",
+    );
+    s.push_str("  } catch {\n");
+    s.push_str("    $bad++\n");
+    s.push_str("    Write-Output ($id + '|disable-error|' + [string]$_.Exception.Message)\n");
+    s.push_str("    continue\n");
+    s.push_str("  }\n");
+    s.push_str("  Start-Sleep -Milliseconds 700\n");
+    s.push_str("  try {\n");
+    s.push_str(
+        "    Enable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction Stop | Out-Null\n",
+    );
+    s.push_str("  } catch {\n");
+    s.push_str("    $bad++\n");
+    s.push_str("    Write-Output ($id + '|enable-error|' + [string]$_.Exception.Message)\n");
+    s.push_str("    continue\n");
+    s.push_str("  }\n");
+    s.push_str("  $ok = $false\n");
+    s.push_str("  $st = 'unknown'\n");
+    s.push_str("  for ($i = 0; $i -lt 20; $i++) {\n");
+    s.push_str("    Start-Sleep -Milliseconds 250\n");
+    s.push_str("    $d = Get-PnpDevice -InstanceId $id -ErrorAction SilentlyContinue\n");
+    s.push_str("    $st = if ($d) { [string]$d.Status } else { 'gone' }\n");
+    s.push_str("    if ($d -and $st -eq 'OK') { $ok = $true; break }\n");
+    s.push_str("  }\n");
+    s.push_str("  if (-not $ok) { $bad++ }\n");
+    s.push_str("  Write-Output ($id + '|' + $st)\n");
+    s.push_str("}\n");
+    s.push_str("if ($bad -gt 0) { exit 5 }\n");
+    s.push_str("exit 0\n");
+    s
+}
+
+/// Turn the line-oriented output of a PowerShell fallback into one readable
+/// failure detail string.
+fn ps_failure_detail(text: &str, code: i32) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let mut handled = false;
+        for marker in ["|disable-error|", "|enable-error|", "|error|"] {
+            if let Some((id, rest)) = line.split_once(marker) {
+                parts.push(format!("{id} 报错：{rest}"));
+                handled = true;
+                break;
+            }
+        }
+        if handled {
+            continue;
+        }
+        if let Some((id, status)) = line.split_once('|') {
+            parts.push(format!("{id} 状态 {status}"));
+        } else {
+            parts.push(line.to_string());
+        }
+    }
+    if parts.is_empty() {
+        format!("退出码 {code}")
+    } else {
+        parts.join("；")
+    }
+}
+
+fn join_outputs(first: &str, second: &str) -> String {
+    let a = first.trim();
+    let b = second.trim();
+    match (a.is_empty(), b.is_empty()) {
+        (true, true) => String::new(),
+        (false, true) => a.to_string(),
+        (true, false) => b.to_string(),
+        (false, false) => format!("{a}\n{b}"),
     }
 }
 
@@ -434,13 +678,17 @@ fn toggle_failure_message(on: bool, code: i32, text: &str) -> String {
 /// Returns the first non-zero exit code (0 when every call succeeded) and the
 /// combined process output.  A pnputil call that cannot start or times out
 /// counts as exit code 1.
-fn run_pnputil_nodes(ids: &[String], action: PnpAction, timeout: Duration) -> (i32, String) {
-    let exe = pnputil_exe();
+fn run_pnputil_nodes_with(
+    exe: &Path,
+    ids: &[String],
+    action: PnpAction,
+    timeout: Duration,
+) -> (i32, String) {
     let mut code = 0;
     let mut text = String::new();
     for id in ids {
         let args = pnputil_args(action, id);
-        let (node_code, out, timed_out) = run_direct(&exe, &args, timeout);
+        let (node_code, out, timed_out) = run_direct(exe, &args, timeout);
         let node_code = node_code.unwrap_or(1);
         let out = if timed_out { "" } else { out.trim() };
         if !out.is_empty() {
@@ -464,8 +712,88 @@ fn run_pnputil_nodes(ids: &[String], action: PnpAction, timeout: Duration) -> (i
     (code, text)
 }
 
+/// Enable or disable every owned node: pnputil first, then the hidden
+/// PowerShell fallback when pnputil refuses (see `should_fallback_to_powershell`).
+fn run_toggle_nodes(ids: &[String], on: bool, log: &mut dyn FnMut(&str)) -> (i32, String) {
+    run_toggle_nodes_with(ids, on, log, &pnputil_exe(), powershell_exe().as_deref())
+}
+
+fn run_toggle_nodes_with(
+    ids: &[String],
+    on: bool,
+    log: &mut dyn FnMut(&str),
+    pnputil: &Path,
+    powershell: Option<&Path>,
+) -> (i32, String) {
+    let action = PnpAction::toggle(on);
+    let (code, pnp_text) = run_pnputil_nodes_with(pnputil, ids, action, PNPUTIL_TIMEOUT);
+    if !should_fallback_to_powershell(code) {
+        return (code, pnp_text);
+    }
+    let Some(ps) = powershell else {
+        let detail = format!(
+            "{}（找不到 PowerShell，无法回退重试）",
+            pnputil_failure_message(action, code, &pnp_text)
+        );
+        return (code, detail);
+    };
+    log("pnputil 没能切换设备状态，改用 PowerShell 再试一次。");
+    let (ps_code, ps_text) = run_ps_body(ps, &toggle_ps_body(on, ids), PS_TOGGLE_TIMEOUT);
+    if ps_code == 0 {
+        return (0, join_outputs(&pnp_text, &ps_text));
+    }
+    let text = format!(
+        "pnputil 失败（退出码 {code}）：{}；PowerShell 回退也失败（退出码 {ps_code}）：{}",
+        pnputil_failure_message(action, code, &pnp_text),
+        ps_failure_detail(&ps_text, ps_code)
+    );
+    (ps_code, text)
+}
+
+/// Restart every owned node: pnputil first, then PowerShell disable+enable
+/// when pnputil refuses (e.g. a disabled node).
+fn run_restart_nodes(ids: &[String], log: &mut dyn FnMut(&str)) -> (i32, String) {
+    run_restart_nodes_with(ids, log, &pnputil_exe(), powershell_exe().as_deref())
+}
+
+fn run_restart_nodes_with(
+    ids: &[String],
+    log: &mut dyn FnMut(&str),
+    pnputil: &Path,
+    powershell: Option<&Path>,
+) -> (i32, String) {
+    let (code, pnp_text) =
+        run_pnputil_nodes_with(pnputil, ids, PnpAction::Restart, PNPUTIL_TIMEOUT);
+    if !should_fallback_to_powershell(code) {
+        return (code, pnp_text);
+    }
+    let Some(ps) = powershell else {
+        let detail = format!(
+            "{}（找不到 PowerShell，无法回退重试）",
+            pnputil_failure_message(PnpAction::Restart, code, &pnp_text)
+        );
+        return (code, detail);
+    };
+    log("pnputil 没能重启设备，改用 PowerShell 再试一次。");
+    let (ps_code, ps_text) = run_ps_body(ps, &restart_ps_body(ids), PS_RESTART_TIMEOUT);
+    if ps_code == 0 {
+        return (0, join_outputs(&pnp_text, &ps_text));
+    }
+    let text = format!(
+        "pnputil 失败（退出码 {code}）：{}；PowerShell 回退也失败（退出码 {ps_code}）：{}",
+        pnputil_failure_message(PnpAction::Restart, code, &pnp_text),
+        ps_failure_detail(&ps_text, ps_code)
+    );
+    (ps_code, text)
+}
+
 /// Default timeout for one pnputil device operation.
 const PNPUTIL_TIMEOUT: Duration = Duration::from_secs(20);
+/// Timeout for one PowerShell toggle fallback (up to ~5 s status polling per
+/// node plus cmdlet startup).
+const PS_TOGGLE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Timeout for one PowerShell disable+enable restart fallback.
+const PS_RESTART_TIMEOUT: Duration = Duration::from_secs(40);
 
 impl Vdd {
     /// Run one of the shipped PowerShell scripts (install / uninstall) hidden.
@@ -549,8 +877,7 @@ impl Vdd {
         if ids.is_empty() {
             return self.no_node("找不到虚拟屏的设备节点，可能驱动还没装好。");
         }
-        let action = PnpAction::toggle(on);
-        let (code, text) = run_pnputil_nodes(&ids, action, PNPUTIL_TIMEOUT);
+        let (code, text) = run_toggle_nodes(&ids, on, log);
         if code != 0 {
             return VddOperation {
                 ok: false,
@@ -636,8 +963,7 @@ impl Vdd {
         if ids.is_empty() {
             return self.set_enabled_impl(on, admin, log);
         }
-        let action = PnpAction::toggle(on);
-        let (code, text) = run_pnputil_nodes(&ids, action, PNPUTIL_TIMEOUT);
+        let (code, text) = run_toggle_nodes(&ids, on, log);
         if code != 0 {
             return VddOperation {
                 ok: false,
@@ -693,7 +1019,7 @@ impl Vdd {
         if ids.is_empty() {
             return self.no_node("找不到虚拟屏的设备节点，驱动可能没装好。");
         }
-        let (code, text) = run_pnputil_nodes(&ids, PnpAction::Restart, PNPUTIL_TIMEOUT);
+        let (code, text) = run_restart_nodes(&ids, log);
         if code == 0 {
             log("设备已重启");
             return VddOperation {
@@ -827,7 +1153,14 @@ impl Vdd {
         if self.device_enabled() == Some(false) {
             let toggled = self.set_enabled(true, log);
             if !toggled.ok {
-                return toggled;
+                let detail = if toggled.message.trim().is_empty() {
+                    format!("退出码 {}", toggled.code.unwrap_or(-1))
+                } else {
+                    toggled.message.trim().to_string()
+                };
+                let mut op = toggled;
+                op.message = format!("自动启用虚拟屏失败：{detail}");
+                return op;
             }
         }
         let ok = self.wait_adapter(Duration::from_secs(25)).is_some();
@@ -1282,5 +1615,128 @@ mod tests {
             custom.settings_path(),
             Path::new(r"D:\settings\vdd_settings.xml")
         );
+    }
+
+    #[test]
+    fn pnputil_failure_message_drops_banner_and_joins_lines() {
+        let raw = "Microsoft PnP 工具\n\n无法启用设备:  ROOT\\DISPLAY\\0001\n设备没有连接。\n\n";
+        assert_eq!(
+            pnputil_failure_message(PnpAction::Enable, 1167, raw),
+            "无法启用设备:  ROOT\\DISPLAY\\0001 设备没有连接。"
+        );
+        assert_eq!(
+            clean_pnputil_output("Microsoft PnP Utility\n\nAccess is denied.\n"),
+            "Access is denied."
+        );
+        assert_eq!(clean_pnputil_output("  \n\n"), "");
+    }
+
+    #[test]
+    fn fallback_is_used_for_pnputil_refusals_but_not_for_clear_conditions() {
+        assert!(!should_fallback_to_powershell(0));
+        assert!(!should_fallback_to_powershell(UAC_CANCELLED));
+        assert!(!should_fallback_to_powershell(EXIT_NO_NODE));
+        assert!(should_fallback_to_powershell(1167));
+        assert!(should_fallback_to_powershell(1));
+        assert!(should_fallback_to_powershell(5));
+    }
+
+    #[test]
+    fn toggle_ps_script_quotes_ids_and_switches_cmdlets() {
+        let ids = vec![
+            "ROOT\\DISPLAY\\0001".to_string(),
+            "ROOT\\DISPLAY\\O'Brien".to_string(),
+        ];
+        let on = toggle_ps_body(true, &ids);
+        assert!(on.contains("Enable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction Stop"));
+        assert!(on.contains("'ROOT\\DISPLAY\\0001', 'ROOT\\DISPLAY\\O''Brien'"));
+        assert!(on.contains("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8"));
+        assert!(on.contains("$d -and $st -eq 'OK'"));
+        assert!(on.contains("exit 5"));
+        let off = toggle_ps_body(false, &ids);
+        assert!(off.contains("Disable-PnpDevice -InstanceId $id -Confirm:$false -ErrorAction Stop"));
+        assert!(off.contains("$st -ne 'OK'"));
+        assert!(!off.contains("Enable-PnpDevice"));
+        assert_eq!(ps_single_quote("a'b"), "'a''b'");
+    }
+
+    #[test]
+    fn restart_ps_script_disables_then_enables_and_checks_status() {
+        let body = restart_ps_body(&["ROOT\\DISPLAY\\0001".to_string()]);
+        let dis = body.find("Disable-PnpDevice").expect("disable");
+        let en = body.find("Enable-PnpDevice").expect("enable");
+        assert!(dis < en);
+        assert!(body.contains("Start-Sleep -Milliseconds 700"));
+        assert!(body.contains("$d -and $st -eq 'OK'"));
+        assert!(body.contains("exit 5"));
+    }
+
+    #[test]
+    fn ps_failure_detail_turns_rows_into_readable_text() {
+        assert_eq!(
+            ps_failure_detail("ROOT\\DISPLAY\\0001|error|Access is denied.\n", 5),
+            "ROOT\\DISPLAY\\0001 报错：Access is denied."
+        );
+        assert_eq!(
+            ps_failure_detail("ROOT\\DISPLAY\\0001|Error\n", 5),
+            "ROOT\\DISPLAY\\0001 状态 Error"
+        );
+        assert_eq!(ps_failure_detail("", 5), "退出码 5");
+        assert_eq!(ps_failure_detail("  \n", 3), "退出码 3");
+    }
+
+    #[test]
+    fn fallback_without_powershell_reports_the_pnputil_error_and_the_missing_retry() {
+        let system_root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
+        let fake_pnp = PathBuf::from(&system_root)
+            .join("System32")
+            .join("whoami.exe");
+        if !fake_pnp.is_file() {
+            return;
+        }
+        let ids = vec!["ROOT\\DISPLAY\\__probe_missing__".to_string()];
+        let mut logs: Vec<String> = Vec::new();
+        let mut log = |line: &str| logs.push(line.to_string());
+        let (code, text) = run_toggle_nodes_with(&ids, true, &mut log, &fake_pnp, None);
+        assert_ne!(code, 0);
+        assert!(logs.is_empty(), "logs: {logs:?}");
+        assert!(
+            text.ends_with("（找不到 PowerShell，无法回退重试）"),
+            "text: {text}"
+        );
+        assert!(
+            text.contains("无效参数") || text.contains("Invalid argument"),
+            "text: {text}"
+        );
+    }
+
+    #[test]
+    fn fallback_reports_both_failures_when_powershell_cannot_fix_the_node() {
+        let Some(ps) = powershell_exe() else {
+            return;
+        };
+        let system_root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
+        let fake_pnp = PathBuf::from(&system_root)
+            .join("System32")
+            .join("whoami.exe");
+        if !fake_pnp.is_file() {
+            return;
+        }
+        let ids = vec!["ROOT\\DISPLAY\\__probe_missing__".to_string()];
+        let mut logs: Vec<String> = Vec::new();
+        let mut log = |line: &str| logs.push(line.to_string());
+        let (code, text) = run_toggle_nodes_with(&ids, true, &mut log, &fake_pnp, Some(&ps));
+        assert_ne!(code, 0);
+        assert!(
+            logs.iter()
+                .any(|line| line == "pnputil 没能切换设备状态，改用 PowerShell 再试一次。"),
+            "logs: {logs:?}"
+        );
+        assert!(text.contains("pnputil 失败（退出码 1）："), "text: {text}");
+        assert!(
+            text.contains("PowerShell 回退也失败（退出码 5）："),
+            "text: {text}"
+        );
+        assert!(text.contains("__probe_missing__"), "text: {text}");
     }
 }

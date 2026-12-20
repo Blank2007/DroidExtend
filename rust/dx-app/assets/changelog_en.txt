@@ -1,3 +1,8 @@
+v3.2.2  (2026-12-21)
+  • Fix: with "Switch the virtual screen off for real on exit" selected, after a reboot the automatic stream / "Install / repair" driver button failed with "driver operation did not succeed: Microsoft PnP" and "failed to prepare the extended screen: vdd: the device node exists but the screen is not active". Cause: when 3.1.0 removed PowerShell, toggling the virtual screen kept pnputil only; a device node that was disabled before a reboot refuses to start with pnputil error 1167 (device not connected), while older versions fell back to PowerShell's Enable-PnpDevice. Since 3.2.2 enabling/restarting the virtual screen tries pnputil first and, if that fails, retries once through hidden PowerShell (logged as "pnputil could not toggle the device state; retrying with PowerShell."); both error texts are decoded with the system code page, so they are no longer garbled or reduced to the "Microsoft PnP" banner.
+  • Fix: when a driver operation fails, the log and UI now show the complete reason (for example "failed to enable the virtual screen automatically: ...") instead of only the first line.
+  • Everything else is unchanged from 3.2.1; users on 3.2.1 can update to 3.2.2 in-app.
+
 v3.2.1  (2026-12-20)
   • Application icons are back: the title bar, taskbar, tray and Explorer now all show DroidExtend's own icon (window and tray used to fall back to the generic system icon, and the exe carried no icon resource).
   • Fixed the tray case where clicking the desktop/Start-menu shortcut did not bring the program back: the second launch used to be blocked by Windows' privilege rules. It now tells the already-running window to show itself and come to the front, without another UAC prompt.

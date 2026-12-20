@@ -2,7 +2,7 @@
   <b>简体中文</b> · <a href="ADR.en.md">English</a>
 </p>
 
-# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-017）
+# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-018）
 
 > **阶段 0 基线文档（2026-12-15）**。依据 [Rust迁移深度审计报告.md](Rust迁移深度审计报告.md) 的 §7.4、§7.5、§7.6、§9、§11，以及用户已接受的 §11 十四项推荐默认（下称“已接受默认”）撰写。本文只记录决策，不重复审计报告的证据链，也不新增实测结论；凡依赖真机或运行时的结论，均在“验证 / 回滚”中标注为阶段门禁。
 
@@ -34,6 +34,7 @@
 | ADR-015 | 启动时一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档 | 已接受（阶段 13 已实施；3.1.0 已于 2026-12-20 发布） | 阶段 13 |
 | ADR-016 | 补齐程序内更新链与三个设备诊断工具（3.2.0） | 已接受（阶段 14 已实施；3.2.0 于 2026-12-20 发布，release id 489853263） | 阶段 14 |
 | ADR-017 | 窗口/托盘/文件图标、托盘后快捷方式激活与安装器目录说明（3.2.1） | 已接受（阶段 15 已实施；3.2.1 于 2026-12-20 发布，release id 490128562） | 阶段 15 |
+| ADR-018 | 跨重启禁用虚拟屏节点的启用回退与完整错误信息 | 已接受（阶段 16 已实施；3.2.2 发布事实发布后回填） | 阶段 16 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -564,6 +565,25 @@
 
 **发布**：3.2.1 正式版于 2026-12-20 23:07:53 +08 发布为 [v3.2.1](https://github.com/Blank2007/DroidExtend/releases/tag/v3.2.1)（release id `490128562`，`prerelease=false`、`draft=false`，`latest` 指向 `v3.2.1`；发布提交 `63a2e82fc1f79d517f1a0df83cb95ad81e5f0055`，annotated tag `v3.2.1`，tag 对象 `0abbd32afdb72aadc319d99376f26c6dfc13327e`；正文 22,546 字符，自动追加「### 校验」表）。6 个资产：`DroidExtend-Setup-3.2.1.exe` 28,328,685 B `f89a373d894c4bdaf5253420205b963ec11a72110ede36c27652cba503241b32`、`DroidExtend.apk` 157,987 B `cc5756684c433009cc57429a97f1c9072e6d594ce3646cefc7733d6b52ccc45d`、`dx-app-3.2.1.exe` 5,522,944 B `8789a59d3da8eb8241907a6133ac83aa51660f146a91d310ee5b556520a3c407`、`Stage15-AcceptanceReport-zh.md` 45,271 B `aeefffceb00ca71d01cbd5e1e90cd609c6c272f89e5fa1eae8337b0c4b4acbf1`、`Stage15-AcceptanceReport-en.md` 48,958 B `d59072f82a825e82c1d44375bc1df95bd48464b4887bdac8adb140e6466ac132`、`Stage15-Evidence-and-Release.zip` 34,644,049 B `9bd1eb2e6344f68530e7438fc2b1dbe385d4c59276af19872381a0a0ca137261`（API size/SHA-256 与本地逐一一致）。`Rust CI` run [`50641673379`](https://github.com/Blank2007/DroidExtend/actions/runs/50641673379) 一次通过（success；job `156263031851` 11 步全过），无需 fix-forward。verifier 带条件 PASS（BLOCKER 0、开放 MAJOR 0、MINOR 2、OBS 12、NIT 0；`docs/evidence/stage15/verifier-report.md` 59,793 B `238363739cf5496ffd67f38b351a56014a74dbd2fc6b71512d26b431e44b058a`）。发布后仅回填 docs，`dist/` 快照与 ZIP 不改写；回填提交 `c8f268d64169060d17cbc6820cc7099693fd32f5`，发布记录见 `docs/evidence/stage15/release/release-record.md`。
 
+## ADR-018 跨重启禁用虚拟屏节点的启用回退与完整错误信息
+
+**状态**：已接受（阶段 16 已实施；3.2.2 发布事实发布后回填）。
+
+**背景**：用户 2026-12-21 01:03 贴出 3.2.1 日志（m75261）：开机自动投屏/重试失败「驱动操作没有成功：Microsoft PnP 工具」「准备拓展屏失败: vdd: 设备节点存在，但屏幕未激活」；节点 `ROOT\DISPLAY\0001` 因前一晚「退出时彻底关闭虚拟屏」（`vdd_off_mode=deep`）跨重启被禁用。根因（阶段 16 探针实证）：① 3.1.0 去 PowerShell 窗口时把 `rust/dx-display/src/vdd.rs` 的开关/重启设备节点改为纯 `pnputil`（2.4.9 与 ≤3.0.2 有 PowerShell 回退 `Enable-PnpDevice` / `Disable-PnpDevice`），而跨重启被禁用的 VDD 节点（`ConfigManagerErrorCode 22` / `CM_PROB_DISABLED`、`Present=True`）在提权下 `pnputil /enable-device` 仍返回退出码 1167「设备没有连接」；PowerShell `Enable-PnpDevice -InstanceId 'ROOT\DISPLAY\0001' -Confirm:$false` 真机验证可恢复（Status Error→OK，Problem 22→0，4.3 s）。② `pnputil` 的中文输出是 OEM 代码页（GBK/936），旧实现按 UTF-8 lossy 解码 → 乱码；GUI 用 `first_line()` 只取首个非空行 → 只剩「Microsoft PnP 工具」标题行。③ `display.rs` 的 `extend_inner` 丢弃 `ensure_on` 的错误，只报「设备节点存在，但屏幕未激活」。用户 m75339 要求「修复吧 然后那些日志开头就要点出修复了什么 详细的日志写在后面就行」→ 本版更新日志、发布说明与验收报告开头先写「修复了什么」摘要。
+
+**决策**：
+
+1. **`pnputil` 先行 + 隐藏 PowerShell 回退（toggle / restart）**：`rust/dx-display/src/vdd.rs`（+520 行）的 `run_capture` 收集 stdout+stderr 原始字节；新增 `run_ps_body`（`CREATE_NO_WINDOW` 隐藏窗口的 `powershell.exe -NoProfile -NonInteractive -Command`，UTF-8 输出）；新增 `run_toggle_nodes` / `run_restart_nodes`：`pnputil` 失败且不是 `UAC_CANCELLED(1223)` / `EXIT_NO_NODE(4)` 时打日志「pnputil 没能切换设备状态，改用 PowerShell 再试一次。」并回退 `toggle_ps_body` / `restart_ps_body`（按实例 ID 调用 `Enable-PnpDevice` / `Disable-PnpDevice -Confirm:$false`，校验 `Status`，失败输出 error 标记）；开关超时 30 s、重启超时 40 s；重启为禁用 + 启用 + 校验 OK；两边都失败时错误里同时保留 `pnputil` 与 PowerShell 详情。`ensure_on` 失败返回带「自动启用虚拟屏失败：…」的 message。
+2. **OEM 代码页解码与去 PnP 标题**：`rust/dx-display/src/win32.rs`（+68 行）新增 `GetOEMCP` + `MultiByteToWideChar` → `oem_code_page()` / `decode_oem()`（含 GBK 字节单测）；`vdd.rs` 经 `win32::decode_oem` 按 `GetOEMCP` 解码，`clean_pnputil_output` 去掉「Microsoft PnP 工具」标题行。
+3. **完整错误链路（ensure_on → display → GUI）**：`rust/dx-display/src/display.rs` 的 `extend_inner` 在 `ensure_on` 失败且状态非 Ready 时把 `ensure.message` 拼进错误 `{summary_line}；{detail}`；`rust/dx-app/src/cli/gui.rs` 的 `first_line()` 改为 `message_summary()`（合并全部非空行），驱动安装 / 卸载 / 彻底关闭 / 禁用节点失败日志输出完整原因（不再只剩「Microsoft PnP 工具」）；`APP_DATE="2026-12-21"`。
+4. **安全边界与测试**：回退 PowerShell 仅在 `CREATE_NO_WINDOW` 隐藏窗口中按实例 ID 操作 VDD 节点，不显示控制台窗口，不改变启动时一次 UAC 自提权；`UAC_CANCELLED(1223)`（用户取消 UAC）与 `EXIT_NO_NODE(4)`（节点不存在）不回退；新增 7 个单测（含 fake `pnputil` / PowerShell 脚本模拟回退与双失败）；3.2.2 / versionCode 82（`APP_DATE="2026-12-21"`）；用户「日志开头先点出修复了什么」的要求写入 `assets/changelog_zh.txt` / `changelog_en.txt`（v3.2.2 条目修复摘要在前）与 `manual_zh/en.txt`（3.2.2 FAQ）。
+
+**影响**：跨重启被禁用的 VDD 节点在 `pnputil` 返回 1167 时自动经隐藏 PowerShell 的 `Enable-PnpDevice` 恢复，「设备节点存在，但屏幕未激活」导致的自动投屏/重试失败不再复现；`pnputil` 中文输出不再乱码，GUI 错误与日志保留完整原因（双失败时含 `pnputil` 与 PowerShell 两侧详情）；启动一次 UAC、无可见控制台窗口与两档日志不变。边界：同一次开机内 `pnputil /enable-device` 直接成功，本轮真机扩展屏探针未触发回退（`fallback_used=False`），跨重启 1167 场景由另行真机验证与单测/集成测试覆盖；`vdd_off_mode=deep` 退出后节点仍会被禁用，下次启动仍走回退；回退只在 `pnputil` 失败时触发。
+
+**验证 / 回滚**：门禁 `D:\probe_test\stage16\gates`（`run_gates.py`，2026-12-21 01:42–01:44）：fmt exit 0、clippy exit 0、`cargo test --offline --workspace` exit 0 **39 suites / 1473 passed / 0 failed / 4 ignored**、`verify-version` exit 0 `PASS (3.2.2, versionCode 82, 24 literals checked)`、`DX_SYSTEM_LANG=en` 全 workspace exit 0（39/1473/0/4；首轮曾因 clippy `dead_code` 2 处与 APK 版本未重建失败，修复后全绿）；提权扩展屏真机探针 `D:\probe_test\stage16\extend\result.json` **21/21 PASS**（2026-12-21 01:57:37–01:58:10，经 `admin_service` 提权，exe `50723fe4…`）：`pnputil /disable-device` 造禁用态（problem 22）→ 启动 `DroidExtend.exe --data-dir DATA --stream`（extend/1920x1080@60/h264_nvenc/auto_stream/close_action=quit/vdd_off_mode=deep/log_verbose）→ 自动启用节点（日志「虚拟屏已重新启用」）→ 拓展屏 `\\.\DISPLAY40 -> 1920x1080@60 at (-1920,0)` → 投屏开始 +6.5 s、native +10.0 s、首帧 +10.0 s、stats `采集 60 fps · 发送 10.0 Mbps · 手机 收 60 fps / 显示 60 fps · 16 ms`、手机截图 4,058,426 B、流中 `vdd_enabled:true, node problem 0 OK`；审计 134 样本 0 可见控制台窗口、0 新增 shell 子进程；WM_CLOSE 1.0 s exit 0「收尾完成，退出。」；deep 关闭后节点 problem 22，清理用 PS `Enable-PnpDevice` rc=0 恢复 enabled/OK；产物 `dist/dx-app-3.2.2.exe` 5,573,632 B `50723fe4519519518b33239fe8ddf2a1260d9c6beecd5db5e313e242fd837649`、`dist/DroidExtend.apk` 157,987 B `4f679f7bb6b2f418d043636079bb4e5f244eaebb8cc7f451da2735fa2de26d99`（vc82/3.2.2，已 `adb install -r` 到手机并经 `dumpsys` 确认）；全量镜像 e2e：163/163（mirror60 47/47、mirror30 24/24、mirror120 24/24、auto 26/26、ui 20/20、minor1 22/22；minor1 首轮 18/22 因用户真实开机自启计划任务 \DroidExtend 干扰，经 admin_service 备份并临时移除任务后重跑 22/22 并恢复任务；exe 50723fe4… + APK vc82）；3.2.1→3.2.2 静默升级真机检查：通过 20/20（最终 Setup 28,338,063 B 0b337d7b… 经 admin_service 以 /SILENT /NORESTART 覆盖 D:\DroidExtend，3.2.1→3.2.2，Setup rc=0 2.70 s；注册表、快捷方式 gui、图标资源、APK 与无新目录均核对通过）；verifier：带条件 PASS（BLOCKER 0 / MAJOR 0 / MINOR 2 / OBS 8 / NIT 0；报告 docs/evidence/stage16/verifier-report.md）；稳定性按用户要求缩短测试时间未重跑 40 分钟，如实记录不做 PASS 声明。回滚：改动集中在 `rust/dx-display/src/{vdd.rs,win32.rs,display.rs}`、`rust/dx-app/src/cli/gui.rs`、`assets/{changelog_zh.txt,changelog_en.txt,manual_zh.txt,manual_en.txt}`、`tools/installer/DroidExtend.iss` 与版本字面量；3.2.1、3.2.0、3.1.0、3.0.2、3.0.1、3.0.0 与 2.4.9 安装包、分支与 tag 保留，覆盖安装可回退；`settings.json` 旧键保留。
+
+**发布**：3.2.2 待发布；发布时间、release id、发布提交与 tag、CI run、verifier 结论与 6 资产大小/SHA256 待 3.2.2 发布后回填（见 §5.2）；`DroidExtend-Setup-3.2.2.exe` 大小 28,338,063、SHA256 0b337d7b4ceb0ac851373c0b0a6208dbffe8a52c4ad0fd538516e0ff12a57697；证据归档见 `docs/evidence/stage16/`。
+
 ## 与 §11 十四项已接受默认的对应
 
 | 默认项 | 摘要 | 落实位置 |
@@ -586,7 +606,7 @@
 ## 变更控制与复核
 
 - 本文件是阶段 0 决策基线；每个 ADR 的状态变化与实施分支定案（如标题栏、脚本或原生后端、shim 或 Rust IPC、证书可用性、helper 可行性）以“修订记录”方式补充，必要时新开 ADR 取代旧项并标注被取代关系。
-- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）、阶段 14（程序内更新链/数据线测速/光标检测/USB 驱动与 3.2.0）、阶段 15（图标、托盘激活与安装器目录说明与 3.2.1）；未通过门禁不得进入下一阶段（§9.3）。
+- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）、阶段 14（程序内更新链/数据线测速/光标检测/USB 驱动与 3.2.0）、阶段 15（图标、托盘激活与安装器目录说明与 3.2.1）、阶段 16（跨重启虚拟屏启用回退与错误信息、3.2.2）；未通过门禁不得进入下一阶段（§9.3）。
 - 证据要求：每个阶段报告必须给出实际运行的测试/基准/真机结果；未测项标注“未验证”，不得用“已编译”代替；性能数据必须附环境、哈希、链路与原始样本（§10）。
 - 回滚总则：每阶段独立 tag；阶段 10 前旧 Python 主机与旧安装包始终可回退；协议保持向后兼容；配置/数据迁移前备份；VDD 驱动不卸载（§9.3）。
 - 语言与格式：遵循 AGENTS，新增文档中英双语；本文与 [ADR.en.md](ADR.en.md) 内容对应，格式遵循仓库 docs 门禁（UTF-8 无 BOM、LF、无 tab、无行尾空白、标题不跳级、结尾单换行、表格列一致）。

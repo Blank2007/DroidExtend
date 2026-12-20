@@ -701,11 +701,20 @@ impl DisplayBackend {
                 req.width, req.height
             )));
         }
-        let _ = self.vdd.ensure_on(log);
+        let ensure = self.vdd.ensure_on(log);
         let st = self.vdd.status();
         if st.state != VddState::Ready {
             self.log_foreign(&st.foreign, log);
-            return Err(DxError::vdd(summary_line(st.state).to_string()));
+            // Keep the reason the enable/install attempt failed (for example a
+            // pnputil refusal and why the PowerShell fallback did not help).
+            // Without it the user only sees "设备节点存在，但屏幕未激活" and has
+            // no idea what actually went wrong.
+            let mut msg = summary_line(st.state).to_string();
+            let detail = ensure.message.trim();
+            if !detail.is_empty() && !msg.contains(detail) {
+                msg = format!("{msg}；{detail}");
+            }
+            return Err(DxError::vdd(msg));
         }
         let adapter = st
             .adapter

@@ -414,6 +414,15 @@ extern "system" {
 #[link(name = "kernel32")]
 extern "system" {
     fn GetLastError() -> u32;
+    fn GetOEMCP() -> u32;
+    fn MultiByteToWideChar(
+        code_page: u32,
+        flags: u32,
+        multi_byte_str: *const u8,
+        cb_multi_byte: i32,
+        wide_char_str: *mut u16,
+        cch_wide_char: i32,
+    ) -> i32;
 }
 
 #[link(name = "setupapi")]
@@ -1113,6 +1122,44 @@ pub(crate) fn enumerate_display_nodes() -> std::result::Result<Vec<PnpNode>, Str
     Ok(nodes)
 }
 
+// ---------------------------------------------------------------------------
+// Console output decoding
+// ---------------------------------------------------------------------------
+
+/// Code page used to decode console-program output on this system (936 / GBK
+/// on Chinese Windows).
+pub(crate) fn oem_code_page() -> u32 {
+    unsafe { GetOEMCP() }
+}
+
+/// Decode bytes written by a console program (`pnputil`, `reg`, ...) with the
+/// system OEM code page.
+///
+/// pnputil prints localised text in the OEM code page (GBK on Chinese
+/// Windows), never UTF-8.  Decoding it as UTF-8 turned "设备没有连接。" into
+/// mojibake, so the error line the user saw was unreadable.  Falls back to
+/// lossy UTF-8 only if the Win32 conversion itself fails.
+pub(crate) fn decode_oem(bytes: &[u8]) -> String {
+    if bytes.is_empty() {
+        return String::new();
+    }
+    unsafe {
+        let cp = oem_code_page();
+        let len = i32::try_from(bytes.len()).unwrap_or(i32::MAX);
+        let needed = MultiByteToWideChar(cp, 0, bytes.as_ptr(), len, null_mut(), 0);
+        if needed <= 0 {
+            return String::from_utf8_lossy(bytes).into_owned();
+        }
+        let mut wide = vec![0u16; needed as usize];
+        let written = MultiByteToWideChar(cp, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), needed);
+        if written <= 0 {
+            return String::from_utf8_lossy(bytes).into_owned();
+        }
+        wide.truncate(written as usize);
+        OsString::from_wide(&wide).to_string_lossy().into_owned()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1148,5 +1195,26 @@ mod tests {
     fn dpi_awareness_returns_a_known_mode() {
         let mode = set_dpi_aware();
         assert!(["per-monitor-v2", "per-monitor", "system", "none"].contains(&mode));
+    }
+
+    #[test]
+    fn decode_oem_keeps_ascii_and_uses_the_oem_code_page() {
+        assert_eq!(decode_oem(b""), "");
+        assert_eq!(
+            decode_oem(b"Access is denied.\r\n"),
+            "Access is denied.\r\n"
+        );
+        if oem_code_page() == 936 {
+            // GBK bytes for "工具" (U+5DE5 U+5177): 0xB9 0xA4 0xBE 0xDF.
+            assert_eq!(
+                decode_oem(b"Microsoft PnP \xb9\xa4\xbe\xdf"),
+                "Microsoft PnP 工具"
+            );
+            // GBK bytes for "设备没有连接。" as pnputil prints it.
+            let gbk = [
+                0xC9, 0xE8, 0xB1, 0xB8, 0xC3, 0xBB, 0xD3, 0xD0, 0xC1, 0xAC, 0xBD, 0xD3, 0xA1, 0xA3,
+            ];
+            assert_eq!(decode_oem(&gbk), "设备没有连接。");
+        }
     }
 }

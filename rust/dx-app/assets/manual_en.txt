@@ -351,6 +351,14 @@ DroidExtend manual   v2.4.9
      host never sent or the phone received and never showed.  The "Huawei / HarmonyOS"
      section of the README has the full order to try.
 
+  Q: With "switch the virtual screen off for real" selected, after a reboot the stream fails with "the device node exists but the screen is not active" or "driver operation did not succeed: Microsoft PnP"? (3.2.2)
+  A: That is what 3.2.2 fixes. When 3.1.0 removed the PowerShell window, toggling the virtual
+     screen kept pnputil only, and a node disabled before a reboot refuses to start with
+     pnputil error 1167 (device not connected).  It now tries pnputil first and, on failure,
+     retries once through hidden PowerShell (Enable-PnpDevice), so both the automatic stream
+     at boot and "Install / repair" bring the virtual screen back; if it still fails the log
+     names the full reason.  No setting needs changing -- "off for real" keeps working.
+
 [7] Settings, updates and where the files live
   . Your settings are remembered; the next launch starts where you left off.
   . Settings file: settings.json in the program folder (since 1.6.6 every file the
