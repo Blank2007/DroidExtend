@@ -1,6 +1,6 @@
 # Stage 16 Release Record — DroidExtend v3.2.2
 
-状态：**发布后回填定稿**（2026-12-21 02:50 +08）。本文件为 `docs/evidence/stage16/release/` 的发布记录，记录 v3.2.2 的发布身份、6 个资产、CI 事实、回填范围与发布快照的关系。发布事实由 lead 在发布后经 GitHub API、本地 `git` 与真机探针核对，并回填于 `docs/阶段16-修复跨重启后虚拟屏无法启用与错误信息.md` §5.2、`docs/STAGE16_FIX_CROSS_REBOOT_VDD_ENABLE_AND_ERRORS.en.md` §5.2、README/README.en、ADR-018、开发日志 §82.3 与 CHANGELOG §82.3。本文件与同目录 `github-*.json`、`ci-job-156333349745.log` 及 `docs/evidence/stage16/verifier-report.md` 为**发布后新增**，不在发布时的 `dist/Stage16-Evidence-and-Release.zip` 与 `MANIFEST.sha256` 内。
+状态：**发布后回填定稿**（2026-12-21 02:50 +08；发布后 CI 补记 03:06 +08）。本文件为 `docs/evidence/stage16/release/` 的发布记录，记录 v3.2.2 的发布身份、6 个资产、CI 事实、回填范围与发布快照的关系。发布事实由 lead 在发布后经 GitHub API、本地 `git` 与真机探针核对，并回填于 `docs/阶段16-修复跨重启后虚拟屏无法启用与错误信息.md` §5.2、`docs/STAGE16_FIX_CROSS_REBOOT_VDD_ENABLE_AND_ERRORS.en.md` §5.2、README/README.en、ADR-018、开发日志 §82.3 与 CHANGELOG §82.3。本文件与同目录 `github-*.json`、`ci-job-156333349745.log` 及 `docs/evidence/stage16/verifier-report.md` 为**发布后新增**，不在发布时的 `dist/Stage16-Evidence-and-Release.zip` 与 `MANIFEST.sha256` 内。
 
 ## 1 发布身份（GitHub API + 本地 git 核实）
 
@@ -33,15 +33,19 @@
 
 ZIP 由 `docs/evidence/stage16/scripts/build_stage16_archive.py` 生成（确定性：条目排序、1980-01-01 固定时间戳、`MANIFEST.sha256`）：179 条目 = 175 载荷文件（25,191,887 B）+ `EVIDENCE-INDEX.md` + `INVENTORY.txt` + `SUMMARY.md` + `MANIFEST.sha256`（178 项清单）；校验 `testzip` 通过、0 缺失/多余/错误。ZIP 内为发布前快照（含 `release/README.md`、`release/README.en.md`、`release/rust-README.md`、`release/rust-README.en.md`、`release/notes-3.2.2.release.md`、发布前报告 42,170 / 45,220 B、`verifier-report.md` 42,716 B / `82fe64eb…`、`EVIDENCE-INDEX.md`、`INVENTORY.txt`、`SUMMARY.md`），**发布后未改写**。
 
-## 3 CI 事实（一次通过，无需 fix-forward）
+## 3 CI 事实（发布提交一次通过；发布后 docs 回填提交曾触发既有安装测试竞态，已修复并通过）
 
 | 项 | 值 |
 |---|---|
 | workflow | `Rust CI`（唯一 job `Rust baseline (fmt, clippy, test, xtask)`） |
 | 发布提交 run | [`50664141996`](https://github.com/Blank2007/DroidExtend/actions/runs/50664141996)，head `18782e7`，`2026-12-20T18:36:35Z`–`18:40:54Z`（02:36:35–02:40:54 +08） |
 | 发布提交结论 | **success**（`completed success`）；job `156333349745` 11 步全部 success：Set up job、Checkout、Install pinned Rust toolchain、Check formatting、Lint (clippy, warnings are errors)、Build and run tests、Minimal dx-app binary smoke、xtask version/consistency/hash、xtask build/release dry-run plans、xtask check full workspace tests、Post checkout、Complete job；job 日志末尾 `Result: PASS - 39 suites; 1473 passed; 0 failed; 4 ignored` |
-| 修复提交 | 无（发布提交一次通过；3.2.0 的 `50604604707` failure → `4819fd4` 后 `50606353692` success、3.2.1 的 `50641673379` success 保持不变） |
-| 对发布的影响 | tag `v3.2.2`、发布提交 `18782e7` 与 6 个资产均未变化 |
+| 发布提交修复 | 无（发布提交一次通过；3.2.0 的 `50604604707` failure → `4819fd4` 后 `50606353692` success、3.2.1 的 `50641673379` success 保持不变） |
+| 发布后 docs 回填提交 run | [`50665680458`](https://github.com/Blank2007/DroidExtend/actions/runs/50665680458)，head `06b761a`（回填提交），`2026-12-20T18:51:13Z`–`18:54:48Z`（02:51:13–02:54:48 +08） |
+| 发布后 docs 回填提交结论 | **failure**：fmt/clippy 通过；唯一失败为既有 flaky 测试 `dx-update::install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up`（`panicked at dx-update\src\install.rs:536:9: script should delete itself`；测试在日志出现 `done` 后立即断言脚本已自删，而 PowerShell 在写 `done` 之后才执行 `Remove-Item` 删除自身，存在竞态；44 passed / 1 failed / 4 ignored）。与发布提交 `18782e7` 及 6 个资产无关 |
+| 测试修复提交 | `285af4bd8a7a441db012c1561f3f1de0954567eb`（`test: 修复安装交接测试对脚本自删的竞态`，仅改测试：`done` 后最多轮询 15 s 等待脚本消失；本地连续 5 次 `cargo test -p dx-update` 均 45 passed / 0 failed / 4 ignored，fmt/clippy 通过） |
+| 测试修复提交 run | [`50666766256`](https://github.com/Blank2007/DroidExtend/actions/runs/50666766256)，head `285af4b`，`2026-12-20T19:01:23Z`–`19:04:45Z`（03:01:23–03:04:45 +08）**completed success**；job `156341553926` 11 步全部 success，`xtask check` 日志末尾 `Result: PASS - 39 suites; 1473 passed; 0 failed; 4 ignored` |
+| 对发布的影响 | tag `v3.2.2`、发布提交 `18782e7` 与 6 个资产均未变化；测试修复与后续 docs 补记提交只影响分支，不改写已发布二进制、报告快照或 ZIP |
 
 ## 4 回填与快照关系
 
@@ -57,6 +61,9 @@ ZIP 由 `docs/evidence/stage16/scripts/build_stage16_archive.py` 生成（确定
 | 回填提交 | `06b761a5b6ffdecedd1388211b286acf6c160935`（docs-only；回填 3.2.2 发布事实、CI 结果与发布记录；父提交 `18782e7`） |
 | 回填范围 | 2 份验收报告（§5.2、顶部、§1.2、§4.2、§8）、`docs/evidence/stage16/release/`（本文件 + API 快照 + CI 日志）、ADR-018（中英）、开发日志/CHANGELOG §82.3、README/README.en/rust README 阶段 16 段 |
 | dist 快照 | 未改写（7 个发布文件哈希与发布时一致，见 §2/§4） |
+| follow-up 提交 | `21b7d80e5b8a2d98682ad9fe326946a78ab5c2aa`（`docs: 在阶段16发布记录中记录回填提交`；仅填回填提交哈希） |
+| 发布后 CI 修复提交 | `285af4bd8a7a441db012c1561f3f1de0954567eb`（`test: 修复安装交接测试对脚本自删的竞态`；仅改 `rust/dx-update/src/install.rs` 测试，不改产品代码；run `50666766256` success） |
+| 发布后 docs 补记提交 | `@@B2@@@`（清理回填哈希尾部多余字符；在 §5.2、本记录与 `release/` 中补记发布后 CI 竞态修复；docs-only） |
 | 说明 | 回填提交哈希由紧随其后的 docs-only follow-up 提交填入本文件与报告 §5.2；`dist/` 与 ZIP 保持发布时快照 |
 
 ## 6 发布后新增证据文件（不在 ZIP/MANIFEST 内）
@@ -70,3 +77,5 @@ ZIP 由 `docs/evidence/stage16/scripts/build_stage16_archive.py` 生成（确定
 | `release/github-ci-run-50664141996.json` | 发布提交 run 详情响应（completed success） |
 | `release/github-ci-jobs-50664141996.json` | 发布提交 run 的 jobs/steps 响应（job `156333349745`，11 步全 success） |
 | `release/ci-job-156333349745.log` | 发布提交 run 的 job 日志（388,165 B；含 `Result: PASS - 39 suites; 1473 passed; 0 failed; 4 ignored`） |
+| `release/github-ci-run-50665680458.json`、`release/github-ci-jobs-50665680458.json`、`release/ci-job-156338200348.log` | 发布后 docs 回填提交 run 的详情、jobs 与 job 日志（193,332 B；含唯一失败 `script should delete itself`） |
+| `release/github-ci-run-50666766256.json`、`release/github-ci-jobs-50666766256.json`、`release/ci-job-156341553926.log` | 测试修复提交 run 的详情、jobs 与 job 日志（383,891 B；11 步全 success，含 `Result: PASS - 39 suites; 1473 passed; 0 failed; 4 ignored`） |
