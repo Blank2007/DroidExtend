@@ -2363,34 +2363,58 @@ mod tests {
         assert!(report.contains("读数说明：\r\n"));
         let verdict_rows = report.lines().filter(|l| l.contains("判定=")).count();
         assert_eq!(verdict_rows, 15, "report rows:\n{report}");
-        assert!(report.contains(
-            "arrow        32x32 hotspot 0,0  单色位图    判定=普通光标，原样显示 (passes through)"
-        ));
+        // The live system cursor bitmaps differ between machines (hotspot, colour
+        // mask, or even size), so only check the layout contract here; the exact
+        // row text is covered by the synthetic tests above.
+        let dims_of = |kind: &str| -> (usize, usize) {
+            let row = report
+                .lines()
+                .find(|l| l.starts_with(kind) && l.contains("判定="))
+                .unwrap_or_else(|| panic!("no {kind} row in report:\n{report}"));
+            assert!(row.contains(" hotspot "), "{kind} row: {row}");
+            assert!(row.contains("位图"), "{kind} row: {row}");
+            assert!(
+                row.contains("判定=普通光标，原样显示 (passes through)")
+                    || row.contains("判定=底板已抠掉，只留笔画 (backdrop removed)")
+                    || row.contains("判定=整块没有笔画，不画 (nothing left, not drawn)"),
+                "{kind} row verdict: {row}"
+            );
+            let dims = row
+                .trim_start_matches(kind)
+                .split_whitespace()
+                .next()
+                .unwrap();
+            let (w, h) = dims.split_once('x').unwrap();
+            (w.parse().unwrap(), h.parse().unwrap())
+        };
+        let (aw, ah) = dims_of("arrow");
+        assert_eq!(
+            zip_entry(&bytes, &format!("shapes/arrow-{aw}x{ah}.bgra"))
+                .unwrap()
+                .len(),
+            aw * ah * 4
+        );
+        let bmp_len = |w: usize, h: usize| 14 + 40 + (w * 3).div_ceil(4) * 4 * h;
+        for suffix in ["-raw.bmp", "-fixed.bmp"] {
+            let name = format!("shapes/arrow-{aw}x{ah}{suffix}");
+            assert_eq!(
+                zip_entry(&bytes, &name).unwrap().len(),
+                bmp_len(aw, ah),
+                "{name}"
+            );
+        }
+        let (pw, ph) = dims_of("pen");
+        let pen_raw = format!("shapes/pen-{pw}x{ph}-raw.bmp");
+        assert_eq!(
+            zip_entry(&bytes, &pen_raw).unwrap().len(),
+            bmp_len(pw, ph),
+            "{pen_raw}"
+        );
         assert_eq!(
             zip_entry(&bytes, "profile.json").unwrap(),
             b"{\"shapes\":[]}"
         );
         assert_eq!(zip_entry(&bytes, "log.txt").unwrap(), log.as_bytes());
-        assert_eq!(
-            zip_entry(&bytes, "shapes/arrow-32x32.bgra").unwrap().len(),
-            32 * 32 * 4
-        );
-        assert_eq!(
-            zip_entry(&bytes, "shapes/arrow-32x32-raw.bmp")
-                .unwrap()
-                .len(),
-            3126
-        );
-        assert_eq!(
-            zip_entry(&bytes, "shapes/arrow-32x32-fixed.bmp")
-                .unwrap()
-                .len(),
-            3126
-        );
-        assert_eq!(
-            zip_entry(&bytes, "shapes/pen-32x16-raw.bmp").unwrap().len(),
-            1590
-        );
     }
 
     #[test]
