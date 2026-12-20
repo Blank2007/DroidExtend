@@ -54,7 +54,7 @@ ZIP 由 `docs/evidence/stage16/scripts/build_stage16_archive.py` 生成（确定
 
 | 项 | 值 |
 |---|---|
-| 回填提交 | `@@B1@@`（docs-only；回填 3.2.2 发布事实、CI 结果与发布记录；父提交 `18782e7`） |
+| 回填提交 | `06b761a5b6ffdecedd1388211b286acf6c160935`（docs-only；回填 3.2.2 发布事实、CI 结果与发布记录；父提交 `18782e7`） |
 | 回填范围 | 2 份验收报告（§5.2、顶部、§1.2、§4.2、§8）、`docs/evidence/stage16/release/`（本文件 + API 快照 + CI 日志）、ADR-018（中英）、开发日志/CHANGELOG §82.3、README/README.en/rust README 阶段 16 段 |
 | dist 快照 | 未改写（7 个发布文件哈希与发布时一致，见 §2/§4） |
 | 说明 | 回填提交哈希由紧随其后的 docs-only follow-up 提交填入本文件与报告 §5.2；`dist/` 与 ZIP 保持发布时快照 |
