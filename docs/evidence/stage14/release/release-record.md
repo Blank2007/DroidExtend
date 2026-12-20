@@ -59,7 +59,8 @@ ZIP 由 `docs/evidence/stage14/scripts/build_stage14_archive.py` 生成（确定
 ## 5 发布后回填与快照关系
 
 - **docs 工作树已回填**（不重写发布快照）：阶段 14 中英文报告 §5.2 与顶部说明、§1.2/§4.4/§4.6/§6/§7/§8；`docs/evidence/stage14/release/`（本文件、`github-*.json`、`ci-job-156147007523.log`）与 `docs/evidence/stage14/update-chain/3.2.0-attempts/`；README/README.en 阶段 14 段与已知限制；ADR-016（中英，含索引行、状态与发布事实）；开发日志 §80.3、CHANGELOG §80.3。
-- **回填提交**：docs-only 回填提交记录在 `docs/evidence/stage14/release/release-record.md` 末尾与 follow-up docs 提交中；不触及 `rust.yml` paths，不触发新 CI（CI 验证记录为发布提交 run `50604604707` 与 fix-forward run `50606353692`）。
+- **回填提交**：`487116fda25f7d76ef245f80285677e5e75185df`（`docs: 回填 3.2.0 发布事实、CI 结果与发布记录`，2026-12-20 17:39 +08，22 files changed, 2364 insertions(+), 59 deletions(-)，已推送 `rust-rewrite`；包含中英文报告、README/README.en、ADR-016、开发日志/CHANGELOG §80.3、本文件与 `github-*.json`、`3.2.0-attempts/`）。该提交后另有 follow-up docs 提交仅把本回填提交哈希写入本文件；docs-only 提交不触及 `rust.yml` paths，不触发新 CI（CI 验证记录为发布提交 run `50604604707` 与 fix-forward run `50606353692`）。
+- **发布后 HEAD 顺序**：`aad2267`（发布提交）→ `4819fd4`（CI 测试修复）→ `487116f`（发布事实回填）→ follow-up docs 提交（记录回填提交哈希）。
 - **保持发布时快照不改写**：`dist/Stage14-AcceptanceReport-{zh,en}.md`、`dist/Stage14-Evidence-and-Release.zip`、`dist/notes-3.2.0.release.md`；`docs/evidence/stage14/release/README.md`、`release/README.en.md`、`release/notes-3.2.0.release.md`、`EVIDENCE-INDEX.md`、`INVENTORY.txt`、`SUMMARY.md`、`verifier-report.md` 保持发布前内容（新增文件不在 ZIP/MANIFEST 内）。
 - **回滚**：3.1.0、3.0.2、3.0.1、3.0.0、2.4.9 的安装包、分支与 tag 保留；2.4.9 完整备份在 `D:\probe_test\backup-2.4.9`；`settings.json` 覆盖安装保留。
 - **边界**：独立 verifier 为「带条件 PASS」（发布前快照；BLOCKER 0；ENV-1 环境限制、MINOR-1 linkspeed 日志级别、MINOR-2 证据边界）；40 分钟 GUI 稳定性未重跑（按用户要求缩短测试，沿用阶段 13 的 21 分钟记录）；3.2.0 安装器自身的静默安装未在真机完成（见 §4）；用户 3.0.2 安装版需手动安装一次 3.2.0。
@@ -75,6 +76,7 @@ ZIP 由 `docs/evidence/stage14/scripts/build_stage14_archive.py` 生成（确定
 | `release/github-ci-jobs-50604604707.json` | 发布提交 run 的 jobs/steps 响应（failure） |
 | `release/github-ci-jobs-50606353692.json` | fix-forward run 的 jobs/steps 响应（success，11 步全过） |
 | `release/ci-job-156147007523.log` | 发布提交 run 的失败 job 日志（定位唯一失败测试 `cursor_report_smoke_writes_zip`） |
+| `release/github-*.json` 与 `release/ci-job-156147007523.log` 等 | 发布后 API 快照与失败 job 日志（17:19 +08 取得），已随回填提交 `487116f` 入库 |
 | `update-chain/3.2.0-attempts/update_chain_probe_320.py` | 3.0.9→3.2.0 补测脚本 |
 | `update-chain/3.2.0-attempts/attempt-1/` | attempt 1：`probe.log`、截图、`apply_update.log`、settings |
 | `update-chain/3.2.0-attempts/attempt-2/` | attempt 2：`probe.log`、`run/result.json`、截图、`apply_update.log`、`DroidExtend.log`、settings |
