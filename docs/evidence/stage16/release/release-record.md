@@ -63,7 +63,7 @@ ZIP 由 `docs/evidence/stage16/scripts/build_stage16_archive.py` 生成（确定
 | dist 快照 | 未改写（7 个发布文件哈希与发布时一致，见 §2/§4） |
 | follow-up 提交 | `21b7d80e5b8a2d98682ad9fe326946a78ab5c2aa`（`docs: 在阶段16发布记录中记录回填提交`；仅填回填提交哈希） |
 | 发布后 CI 修复提交 | `285af4bd8a7a441db012c1561f3f1de0954567eb`（`test: 修复安装交接测试对脚本自删的竞态`；仅改 `rust/dx-update/src/install.rs` 测试，不改产品代码；run `50666766256` success） |
-| 发布后 docs 补记提交 | `@@B2@@@`（清理回填哈希尾部多余字符；在 §5.2、本记录与 `release/` 中补记发布后 CI 竞态修复；docs-only） |
+| 发布后 docs 补记提交 | `39d80e5397108c130e0281c02b64027ae9c20020@`（清理回填哈希尾部多余字符；在 §5.2、本记录与 `release/` 中补记发布后 CI 竞态修复；docs-only） |
 | 说明 | 回填提交哈希由紧随其后的 docs-only follow-up 提交填入本文件与报告 §5.2；`dist/` 与 ZIP 保持发布时快照 |
 
 ## 6 发布后新增证据文件（不在 ZIP/MANIFEST 内）
