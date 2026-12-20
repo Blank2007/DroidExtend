@@ -533,6 +533,12 @@ mod tests {
             "restarted"
         );
         assert!(!installer.exists(), "installer should be removed");
+        // "done" is logged just before PowerShell deletes the script itself, so
+        // give the script a moment to finish removing its own file.
+        let script_deadline = Instant::now() + Duration::from_secs(15);
+        while script.exists() && Instant::now() < script_deadline {
+            std::thread::sleep(Duration::from_millis(100));
+        }
         assert!(!script.exists(), "script should delete itself");
         assert!(exe.exists(), "new build must survive cleanup");
 
