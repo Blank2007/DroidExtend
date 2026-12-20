@@ -1,0 +1,57 @@
+{
+  "started": "2026-12-20 16:21:40",
+  "src_309_sha256": "7f36b6db2fd780d82db71b23b30b075c8afd0328c52720490cb9433d2dd83c3c",
+  "installed_310_sha256": "a3d1daaf39d98876c9d52a5a7ded5f784cc743b659742c94f4531640c316835a",
+  "installed_310_size": 4901888,
+  "version_output": {
+    "rc": 0,
+    "stdout": "DroidExtend 3.1.0 (stage 7: gui-app-integration)",
+    "stderr": ""
+  },
+  "consent_episodes": 1,
+  "uac_prompt_at": "16:20:53",
+  "launcher_exit": 0,
+  "new_pid": 39068,
+  "new_hwnd": 2100648,
+  "updates_dir": [
+    "apply_update.log"
+  ],
+  "graceful_quit": {
+    "exit_code": 0,
+    "seconds": 0.6,
+    "wm_close_sent": true
+  },
+  "checks": {
+    "staged_309_hash": true,
+    "window_309": true,
+    "auto_check_found_310": true,
+    "download_started": true,
+    "download_verified": true,
+    "handoff_logged": true,
+    "uac_consent_seen": true,
+    "launcher_exit_code_zero": true,
+    "new_app_process": true,
+    "new_app_window": true,
+    "new_app_log_310": true,
+    "new_app_auto_check_latest": false,
+    "installed_exe_matches_310": true,
+    "installed_exe_version_310": true,
+    "installer_removed": true,
+    "apply_script_removed": true,
+    "apply_log_exists": true,
+    "apply_log_started": true,
+    "apply_log_waiting_for_the_running_app_to_exit": true,
+    "apply_log_app_is_gone": true,
+    "apply_log_installer_exit_code_0": true,
+    "apply_log_starting_the_new_build": true,
+    "apply_log_installer_removed": true,
+    "apply_log_done": true,
+    "settings_preserved": true,
+    "no_extra_uac_after_update": true,
+    "new_app_graceful_quit": true,
+    "clean_shutdown_log": true
+  },
+  "pass": 27,
+  "total": 28,
+  "finished": "2026-12-20 16:21:40"
+}

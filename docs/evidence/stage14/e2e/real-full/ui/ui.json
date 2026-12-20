@@ -1,0 +1,222 @@
+{
+  "phase": "ui",
+  "started_at": "2026-12-20T15:54:02+0800",
+  "checks": {
+    "ui_window_appeared": true,
+    "ui_main_nonblank": true,
+    "ui_settings_opened": true,
+    "ui_page_picture_nonblank": true,
+    "ui_page_codec_nonblank": true,
+    "ui_page_device_nonblank": true,
+    "ui_page_boot_nonblank": true,
+    "ui_page_notify_nonblank": true,
+    "ui_page_look_nonblank": true,
+    "ui_page_manual_nonblank": true,
+    "ui_page_about_nonblank": true,
+    "ui_about_modal_nonblank": true,
+    "ui_manual_modal_nonblank": true,
+    "ui_test_notify_logged": true,
+    "ui_test_notify_no_error": true,
+    "ui_ask_dialog_alive": true,
+    "ui_ask_dialog_nonblank": true,
+    "ui_ask_cancel_keeps_window": true,
+    "ui_ask_quit_exits_0": true,
+    "ui_no_leftover_process": true
+  },
+  "evidence": {
+    "01_main": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_01_main.png",
+      "bytes": 39536,
+      "sha256": "26a80850d5b82ba434b60803a1121968fe615e38df54eed047a8111d1251ab6b",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "02_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_02_settings.png",
+      "bytes": 41242,
+      "sha256": "f7c3ad210b21c698ec91883a730513bc5b36c153b2f42c118e3c33bea9c2eb73",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_picture": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_03_picture.png",
+      "bytes": 38851,
+      "sha256": "6880c40b8b73c92f4ed62f41eb526edd991a6214d247e8da3e2b5ce4ba30055d",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_codec": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_codec.png",
+      "bytes": 35578,
+      "sha256": "d3d644a021b485aac940627e85bd4ba8b32ecace4d951419ae9ea1d5351c208d",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_device": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_device.png",
+      "bytes": 57523,
+      "sha256": "39f8e4490272df6bd723dddb5794341e9717a3523fbf6609dab7a698d9008ee1",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_boot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_boot.png",
+      "bytes": 47401,
+      "sha256": "c074254aa3a85689efc2d56f17499d4b2947b5616a9cc61c247394f9ede046d5",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_notify": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_notify.png",
+      "bytes": 39930,
+      "sha256": "47e06b9efb56f8a673c7f468cc3e55f38b729da7cd5a9b4eb0732b1b9edb8caf",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_look": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_look.png",
+      "bytes": 25244,
+      "sha256": "71b6303a7f88531acc90ec495351da8ec835923b584b8399bc56631d340240c5",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_manual": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_manual.png",
+      "bytes": 41582,
+      "sha256": "77abd4ed73f75a4be5d7bd341340c9cfaee5fe32fef5572e9c4c5fa23a5bc05b",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "page_about": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_04_about.png",
+      "bytes": 60391,
+      "sha256": "ee36f69629fc08556258ff72cebb8659229293fc33b48f044f39b5ad749a3452",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "about_modal": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_05_about_modal.png",
+      "bytes": 85627,
+      "sha256": "4d88a734f7c8a68e06762e38d330847555dd806da83fe06695640b3ca482507b",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "after_about_modal": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_06_after_about_modal.png",
+      "bytes": 60361,
+      "sha256": "76d3de063d8b452aab51804ceb45c8750798f93558d74f8d27ce31aa15256bc6",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "manual_modal": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_07_manual_modal.png",
+      "bytes": 55025,
+      "sha256": "cde0f226f4dac6273169ef5e7d041d6d759d85b01386ef9e5832bd5e125cc15c",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "notify_log": [
+      "15:54:53 发一条测试通知…"
+    ],
+    "notify_page": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_08_notify.png",
+      "bytes": 40039,
+      "sha256": "9629dba9575bab90f59829dd58a8fe825466154ff2aa7a87a4899ef682e21b12",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "boot_page": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_09_boot.png",
+      "bytes": 47393,
+      "sha256": "3cf1aabf6cf6eb8640f87d417c95aa4e1e65364addaf5fca8aa4337153a5d507",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "main_after_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_10_main_after.png",
+      "bytes": 40775,
+      "sha256": "f050522adce24696f627da9daca5a6f1f968f7fcc3f124c5d9ed0439b20c1f28",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "ask_dialog": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_11_ask_close.png",
+      "bytes": 54371,
+      "sha256": "2955487a620ed57d1f3c4e02dc483cc3a7257fb8c46bf1c7de6155d3c2f4362f",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "after_cancel": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_12_after_cancel.png",
+      "bytes": 40775,
+      "sha256": "f050522adce24696f627da9daca5a6f1f968f7fcc3f124c5d9ed0439b20c1f28",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "ask_dialog2": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\ui\\ui_13_ask_close2.png",
+      "bytes": 54371,
+      "sha256": "2955487a620ed57d1f3c4e02dc483cc3a7257fb8c46bf1c7de6155d3c2f4362f",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    }
+  },
+  "finished_at": "2026-12-20T15:55:12+0800"
+}

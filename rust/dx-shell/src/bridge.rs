@@ -392,6 +392,12 @@ pub trait HostBackend {
     }
     /// Persists the current window geometry.
     fn save_geometry(&mut self, _geometry: WindowGeometry) {}
+    /// True when the backend wants the shell to exit on its own (the in-app
+    /// updater sets this once the installer hand-off has been started).
+    /// Polled by the shell on every wake tick.
+    fn wants_quit(&mut self) -> bool {
+        false
+    }
     /// Shell lifecycle notifications.
     fn ui_event(&mut self, _event: UiEvent) {}
     /// Writes a shell-level log line (`err` for denied/unimplemented acts).

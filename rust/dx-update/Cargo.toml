@@ -9,6 +9,9 @@ publish.workspace = true
 
 [dependencies]
 dx-core = { path = "../dx-core" }
+dx-device = { path = "../dx-device" }
+sha2 = "0.11"
+url = "2.5"
 
 [lints]
 workspace = true

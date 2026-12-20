@@ -361,6 +361,11 @@ DroidExtend manual   v2.4.9
     launch.
   . Tick "include pre-releases" on the same page and that check looks at betas too.
     A beta exists to try new things and can be rough -- leave it off if you do not want that.
+  . When a newer version is found an update window appears: click "Download and install"
+    and the program downloads the installer, verifies its size, SHA-256 and file format,
+    then quits, installs silently and reopens the new version. You can also choose
+    "Later" or "Open download page" first.
+
   . Log file: DroidExtend.log in the program folder (once it passes 2 MiB it is kept
     as DroidExtend.log.1 and a fresh file is opened); every line uses local time.  Only
     the regular log is written by default; tick ≡ -> Settings -> Start-up and quit ->

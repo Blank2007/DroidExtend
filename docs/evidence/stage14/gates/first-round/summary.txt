@@ -1,0 +1,6 @@
+fmt: exit=1 suites=0 passed=0 failed=0 ignored=0
+clippy: exit=0 suites=0 passed=0 failed=0 ignored=0
+tests: exit=0 suites=39 passed=1458 failed=0 ignored=4
+xtask-check: exit=101 suites=39 passed=1457 failed=1 ignored=4
+verify-version: exit=0 suites=0 passed=0 failed=0 ignored=0
+tests-en: exit=0 suites=39 passed=1458 failed=0 ignored=4

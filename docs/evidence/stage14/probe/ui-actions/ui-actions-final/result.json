@@ -1,0 +1,48 @@
+{
+  "exe_sha256": "d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb",
+  "checks": {
+    "adb_up": true,
+    "window_appeared": true,
+    "auto_check_logged": true,
+    "auto_check_queried_github": true,
+    "manual_check_logged": true,
+    "manual_check_query_line": true,
+    "cursor_log_start": true,
+    "cursor_log_done": true,
+    "cursor_zip_exists": true,
+    "cursor_zip_valid": true,
+    "usb_driver_missing_log": true,
+    "usb_driver_advice": true,
+    "usb_driver_url_in_log": true,
+    "usb_driver_window_opened": true,
+    "usb_driver_window_closed": true,
+    "linkspeed_started": true,
+    "linkspeed_finished": true,
+    "graceful_quit": true,
+    "clean_shutdown_log": true
+  },
+  "cursor_zip": {
+    "entries": 47,
+    "bad": null,
+    "shapes": 45,
+    "has_log": true,
+    "report_len": 1530,
+    "cursors": 15
+  },
+  "adb_reverse_left": "",
+  "graceful_quit": {
+    "wm_close_sent": true,
+    "dialog_clicked": false,
+    "forced_kill": false,
+    "exit_code": 0,
+    "exit_elapsed_s": 0.4
+  },
+  "usb_driver_window": {
+    "hwnd": 9046574,
+    "title": "无标题 - 个人 - Microsoft​ Edge",
+    "pid": 34904,
+    "closed": true
+  },
+  "pass": 19,
+  "total": 19
+}

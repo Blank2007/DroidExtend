@@ -1,3 +1,12 @@
+v3.2.0  (2026-12-20)
+  • The five UI actions missing since 3.0/3.1 now work like they did in 2.x: "Check for updates / Download and install" on the About page, and "Test the USB cable speed", "Cursor rendering test" and "Install USB driver" on the Device page. Users on 3.0.2 / 3.1.0 have to install 3.2.0 manually once; after that updates work from inside the app.
+  • In-app updates: query GitHub Releases (optionally including pre-releases) -> compare versions -> download the installer -> verify size, SHA-256 and the PE header -> quit and hand over to a silent installer -> reopen the new version automatically. Progress, cancel and retry match 2.x. The check honours the system proxy (IE proxy settings), and updating quits without disabling the virtual-display driver node.
+  • "Test the USB cable speed" takes about 6 seconds: adb reverse lets the phone report how many bytes actually arrived, giving MB/s, Mbps and a suggested bitrate ceiling; if the current bitrate ceiling is higher it is lowered and saved automatically. Running it while streaming warns that the result will be low.
+  • "Cursor rendering test": reads the 15 system cursors and decides for each whether it is an ordinary cursor, a glyph whose backdrop was removed, or nothing to draw; writes a zip report (bitmaps, report.txt and recent log) and opens its folder.
+  • "Install USB driver": when a bundled driver exists it installs it silently with pnputil; otherwise (licensing) it shows the official download page and the tip to switch the phone's USB mode to file transfer / MTP.
+  • The single UAC prompt, windowless background work and two log tiers from 3.1.0 are unchanged.
+
+
 v3.1.0  (2026-12-20)
   • Administrator rights are requested once, at start-up: accept Windows' UAC prompt when you open the program, and installing/repairing the driver, toggling the virtual screen and shutdown all run without further prompts for the rest of that run. If you decline, the program exits and asks again next time.
   • No PowerShell or cmd windows any more: driver install/removal, the virtual-screen switch, autostart, notifications and opening links all use native Windows APIs in the background.

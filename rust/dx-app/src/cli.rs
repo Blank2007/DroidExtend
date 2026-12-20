@@ -33,6 +33,7 @@ pub mod input;
 pub mod media;
 pub mod proto;
 pub mod session;
+pub mod tools;
 
 /// Usage text printed by --help and on usage errors. The header follows the
 /// current stage constants so it never goes stale.

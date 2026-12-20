@@ -1,7 +1,9 @@
 //! Stage 7 CLI and GUI backend contract tests (headless).
 //!
 //! Every case drives dx_app::cli::gui::GuiBackend with headless = true, so no
-//! window, tray, registry, schtasks, adb or display operation is ever started.
+//! window, tray, registry or schtasks operation is ever started; the update and
+//! diagnostic-tool acts only run read-only probes (or fail cleanly) and never
+//! open a browser or Explorer window.
 //! Shell-side envelope handling lives in dx-shell; here we verify that the
 //! application backend honours every act, the settings form, the docs, the
 //! guards, the geometry persistence and the shutdown clean-up.
@@ -10,6 +12,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use dx_app::cli;
 use dx_app::cli::gui::{
@@ -122,22 +125,48 @@ fn os(tokens: &[&str]) -> Vec<OsString> {
     tokens.iter().map(OsString::from).collect()
 }
 
-fn expect_unimplemented(backend: &mut GuiBackend, name: &str) {
-    let reply = act(backend, name, json!({}));
-    assert!(
-        reply.is_object(),
-        "{name} should return an object, got {reply}"
-    );
-    assert_eq!(reply["ok"], json!(false), "{name}: {reply}");
-    assert_eq!(reply["code"], json!("E_UNIMPLEMENTED"), "{name}: {reply}");
-    assert_eq!(reply["unimplemented"], json!(true), "{name}: {reply}");
-    assert!(
-        reply["message"]
-            .as_str()
-            .map(|m| !m.trim().is_empty())
-            .unwrap_or(false),
-        "{name} needs a human readable message: {reply}"
-    );
+/// Polls the log ring until a line contains `needle`; returns all lines.
+fn wait_log_contains(backend: &mut GuiBackend, needle: &str, timeout: Duration) -> Vec<String> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let texts = log_texts(backend);
+        if texts.iter().any(|t| t.contains(needle)) {
+            return texts;
+        }
+        if Instant::now() >= deadline {
+            panic!("log never contained {needle:?} within {timeout:?}: {texts:#?}");
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Waits until one of `needles` shows up (or the timeout passes); returns the log.
+fn wait_log_any(backend: &mut GuiBackend, needles: &[&str], timeout: Duration) -> Vec<String> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let texts = log_texts(backend);
+        if texts.iter().any(|t| needles.iter().any(|n| t.contains(n))) {
+            return texts;
+        }
+        if Instant::now() >= deadline {
+            panic!("log never contained any of {needles:?} within {timeout:?}: {texts:#?}");
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Waits until the shared busy slot is released (worker finished).
+fn wait_not_busy(backend: &mut GuiBackend, timeout: Duration) {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if backend.snapshot()["busy"] == json!(false) {
+            return;
+        }
+        if Instant::now() >= deadline {
+            panic!("backend stayed busy for {timeout:?}");
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 // ----------------------------------------------------------------------------
@@ -918,23 +947,142 @@ fn theme_and_close_action_mapping() {
 }
 
 // ----------------------------------------------------------------------------
-// acts: unimplemented, docs, terms, reset, guards
+// acts: update, tools (linkspeed, cursor check, USB driver), docs, terms, reset, guards
 // ----------------------------------------------------------------------------
 
 #[test]
-fn unfinished_acts_report_e_unimplemented_objects() {
-    let dir = TempDir::new("unimplemented");
+fn install_update_refuses_without_a_checked_update() {
+    let dir = TempDir::new("update-refuse");
     let mut backend = backend_in(&dir);
-    for name in [
-        "checkUpdate",
-        "installUpdate",
-        "linkspeed",
-        "cursorCheck",
-        "installUsbDriver",
-    ] {
-        expect_unimplemented(&mut backend, name);
+    set_language(&mut backend, "zh");
+    assert_eq!(act(&mut backend, "installUpdate", json!({})), json!(false));
+    assert!(has_log(&mut backend, "还没检查到可用的新版本。"));
+    let snap = backend.snapshot();
+    assert_eq!(snap["upd"]["state"], json!("idle"));
+    assert_eq!(snap["update"], json!(null));
+    assert_eq!(snap["busy"], json!(false));
+    // installUpdate never takes the worker slot, so other acts still run.
+    assert_eq!(act(&mut backend, "installUpdate", json!({})), json!(false));
+}
+
+#[test]
+fn check_update_starts_and_reports_a_result() {
+    let dir = TempDir::new("update-check");
+    let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
+    assert_eq!(act(&mut backend, "checkUpdate", json!({})), json!(true));
+    wait_log_contains(
+        &mut backend,
+        "正在向 GitHub 查询最新版本",
+        Duration::from_secs(10),
+    );
+    let texts = wait_log_any(
+        &mut backend,
+        &["检查更新失败：", "已是最新版本 v", "发现新版本 v"],
+        Duration::from_secs(30),
+    );
+    if texts.iter().any(|t| t.contains("检查更新失败：")) {
+        // Offline CI: the manual check must explain itself through updMsg.
+        let snap = backend.snapshot();
+        assert_eq!(snap["updMsg"]["kind"], json!("error"));
+        assert!(snap["updMsg"]["text"]
+            .as_str()
+            .unwrap_or("")
+            .contains("查询 GitHub 失败："));
+    } else {
+        let snap = backend.snapshot();
+        let (kind, text) = match (
+            snap["updMsg"]["kind"].as_str(),
+            snap["updMsg"]["text"].as_str(),
+        ) {
+            (Some(k), Some(t)) => (k, t),
+            other => panic!("nothing newer: {other:?}"),
+        };
+        assert!(
+            kind == "latest" || snap["update"].is_object(),
+            "unexpected result kind={kind} update={}",
+            snap["update"]
+        );
+        assert!(
+            text.contains("已经是最新版本") || text.is_empty(),
+            "unexpected updMsg text: {text}"
+        );
     }
-    assert!(has_log(&mut backend, "未实现"));
+    let snap = backend.snapshot();
+    assert_eq!(
+        snap["busy"],
+        json!(false),
+        "check must not hold worker slot"
+    );
+}
+
+#[test]
+fn cursor_check_writes_a_report_zip() {
+    let dir = TempDir::new("cursor-check");
+    let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
+    assert_eq!(act(&mut backend, "cursorCheck", json!({})), json!(true));
+    let texts = wait_log_contains(
+        &mut backend,
+        "光标绘制报告已生成：",
+        Duration::from_secs(30),
+    );
+    assert!(texts.iter().any(|t| t.contains("—— 光标绘制检测 ——")));
+    assert!(texts.iter().any(|t| t.contains("不会换掉你正在用的光标")));
+    assert!(texts.iter().any(|t| t.contains("把这个 zip 发给开发者")));
+    let line = texts
+        .iter()
+        .find(|t| t.contains("光标绘制报告已生成："))
+        .expect("line");
+    let path = line
+        .split("光标绘制报告已生成：")
+        .nth(1)
+        .expect("path after marker")
+        .trim()
+        .to_string();
+    assert!(path.contains("diagnostics"), "{path}");
+    assert!(path.contains("cursor-report-"), "{path}");
+    assert!(path.ends_with(".zip"), "{path}");
+    let bytes = fs::read(&path).unwrap_or_else(|e| panic!("report zip {path}: {e}"));
+    assert!(
+        bytes.starts_with(b"PK\x03\x04"),
+        "report must be a zip archive"
+    );
+    wait_log_contains(&mut backend, "—— 检测结束 ——", Duration::from_secs(10));
+    wait_not_busy(&mut backend, Duration::from_secs(10));
+}
+
+#[test]
+fn linkspeed_reports_missing_adb_as_a_failure() {
+    let dir = TempDir::new("linkspeed");
+    let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
+    assert_eq!(act(&mut backend, "linkspeed", json!({})), json!(true));
+    let texts = wait_log_contains(&mut backend, "链路测速失败", Duration::from_secs(15));
+    assert!(
+        texts.iter().any(|t| t.contains("链路测速失败: ")),
+        "legacy failure line missing: {texts:#?}"
+    );
+    wait_not_busy(&mut backend, Duration::from_secs(10));
+}
+
+#[test]
+fn install_usb_driver_explains_missing_bundled_driver() {
+    let dir = TempDir::new("usb-driver");
+    let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
+    assert_eq!(
+        act(&mut backend, "installUsbDriver", json!({})),
+        json!(true)
+    );
+    let texts = wait_log_contains(
+        &mut backend,
+        "本程序没有随包提供 USB 驱动",
+        Duration::from_secs(15),
+    );
+    assert!(texts.iter().any(|t| t.contains("先试试这个")));
+    wait_not_busy(&mut backend, Duration::from_secs(10));
+    assert_eq!(backend.snapshot()["busy"], json!(false));
 }
 
 #[test]

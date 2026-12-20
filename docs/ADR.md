@@ -2,7 +2,7 @@
   <b>简体中文</b> · <a href="ADR.en.md">English</a>
 </p>
 
-# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-015）
+# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-016）
 
 > **阶段 0 基线文档（2026-12-15）**。依据 [Rust迁移深度审计报告.md](Rust迁移深度审计报告.md) 的 §7.4、§7.5、§7.6、§9、§11，以及用户已接受的 §11 十四项推荐默认（下称“已接受默认”）撰写。本文只记录决策，不重复审计报告的证据链，也不新增实测结论；凡依赖真机或运行时的结论，均在“验证 / 回滚”中标注为阶段门禁。
 
@@ -32,6 +32,7 @@
 | ADR-013 | 预发布 / 更新语义、回滚与安装回执 | 阶段 0 接受（阶段 9 卸载保留数据与自启清理；阶段 10 3.0.0 切换并保留 2.4.9 回退；阶段 11 发布工具迁入 `xtask release` / `auto-release`；阶段 12 修复 2.4.x 应用内更新并发布 3.0.2；更新链与回执仍为 GAP） | 阶段 0、9、10、11、12 |
 | ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过；3.0.2 已于 2026-12-19 21:52:35 +08 发布，release id `489128311`） | 阶段 12 |
 | ADR-015 | 启动时一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档 | 已接受（阶段 13 已实施；3.1.0 已于 2026-12-20 发布） | 阶段 13 |
+| ADR-016 | 补齐程序内更新链与三个设备诊断工具（3.2.0） | 已接受（阶段 14 已实施；3.2.0 发布事实发布后回填） | 阶段 14 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -522,6 +523,27 @@
 
 **验证 / 回滚**：门禁 39 suites / 1388 passed；探针 28/28 与 34/34；全量真机 e2e 163/163；扩展屏 UAC 自提权真机 21/22（唯一失败为非提权探针 `WM_CLOSE` 被 UIPI 拦截）与用户手动关窗 5/5（`consent.exe` 全程 1 次，流中与关窗 0 次）；GUI 稳定性 1260 s / 2400 s 提前结束（4 次交互正常、存活）；独立 verifier 带条件 PASS（BLOCKER 0，MAJOR-1 已修，MINOR-1 接受，MINOR-2 误判已澄清）。回滚：改动集中在 `win.rs`、`vdd.rs`、`gui.rs`、日志与设置，`--no-elevate` 可禁用自提权；3.0.2/3.0.1/3.0.0/2.4.9 安装包、分支与 tag 保留，覆盖安装可回退。发布：3.1.0 正式版（versionCode 79）于 2026-12-20 03:10:16 +08 由 `cargo xtask release` 发布（GitHub Release [`v3.1.0`](https://github.com/Blank2007/DroidExtend/releases/tag/v3.1.0)，release id `489368747`，`prerelease=false`、`draft=false`，`latest=v3.1.0`；发布提交 `87b20ae`，tag `v3.1.0`，6 资产 API size/digest 与本地一致；`Rust CI` run `50527994026` success）；发布后仅回填 docs，已发布 ZIP 与 `dist/` 快照不改写（见 `docs/evidence/stage13/release/release-record.md`）。
 
+## ADR-016 补齐程序内更新链与三个设备诊断工具（3.2.0）
+
+**状态**：已接受（阶段 14 已实施；3.2.0 发布事实发布后回填）。
+
+**背景**：用户反馈（2026-12-20）：在 3.0.2 点「检查更新」报「act checkUpdate 未实现: 操作 checkUpdate 在当前 Rust 宿主中尚未实现」，并要求所有历史功能像 2.x 一样完整可用。3.0/3.1 的 GUI act 分发中 `checkUpdate`、`installUpdate`、`linkspeed`、`cursorCheck`、`installUsbDriver` 五个入口仍返回 `E_UNIMPLEMENTED`；2.4.9 旧 Python 宿主已有完整实现（旧源码 `D:\probe_test\stage14\oldhost\`）。阶段 14 补齐这五项并把行为对齐 2.4.9，同时保持 3.x 的 Rust 宿主、隐藏子进程与本地时间日志约束。
+
+**决策**：
+
+1. **程序内更新链**：`rust/dx-update` 从脚手架变为完整实现——自研 WinHTTP FFI（不引入第三方 HTTP 依赖）查询 GitHub Releases API 并下载安装包；手动跟随重定向（最多 10 跳）并逐跳校验域名白名单；按 2.4.9 的 `ver_key` 排序选发布（`check_prerelease` 决定是否包含预发布）；下载前校验 SHA-256 为 64 位十六进制（优先 GitHub API `digest`，否则回退解析发布正文「校验」表），流式写入 `.part` 临时文件（256 KB 块、进度回调、可取消、200 MB 上限），校验 SHA-256 / 大小 / MZ / PE 头后原子改名；代理顺序为环境变量 > IE 系统代理（`WinHttpGetIEProxyConfigForCurrentUser`，不实现 PAC）> 直连；`update_dir` 保留自定义目录、环境变量展开与 `~`，不可写时回退。安装交接 `run_installer` 写入 `apply_update.ps1`（沿用 2.4.9 的模板与引号规则，隐藏启动），脚本等待当前 PID 退出（≤180 s）→ 以 `/SILENT /NORESTART /DIR=<install_dir>` 静默运行安装包 → 重启新 exe → 删除安装包/脚本 → 写 `apply_update.log`；更新退出跳过 VDD 节点禁用（保留 `release_display` / adb 清理）。
+2. **更新交接与界面**：`dx-shell` 的 `HostBackend` 新增 `wants_quit` 默认方法，宿主每 50 ms 轮询，为真时 `begin_shutdown(Quit)` 走正常退出；GUI 启动约 3 秒后，若 `settings.check_updates` 开启且条款已接受则自动检查一次（含测试版按 `check_prerelease`），发现新版发托盘通知，未投屏且 `settings.update_offered` 未记录过时弹窗一次；手动检查结果走 `updMsg`（`latest` / `error`）；安装状态机 `idle` / `downloading` / `installing` / `quitting` / `error` 与旧 `app.js` 界面对接；缺少安装包时打开下载页。
+3. **数据线测速（`linkspeed`）**：约 6 秒内通过 `adb reverse tcp:27199` 让手机执行 `toybox nc 127.0.0.1 27199 | wc -c` 回传统计，主机连接 `127.0.0.1:27199` 持续发送 64 KB `0x5a` 块直到 6 秒或 256 MB，再读回手机收到字节数；日志输出「链路实测: 93.24 MB/s = 745.9 Mbps（手机收到 256.0 MB / 2.7s）」与「链路 745.9 Mbps（USB 3.x 级别）→ 建议码率上限不超过 559 Mbps」（UI 探针；测速探针实测 505.4 Mbps → 379 Mbps）；码率上限 `cap = max(2, floor(mbps * 0.75))`，若当前 `bitrate_mbps` 更高则自动下调、保存并记「当前码率上限高于链路可承载，已自动下调到 N Mbps」；投屏中提示结果会偏低；使用 Winsock 前必须先 `WSAStartup`（已修复）。
+4. **光标绘制检测（`cursorCheck`）**：读取 15 个系统光标（`LoadCursorW` / `GetIconInfo` / `GetDIBits` / `GetBitmapBits`），按 2.4.9 算法判定 KEEP / FIXED / DROP（底板比例 0.45 / 0.85、opaque 200 等阈值），生成 `<data_dir>/diagnostics/cursor-report-YYYYMMDD-HHMMSS.zip`（45 个形状文件 + CRLF 的 `report.txt` + `profile.json` + 最近 400 行 `log.txt`），并打开目录提示发给开发者；实测 15 光标 / 47 条目 / 45 shapes / testzip None / 报告 1,530 B。
+5. **USB 驱动安装（`installUsbDriver`）**：若随包存在 `<root>/tools/usb_driver/android_winusb.inf`，隐藏调用 `pnputil /add-driver <inf> /install`；本仓库因授权原因不随包提供该驱动，此时日志输出「本程序没有随包提供 USB 驱动（授权原因），请从这里下载安装：https://developer.android.com/studio/run/win-usb」与「先试试这个：手机下拉通知栏，把「USB 用途」改成「传输文件 / MTP」…」，并打开官方 URL。1.8.7 的 `vdd_install_cmd.bat` 备用路径仍保留。
+6. **版本与范围**：3.2.0 / versionCode 80（`APP_DATE=2026-12-20`）；不修改 Android Java 逻辑（仅版本号）；`STAGE` 常量保持历史值 7。
+
+**影响**：3.0/3.1 遗留的五个 `E_UNIMPLEMENTED` 界面入口全部可用，交互与文案对齐 2.4.9；程序内更新从此端到端可用（检查 → 下载 → 校验 → 交接安装 → 退出重启 → 清理），但仍依赖 GitHub API 的 `sha256` 与发布正文校验表，代码签名与安装回执（ADR-008）仍未实施；`dx-app-3.2.0.exe` 由 3.1.0 的 4.90 MB 增至 5.45 MB。重要边界：当前用户安装的 3.0.2（如 `D:\DroidExtend`）本身没有更新实现，**必须手动安装一次 3.2.0**，之后程序内更新才可用；IE 代理不支持 PAC；`linkspeed` 需要手机具备 `toybox nc`；USB 驱动因授权不随包；`settings.json` 旧键保留。
+
+**验证 / 回滚**：2026-12-20 最终门禁：`cargo fmt --all -- --check`、`cargo clippy --offline --workspace --all-targets -- -D warnings`、`cargo test --offline --workspace`（39 suites / 1458 passed / 0 failed / 4 ignored）、`verify-version`（3.2.0 / versionCode 80 / 24 literals）与 `DX_SYSTEM_LANG=en` 全量测试均通过；`xtask check` 未在最终轮重跑，首轮 1 项失败系 xtask TMP 隔离目录的 Low 完整性级别使 `dx-update` 安装测试挂起，属环境限制（verifier ENV-1）。最终 exe 上 GUI 自动化探针 `probe_ui_actions_final` **19/19**（自动/手动检查、光标 zip、USB 驱动文案与 URL、测速 93.24 MB/s = 745.9 Mbps → 559 Mbps 自动下调）、`probe_linkspeed_final` **8/8**（505.4 Mbps → 379 Mbps）、全量镜像 e2e **163/163**、真实更新链（3.0.9 测试构建 → 已发布 3.1.0）**27/28**（唯一 FAIL 为 3.1.0 旧构建无自动检查日志，属预期）；40 分钟稳定性按用户要求未重跑（沿用阶段 13 的 21 分钟记录）；独立 verifier 结论「带条件 PASS」（BLOCKER 0；ENV-1、MINOR-1 日志级别、MINOR-2 证据边界不阻塞）。回滚：改动集中在 `rust/dx-update`、`rust/dx-app/src/cli/{gui.rs,tools.rs}`、`rust/dx-shell` 桥接与 `app.js`；`checkUpdate` / `installUpdate` 等入口可随旧构建回退；3.1.0、3.0.2、3.0.1、3.0.0 与 2.4.9 安装包、分支与 tag 均保留，覆盖安装可回退；`settings.json` 旧键保留。
+
+**发布（待回填）**：3.2.0 发布事实（GitHub Release 链接与 release id、发布提交与 tag、6 资产大小与 SHA-256、`Rust CI` 结果、发布后仅回填 docs 的说明）待发布后回填。
+
 ## 与 §11 十四项已接受默认的对应
 
 | 默认项 | 摘要 | 落实位置 |
@@ -544,7 +566,7 @@
 ## 变更控制与复核
 
 - 本文件是阶段 0 决策基线；每个 ADR 的状态变化与实施分支定案（如标题栏、脚本或原生后端、shim 或 Rust IPC、证书可用性、helper 可行性）以“修订记录”方式补充，必要时新开 ADR 取代旧项并标注被取代关系。
-- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）；未通过门禁不得进入下一阶段（§9.3）。
+- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）、阶段 14（程序内更新链/数据线测速/光标检测/USB 驱动与 3.2.0）；未通过门禁不得进入下一阶段（§9.3）。
 - 证据要求：每个阶段报告必须给出实际运行的测试/基准/真机结果；未测项标注“未验证”，不得用“已编译”代替；性能数据必须附环境、哈希、链路与原始样本（§10）。
 - 回滚总则：每阶段独立 tag；阶段 10 前旧 Python 主机与旧安装包始终可回退；协议保持向后兼容；配置/数据迁移前备份；VDD 驱动不卸载（§9.3）。
 - 语言与格式：遵循 AGENTS，新增文档中英双语；本文与 [ADR.en.md](ADR.en.md) 内容对应，格式遵循仓库 docs 门禁（UTF-8 无 BOM、LF、无 tab、无行尾空白、标题不跳级、结尾单换行、表格列一致）。

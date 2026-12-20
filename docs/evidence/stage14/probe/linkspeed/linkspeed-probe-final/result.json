@@ -1,0 +1,19 @@
+{
+  "exe_sha256": "d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb",
+  "checks": {
+    "adb_up": true,
+    "window": true,
+    "verified_line": true,
+    "verdict_line": true,
+    "cap_downscale_logged": true,
+    "bitrate_cap_saved": true,
+    "reverse_removed": true,
+    "exit": true
+  },
+  "match": "链路实测: 63.18 MB/s = 505.4 Mbps（手机收到 256.0 MB / 4.1s）",
+  "verdict": "链路 505.4 Mbps（USB 3.x 级别）→ 建议码率上限不超过 379 Mbps",
+  "cap": 379,
+  "saved_bitrate": 379,
+  "pass": 8,
+  "total": 8
+}

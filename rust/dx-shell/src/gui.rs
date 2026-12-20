@@ -520,6 +520,10 @@ fn poll_channels(
         }
     }
     let mut s = state.borrow_mut();
+    if s.backend.wants_quit() {
+        let _ = s.close.on_quit_chosen();
+        begin_shutdown(&mut s, ShutdownReason::Quit);
+    }
     if let CloseState::Asking { .. } = s.close.state() {
         let now = s.now_ms();
         if s.close.on_ask_timeout(now) == CloseDecision::HideToTray {

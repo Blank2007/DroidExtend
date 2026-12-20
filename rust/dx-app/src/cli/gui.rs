@@ -52,6 +52,7 @@ use dx_shell::{
     ShutdownReason, ThemePreference, UiEvent, WindowGeometry,
 };
 
+use super::tools;
 use super::CliRun;
 
 /// Application release date shown next to the version in the page footer,
@@ -62,7 +63,7 @@ use super::CliRun;
 /// patched at runtime with the real workspace version ([VERSION]) and this
 /// date. Update this constant together with the workspace version when
 /// cutting a release.
-pub const APP_DATE: &str = "2026-12-19";
+pub const APP_DATE: &str = "2026-12-20";
 /// Version of the privacy policy / terms document (persisted in settings).
 pub const PRIVACY_VERSION: &str = "1";
 /// Maximum number of log lines kept in memory.
@@ -384,6 +385,12 @@ struct AskRec {
     answer: Option<bool>,
 }
 
+/// An automatic update offer waiting to be shown by the GUI thread.
+struct AutoUpdateOffer {
+    key: String,
+    info: Value,
+}
+
 struct Inner {
     logs: VecDeque<LogLine>,
     seq: u64,
@@ -411,6 +418,19 @@ struct Inner {
     update: Value,
     upd: Value,
     upd_msg: Value,
+    /// True while the background release check is running.
+    upd_check_busy: bool,
+    /// True while the update download / installer handoff is running.
+    upd_dl_busy: bool,
+    /// Set once the installer has been launched; the shell quits and the
+    /// shutdown path skips disabling the VDD device node (legacy `skip_vdd_off`).
+    quit_for_update: bool,
+    /// Automatic check result waiting for the next `snapshot` tick.
+    upd_auto_pending: Option<AutoUpdateOffer>,
+    /// Bitrate cap requested by the linkspeed tool; applied on the GUI thread.
+    pending_bitrate_cap: Option<u32>,
+    /// Last known `settings.bitrate_mbps`, readable from worker threads.
+    bitrate_mbps: u32,
 }
 
 struct Shared {
@@ -457,6 +477,12 @@ impl Shared {
                 update: Value::Null,
                 upd: json!({"state": "idle"}),
                 upd_msg: Value::Null,
+                upd_check_busy: false,
+                upd_dl_busy: false,
+                quit_for_update: false,
+                upd_auto_pending: None,
+                pending_bitrate_cap: None,
+                bitrate_mbps: 0,
             }),
             cond: Condvar::new(),
             logger: None,
@@ -560,26 +586,52 @@ impl Shared {
 // ----------------------------------------------------------------------------
 
 #[derive(Clone)]
-struct Ctx {
-    root: PathBuf,
-    data_dir: PathBuf,
+pub(crate) struct Ctx {
+    pub(crate) root: PathBuf,
+    pub(crate) data_dir: PathBuf,
     resolver: PathResolver,
-    lang: &'static str,
+    pub(crate) lang: &'static str,
     shared: Arc<Shared>,
+    /// True when the backend runs without a window (tests never open apps).
+    pub(crate) headless: bool,
 }
 
 impl Ctx {
-    fn log(&self, level: &str, msg: &str) {
+    pub(crate) fn log(&self, level: &str, msg: &str) {
         self.shared.log(level, msg);
     }
 
-    fn adb(&self) -> Result<Adb, String> {
+    pub(crate) fn adb(&self) -> Result<Adb, String> {
         Adb::new(AdbConfig::from_root(&self.root))
             .map_err(|e| format!("{}: {e}", pick(self.lang, "adb 不可用", "adb unavailable")))
     }
 
-    fn display(&self) -> DisplayBackend {
+    pub(crate) fn display(&self) -> DisplayBackend {
         DisplayBackend::from_resolver(&self.resolver)
+    }
+
+    /// True while a screen stream is running (used by the linkspeed tool).
+    pub(crate) fn streaming(&self) -> bool {
+        lock_inner(&self.shared).streaming
+    }
+
+    /// Most recent log lines in the legacy `[HH:MM:SS] message` form.
+    pub(crate) fn recent_log_lines(&self, limit: usize) -> Vec<String> {
+        let g = lock_inner(&self.shared);
+        let start = g.logs.len().saturating_sub(limit);
+        g.logs
+            .iter()
+            .skip(start)
+            .map(|l| format!("[{}] {}", l.t, l.m))
+            .collect()
+    }
+
+    /// Requests a bitrate cap from the linkspeed tool. Returns true when the
+    /// current setting is above the cap and will be lowered by the GUI thread.
+    pub(crate) fn apply_bitrate_cap(&self, cap: u32) -> bool {
+        let mut g = lock_inner(&self.shared);
+        g.pending_bitrate_cap = Some(cap);
+        g.bitrate_mbps > cap
     }
 }
 
@@ -649,6 +701,8 @@ pub struct GuiBackend {
     headless: bool,
     background_started: bool,
     stop_probe: Arc<AtomicBool>,
+    started_at: Instant,
+    auto_update_checked: bool,
 }
 
 impl GuiBackend {
@@ -692,6 +746,10 @@ impl GuiBackend {
         let system_lang = detect_system_language();
         let lang = resolve_code(&settings.language, system_lang);
         let system_dark = detect_system_dark();
+        {
+            let mut g = lock_inner(&shared);
+            g.bitrate_mbps = settings.bitrate_mbps;
+        }
         let backend = Self {
             resolver,
             settings,
@@ -707,6 +765,8 @@ impl GuiBackend {
             headless,
             background_started: false,
             stop_probe: Arc::new(AtomicBool::new(false)),
+            started_at: Instant::now(),
+            auto_update_checked: false,
         };
         backend.log("info", &format!("DroidExtend v{VERSION} 启动"));
         backend
@@ -738,6 +798,7 @@ impl GuiBackend {
             resolver: self.resolver.clone(),
             lang: self.lang,
             shared: Arc::clone(&self.shared),
+            headless: self.headless,
         }
     }
 
@@ -852,6 +913,185 @@ impl GuiBackend {
             let mut g = lock_inner(&shared);
             g.busy = false;
         });
+        true
+    }
+
+    /// Applies a bitrate cap requested by the linkspeed tool.
+    fn pump_bitrate_cap(&mut self) {
+        let cap = lock_inner(&self.shared).pending_bitrate_cap.take();
+        if let Some(cap) = cap {
+            if self.settings.bitrate_mbps > cap {
+                self.settings.bitrate_mbps = cap;
+                let _ = self.save_now();
+                self.log(
+                    "err",
+                    &format!("当前码率上限高于链路可承载，已自动下调到 {cap} Mbps"),
+                );
+            }
+        }
+    }
+
+    /// Starts the automatic update check once per run, a few seconds after
+    /// start-up, when the setting is enabled and the terms are accepted.
+    fn maybe_auto_check_update(&mut self) {
+        if self.headless || self.auto_update_checked || !self.background_started {
+            return;
+        }
+        if self.started_at.elapsed() < Duration::from_secs(3) {
+            return;
+        }
+        self.auto_update_checked = true;
+        if !self.settings.check_updates || self.terms_pending() {
+            return;
+        }
+        let _ = self.start_check_update(false);
+    }
+
+    /// Shows an automatic update offer, at most once per version per run, and
+    /// never while streaming (the legacy host skipped the dialog then).
+    fn pump_auto_update(&mut self) {
+        let pending = {
+            let mut g = lock_inner(&self.shared);
+            g.upd_auto_pending.take()
+        };
+        let Some(pending) = pending else {
+            return;
+        };
+        let streaming = {
+            let g = lock_inner(&self.shared);
+            g.streaming
+        };
+        if streaming || self.settings.update_offered == pending.key {
+            return;
+        }
+        self.settings.update_offered = pending.key;
+        let _ = self.save_now();
+        let mut g = lock_inner(&self.shared);
+        g.update = pending.info;
+    }
+
+    /// Starts a release check on a detached thread; returns whether it started.
+    fn start_check_update(&mut self, manual: bool) -> bool {
+        {
+            let mut g = lock_inner(&self.shared);
+            if g.upd_check_busy {
+                drop(g);
+                if manual {
+                    self.log("info", "上一次检查还没结束，稍等一下。");
+                }
+                return false;
+            }
+            g.upd_check_busy = true;
+        }
+        let ctx = self.ctx();
+        let shared = Arc::clone(&self.shared);
+        let prerelease = self.settings.check_prerelease;
+        let notify = !self.headless && self.settings.notify && self.settings.notify_update;
+        let lang = self.lang;
+        let spawned = thread::Builder::new()
+            .name("dx-upd-check".into())
+            .spawn(move || task_check_update(ctx, shared, manual, prerelease, notify, lang));
+        if spawned.is_err() {
+            let mut g = lock_inner(&self.shared);
+            g.upd_check_busy = false;
+            drop(g);
+            self.log("err", "检查更新失败：无法启动检查线程");
+            return false;
+        }
+        true
+    }
+
+    /// Starts downloading and applying the update found by the last check.
+    fn start_install_update(&mut self) -> bool {
+        let (busy, info) = {
+            let g = lock_inner(&self.shared);
+            (g.upd_dl_busy, g.update.clone())
+        };
+        if busy {
+            self.log("err", "上一次更新还没结束，稍等一下。");
+            return false;
+        }
+        let latest = info
+            .get("latest")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        if latest.is_empty() {
+            self.log("err", "还没检查到可用的新版本。");
+            return false;
+        }
+        let page_url = info
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let setup = info.get("setup").filter(|v| !v.is_null());
+        let setup_url = setup
+            .and_then(|s| s.get("url"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        if setup.is_none() || setup_url.is_empty() {
+            self.log("err", "这一版没有附带安装包，只能打开下载页面。");
+            let target = if page_url.is_empty() {
+                dx_update::RELEASES_URL
+            } else {
+                page_url.as_str()
+            };
+            let _ = self.open_url(target);
+            return false;
+        }
+        let (name, size, sha256) = match setup {
+            Some(s) => (
+                s.get("name")
+                    .and_then(Value::as_str)
+                    .filter(|n| !n.is_empty())
+                    .map(str::to_string)
+                    .unwrap_or_else(|| format!("DroidExtend-Setup-{latest}.exe")),
+                s.get("size").and_then(Value::as_u64).unwrap_or(0),
+                s.get("sha256")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            ),
+            None => unreachable!("setup checked above"),
+        };
+        {
+            let mut g = lock_inner(&self.shared);
+            g.upd_dl_busy = true;
+            g.upd = json!({"state": "downloading", "done": 0, "total": size, "error": ""});
+        }
+        let work_dir = dx_update::update_dir(&self.settings.update_dir, &self.data_dir);
+        let exe = std::env::current_exe().unwrap_or_else(|_| self.root.join("DroidExtend.exe"));
+        let install_dir = exe
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| self.root.clone());
+        let ctx = self.ctx();
+        let shared = Arc::clone(&self.shared);
+        let spawned = thread::Builder::new()
+            .name("dx-upd-dl".into())
+            .spawn(move || {
+                task_install_update(
+                    ctx,
+                    shared,
+                    name,
+                    setup_url,
+                    size,
+                    sha256,
+                    work_dir,
+                    install_dir,
+                    exe,
+                );
+            });
+        if spawned.is_err() {
+            let mut g = lock_inner(&self.shared);
+            g.upd_dl_busy = false;
+            g.upd = json!({"state": "error", "done": 0, "total": 0, "error": "无法启动下载线程"});
+            drop(g);
+            self.log("err", "更新没有继续下去：无法启动下载线程");
+            return false;
+        }
         true
     }
 
@@ -1401,6 +1641,9 @@ impl GuiBackend {
             if !ok {
                 return false;
             }
+        }
+        if field == "bitrate" {
+            lock_inner(&self.shared).bitrate_mbps = self.settings.bitrate_mbps;
         }
         if field == "autostart" && !self.settings.autostart && self.settings.auto_stream {
             self.settings.auto_stream = false;
@@ -2596,6 +2839,201 @@ fn probe_hint(ctx: &Ctx) -> String {
 // worker tasks for the remaining acts
 // ----------------------------------------------------------------------------
 
+/// Background release check: logs the outcome and either stores the manual
+/// result on the backend or queues the automatic offer for the next snapshot.
+fn task_check_update(
+    ctx: Ctx,
+    shared: Arc<Shared>,
+    manual: bool,
+    prerelease: bool,
+    notify: bool,
+    lang: &'static str,
+) {
+    let cur = VERSION;
+    if prerelease {
+        ctx.log("info", "正在向 GitHub 查询最新版本（含测试版）…");
+    } else {
+        ctx.log("info", "正在向 GitHub 查询最新版本…");
+    }
+    let result = dx_update::check(cur, prerelease);
+    {
+        let mut g = lock_inner(&shared);
+        g.upd_check_busy = false;
+    }
+    let update = match (result.ok, result.update) {
+        (true, Some(update)) => update,
+        (true, None) => {
+            let msg = pick(
+                lang,
+                "GitHub 返回的内容无法识别",
+                "unrecognised GitHub response",
+            );
+            report_check_failure(&ctx, &shared, manual, msg);
+            return;
+        }
+        (false, _) => {
+            let raw = result.error.trim();
+            let msg = if raw.is_empty() {
+                pick(lang, "未知错误", "unknown error")
+            } else {
+                raw
+            };
+            report_check_failure(&ctx, &shared, manual, msg);
+            return;
+        }
+    };
+    if !result.newer {
+        ctx.log("ok", &format!("已是最新版本 v{cur}。"));
+        if manual {
+            let mut g = lock_inner(&shared);
+            g.upd_msg = json!({
+                "kind": "latest",
+                "at": now_unix_ms() as f64 / 1000.0,
+                "text": format!("已经是最新版本 v{cur}。"),
+            });
+        }
+        return;
+    }
+    let tag = if update.pre {
+        pick(lang, "（测试版）", " (beta)")
+    } else {
+        ""
+    };
+    let latest = update.latest.clone();
+    ctx.log(
+        "ok",
+        &format!("发现新版本 v{latest}{tag}（当前 v{cur}）：{}", update.url),
+    );
+    let info = update.to_json();
+    if manual {
+        let mut g = lock_inner(&shared);
+        g.update = info;
+        return;
+    }
+    if notify {
+        let (title, body) = if lang == "en" {
+            (
+                format!("DroidExtend v{latest}{tag} is ready"),
+                format!("You are on v{cur}. Check for updates installs it now."),
+            )
+        } else {
+            (
+                format!("DroidExtend v{latest}{tag} 可以用了"),
+                format!("你现在是 v{cur}。「检查更新」可以现在就装。"),
+            )
+        };
+        if toast(&title, &body).is_err() {
+            ctx.log("err", "通知发送失败");
+        }
+    }
+    let key = format!("{latest}{tag}");
+    let mut g = lock_inner(&shared);
+    g.upd_auto_pending = Some(AutoUpdateOffer { key, info });
+}
+
+fn report_check_failure(ctx: &Ctx, shared: &Arc<Shared>, manual: bool, error: &str) {
+    let one_line = error.replace('\n', " ");
+    ctx.log("err", &format!("检查更新失败：{one_line}"));
+    if manual {
+        let mut g = lock_inner(shared);
+        g.upd_msg = json!({
+            "kind": "error",
+            "at": now_unix_ms() as f64 / 1000.0,
+            "text": format!(
+                "查询 GitHub 失败：{one_line}\n\n（离线或被墙都不影响正常使用，可以手动打开：{}）",
+                dx_update::RELEASES_URL
+            ),
+        });
+    }
+}
+
+/// Downloads the verified installer and hands it off to the hidden apply
+/// script; on success asks the shell to quit (skipping the VDD node disable).
+#[allow(clippy::too_many_arguments)]
+fn task_install_update(
+    ctx: Ctx,
+    shared: Arc<Shared>,
+    name: String,
+    url: String,
+    size: u64,
+    sha256: String,
+    work_dir: PathBuf,
+    install_dir: PathBuf,
+    exe: PathBuf,
+) {
+    if let Err(err) = fs::create_dir_all(&work_dir) {
+        report_update_failure(&ctx, &shared, &format!("无法创建更新目录：{err}"));
+        return;
+    }
+    let dest = work_dir.join(&name);
+    ctx.log(
+        "info",
+        &format!("开始下载 {name}（{size} 字节）到 {}…", work_dir.display()),
+    );
+    let shared_prog = Arc::clone(&shared);
+    let mut on_progress = |done: u64, total: u64| {
+        let total = if total > 0 { total } else { size };
+        let mut g = lock_inner(&shared_prog);
+        g.upd = json!({"state": "downloading", "done": done, "total": total, "error": ""});
+    };
+    let shared_cancel = Arc::clone(&shared);
+    let cancel = move || {
+        let g = lock_inner(&shared_cancel);
+        g.closing
+    };
+    let res = dx_update::download(&url, &dest, &sha256, size, &mut on_progress, &cancel);
+    if !res.ok {
+        let msg = res.error.replace('\n', " ");
+        report_update_failure(&ctx, &shared, &msg);
+        return;
+    }
+    let path = res.path;
+    ctx.log(
+        "ok",
+        &format!(
+            "下载完成并通过校验：{}（sha256 {}）",
+            path.display(),
+            res.sha256
+        ),
+    );
+    {
+        let mut g = lock_inner(&shared);
+        g.upd = json!({"state": "installing", "done": size, "total": size, "error": ""});
+    }
+    let pid = std::process::id();
+    match dx_update::run_installer(&path, &exe, pid, &install_dir, &work_dir) {
+        Ok(script) => {
+            ctx.log(
+                "ok",
+                &format!("即将退出，由 {} 安装新版本并重新启动。", script.display()),
+            );
+            let mut g = lock_inner(&shared);
+            g.upd_dl_busy = false;
+            g.quit_for_update = true;
+            g.upd = json!({"state": "quitting", "done": size, "total": size, "error": ""});
+        }
+        Err(err) => {
+            let msg = err.replace('\n', " ");
+            let msg = if msg.is_empty() {
+                "安装程序没能启动".to_string()
+            } else {
+                msg
+            };
+            report_update_failure(&ctx, &shared, &msg);
+        }
+    }
+}
+
+fn report_update_failure(ctx: &Ctx, shared: &Arc<Shared>, msg: &str) {
+    let msg = msg.replace('\n', " ");
+    {
+        let mut g = lock_inner(shared);
+        g.upd_dl_busy = false;
+        g.upd = json!({"state": "error", "done": 0, "total": 0, "error": msg});
+    }
+    ctx.log("err", &format!("更新没有继续下去：{msg}"));
+}
+
 fn task_install_driver(ctx: Ctx) {
     let display = ctx.display();
     let status = display.status();
@@ -2935,6 +3373,13 @@ pub fn format_geometry(geometry: WindowGeometry) -> String {
 
 impl HostBackend for GuiBackend {
     fn snapshot(&mut self) -> Value {
+        self.maybe_auto_check_update();
+        self.pump_auto_update();
+        {
+            let mut g = lock_inner(&self.shared);
+            g.bitrate_mbps = self.settings.bitrate_mbps;
+        }
+        self.pump_bitrate_cap();
         let lang = self.lang;
         let stat = {
             let g = lock_inner(&self.shared);
@@ -3043,11 +3488,13 @@ impl HostBackend for GuiBackend {
             ActName::CleanupOrphans => ActReply::Bool(self.spawn_worker(task_cleanup_orphans)),
             ActName::VddOff => ActReply::Bool(self.spawn_worker(task_vdd_off)),
             ActName::InstallApk => ActReply::Bool(self.spawn_worker(task_install_apk)),
-            ActName::Linkspeed => ActReply::Unimplemented("linkspeed"),
-            ActName::CursorCheck => ActReply::Unimplemented("cursorCheck"),
-            ActName::InstallUsbDriver => ActReply::Unimplemented("installUsbDriver"),
-            ActName::CheckUpdate => ActReply::Unimplemented("checkUpdate"),
-            ActName::InstallUpdate => ActReply::Unimplemented("installUpdate"),
+            ActName::Linkspeed => ActReply::Bool(self.spawn_worker(tools::task_linkspeed)),
+            ActName::CursorCheck => ActReply::Bool(self.spawn_worker(tools::task_cursor_check)),
+            ActName::InstallUsbDriver => {
+                ActReply::Bool(self.spawn_worker(tools::task_install_usb_driver))
+            }
+            ActName::CheckUpdate => ActReply::Bool(self.start_check_update(true)),
+            ActName::InstallUpdate => ActReply::Bool(self.start_install_update()),
             ActName::OpenUrl => {
                 let url = payload
                     .as_object()
@@ -3080,7 +3527,7 @@ impl HostBackend for GuiBackend {
     fn shutdown(&mut self, reason: ShutdownReason) {
         self.stop_probe.store(true, Ordering::Relaxed);
         self.auto_started = true;
-        let (handle, serial, did_stream, live) = {
+        let (handle, serial, did_stream, live, quit_for_update) = {
             let mut g = lock_inner(&self.shared);
             if g.shutdown_done {
                 return;
@@ -3092,10 +3539,11 @@ impl HostBackend for GuiBackend {
             let live = g.streaming || g.busy || handle.is_some();
             let serial = g.serial.clone();
             let did_stream = g.did_stream;
+            let quit_for_update = g.quit_for_update;
             g.streaming = false;
             g.busy = false;
             g.stat = "stopped";
-            (handle, serial, did_stream, live)
+            (handle, serial, did_stream, live, quit_for_update)
         };
         match reason {
             ShutdownReason::PowerOff => {
@@ -3152,7 +3600,7 @@ impl HostBackend for GuiBackend {
             for line in lines {
                 self.log("info", &line);
             }
-            if deep && (live || did_stream) {
+            if deep && (live || did_stream) && !quit_for_update {
                 let status = display.status();
                 if status.enabled == Some(true) {
                     self.log("info", "退出前把虚拟显示器设备节点禁用了。");
@@ -3204,6 +3652,11 @@ impl HostBackend for GuiBackend {
             self.log("err", &format!("打不开链接：{url}"));
         }
         ok
+    }
+
+    fn wants_quit(&mut self) -> bool {
+        let g = lock_inner(&self.shared);
+        g.quit_for_update
     }
 
     fn open_dir_path(&mut self, path: &Path) -> bool {

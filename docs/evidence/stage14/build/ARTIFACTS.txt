@@ -1,0 +1,27 @@
+Stage 14 build artifacts (DroidExtend 3.2.0 / versionCode 80) -- frozen 2026-12-20
+
+[frozen release assets]
+dist/dx-app-3.2.0.exe                       5450240  d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb  final exe, built 15:32:25 after fmt fix, deterministic (two builds same hash)
+dist/DroidExtend.apk                         157987  37064405f83ad24059123363f6b09f6969de5fb9cd904ce514d164ec344fab96  APK vc80 / versionName 3.2.0, built 14:33:20, installed on device d1de99c4
+dist/DroidExtend-Setup-3.2.0.exe           28322162  74f1c6d5af2ca6cc2b61247bde5e62c840c4cb9a768a5d74256225c643655ff4  Setup, built 16:45:36 with final README embedded (16:41 snapshot); not reproducible, frozen after this build
+dist/dx-app-3.0.9.exe                       5450240  7f36b6db2fd780d82db71b23b30b075c8afd0328c52720490cb9433d2dd83c3c  updater test build: final 3.2.0 source with version temporarily 3.0.9, built 16:11:06
+dist/notes-3.2.0.release.md                   22712  2486b811e985566705424717cbf1839e7ec5cc852f07678881018ad255a60b6d  release body (zh+en), 16:41:40
+dist/Stage14-AcceptanceReport-zh.md           43563  767b9cf5313b669a99964959ab6c45b6db4df8183d0a195d9a6f92a2d2f4a13f  release snapshot of Chinese acceptance report (section 5.2 pending at release time)
+dist/Stage14-AcceptanceReport-en.md           47401  0003bd5bf07cd16d7902559d30b9714e06291b3bd1fb53f971b87dde98f0beb3  release snapshot of English acceptance report (section 5.2 pending at release time)
+
+[key frozen sources]
+rust/Cargo.toml                                3067  8ddf1a76e86b0cbbf6687c6003a3eb94095c44ad68d6eb18a76250168470cc72
+rust/Cargo.lock                               66599  69baafb4c3614df8749c76bf3ba027f9874204135420d343dec6ab8c0384b1f6
+rust/dx-app/src/cli/tools.rs                  81741  c01d94e25e8122087d4ee597faadd5f3a28aafdc295085aaca4c59977166fa03
+rust/dx-app/src/cli/gui.rs                   157861  d7818f4577222df46317de8131c73dc5cdd14617303ddce4f09efa3dd0d73be5
+rust/dx-update/src/lib.rs                     41991  638c39f463771dc2223ae2546e447c414dbdea7e9b348e32abb57de0af60da07
+rust/dx-update/src/http.rs                    22692  1a297417218eb7e40fd92f9501af805301f096aa8a78a628cbe77cae7abcbbe4
+rust/dx-update/src/install.rs                 22253  fdbc0e98022985186c62b33ee6c9ca51942a2f479ae0fc47a7cd52f53ba40ab2
+rust/dx-update/src/tests.rs                   49123  2c4dc5dc9316829f3dc7ea49a18ae40b1f03b1a974cb01bbbc389fe0644b16c3
+rust/dx-shell/src/bridge.rs                   32733  20f73e84b20f862f6d95b62ba3dcbe4d29587d90c0a39c52aa8c161b7f5475bd
+rust/dx-shell/src/gui.rs                      29468  432d774dfeb0e6a195d4f2f8572ccf1df76cfd1027d1cbee506e84d0af24b8cc
+tools/installer/DroidExtend.iss               27800  a9f8ead06b071a4d277ba562c576f3708b63d40d199233252b1d36bc377fee61
+docs/evidence/stage14/verifier-report.md      46556  28decc6121f33ee0435a89a2cc82e734e356a883acbd6cdad131b54321ac13d7
+
+[build logs: see build/]
+[verifier] docs/evidence/stage14/verifier-report.md 46556 B 28decc6121f33ee0435a89a2cc82e734e356a883acbd6cdad131b54321ac13d7 (conditional PASS, third draft, 2026-12-20 16:50)
