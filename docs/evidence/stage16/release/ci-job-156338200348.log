@@ -1,0 +1,2193 @@
+﻿2026-12-20T18:51:17.5673925Z Current runner version: '2.338.2'
+2026-12-20T18:51:17.5702420Z ##[group]Runner Image Provisioner
+2026-12-20T18:51:17.5703261Z Hosted Compute Agent
+2026-12-20T18:51:17.5703853Z Version: 20261207.648
+2026-12-20T18:51:17.5704482Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-20T18:51:17.5705184Z Build Date: 2026-12-07T12:11:09Z
+2026-12-20T18:51:17.5705841Z Worker ID: {37ce8bc3-4861-451c-879b-87541eafa0a4}
+2026-12-20T18:51:17.5706511Z Region: westus2
+2026-12-20T18:51:17.5707007Z Cloud: Azure
+2026-12-20T18:51:17.5707535Z ##[endgroup]
+2026-12-20T18:51:17.5708906Z ##[group]Operating System
+2026-12-20T18:51:17.5709575Z Microsoft Windows Server 2025
+2026-12-20T18:51:17.5710172Z 10.0.26100
+2026-12-20T18:51:17.5710658Z Datacenter
+2026-12-20T18:51:17.5711179Z ##[endgroup]
+2026-12-20T18:51:17.5711687Z ##[group]Runner Image
+2026-12-20T18:51:17.5712247Z Image: windows-2025-vs2026
+2026-12-20T18:51:17.5712829Z Version: 20261213.340.1
+2026-12-20T18:51:17.5714271Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+2026-12-20T18:51:17.5715894Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+2026-12-20T18:51:17.5716907Z ##[endgroup]
+2026-12-20T18:51:17.5718542Z ##[group]GITHUB_TOKEN Permissions
+2026-12-20T18:51:17.5720457Z Contents: read
+2026-12-20T18:51:17.5721100Z Metadata: read
+2026-12-20T18:51:17.5721619Z ##[endgroup]
+2026-12-20T18:51:17.5723881Z Secret source: Actions
+2026-12-20T18:51:17.5724803Z Cache mode: write
+2026-12-20T18:51:17.5725545Z Prepare workflow directory
+2026-12-20T18:51:17.6170465Z Prepare all required actions
+2026-12-20T18:51:17.6276327Z Getting action download info
+2026-12-20T18:51:18.0342961Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-20T18:51:18.1702578Z Download action repository 'dtolnay/rust-toolchain@master' (SHA:d915a31d3cb64096b97269d1c7dd6373c82e7d31)
+2026-12-20T18:51:18.4784433Z Complete job name: Rust baseline (fmt, clippy, test, xtask)
+2026-12-20T18:51:18.6321689Z ##[group]Run actions/checkout@v4
+2026-12-20T18:51:18.6323331Z with:
+2026-12-20T18:51:18.6324195Z   repository: Blank2007/DroidExtend
+2026-12-20T18:51:18.6333622Z   token: ***
+2026-12-20T18:51:18.6334486Z   ssh-strict: true
+2026-12-20T18:51:18.6335301Z   ssh-user: git
+2026-12-20T18:51:18.6336125Z   persist-credentials: true
+2026-12-20T18:51:18.6336996Z   clean: true
+2026-12-20T18:51:18.6337810Z   sparse-checkout-cone-mode: true
+2026-12-20T18:51:18.6338843Z   fetch-depth: 1
+2026-12-20T18:51:18.6339749Z   fetch-tags: false
+2026-12-20T18:51:18.6341064Z   show-progress: true
+2026-12-20T18:51:18.6341971Z   lfs: false
+2026-12-20T18:51:18.6342778Z   submodules: false
+2026-12-20T18:51:18.6343629Z   set-safe-directory: true
+2026-12-20T18:51:18.6344628Z   allow-unsafe-pr-checkout: false
+2026-12-20T18:51:18.6346058Z ##[endgroup]
+2026-12-20T18:51:18.7972973Z Syncing repository: Blank2007/DroidExtend
+2026-12-20T18:51:18.7974909Z ##[group]Getting Git version info
+2026-12-20T18:51:18.7975656Z Working directory is 'D:\a\DroidExtend\DroidExtend'
+2026-12-20T18:51:18.9030497Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-20T18:51:19.2084642Z git version 2.56.1.windows.2
+2026-12-20T18:51:19.2144914Z ##[endgroup]
+2026-12-20T18:51:19.2168783Z Temporarily overriding HOME='D:\a\_temp\808850bf-b0e0-4de7-8f4a-cd71e03a5d33' before making global git config changes
+2026-12-20T18:51:19.2171538Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-20T18:51:19.2180581Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\DroidExtend\DroidExtend
+2026-12-20T18:51:19.2836675Z Deleting the contents of 'D:\a\DroidExtend\DroidExtend'
+2026-12-20T18:51:19.2843262Z ##[group]Initializing the repository
+2026-12-20T18:51:19.2851887Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\DroidExtend\DroidExtend
+2026-12-20T18:51:19.3628680Z Initialized empty Git repository in D:/a/DroidExtend/DroidExtend/.git/
+2026-12-20T18:51:19.3679341Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/Blank2007/DroidExtend
+2026-12-20T18:51:19.4391957Z ##[endgroup]
+2026-12-20T18:51:19.4393017Z ##[group]Disabling automatic garbage collection
+2026-12-20T18:51:19.4401174Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-20T18:51:19.4769420Z ##[endgroup]
+2026-12-20T18:51:19.4770468Z ##[group]Setting up auth
+2026-12-20T18:51:19.4782206Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-20T18:51:19.5159699Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-20T18:51:20.9745883Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-20T18:51:21.0125802Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-20T18:51:21.5510442Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-20T18:51:21.5889767Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-20T18:51:22.1652539Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-20T18:51:22.2048674Z ##[endgroup]
+2026-12-20T18:51:22.2049238Z ##[group]Fetching the repository
+2026-12-20T18:51:22.2064560Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +06b761a5b6ffdecedd1388211b286acf6c160935:refs/remotes/origin/rust-rewrite
+2026-12-20T18:51:30.4961015Z From https://github.com/Blank2007/DroidExtend
+2026-12-20T18:51:30.4962363Z  * [new ref]         06b761a5b6ffdecedd1388211b286acf6c160935 -> origin/rust-rewrite
+2026-12-20T18:51:30.5009432Z ##[endgroup]
+2026-12-20T18:51:30.5009862Z ##[group]Determining the checkout info
+2026-12-20T18:51:30.5013090Z ##[endgroup]
+2026-12-20T18:51:30.5029268Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-20T18:51:30.5564117Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-20T18:51:30.6007585Z ##[group]Checking out the ref
+2026-12-20T18:51:30.6017845Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B rust-rewrite refs/remotes/origin/rust-rewrite
+2026-12-20T18:51:31.6541950Z Updating files:  46% (853/1835)
+2026-12-20T18:51:31.6595357Z Updating files:  47% (863/1835)
+2026-12-20T18:51:31.6652736Z Updating files:  48% (881/1835)
+2026-12-20T18:51:31.6696757Z Updating files:  49% (900/1835)
+2026-12-20T18:51:31.6894514Z Updating files:  50% (918/1835)
+2026-12-20T18:51:31.6938867Z Updating files:  51% (936/1835)
+2026-12-20T18:51:31.6980270Z Updating files:  52% (955/1835)
+2026-12-20T18:51:31.7016772Z Updating files:  53% (973/1835)
+2026-12-20T18:51:31.7057111Z Updating files:  54% (991/1835)
+2026-12-20T18:51:31.7109914Z Updating files:  55% (1010/1835)
+2026-12-20T18:51:31.7211196Z Updating files:  56% (1028/1835)
+2026-12-20T18:51:31.7408971Z Updating files:  57% (1046/1835)
+2026-12-20T18:51:31.7471084Z Updating files:  58% (1065/1835)
+2026-12-20T18:51:31.7536728Z Updating files:  59% (1083/1835)
+2026-12-20T18:51:31.7615264Z Updating files:  60% (1101/1835)
+2026-12-20T18:51:31.8223570Z Updating files:  61% (1120/1835)
+2026-12-20T18:51:31.8990294Z Updating files:  62% (1138/1835)
+2026-12-20T18:51:31.9060419Z Updating files:  63% (1157/1835)
+2026-12-20T18:51:31.9142899Z Updating files:  64% (1175/1835)
+2026-12-20T18:51:31.9198470Z Updating files:  65% (1193/1835)
+2026-12-20T18:51:31.9252299Z Updating files:  66% (1212/1835)
+2026-12-20T18:51:31.9349447Z Updating files:  67% (1230/1835)
+2026-12-20T18:51:31.9443246Z Updating files:  68% (1248/1835)
+2026-12-20T18:51:31.9616835Z Updating files:  69% (1267/1835)
+2026-12-20T18:51:31.9707724Z Updating files:  70% (1285/1835)
+2026-12-20T18:51:31.9749234Z Updating files:  71% (1303/1835)
+2026-12-20T18:51:31.9787242Z Updating files:  72% (1322/1835)
+2026-12-20T18:51:31.9827539Z Updating files:  73% (1340/1835)
+2026-12-20T18:51:31.9885522Z Updating files:  74% (1358/1835)
+2026-12-20T18:51:31.9992148Z Updating files:  75% (1377/1835)
+2026-12-20T18:51:32.0114270Z Updating files:  76% (1395/1835)
+2026-12-20T18:51:32.0266187Z Updating files:  77% (1413/1835)
+2026-12-20T18:51:32.0409134Z Updating files:  78% (1432/1835)
+2026-12-20T18:51:32.0448690Z Updating files:  79% (1450/1835)
+2026-12-20T18:51:32.0548394Z Updating files:  80% (1468/1835)
+2026-12-20T18:51:32.0648528Z Updating files:  81% (1487/1835)
+2026-12-20T18:51:32.0714943Z Updating files:  82% (1505/1835)
+2026-12-20T18:51:32.0796574Z Updating files:  83% (1524/1835)
+2026-12-20T18:51:32.0892612Z Updating files:  84% (1542/1835)
+2026-12-20T18:51:32.0963048Z Updating files:  85% (1560/1835)
+2026-12-20T18:51:32.1045302Z Updating files:  86% (1579/1835)
+2026-12-20T18:51:32.1133968Z Updating files:  87% (1597/1835)
+2026-12-20T18:51:32.1211234Z Updating files:  88% (1615/1835)
+2026-12-20T18:51:32.1310666Z Updating files:  89% (1634/1835)
+2026-12-20T18:51:32.1386140Z Updating files:  90% (1652/1835)
+2026-12-20T18:51:32.1463772Z Updating files:  91% (1670/1835)
+2026-12-20T18:51:32.1543890Z Updating files:  92% (1689/1835)
+2026-12-20T18:51:32.1604488Z Updating files:  93% (1707/1835)
+2026-12-20T18:51:32.1681390Z Updating files:  94% (1725/1835)
+2026-12-20T18:51:32.1747846Z Updating files:  95% (1744/1835)
+2026-12-20T18:51:32.1816346Z Updating files:  96% (1762/1835)
+2026-12-20T18:51:32.1899459Z Updating files:  97% (1780/1835)
+2026-12-20T18:51:32.1981723Z Updating files:  98% (1799/1835)
+2026-12-20T18:51:32.2095290Z Updating files:  99% (1817/1835)
+2026-12-20T18:51:32.2095815Z Updating files: 100% (1835/1835)
+2026-12-20T18:51:32.2096260Z Updating files: 100% (1835/1835), done.
+2026-12-20T18:51:32.2253101Z Switched to a new branch 'rust-rewrite'
+2026-12-20T18:51:32.2271200Z branch 'rust-rewrite' set up to track 'origin/rust-rewrite'.
+2026-12-20T18:51:32.2507317Z ##[endgroup]
+2026-12-20T18:51:32.2909572Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-20T18:51:32.3246987Z 06b761a5b6ffdecedd1388211b286acf6c160935
+2026-12-20T18:51:32.3909699Z ##[group]Run dtolnay/rust-toolchain@master
+2026-12-20T18:51:32.3910066Z with:
+2026-12-20T18:51:32.3910262Z   toolchain: 1.100.1
+2026-12-20T18:51:32.3910483Z   components: rustfmt, clippy
+2026-12-20T18:51:32.3910717Z ##[endgroup]
+2026-12-20T18:51:32.3979618Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-20T18:51:32.4175049Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-20T18:51:32.4175983Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-20T18:51:32.4176541Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-20T18:51:32.4177100Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-20T18:51:32.4177392Z [36;1m  exit 1[0m
+2026-12-20T18:51:32.4177718Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-20T18:51:32.4178144Z [36;1m  if [[ Windows == macOS ]]; then[0m
+2026-12-20T18:51:32.4178726Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-20T18:51:32.4179231Z [36;1m  else[0m
+2026-12-20T18:51:32.4179617Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-20T18:51:32.4180330Z [36;1m  fi[0m
+2026-12-20T18:51:32.4180615Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-20T18:51:32.4181139Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-20T18:51:32.4181587Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-20T18:51:32.4182089Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-20T18:51:32.4182575Z [36;1melse[0m
+2026-12-20T18:51:32.4182754Z [36;1m  delimiter=EOF[0m
+2026-12-20T18:51:32.4183051Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-20T18:51:32.4183545Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-20T18:51:32.4183975Z [36;1mfi[0m
+2026-12-20T18:51:32.4209371Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:32.4209807Z env:
+2026-12-20T18:51:32.4209987Z   toolchain: 1.100.1
+2026-12-20T18:51:32.4210183Z ##[endgroup]
+2026-12-20T18:51:32.5799361Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=181]
+2026-12-20T18:51:32.5804231Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-20T18:51:32.5971685Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$USERPROFILE\.cargo"} >> $GITHUB_ENV
+2026-12-20T18:51:32.5972214Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$USERPROFILE\.cargo"} >> $GITHUB_ENV[0m
+2026-12-20T18:51:32.5989882Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:32.5990300Z ##[endgroup]
+2026-12-20T18:51:32.6421490Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=61]
+2026-12-20T18:51:32.6424814Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-20T18:51:32.6437433Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-20T18:51:32.6439944Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-20T18:51:32.6592142Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-20T18:51:32.6592568Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-20T18:51:32.6593354Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://win.rustup.rs/x86_64 --output 'D:\a\_temp\rustup-init.exe'[0m
+2026-12-20T18:51:32.6596738Z [36;1m  'D:\a\_temp\rustup-init.exe' --default-toolchain none --no-modify-path -y[0m
+2026-12-20T18:51:32.6597275Z [36;1m  echo "$CARGO_HOME\bin" >> $GITHUB_PATH[0m
+2026-12-20T18:51:32.6597561Z [36;1mfi[0m
+2026-12-20T18:51:32.6615399Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:32.6615802Z env:
+2026-12-20T18:51:32.6616026Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:32.6616281Z ##[endgroup]
+2026-12-20T18:51:32.8108067Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=success;conclusion=success;duration_ms=166]
+2026-12-20T18:51:32.8124325Z ##[start-action display=rustup toolchain install 1.100.1;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-20T18:51:32.8265841Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-20T18:51:32.8266514Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-20T18:51:32.8266942Z [36;1mflags=()[0m
+2026-12-20T18:51:32.8267222Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-20T18:51:32.8267627Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-20T18:51:32.8268123Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-20T18:51:32.8268530Z [36;1mlog=$(mktemp)[0m
+2026-12-20T18:51:32.8268910Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-20T18:51:32.8269167Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-20T18:51:32.8269728Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-20T18:51:32.8270285Z [36;1m    break[0m
+2026-12-20T18:51:32.8270472Z [36;1m  else[0m
+2026-12-20T18:51:32.8270654Z [36;1m    status=$?[0m
+2026-12-20T18:51:32.8270847Z [36;1m  fi[0m
+2026-12-20T18:51:32.8271115Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-20T18:51:32.8271663Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-20T18:51:32.8272120Z [36;1m    exit "$status"[0m
+2026-12-20T18:51:32.8272326Z [36;1m  fi[0m
+2026-12-20T18:51:32.8272661Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-20T18:51:32.8273069Z [36;1m  sleep 30[0m
+2026-12-20T18:51:32.8273253Z [36;1mdone[0m
+2026-12-20T18:51:32.8289569Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:32.8289971Z env:
+2026-12-20T18:51:32.8290174Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:32.8290439Z   toolchain: 1.100.1
+2026-12-20T18:51:32.8290631Z   targets: 
+2026-12-20T18:51:32.8290825Z   components: rustfmt, clippy
+2026-12-20T18:51:32.8291066Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-20T18:51:32.8291289Z ##[endgroup]
+2026-12-20T18:51:33.4794944Z info: syncing channel updates for 1.100.1-x86_64-pc-windows-msvc
+2026-12-20T18:51:34.0652880Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+2026-12-20T18:51:34.0810245Z info: downloading 5 components
+2026-12-20T18:51:43.5835264Z 
+2026-12-20T18:51:43.6150954Z   1.100.1-x86_64-pc-windows-msvc installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-20T18:51:43.6151615Z 
+2026-12-20T18:51:43.6466655Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=10834]
+2026-12-20T18:51:43.6473884Z ##[start-action display=rustup default 1.100.1;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-20T18:51:43.6614678Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-20T18:51:43.6615079Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-20T18:51:43.6630954Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:43.6631348Z env:
+2026-12-20T18:51:43.6631548Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:43.6631811Z   toolchain: 1.100.1
+2026-12-20T18:51:43.6632689Z ##[endgroup]
+2026-12-20T18:51:43.7336770Z info: using existing install for 1.100.1-x86_64-pc-windows-msvc
+2026-12-20T18:51:43.7387327Z info: default toolchain set to 1.100.1-x86_64-pc-windows-msvc
+2026-12-20T18:51:43.7387746Z 
+2026-12-20T18:51:43.7596075Z   1.100.1-x86_64-pc-windows-msvc unchanged - rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-20T18:51:43.7596694Z 
+2026-12-20T18:51:43.7678039Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=120]
+2026-12-20T18:51:43.7681624Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-20T18:51:43.7811492Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-20T18:51:43.7812348Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-20T18:51:43.7813063Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-20T18:51:43.7813573Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-20T18:51:43.7829112Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:43.7829521Z env:
+2026-12-20T18:51:43.7830524Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:43.7830800Z   toolchain: 1.100.1
+2026-12-20T18:51:43.7830996Z ##[endgroup]
+2026-12-20T18:51:44.5865789Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=818]
+2026-12-20T18:51:44.5869002Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-20T18:51:44.6031237Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-20T18:51:44.6031629Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-20T18:51:44.6031954Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-20T18:51:44.6032236Z [36;1mfi[0m
+2026-12-20T18:51:44.6048519Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:44.6048927Z env:
+2026-12-20T18:51:44.6049140Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:44.6049404Z ##[endgroup]
+2026-12-20T18:51:44.6494451Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=62]
+2026-12-20T18:51:44.6497008Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-20T18:51:44.6641512Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-20T18:51:44.6641904Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-20T18:51:44.6642228Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-20T18:51:44.6642503Z [36;1mfi[0m
+2026-12-20T18:51:44.6657984Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:44.6658389Z env:
+2026-12-20T18:51:44.6658601Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:44.6658876Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:51:44.6659077Z ##[endgroup]
+2026-12-20T18:51:44.7086140Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=58]
+2026-12-20T18:51:44.7090070Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-20T18:51:44.7247644Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-20T18:51:44.7248169Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-20T18:51:44.7248825Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-20T18:51:44.7249598Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-20T18:51:44.7250193Z [36;1m    touch "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-20T18:51:44.7250892Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-20T18:51:44.7251409Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-20T18:51:44.7251968Z [36;1m    touch "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-20T18:51:44.7252461Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-20T18:51:44.7252792Z [36;1m  fi[0m
+2026-12-20T18:51:44.7252964Z [36;1mfi[0m
+2026-12-20T18:51:44.7268812Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:44.7269204Z env:
+2026-12-20T18:51:44.7269411Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:44.7269681Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:51:44.7269905Z   CARGO_TERM_COLOR: always
+2026-12-20T18:51:44.7270120Z   toolchain: 1.100.1
+2026-12-20T18:51:44.7270312Z ##[endgroup]
+2026-12-20T18:51:44.9503609Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=241]
+2026-12-20T18:51:44.9507723Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-20T18:51:44.9644387Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-20T18:51:44.9645749Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-20T18:51:44.9646405Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-20T18:51:44.9646880Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-20T18:51:44.9647185Z [36;1mfi[0m
+2026-12-20T18:51:44.9663361Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:44.9663829Z env:
+2026-12-20T18:51:44.9664063Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:44.9664328Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:51:44.9664544Z   CARGO_TERM_COLOR: always
+2026-12-20T18:51:44.9664751Z   toolchain: 1.100.1
+2026-12-20T18:51:44.9664939Z ##[endgroup]
+2026-12-20T18:51:45.0803278Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=129]
+2026-12-20T18:51:45.0807932Z ##[start-action display=rustc +1.100.1 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-20T18:51:45.0952579Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-20T18:51:45.0952953Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-20T18:51:45.0968799Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-12-20T18:51:45.0969210Z env:
+2026-12-20T18:51:45.0969422Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:45.0969698Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:51:45.0969910Z   CARGO_TERM_COLOR: always
+2026-12-20T18:51:45.0970119Z   toolchain: 1.100.1
+2026-12-20T18:51:45.0970311Z ##[endgroup]
+2026-12-20T18:51:45.1928759Z rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-20T18:51:45.1929322Z binary: rustc
+2026-12-20T18:51:45.1929742Z commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-20T18:51:45.1930256Z commit-date: 2026-11-25
+2026-12-20T18:51:45.1930609Z host: x86_64-pc-windows-msvc
+2026-12-20T18:51:45.1930970Z release: 1.100.1
+2026-12-20T18:51:45.1932334Z LLVM version: 23.1.5
+2026-12-20T18:51:45.2061323Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=125]
+2026-12-20T18:51:45.2239268Z ##[group]Run cargo fmt --all -- --check
+2026-12-20T18:51:45.2239659Z [36;1mcargo fmt --all -- --check[0m
+2026-12-20T18:51:45.2850522Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-20T18:51:45.2851021Z env:
+2026-12-20T18:51:45.2851290Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:45.2851643Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:51:45.2851914Z   CARGO_TERM_COLOR: always
+2026-12-20T18:51:45.2852185Z ##[endgroup]
+2026-12-20T18:51:48.3093672Z ##[group]Run cargo clippy --workspace --all-targets -- -D warnings
+2026-12-20T18:51:48.3094696Z [36;1mcargo clippy --workspace --all-targets -- -D warnings[0m
+2026-12-20T18:51:48.3170967Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-20T18:51:48.3183635Z env:
+2026-12-20T18:51:48.3184045Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:51:48.3184885Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:51:48.3185265Z   CARGO_TERM_COLOR: always
+2026-12-20T18:51:48.3185610Z ##[endgroup]
+2026-12-20T18:51:49.2252531Z [1m[92m    Updating[0m crates.io index
+2026-12-20T18:51:50.0416085Z [1m[92m Downloading[0m crates ...
+2026-12-20T18:51:50.1598636Z [1m[92m  Downloaded[0m dpi v0.1.2
+2026-12-20T18:51:50.1727698Z [1m[92m  Downloaded[0m log v0.4.35
+2026-12-20T18:51:50.2038722Z [1m[92m  Downloaded[0m windows-strings v0.5.1
+2026-12-20T18:51:50.2338756Z [1m[92m  Downloaded[0m thiserror v2.0.21
+2026-12-20T18:51:50.3313722Z [1m[92m  Downloaded[0m parking_lot_core v0.9.12
+2026-12-20T18:51:50.3569848Z [1m[92m  Downloaded[0m tinystr v0.8.5
+2026-12-20T18:51:50.3796563Z [1m[92m  Downloaded[0m yoke v0.8.4
+2026-12-20T18:51:50.3960471Z [1m[92m  Downloaded[0m block-buffer v0.12.3
+2026-12-20T18:51:50.4105306Z [1m[92m  Downloaded[0m displaydoc v0.2.7
+2026-12-20T18:51:50.4305369Z [1m[92m  Downloaded[0m unicode-segmentation v1.14.0
+2026-12-20T18:51:50.4515247Z [1m[92m  Downloaded[0m adler2 v2.0.1
+2026-12-20T18:51:50.4624154Z [1m[92m  Downloaded[0m cfg-if v1.0.5
+2026-12-20T18:51:50.4747252Z [1m[92m  Downloaded[0m crossbeam-channel v0.5.17
+2026-12-20T18:51:50.5138915Z [1m[92m  Downloaded[0m crypto-common v0.2.2
+2026-12-20T18:51:50.5233801Z [1m[92m  Downloaded[0m percent-encoding v2.3.2
+2026-12-20T18:51:50.5343468Z [1m[92m  Downloaded[0m bitflags v2.13.2
+2026-12-20T18:51:50.5831157Z [1m[92m  Downloaded[0m cpufeatures v0.3.2
+2026-12-20T18:51:50.5979059Z [1m[92m  Downloaded[0m crossbeam-utils v0.8.23
+2026-12-20T18:51:50.6317011Z [1m[92m  Downloaded[0m const-oid v0.10.3
+2026-12-20T18:51:50.6608738Z [1m[92m  Downloaded[0m cookie v0.18.4
+2026-12-20T18:51:50.6862758Z [1m[92m  Downloaded[0m hybrid-array v0.4.16
+2026-12-20T18:51:50.7103191Z [1m[92m  Downloaded[0m deranged v0.5.9
+2026-12-20T18:51:50.7201102Z [1m[92m  Downloaded[0m stable_deref_trait v1.2.1
+2026-12-20T18:51:50.7331081Z [1m[92m  Downloaded[0m form_urlencoded v1.2.3
+2026-12-20T18:51:50.7407578Z [1m[92m  Downloaded[0m http v1.6.0
+2026-12-20T18:51:50.7823527Z [1m[92m  Downloaded[0m version_check v0.9.5
+2026-12-20T18:51:50.7939281Z [1m[92m  Downloaded[0m itoa v1.0.19
+2026-12-20T18:51:50.8208452Z [1m[92m  Downloaded[0m windows-link v0.2.1
+2026-12-20T18:51:50.8286059Z [1m[92m  Downloaded[0m syn v3.0.10
+2026-12-20T18:51:50.9318862Z [1m[92m  Downloaded[0m writeable v0.6.4
+2026-12-20T18:51:50.9549310Z [1m[92m  Downloaded[0m scopeguard v1.2.0
+2026-12-20T18:51:50.9680263Z [1m[92m  Downloaded[0m digest v0.11.3
+2026-12-20T18:51:50.9929630Z [1m[92m  Downloaded[0m icu_normalizer_data v2.4.0
+2026-12-20T18:51:51.0116763Z [1m[92m  Downloaded[0m zmij v1.0.23
+2026-12-20T18:51:51.5735870Z [1m[92m  Downloaded[0m icu_properties v2.4.0
+2026-12-20T18:51:51.5956508Z [1m[92m  Downloaded[0m dunce v1.0.5
+2026-12-20T18:51:51.6083246Z [1m[92m  Downloaded[0m windows-collections v0.3.2
+2026-12-20T18:51:51.6185997Z [1m[92m  Downloaded[0m bytes v1.12.2
+2026-12-20T18:51:51.6546905Z [1m[92m  Downloaded[0m powerfmt v0.2.1
+2026-12-20T18:51:51.6701496Z [1m[92m  Downloaded[0m utf_types v1.0.0
+2026-12-20T18:51:51.6811083Z [1m[92m  Downloaded[0m synstructure v0.14.0
+2026-12-20T18:51:51.6923880Z [1m[92m  Downloaded[0m proc-macro2 v1.0.107
+2026-12-20T18:51:51.7253708Z [1m[92m  Downloaded[0m raw-window-handle v0.6.2
+2026-12-20T18:51:51.7478940Z [1m[92m  Downloaded[0m serde_core v1.0.230
+2026-12-20T18:51:51.7758595Z [1m[92m  Downloaded[0m smallvec v1.16.6
+2026-12-20T18:51:51.7908878Z [1m[92m  Downloaded[0m url v2.5.9
+2026-12-20T18:51:51.8124524Z [1m[92m  Downloaded[0m windows-future v0.3.2
+2026-12-20T18:51:51.8261947Z [1m[92m  Downloaded[0m icu_locale_core v2.4.0
+2026-12-20T18:51:51.9022766Z [1m[92m  Downloaded[0m idna v1.1.0
+2026-12-20T18:51:51.9218731Z [1m[92m  Downloaded[0m libc v0.2.191
+2026-12-20T18:51:52.4805735Z [1m[92m  Downloaded[0m miniz_oxide v0.8.9
+2026-12-20T18:51:52.8754633Z [1m[92m  Downloaded[0m sha2 v0.11.3
+2026-12-20T18:51:52.9205881Z [1m[92m  Downloaded[0m time v0.3.55
+2026-12-20T18:51:53.0910009Z [1m[92m  Downloaded[0m utf8_iter v1.1.0
+2026-12-20T18:51:53.1141918Z [1m[92m  Downloaded[0m serde_derive v1.0.230
+2026-12-20T18:51:53.1482438Z [1m[92m  Downloaded[0m windows-numerics v0.3.1
+2026-12-20T18:51:53.1623434Z [1m[92m  Downloaded[0m icu_properties_data v2.4.0
+2026-12-20T18:51:53.2963987Z [1m[92m  Downloaded[0m windows-result v0.4.1
+2026-12-20T18:51:53.3143136Z [1m[92m  Downloaded[0m windows-version v0.1.7
+2026-12-20T18:51:53.3224554Z [1m[92m  Downloaded[0m zerofrom v0.1.8
+2026-12-20T18:51:53.3312053Z [1m[92m  Downloaded[0m lock_api v0.4.14
+2026-12-20T18:51:53.3408040Z [1m[92m  Downloaded[0m num-conv v0.2.2
+2026-12-20T18:51:53.3486991Z [1m[92m  Downloaded[0m typenum v1.20.1
+2026-12-20T18:51:53.3764375Z [1m[92m  Downloaded[0m memchr v2.8.4
+2026-12-20T18:51:53.5020022Z [1m[92m  Downloaded[0m potential_utf v0.1.6
+2026-12-20T18:51:53.5119161Z [1m[92m  Downloaded[0m unicode-ident v1.0.27
+2026-12-20T18:51:53.5421885Z [1m[92m  Downloaded[0m webview2-com v0.39.1
+2026-12-20T18:51:53.5526206Z [1m[92m  Downloaded[0m time-macros v0.2.32
+2026-12-20T18:51:53.5816443Z [1m[92m  Downloaded[0m wry v0.58.2
+2026-12-20T18:51:53.6642702Z [1m[92m  Downloaded[0m zerofrom-derive v0.1.8
+2026-12-20T18:51:53.6729565Z [1m[92m  Downloaded[0m zerotrie v0.2.5
+2026-12-20T18:51:53.7145800Z [1m[92m  Downloaded[0m time-core v0.1.9
+2026-12-20T18:51:53.7363821Z [1m[92m  Downloaded[0m windows-threading v0.2.1
+2026-12-20T18:51:53.7751743Z [1m[92m  Downloaded[0m litemap v0.8.3
+2026-12-20T18:51:53.8125722Z [1m[92m  Downloaded[0m yoke-derive v0.8.4
+2026-12-20T18:51:53.8295942Z [1m[92m  Downloaded[0m windows-interface v0.59.3
+2026-12-20T18:51:53.8396215Z [1m[92m  Downloaded[0m zerovec-derive v0.11.7
+2026-12-20T18:51:53.8620494Z [1m[92m  Downloaded[0m webview2-com-macros v0.8.1
+2026-12-20T18:51:53.8733477Z [1m[92m  Downloaded[0m windows-core v0.62.2
+2026-12-20T18:51:53.9055374Z [1m[92m  Downloaded[0m windows-implement v0.60.2
+2026-12-20T18:51:53.9157489Z [1m[92m  Downloaded[0m quote v1.0.47
+2026-12-20T18:51:54.4507435Z [1m[92m  Downloaded[0m idna_adapter v1.2.2
+2026-12-20T18:51:54.4612295Z [1m[92m  Downloaded[0m thiserror-impl v2.0.21
+2026-12-20T18:51:54.4799015Z [1m[92m  Downloaded[0m icu_collections v2.4.0
+2026-12-20T18:51:54.5451359Z [1m[92m  Downloaded[0m zerovec v0.11.9
+2026-12-20T18:51:54.6097816Z [1m[92m  Downloaded[0m icu_normalizer v2.4.0
+2026-12-20T18:51:54.6509946Z [1m[92m  Downloaded[0m icu_provider v2.4.0
+2026-12-20T18:51:54.6874140Z [1m[92m  Downloaded[0m parking_lot v0.12.5
+2026-12-20T18:51:54.7098772Z [1m[92m  Downloaded[0m serde_json v1.0.157
+2026-12-20T18:51:54.7985650Z [1m[92m  Downloaded[0m serde v1.0.230
+2026-12-20T18:51:54.8480813Z [1m[92m  Downloaded[0m syn v2.0.119
+2026-12-20T18:51:54.9367356Z [1m[92m  Downloaded[0m tao v0.38.0
+2026-12-20T18:51:55.0421115Z [1m[92m  Downloaded[0m webview2-com-sys v0.39.1
+2026-12-20T18:51:55.1404385Z [1m[92m  Downloaded[0m windows v0.62.2
+2026-12-20T18:51:57.8466317Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-12-20T18:51:57.8467222Z [1m[92m   Compiling[0m quote v1.0.47
+2026-12-20T18:51:57.8468592Z [1m[92m   Compiling[0m unicode-ident v1.0.27
+2026-12-20T18:51:57.8469337Z [1m[92m   Compiling[0m serde_core v1.0.230
+2026-12-20T18:51:57.9777860Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-20T18:51:59.9367350Z [1m[92m    Checking[0m itoa v1.0.19
+2026-12-20T18:52:00.0599867Z [1m[92m   Compiling[0m serde v1.0.230
+2026-12-20T18:52:00.1689998Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-20T18:52:00.5622896Z [1m[92m    Checking[0m memchr v2.8.4
+2026-12-20T18:52:01.1689945Z [1m[92m    Checking[0m stable_deref_trait v1.2.1
+2026-12-20T18:52:01.2259411Z [1m[92m   Compiling[0m syn v3.0.10
+2026-12-20T18:52:01.2950703Z [1m[92m    Checking[0m adler2 v2.0.1
+2026-12-20T18:52:01.3137600Z [1m[92m    Checking[0m windows-link v0.2.1
+2026-12-20T18:52:01.3635133Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-20T18:52:01.3843413Z [1m[92m    Checking[0m miniz_oxide v0.8.9
+2026-12-20T18:52:01.8868364Z [1m[92m    Checking[0m writeable v0.6.4
+2026-12-20T18:52:02.1161373Z [1m[92m    Checking[0m litemap v0.8.3
+2026-12-20T18:52:02.3581610Z [1m[92m    Checking[0m utf_types v1.0.0
+2026-12-20T18:52:02.6372136Z [1m[92m    Checking[0m utf8_iter v1.1.0
+2026-12-20T18:52:02.8431575Z [1m[92m    Checking[0m windows-strings v0.5.1
+2026-12-20T18:52:03.0290826Z [1m[92m    Checking[0m windows-result v0.4.1
+2026-12-20T18:52:03.2054987Z [1m[92m    Checking[0m smallvec v1.16.6
+2026-12-20T18:52:03.4439684Z [1m[92m   Compiling[0m icu_properties_data v2.4.0
+2026-12-20T18:52:03.6817453Z [1m[92m   Compiling[0m icu_normalizer_data v2.4.0
+2026-12-20T18:52:03.9838737Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-20T18:52:04.3553492Z [1m[92m   Compiling[0m synstructure v0.14.0
+2026-12-20T18:52:04.5790701Z [1m[92m    Checking[0m typenum v1.20.1
+2026-12-20T18:52:05.1247153Z [1m[92m    Checking[0m windows-threading v0.2.1
+2026-12-20T18:52:05.2148939Z [1m[92m    Checking[0m cfg-if v1.0.5
+2026-12-20T18:52:05.2683540Z [1m[92m   Compiling[0m cpufeatures v0.3.2
+2026-12-20T18:52:05.6819523Z [1m[92m    Checking[0m percent-encoding v2.3.2
+2026-12-20T18:52:05.8206336Z [1m[92m    Checking[0m form_urlencoded v1.2.3
+2026-12-20T18:52:05.9868011Z [1m[92m    Checking[0m hybrid-array v0.4.16
+2026-12-20T18:52:06.0095662Z [1m[92m    Checking[0m const-oid v0.10.3
+2026-12-20T18:52:06.1825447Z [1m[92m   Compiling[0m crossbeam-utils v0.8.23
+2026-12-20T18:52:06.3625768Z [1m[92m   Compiling[0m serde_derive v1.0.230
+2026-12-20T18:52:06.5727663Z [1m[92m   Compiling[0m zerofrom-derive v0.1.8
+2026-12-20T18:52:06.7744093Z [1m[92m   Compiling[0m yoke-derive v0.8.4
+2026-12-20T18:52:07.6600759Z [1m[92m   Compiling[0m zerovec-derive v0.11.7
+2026-12-20T18:52:07.8756237Z [1m[92m    Checking[0m zerofrom v0.1.8
+2026-12-20T18:52:07.9648605Z [1m[92m   Compiling[0m displaydoc v0.2.7
+2026-12-20T18:52:07.9987516Z [1m[92m    Checking[0m yoke v0.8.4
+2026-12-20T18:52:08.2262080Z [1m[92m   Compiling[0m windows-interface v0.59.3
+2026-12-20T18:52:08.9856336Z [1m[92m    Checking[0m zerotrie v0.2.5
+2026-12-20T18:52:09.3313046Z [1m[92m   Compiling[0m windows-implement v0.60.2
+2026-12-20T18:52:09.3447679Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-12-20T18:52:09.4286127Z [1m[92m    Checking[0m zerovec v0.11.9
+2026-12-20T18:52:10.1714930Z [1m[92m    Checking[0m tinystr v0.8.5
+2026-12-20T18:52:10.3327602Z [1m[92m    Checking[0m potential_utf v0.1.6
+2026-12-20T18:52:10.3942862Z [1m[92m    Checking[0m icu_locale_core v2.4.0
+2026-12-20T18:52:10.4677114Z [1m[92m    Checking[0m icu_collections v2.4.0
+2026-12-20T18:52:10.9531256Z [1m[92m    Checking[0m windows-core v0.62.2
+2026-12-20T18:52:11.4774353Z [1m[92m    Checking[0m windows-collections v0.3.2
+2026-12-20T18:52:11.5084188Z [1m[92m    Checking[0m windows-numerics v0.3.1
+2026-12-20T18:52:11.5302663Z [1m[92m    Checking[0m icu_provider v2.4.0
+2026-12-20T18:52:11.6755776Z [1m[92m    Checking[0m windows-future v0.3.2
+2026-12-20T18:52:11.8381404Z [1m[92m    Checking[0m icu_properties v2.4.0
+2026-12-20T18:52:12.1176321Z [1m[92m    Checking[0m icu_normalizer v2.4.0
+2026-12-20T18:52:12.1911452Z [1m[92m    Checking[0m dx-core v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-core)
+2026-12-20T18:52:12.4217295Z [1m[92m    Checking[0m windows v0.62.2
+2026-12-20T18:52:12.5230578Z [1m[92m   Compiling[0m webview2-com-sys v0.39.1
+2026-12-20T18:52:12.7485268Z [1m[92m    Checking[0m dx-protocol v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-protocol)
+2026-12-20T18:52:12.8741526Z [1m[92m    Checking[0m dx-device v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-device)
+2026-12-20T18:52:13.1479385Z [1m[92m    Checking[0m dx-input v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-input)
+2026-12-20T18:52:13.5359219Z [1m[92m    Checking[0m dx-media v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-media)
+2026-12-20T18:52:13.5472049Z [1m[92m    Checking[0m idna_adapter v1.2.2
+2026-12-20T18:52:13.6836929Z [1m[92m    Checking[0m dx-display v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-display)
+2026-12-20T18:52:13.8019717Z [1m[92m    Checking[0m idna v1.1.0
+2026-12-20T18:52:14.1838188Z [1m[92m    Checking[0m crypto-common v0.2.2
+2026-12-20T18:52:14.2584122Z [1m[92m    Checking[0m block-buffer v0.12.3
+2026-12-20T18:52:14.4120953Z [1m[92m   Compiling[0m num-conv v0.2.2
+2026-12-20T18:52:14.5792328Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-20T18:52:14.6144473Z [1m[92m   Compiling[0m time-core v0.1.9
+2026-12-20T18:52:14.8941067Z [1m[92m   Compiling[0m parking_lot_core v0.9.12
+2026-12-20T18:52:15.0181926Z [1m[92m   Compiling[0m cookie v0.18.4
+2026-12-20T18:52:15.1602863Z [1m[92m    Checking[0m digest v0.11.3
+2026-12-20T18:52:15.2207343Z [1m[92m   Compiling[0m time-macros v0.2.32
+2026-12-20T18:52:15.2321883Z [1m[92m    Checking[0m dx-session v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-session)
+2026-12-20T18:52:15.3429186Z [1m[92m    Checking[0m url v2.5.9
+2026-12-20T18:52:15.9484821Z [1m[92m    Checking[0m deranged v0.5.9
+2026-12-20T18:52:16.3979557Z [1m[92m   Compiling[0m libc v0.2.191
+2026-12-20T18:52:17.0394669Z [1m[92m    Checking[0m powerfmt v0.2.1
+2026-12-20T18:52:17.2030908Z [1m[92m    Checking[0m scopeguard v1.2.0
+2026-12-20T18:52:17.2880514Z [1m[92m    Checking[0m lock_api v0.4.14
+2026-12-20T18:52:17.4243117Z [1m[92m    Checking[0m sha2 v0.11.3
+2026-12-20T18:52:17.5460559Z [1m[92m    Checking[0m time v0.3.55
+2026-12-20T18:52:18.0877960Z [1m[92m   Compiling[0m webview2-com-macros v0.8.1
+2026-12-20T18:52:18.1874796Z [1m[92m    Checking[0m windows-version v0.1.7
+2026-12-20T18:52:18.2646174Z [1m[92m    Checking[0m raw-window-handle v0.6.2
+2026-12-20T18:52:18.4577638Z [1m[92m    Checking[0m bytes v1.12.2
+2026-12-20T18:52:18.7333347Z [1m[92m   Compiling[0m wry v0.58.2
+2026-12-20T18:52:19.0958418Z [1m[92m    Checking[0m dpi v0.1.2
+2026-12-20T18:52:19.2059281Z [1m[92m    Checking[0m http v1.6.0
+2026-12-20T18:52:19.2824115Z [1m[92m    Checking[0m parking_lot v0.12.5
+2026-12-20T18:52:19.5047520Z [1m[92m    Checking[0m crossbeam-channel v0.5.17
+2026-12-20T18:52:20.1046803Z [1m[92m    Checking[0m unicode-segmentation v1.14.0
+2026-12-20T18:52:20.1780427Z [1m[92m    Checking[0m log v0.4.35
+2026-12-20T18:52:20.3521619Z [1m[92m    Checking[0m dunce v1.0.5
+2026-12-20T18:52:20.4393023Z [1m[92m    Checking[0m bitflags v2.13.2
+2026-12-20T18:52:20.4403299Z [1m[92m    Checking[0m dx-update v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-update)
+2026-12-20T18:52:20.6070221Z [1m[92m   Compiling[0m dx-app v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-app)
+2026-12-20T18:52:23.5699721Z [1m[92m    Checking[0m xtask v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\xtask)
+2026-12-20T18:52:43.0530841Z [1m[92m    Checking[0m tao v0.38.0
+2026-12-20T18:52:45.7992290Z [1m[92m    Checking[0m webview2-com v0.39.1
+2026-12-20T18:52:48.0406453Z [1m[92m    Checking[0m dx-shell v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-shell)
+2026-12-20T18:52:51.4323013Z [1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1m 02s
+2026-12-20T18:52:51.6243312Z ##[group]Run cargo test --workspace --all-targets
+2026-12-20T18:52:51.6243884Z [36;1mcargo test --workspace --all-targets[0m
+2026-12-20T18:52:51.6326779Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-20T18:52:51.6327138Z env:
+2026-12-20T18:52:51.6327352Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-12-20T18:52:51.6327634Z   CARGO_INCREMENTAL: 0
+2026-12-20T18:52:51.6327851Z   CARGO_TERM_COLOR: always
+2026-12-20T18:52:51.6328065Z ##[endgroup]
+2026-12-20T18:52:52.3251056Z [1m[92m   Compiling[0m itoa v1.0.19
+2026-12-20T18:52:52.3251810Z [1m[92m   Compiling[0m serde_core v1.0.230
+2026-12-20T18:52:52.3257888Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-20T18:52:52.3259058Z [1m[92m   Compiling[0m memchr v2.8.4
+2026-12-20T18:52:52.5684185Z [1m[92m   Compiling[0m zerofrom v0.1.8
+2026-12-20T18:52:52.7045997Z [1m[92m   Compiling[0m stable_deref_trait v1.2.1
+2026-12-20T18:52:52.7883825Z [1m[92m   Compiling[0m yoke v0.8.4
+2026-12-20T18:52:52.7972704Z [1m[92m   Compiling[0m windows-link v0.2.1
+2026-12-20T18:52:52.8537922Z [1m[92m   Compiling[0m adler2 v2.0.1
+2026-12-20T18:52:52.9975579Z [1m[92m   Compiling[0m miniz_oxide v0.8.9
+2026-12-20T18:52:53.0172757Z [1m[92m   Compiling[0m zerovec v0.11.9
+2026-12-20T18:52:53.6352422Z [1m[92m   Compiling[0m utf_types v1.0.0
+2026-12-20T18:52:53.9035431Z [1m[92m   Compiling[0m tinystr v0.8.5
+2026-12-20T18:52:53.9638483Z [1m[92m   Compiling[0m litemap v0.8.3
+2026-12-20T18:52:54.1618348Z [1m[92m   Compiling[0m writeable v0.6.4
+2026-12-20T18:52:54.2141028Z [1m[92m   Compiling[0m utf8_iter v1.1.0
+2026-12-20T18:52:54.2833200Z [1m[92m   Compiling[0m potential_utf v0.1.6
+2026-12-20T18:52:54.4344139Z [1m[92m   Compiling[0m icu_locale_core v2.4.0
+2026-12-20T18:52:54.4904471Z [1m[92m   Compiling[0m zerotrie v0.2.5
+2026-12-20T18:52:54.5155330Z [1m[92m   Compiling[0m windows-result v0.4.1
+2026-12-20T18:52:54.8965588Z [1m[92m   Compiling[0m windows-strings v0.5.1
+2026-12-20T18:52:54.9187728Z [1m[92m   Compiling[0m smallvec v1.16.6
+2026-12-20T18:52:55.2264375Z [1m[92m   Compiling[0m windows-core v0.62.2
+2026-12-20T18:52:55.4221787Z [1m[92m   Compiling[0m icu_collections v2.4.0
+2026-12-20T18:52:55.9501869Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-20T18:52:56.0087828Z [1m[92m   Compiling[0m serde v1.0.230
+2026-12-20T18:52:56.4370579Z [1m[92m   Compiling[0m icu_provider v2.4.0
+2026-12-20T18:52:56.5931940Z [1m[92m   Compiling[0m icu_properties_data v2.4.0
+2026-12-20T18:52:56.8206632Z [1m[92m   Compiling[0m icu_normalizer_data v2.4.0
+2026-12-20T18:52:56.8900554Z [1m[92m   Compiling[0m typenum v1.20.1
+2026-12-20T18:52:56.9155958Z [1m[92m   Compiling[0m icu_normalizer v2.4.0
+2026-12-20T18:52:56.9208615Z [1m[92m   Compiling[0m icu_properties v2.4.0
+2026-12-20T18:52:57.9846355Z [1m[92m   Compiling[0m dx-core v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-core)
+2026-12-20T18:52:58.2089128Z [1m[92m   Compiling[0m windows-threading v0.2.1
+2026-12-20T18:52:58.3406737Z [1m[92m   Compiling[0m hybrid-array v0.4.16
+2026-12-20T18:52:58.3777809Z [1m[92m   Compiling[0m cfg-if v1.0.5
+2026-12-20T18:52:58.4352403Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-20T18:52:58.5296635Z [1m[92m   Compiling[0m windows-future v0.3.2
+2026-12-20T18:52:59.1246258Z [1m[92m   Compiling[0m dx-protocol v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-protocol)
+2026-12-20T18:52:59.6255204Z [1m[92m   Compiling[0m dx-device v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-device)
+2026-12-20T18:52:59.6418466Z [1m[92m   Compiling[0m dx-input v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-input)
+2026-12-20T18:52:59.9373813Z [1m[92m   Compiling[0m dx-media v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-media)
+2026-12-20T18:53:00.2697176Z [1m[92m   Compiling[0m idna_adapter v1.2.2
+2026-12-20T18:53:00.4080635Z [1m[92m   Compiling[0m dx-display v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-display)
+2026-12-20T18:53:02.3665256Z [1m[92m   Compiling[0m windows-collections v0.3.2
+2026-12-20T18:53:02.8946572Z [1m[92m   Compiling[0m windows-numerics v0.3.1
+2026-12-20T18:53:03.0734267Z [1m[92m   Compiling[0m percent-encoding v2.3.2
+2026-12-20T18:53:03.1438182Z [1m[92m   Compiling[0m windows v0.62.2
+2026-12-20T18:53:03.3494812Z [1m[92m   Compiling[0m form_urlencoded v1.2.3
+2026-12-20T18:53:03.5509455Z [1m[92m   Compiling[0m idna v1.1.0
+2026-12-20T18:53:03.6385824Z [1m[92m   Compiling[0m block-buffer v0.12.3
+2026-12-20T18:53:03.8153721Z [1m[92m   Compiling[0m crypto-common v0.2.2
+2026-12-20T18:53:04.4239001Z [1m[92m   Compiling[0m webview2-com-sys v0.39.1
+2026-12-20T18:53:04.7302191Z [1m[92m   Compiling[0m num-conv v0.2.2
+2026-12-20T18:53:04.9218003Z [1m[92m   Compiling[0m const-oid v0.10.3
+2026-12-20T18:53:05.0973138Z [1m[92m   Compiling[0m time-core v0.1.9
+2026-12-20T18:53:05.1878647Z [1m[92m   Compiling[0m digest v0.11.3
+2026-12-20T18:53:05.3592477Z [1m[92m   Compiling[0m time-macros v0.2.32
+2026-12-20T18:53:05.4166096Z [1m[92m   Compiling[0m url v2.5.9
+2026-12-20T18:53:05.8958276Z [1m[92m   Compiling[0m cpufeatures v0.3.2
+2026-12-20T18:53:05.9814115Z [1m[92m   Compiling[0m dx-session v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-session)
+2026-12-20T18:53:06.9863693Z [1m[92m   Compiling[0m powerfmt v0.2.1
+2026-12-20T18:53:07.1994134Z [1m[92m   Compiling[0m scopeguard v1.2.0
+2026-12-20T18:53:07.2843998Z [1m[92m   Compiling[0m deranged v0.5.9
+2026-12-20T18:53:07.4449958Z [1m[92m   Compiling[0m lock_api v0.4.14
+2026-12-20T18:53:07.7365610Z [1m[92m   Compiling[0m sha2 v0.11.3
+2026-12-20T18:53:08.9637540Z [1m[92m   Compiling[0m time v0.3.55
+2026-12-20T18:53:09.0088873Z [1m[92m   Compiling[0m crossbeam-utils v0.8.23
+2026-12-20T18:53:09.1959917Z [1m[92m   Compiling[0m parking_lot_core v0.9.12
+2026-12-20T18:53:09.6400290Z [1m[92m   Compiling[0m windows-version v0.1.7
+2026-12-20T18:53:09.7466602Z [1m[92m   Compiling[0m bytes v1.12.2
+2026-12-20T18:53:09.8043365Z [1m[92m   Compiling[0m raw-window-handle v0.6.2
+2026-12-20T18:53:10.1274659Z [1m[92m   Compiling[0m dpi v0.1.2
+2026-12-20T18:53:10.3506375Z [1m[92m   Compiling[0m crossbeam-channel v0.5.17
+2026-12-20T18:53:10.8655569Z [1m[92m   Compiling[0m http v1.6.0
+2026-12-20T18:53:11.1721584Z [1m[92m   Compiling[0m parking_lot v0.12.5
+2026-12-20T18:53:11.9305648Z [1m[92m   Compiling[0m cookie v0.18.4
+2026-12-20T18:53:12.8268566Z [1m[92m   Compiling[0m libc v0.2.191
+2026-12-20T18:53:12.8945553Z [1m[92m   Compiling[0m unicode-segmentation v1.14.0
+2026-12-20T18:53:12.9785291Z [1m[92m   Compiling[0m dunce v1.0.5
+2026-12-20T18:53:13.2204461Z [1m[92m   Compiling[0m log v0.4.35
+2026-12-20T18:53:13.4503410Z [1m[92m   Compiling[0m bitflags v2.13.2
+2026-12-20T18:53:13.5528997Z [1m[92m   Compiling[0m dx-update v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-update)
+2026-12-20T18:53:13.7329581Z [1m[92m   Compiling[0m dx-app v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-app)
+2026-12-20T18:53:24.3445953Z [1m[92m   Compiling[0m xtask v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\xtask)
+2026-12-20T18:53:46.8496834Z [1m[92m   Compiling[0m tao v0.38.0
+2026-12-20T18:53:51.7771241Z [1m[92m   Compiling[0m webview2-com v0.39.1
+2026-12-20T18:53:54.9093236Z [1m[92m   Compiling[0m wry v0.58.2
+2026-12-20T18:53:55.9608441Z [1m[92m   Compiling[0m dx-shell v3.2.2 (D:\a\DroidExtend\DroidExtend\rust\dx-shell)
+2026-12-20T18:54:10.1709489Z [1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 1m 18s
+2026-12-20T18:54:10.1899522Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-app/3352de24c9716336\out\dx_app-3352de24c9716336.exe)
+2026-12-20T18:54:10.2108876Z 
+2026-12-20T18:54:10.2109290Z running 149 tests
+2026-12-20T18:54:10.2163308Z test cli::device::tests::adb_version_failure_reports_question_mark ... ok
+2026-12-20T18:54:10.2466923Z test cli::device::tests::apk_version_missing_and_invalid_apk ... ok
+2026-12-20T18:54:10.2471041Z test cli::device::tests::cli_prompt_answers_immediately ... ok
+2026-12-20T18:54:10.2590183Z test cli::device::tests::adb_version_uses_injected_transport ... ok
+2026-12-20T18:54:10.2595241Z test cli::device::tests::devices_lists_labels_and_raw ... ok
+2026-12-20T18:54:10.2596748Z test cli::device::tests::apk_plan_reports_no_apk_file_and_unknown_installed_version ... ok
+2026-12-20T18:54:10.2625549Z test cli::device::tests::help_exits_zero_in_both_languages ... ok
+2026-12-20T18:54:10.2668903Z test cli::device::tests::devices_transport_error_exits_one_in_json_mode ... ok
+2026-12-20T18:54:10.2692785Z test cli::device::tests::apk_install_missing_success_and_failure ... ok
+2026-12-20T18:54:10.2695405Z test cli::device::tests::info_prints_phone_fields_and_huawei_hints ... ok
+2026-12-20T18:54:10.2724911Z test cli::device::tests::pinned_serial_is_selected_and_unknown_serial_fails ... ok
+2026-12-20T18:54:10.2733287Z test cli::device::tests::prepare_no_launch_skips_force_stop_and_start ... ok
+2026-12-20T18:54:10.2754615Z test cli::device::tests::diagnose_uses_injected_runner_and_prints_all_lines ... ok
+2026-12-20T18:54:10.2783838Z test cli::device::tests::probe_honors_pinned_serial_and_never_falls_back ... ok
+2026-12-20T18:54:10.2796236Z test cli::device::tests::probe_ready_prints_label_and_exits_zero ... ok
+2026-12-20T18:54:10.2844407Z test cli::device::tests::reverse_ensure_emits_attempts_for_both_channels ... ok
+2026-12-20T18:54:10.2861985Z test cli::device::tests::probe_reports_no_device_unauthorized_and_adb_failure ... ok
+2026-12-20T18:54:10.2883250Z test cli::device::tests::reverse_remove_own_removes_configured_ports ... ok
+2026-12-20T18:54:10.2901878Z test cli::device::tests::reverse_list_shows_ports_and_failure ... ok
+2026-12-20T18:54:10.2912523Z test cli::device::tests::usage_errors_exit_two ... ok
+2026-12-20T18:54:10.2916701Z test cli::display::tests::dispatch_finds_display_and_skips_value_options ... ok
+2026-12-20T18:54:10.2924650Z test cli::display::tests::display_cli_reports_help_and_usage_before_touching_display ... ok
+2026-12-20T18:54:10.2927845Z test cli::device::tests::screen_reports_size_and_portrait_orientation ... ok
+2026-12-20T18:54:10.2929758Z test cli::display::tests::fix_display_json_has_the_frozen_fields ... ok
+2026-12-20T18:54:10.2932979Z test cli::display::tests::fix_display_usage_error_shapes ... ok
+2026-12-20T18:54:10.2935254Z test cli::display::tests::help_texts_list_every_subcommand ... ok
+2026-12-20T18:54:10.2936865Z test cli::display::tests::option_path_scans_os_tokens ... ok
+2026-12-20T18:54:10.2939077Z test cli::display::tests::parse_defaults_match_the_frozen_options ... ok
+2026-12-20T18:54:10.2940631Z test cli::display::tests::parse_extend_with_all_options ... ok
+2026-12-20T18:54:10.2943209Z test cli::display::tests::parse_help_and_help_topic ... ok
+2026-12-20T18:54:10.2945047Z test cli::display::tests::parse_inline_values_and_custom_position ... ok
+2026-12-20T18:54:10.2948375Z test cli::display::tests::parse_rejects_bad_values ... ok
+2026-12-20T18:54:10.2949519Z test cli::display::tests::scan_fix_display_parses_shortcut_options ... ok
+2026-12-20T18:54:10.2952314Z test cli::display::tests::scan_fix_display_reports_invalid_lines ... ok
+2026-12-20T18:54:10.2955381Z test cli::display::tests::validate_accepts_minimal_valid_commands ... ok
+2026-12-20T18:54:10.2957659Z test cli::display::tests::validate_requires_command_specific_options ... ok
+2026-12-20T18:54:10.2958995Z test cli::gui::tests::autostart_action_protects_foreign_entries_and_honours_explicit_enable ... ok
+2026-12-20T18:54:10.2960516Z test cli::gui::tests::autostart_command_carries_gui_subcommand ... ok
+2026-12-20T18:54:10.2964228Z test cli::gui::tests::autostart_command_ownership_normalizes_paths_and_args ... ok
+2026-12-20T18:54:10.2965884Z test cli::gui::tests::autostart_enable_writes_current_exe_command ... ok
+2026-12-20T18:54:10.2969078Z test cli::gui::tests::autostart_installed_copy_removes_own_entry ... ok
+2026-12-20T18:54:10.2972882Z test cli::gui::tests::autostart_isolated_copy_keeps_installed_entry_on_startup ... ok
+2026-12-20T18:54:10.2974042Z test cli::gui::tests::autostart_legacy_python_command_requires_install_dir ... ok
+2026-12-20T18:54:10.2975171Z test cli::gui::tests::autostart_output_detects_missing_gui ... ok
+2026-12-20T18:54:10.2979071Z test cli::gui::tests::geometry_rejects_tiny_or_malformed ... ok
+2026-12-20T18:54:10.2980866Z test cli::gui::tests::autostart_output_state_classifies_task_and_registry_entries ... ok
+2026-12-20T18:54:10.2982198Z test cli::gui::tests::geometry_roundtrip_and_maximized_prefix ... ok
+2026-12-20T18:54:10.2984327Z test cli::gui::tests::implicit_gui_only_for_installed_exe_name_and_gui_options ... ok
+2026-12-20T18:54:10.2986474Z test cli::gui::tests::parse_res_accepts_x_separator ... ok
+2026-12-20T18:54:10.2987492Z test cli::gui::tests::timestamp_name_has_expected_shape ... ok
+2026-12-20T18:54:10.2999039Z test cli::input::tests::auth_vector_defaults_match_the_frozen_vector ... ok
+2026-12-20T18:54:10.3003499Z test cli::input::tests::help_and_dispatch_work ... ok
+2026-12-20T18:54:10.3006110Z test cli::input::tests::desktop_reports_both_rectangles ... ok
+2026-12-20T18:54:10.3007834Z test cli::input::tests::inject_and_auth_values_are_validated ... ok
+2026-12-20T18:54:10.3011436Z test cli::input::tests::record_without_inject_record_is_a_usage_error ... ok
+2026-12-20T18:54:10.3012363Z test cli::input::tests::map_uses_rect_and_desktop_mapping ... ok
+2026-12-20T18:54:10.3015762Z test cli::input::tests::serve_record_requires_record_file ... ok
+2026-12-20T18:54:10.3017739Z test cli::input::tests::unknown_option_and_missing_nx_are_usage_errors ... ok
+2026-12-20T18:54:10.3019233Z test cli::media::tests::acc_tracks_fresh_ratio_and_enc_samples ... ok
+2026-12-20T18:54:10.3022435Z test cli::media::tests::capture_defaults_match_the_contract ... ok
+2026-12-20T18:54:10.3029945Z test cli::media::tests::capture_reports_missing_engines_with_attempts ... ok
+2026-12-20T18:54:10.3032614Z test cli::media::tests::capture_trace_path_failure_is_reported_before_start ... ok
+2026-12-20T18:54:10.3033995Z test cli::media::tests::dispatch_finds_media_and_skips_value_options ... ok
+2026-12-20T18:54:10.3036475Z test cli::media::tests::enc_stats_quantiles_and_empty_case ... ok
+2026-12-20T18:54:10.3040289Z test cli::media::tests::last_flag_wins ... ok
+2026-12-20T18:54:10.3042514Z test cli::media::tests::help_and_usage_errors_follow_the_cli_contract ... ok
+2026-12-20T18:54:10.3046498Z test cli::media::tests::list_reports_missing_engine_as_runtime_failure ... ok
+2026-12-20T18:54:10.3048143Z test cli::media::tests::parses_every_capture_option_both_spellings ... ok
+2026-12-20T18:54:10.3049340Z test cli::media::tests::rect_accepts_negative_origin_and_trims ... ok
+2026-12-20T18:54:10.3053436Z test cli::proto::tests::dispatch_finds_proto_after_stage1_options ... ok
+2026-12-20T18:54:10.3055060Z test cli::media::tests::rejects_missing_and_bad_values ... ok
+2026-12-20T18:54:10.3058629Z test cli::proto::tests::help_exits_zero ... ok
+2026-12-20T18:54:10.3060805Z test cli::proto::tests::header_round_trip_through_cli ... ok
+2026-12-20T18:54:10.3062688Z test cli::proto::tests::hex_round_trip ... ok
+2026-12-20T18:54:10.3063731Z test cli::proto::tests::runtime_errors_exit_one ... ok
+2026-12-20T18:54:10.3066517Z test cli::proto::tests::usage_errors_exit_two ... ok
+2026-12-20T18:54:10.3070318Z test cli::session::tests::capture_and_replay_modes_are_enforced ... ok
+2026-12-20T18:54:10.3072211Z test cli::session::tests::capture_failure_reports_never_started_and_unrecovered_loss ... ok
+2026-12-20T18:54:10.3075534Z test cli::session::tests::dispatch_skips_stage1_option_values ... ok
+2026-12-20T18:54:10.3079013Z test cli::session::tests::last_flag_wins_for_pairs ... ok
+2026-12-20T18:54:10.3083207Z test cli::session::tests::parses_capture_mode_options ... ok
+2026-12-20T18:54:10.3087441Z test cli::session::tests::parses_defaults_with_required_replay ... ok
+2026-12-20T18:54:10.3091074Z test cli::session::tests::parses_flags_and_inline_values ... ok
+2026-12-20T18:54:10.3095870Z test cli::session::tests::parses_touch_options_and_validates ... ok
+2026-12-20T18:54:10.3111109Z test cli::session::tests::rejects_missing_or_bad_values ... ok
+2026-12-20T18:54:10.5755169Z test cli::device::tests::prepare_installs_missing_apk_then_launches ... ok
+2026-12-20T18:54:10.5767807Z test cli::device::tests::prepare_without_apk_still_launches_app ... ok
+2026-12-20T18:54:10.6188139Z test cli::session::tests::replay_run_with_touch_bind_failure_reports_disabled ... ok
+2026-12-20T18:54:10.8314278Z test cli::session::tests::replay_run_writes_trace_and_summary_fields ... ok
+2026-12-20T18:54:10.8318909Z test cli::session::tests::runtime_error_for_missing_replay_reports_json ... ok
+2026-12-20T18:54:11.3980365Z test cli::session::tests::replay_run_with_touch_reports_snapshot_and_toggle_events ... ok
+2026-12-20T18:54:11.3996809Z test cli::session::tests::trace_path_that_is_a_directory_fails_before_starting ... ok
+2026-12-20T18:54:11.3999953Z test cli::session::tests::usage_and_help_exit_zero ... ok
+2026-12-20T18:54:11.4003732Z test cli::session::tests::usage_errors_exit_two ... ok
+2026-12-20T18:54:11.4284209Z test cli::tests::backup_recovers_and_reports_issue ... ok
+2026-12-20T18:54:11.4431971Z test cli::tests::corrupt_settings_falls_back_without_overwriting ... ok
+2026-12-20T18:54:11.4561074Z test cli::tests::default_mode_creates_defaults_when_missing ... ok
+2026-12-20T18:54:11.4719579Z test cli::tests::default_mode_migrates_legacy_and_cleans_temp ... ok
+2026-12-20T18:54:11.6047252Z test cli::session::tests::replay_run_with_touch_off_then_toggled_on_reports_enabled ... ok
+2026-12-20T18:54:11.6049166Z test cli::tests::device_word_as_stage1_option_value_does_not_dispatch ... ok
+2026-12-20T18:54:11.6054355Z test cli::tests::display_subcommand_dispatches_before_stage1 ... ok
+2026-12-20T18:54:11.6169448Z test cli::tests::explicit_no_log_and_no_migrate_are_honored ... ok
+2026-12-20T18:54:11.6173528Z test cli::tests::fix_display_shortcut_is_scanned_before_stage1 ... ok
+2026-12-20T18:54:11.6176220Z test cli::tests::help_prints_usage ... ok
+2026-12-20T18:54:11.6481145Z test cli::tests::higher_schema_is_read_only_and_save_fails ... ok
+2026-12-20T18:54:11.6559774Z test cli::tests::human_output_mentions_key_facts ... ok
+2026-12-20T18:54:11.7366355Z test cli::tests::legacy_migration_then_load_and_save ... ok
+2026-12-20T18:54:11.7566114Z test cli::tests::old_data_pointer_migration_via_cli ... ok
+2026-12-20T18:54:11.7569949Z test cli::tests::parse_flags_and_values ... ok
+2026-12-20T18:54:11.7572470Z test cli::tests::parse_rejects_unknown_and_missing_values ... ok
+2026-12-20T18:54:11.7577263Z test cli::tests::proto_subcommand_dispatches_before_stage1 ... ok
+2026-12-20T18:54:11.7581528Z test cli::tests::session_subcommand_dispatches_before_stage1 ... ok
+2026-12-20T18:54:11.7584771Z test cli::tests::usage_error_exits_two ... ok
+2026-12-20T18:54:11.7588555Z test cli::tests::version_text_and_json ... ok
+2026-12-20T18:54:11.7591380Z test cli::tools::tests::bmp24_is_valid_and_bottom_up ... ok
+2026-12-20T18:54:11.7594076Z test cli::tools::tests::crc32_matches_known_vector ... ok
+2026-12-20T18:54:11.7598552Z test cli::tools::tests::cursor_dark_slab_glyph_is_inverted ... ok
+2026-12-20T18:54:11.7601934Z test cli::tools::tests::cursor_light_slab_is_fixed ... ok
+2026-12-20T18:54:11.7605024Z test cli::tools::tests::cursor_noalpha_slab_gets_alpha_and_slab_removed ... ok
+2026-12-20T18:54:11.7622513Z test cli::tools::tests::cursor_report_error_messages_follow_language ... ok
+2026-12-20T18:54:11.8455705Z test cli::tools::tests::cursor_report_smoke_writes_zip ... ok
+2026-12-20T18:54:11.8773716Z test cli::tools::tests::cursor_report_without_extra_files_omits_profile_and_log ... ok
+2026-12-20T18:54:11.8776735Z test cli::tools::tests::cursor_row_matches_old_layout ... ok
+2026-12-20T18:54:11.8780379Z test cli::tools::tests::cursor_solid_slab_is_dropped ... ok
+2026-12-20T18:54:11.8783482Z test cli::tools::tests::cursor_thin_arrow_is_kept ... ok
+2026-12-20T18:54:11.8787674Z test cli::tools::tests::cursor_too_small_is_kept_unanalysed ... ok
+2026-12-20T18:54:11.8790302Z test cli::tools::tests::linkspeed_missing_toybox_nc_fails_cleanly ... ok
+2026-12-20T18:54:11.8794096Z test cli::tools::tests::linkspeed_reverse_failure_removes_tunnel_and_reports ... ok
+2026-12-20T18:54:11.8798636Z test cli::tools::tests::linkspeed_verdict_thresholds_zh_en ... ok
+2026-12-20T18:54:11.8802049Z test cli::tools::tests::local_stamp_formats_zip_name_and_dos_fields ... ok
+2026-12-20T18:54:11.8805494Z test cli::tools::tests::measure_logs_nothing_when_probe_fails ... ok
+2026-12-20T18:54:11.8807997Z test cli::tools::tests::parse_count_reads_wc_output ... ok
+2026-12-20T18:54:11.8811503Z test cli::tools::tests::report_text_is_crlf_with_old_sections ... ok
+2026-12-20T18:54:11.8814153Z test cli::tools::tests::round_py_is_half_even ... ok
+2026-12-20T18:54:11.8816976Z test cli::tools::tests::suggested_cap_is_max_two_and_75_percent ... ok
+2026-12-20T18:54:11.8828246Z test cli::tools::tests::usb_driver_missing_dir_returns_old_message_without_pnputil ... ok
+2026-12-20T18:54:11.8847469Z test cli::tools::tests::usb_driver_missing_inf_reports_folder ... ok
+2026-12-20T18:54:11.8850493Z test cli::tools::tests::zip_store_archive_is_well_formed ... ok
+2026-12-20T18:54:11.8853257Z test tests::banner_mentions_version_stage_and_crate ... ok
+2026-12-20T18:54:11.8855677Z test tests::crate_name_matches_cargo ... ok
+2026-12-20T18:54:11.8858317Z test tests::responsibility_is_not_empty ... ok
+2026-12-20T18:54:11.8860928Z test tests::version_matches_package_and_core ... ok
+2026-12-20T18:54:11.8863891Z test win::tests::build_params_quotes_only_when_needed ... ok
+2026-12-20T18:54:11.8867095Z test win::tests::elevation_disabled_reads_flag ... ok
+2026-12-20T18:54:11.8869839Z test win::tests::quote_arg_matches_msvc_rules ... ok
+2026-12-20T18:54:11.8872272Z test win::tests::relaunch_args_drops_no_elevate_flag ... ok
+2026-12-20T18:54:13.1994341Z test cli::tests::device_subcommand_dispatches_before_stage1 ... ok
+2026-12-20T18:54:16.8506835Z test cli::session::tests::snapshot_timeout_while_capture_is_starting_does_not_fail_the_run ... ok
+2026-12-20T18:54:17.3229857Z test cli::session::tests::capture_mode_without_any_working_backend_exits_nonzero ... ok
+2026-12-20T18:54:17.3230305Z 
+2026-12-20T18:54:17.3230636Z test result: ok. 149 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.11s
+2026-12-20T18:54:17.3231056Z 
+2026-12-20T18:54:17.3274971Z [1m[92m     Running[0m unittests src\main.rs (target\debug\build\dx-app/57eea4bcdb58511a\out\dx_app-57eea4bcdb58511a.exe)
+2026-12-20T18:54:17.3379861Z 
+2026-12-20T18:54:17.3380185Z running 1 test
+2026-12-20T18:54:17.3383545Z test tests::write_stream_accepts_empty ... ok
+2026-12-20T18:54:17.3384015Z 
+2026-12-20T18:54:17.3384467Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-20T18:54:17.3384992Z 
+2026-12-20T18:54:17.3401664Z [1m[92m     Running[0m tests\stage3_cli.rs (target\debug\build\dx-app/6e2b74c06fd282d6\out\stage3_cli-6e2b74c06fd282d6.exe)
+2026-12-20T18:54:17.3500367Z 
+2026-12-20T18:54:17.3500632Z running 9 tests
+2026-12-20T18:54:17.5296411Z test proto_touch_and_scroll ... ok
+2026-12-20T18:54:17.5616913Z test proto_stats_and_hello_lines ... ok
+2026-12-20T18:54:17.5856291Z test proto_header_and_parse_header_roundtrip ... ok
+2026-12-20T18:54:17.6451548Z test proto_frame_header_and_stream_roundtrip ... ok
+2026-12-20T18:54:17.6619711Z test proto_usage_and_error_exit_codes ... ok
+2026-12-20T18:54:17.6954276Z test version_reports_stage_three ... ok
+2026-12-20T18:54:17.7005371Z test session_help_and_usage_errors ... ok
+2026-12-20T18:54:17.8205937Z test session_run_replay_human_summary ... ok
+2026-12-20T18:54:18.1799061Z test session_run_replay_json_summary ... ok
+2026-12-20T18:54:18.1799557Z 
+2026-12-20T18:54:18.1800095Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+2026-12-20T18:54:18.1800798Z 
+2026-12-20T18:54:18.1822456Z [1m[92m     Running[0m tests\stage4_cli.rs (target\debug\build\dx-app/38d1e03f7ac7fa35\out\stage4_cli-38d1e03f7ac7fa35.exe)
+2026-12-20T18:54:18.1947913Z 
+2026-12-20T18:54:18.1948659Z running 10 tests
+2026-12-20T18:54:18.2295512Z test display_dispatch_skips_stage1_option_values ... ok
+2026-12-20T18:54:18.2775070Z test display_scan_marks_ours_and_foreign_rows ... ok
+2026-12-20T18:54:18.3218406Z test display_status_reports_read_only_machine_state ... ok
+2026-12-20T18:54:18.3342550Z test display_topology_validate_reports_return_code ... ok
+2026-12-20T18:54:18.3373757Z test display_mirror_and_vdd_status_are_read_only ... ok
+2026-12-20T18:54:18.3434776Z test display_help_lists_all_subcommands ... ok
+2026-12-20T18:54:18.4154480Z test version_and_usage_follow_stage_constants ... ok
+2026-12-20T18:54:18.4511795Z test fix_display_shortcut_validates_before_stage1 ... ok
+2026-12-20T18:54:18.6077734Z test display_xml_edits_only_the_temp_settings_file ... ok
+2026-12-20T18:54:18.7622888Z test display_usage_errors_exit_two ... ok
+2026-12-20T18:54:18.7623342Z 
+2026-12-20T18:54:18.7623687Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+2026-12-20T18:54:18.7624138Z 
+2026-12-20T18:54:18.7642632Z [1m[92m     Running[0m tests\stage5_gap03_cli.rs (target\debug\build\dx-app/8547198d6419ad27\out\stage5_gap03_cli-8547198d6419ad27.exe)
+2026-12-20T18:54:18.7748124Z 
+2026-12-20T18:54:18.7748555Z running 15 tests
+2026-12-20T18:54:18.8053195Z test gate_refusal_reads_the_same_in_human_english_mode ... ok
+2026-12-20T18:54:18.8062190Z test retarget_result_json_always_carries_verification_fields ... ok
+2026-12-20T18:54:18.8087442Z test gate_refuses_third_party_lookalike_names ... ok
+2026-12-20T18:54:18.8339685Z test self_heal_missing_data_dir_fails_closed_in_json ... ok
+2026-12-20T18:54:18.8382612Z test self_heal_missing_data_dir_human_report_explains_failure ... ok
+2026-12-20T18:54:18.8581279Z test hz_zero_is_a_usage_error_before_any_display_operation ... ok
+2026-12-20T18:54:18.8627477Z test gate_refuses_non_owned_displays_before_any_change ... ok
+2026-12-20T18:54:18.8740014Z test vdd_install_staged_root_without_powershell_fails_before_running_anything ... ok
+2026-12-20T18:54:18.8782482Z test vdd_install_with_empty_fake_root_reports_missing_script ... ok
+2026-12-20T18:54:18.8914205Z test vdd_install_with_script_only_reports_incomplete_driver_files ... ok
+2026-12-20T18:54:18.9051942Z test xml_full_table_without_auto_rows_fails_and_keeps_the_file_bytes ... ok
+2026-12-20T18:54:18.9249030Z test vdd_uninstall_maps_missing_script_to_3_and_missing_powershell_to_1 ... ok
+2026-12-20T18:54:18.9514069Z test xml_full_table_evicts_only_the_oldest_auto_row ... ok
+2026-12-20T18:54:18.9531719Z test xml_malformed_settings_fail_without_changing_the_file ... ok
+2026-12-20T18:54:18.9722696Z test xml_invalid_numeric_options_are_usage_errors_before_touching_the_file ... ok
+2026-12-20T18:54:18.9723104Z 
+2026-12-20T18:54:18.9723379Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+2026-12-20T18:54:18.9723743Z 
+2026-12-20T18:54:18.9742358Z [1m[92m     Running[0m tests\stage7_cli.rs (target\debug\build\dx-app/c3d30ff02c5b0f07\out\stage7_cli-c3d30ff02c5b0f07.exe)
+2026-12-20T18:54:18.9926471Z 
+2026-12-20T18:54:18.9926841Z running 27 tests
+2026-12-20T18:54:18.9936531Z test act_name_table_matches_frozen_contract ... ok
+2026-12-20T18:54:19.0601447Z test answer_and_log_contracts ... ok
+2026-12-20T18:54:19.1293728Z test cursor_check_writes_a_report_zip ... ok
+2026-12-20T18:54:19.1398774Z test doc_and_privacy_serve_embedded_assets ... ok
+2026-12-20T18:54:19.1522354Z test accept_terms_is_fail_closed_and_gates_auto_stream ... ok
+2026-12-20T18:54:19.1530283Z test gui_cli_parses_flags_and_reports_errors ... ok
+2026-12-20T18:54:19.1539560Z test gui_help_and_dispatch_through_the_cli ... ok
+2026-12-20T18:54:19.2183199Z test doc_bodies_report_the_running_version_and_date ... ok
+2026-12-20T18:54:19.2255703Z test install_update_refuses_without_a_checked_update ... ok
+2026-12-20T18:54:19.2836359Z test geometry_roundtrip_persists_and_rejects_out_of_range ... ok
+2026-12-20T18:54:19.3227117Z test check_update_starts_and_reports_a_result ... ok
+2026-12-20T18:54:19.3303402Z test install_usb_driver_explains_missing_bundled_driver ... ok
+2026-12-20T18:54:19.3319879Z test linkspeed_reports_missing_adb_as_a_failure ... ok
+2026-12-20T18:54:19.3390150Z test logs_are_paged_filtered_and_bounded ... ok
+2026-12-20T18:54:19.3795400Z test open_url_and_open_dir_reject_hostile_targets ... ok
+2026-12-20T18:54:19.3948750Z test save_log_returns_report_object ... ok
+2026-12-20T18:54:19.4460502Z test save_settings_act_returns_true ... ok
+2026-12-20T18:54:19.4461609Z test set_rejects_unknown_field_missing_value_and_bad_types ... ok
+2026-12-20T18:54:19.4608426Z test reset_settings_restores_defaults ... ok
+2026-12-20T18:54:19.5088269Z test shell_log_is_routed_to_the_log_ring ... ok
+2026-12-20T18:54:19.5203610Z test snapshot_exposes_all_frontend_keys ... ok
+2026-12-20T18:54:19.5698308Z test set_persists_and_reloads_settings ... ok
+2026-12-20T18:54:19.5745717Z test stop_when_idle_is_a_noop_and_quit_flag ... ok
+2026-12-20T18:54:19.6362504Z test unknown_act_returns_false_and_is_logged ... ok
+2026-12-20T18:54:19.6706813Z test theme_and_close_action_mapping ... ok
+2026-12-20T18:54:19.6967335Z test ui_events_and_shutdown_are_safe_and_idempotent ... ok
+2026-12-20T18:54:19.9570065Z test set_validates_ranges_and_enumerations ... ok
+2026-12-20T18:54:19.9570577Z 
+2026-12-20T18:54:19.9570886Z test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+2026-12-20T18:54:19.9571252Z 
+2026-12-20T18:54:19.9623957Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-core/0ded7eb633d5871a\out\dx_core-0ded7eb633d5871a.exe)
+2026-12-20T18:54:19.9733851Z 
+2026-12-20T18:54:19.9734224Z running 134 tests
+2026-12-20T18:54:19.9742485Z test clock::tests::fixed_clock_advances_both_counters ... ok
+2026-12-20T18:54:19.9744107Z test clock::tests::epoch_is_1970 ... ok
+2026-12-20T18:54:19.9746315Z test clock::tests::known_timestamps_roundtrip ... ok
+2026-12-20T18:54:19.9747469Z test clock::tests::fixed_clock_is_shareable_between_threads ... ok
+2026-12-20T18:54:19.9748397Z test clock::tests::leap_years_and_century_boundaries ... ok
+2026-12-20T18:54:19.9750819Z test clock::tests::local_log_formats_match_shape_and_use_one_local_zone ... ok
+2026-12-20T18:54:19.9752697Z test clock::tests::system_clock_returns_reasonable_values ... ok
+2026-12-20T18:54:19.9753551Z test error::tests::adb_timeout_cancel_and_unsupported_display ... ok
+2026-12-20T18:54:19.9755340Z test error::tests::conversions_wrap_io_and_json_errors ... ok
+2026-12-20T18:54:19.9756710Z test error::tests::invalid_and_other_are_displayed ... ok
+2026-12-20T18:54:19.9758418Z test error::tests::io_error_keeps_context_and_source ... ok
+2026-12-20T18:54:19.9759095Z test error::tests::json_error_keeps_context ... ok
+2026-12-20T18:54:19.9762007Z test error::tests::read_only_error_names_path_and_versions ... ok
+2026-12-20T18:54:19.9764302Z test i18n::tests::as_str_and_parse_round_trip ... ok
+2026-12-20T18:54:19.9765860Z test i18n::tests::auto_follows_the_system_language ... ok
+2026-12-20T18:54:19.9766983Z test i18n::tests::derives_debug_copy_eq_hash ... ok
+2026-12-20T18:54:19.9769265Z test i18n::tests::explicit_language_overrides_the_system ... ok
+2026-12-20T18:54:19.9771452Z test i18n::tests::lang_id_classification_uses_primary_language_bits ... ok
+2026-12-20T18:54:19.9773294Z test i18n::tests::normalize_setting_matches_parse ... ok
+2026-12-20T18:54:19.9774975Z test i18n::tests::parse_maps_auto_empty_and_unknown_to_auto ... ok
+2026-12-20T18:54:19.9775702Z test i18n::tests::parse_recognizes_en_variants ... ok
+2026-12-20T18:54:19.9777689Z test i18n::tests::parse_recognizes_zh_variants ... ok
+2026-12-20T18:54:19.9778606Z test i18n::tests::resolve_code_returns_zh_or_en ... ok
+2026-12-20T18:54:19.9780212Z test i18n::tests::resolve_language_auto_and_unknown_follow_system ... ok
+2026-12-20T18:54:19.9781754Z test i18n::tests::resolve_language_explicit_zh_and_en_override_system ... ok
+2026-12-20T18:54:19.9783003Z test i18n::tests::resolve_language_never_returns_auto ... ok
+2026-12-20T18:54:19.9783703Z test i18n::tests::system_language_labels_are_native_names ... ok
+2026-12-20T18:54:19.9836153Z test log::tests::default_options_and_debug_representations ... ok
+2026-12-20T18:54:19.9837575Z test log::tests::close_stops_writes_and_flush_is_safe ... ok
+2026-12-20T18:54:19.9842687Z test log::tests::failures_are_best_effort_and_never_panic ... ok
+2026-12-20T18:54:19.9871423Z test log::tests::line_formats_utc_time_and_preserves_unicode_and_newlines ... ok
+2026-12-20T18:54:19.9877313Z test log::tests::log_filters_by_min_level_and_formats_level_tags ... ok
+2026-12-20T18:54:19.9878320Z test log::tests::local_time_and_level_toggles_apply_to_headers_and_lines ... ok
+2026-12-20T18:54:19.9919116Z test log::tests::open_rotates_existing_file_over_max_bytes ... ok
+2026-12-20T18:54:19.9941659Z test log::tests::open_creates_parents_writes_header_and_append_preserves_old_content ... ok
+2026-12-20T18:54:19.9951860Z test notify::tests::all_lists_seven_categories_in_order ... ok
+2026-12-20T18:54:19.9953359Z test log::tests::rotation_keeps_old_content_in_single_backup ... ok
+2026-12-20T18:54:19.9957193Z test log::tests::write_block_appends_newline_without_timestamp ... ok
+2026-12-20T18:54:19.9959203Z test notify::tests::as_str_values_are_unique ... ok
+2026-12-20T18:54:19.9959913Z test notify::tests::as_str_values_match_legacy_names ... ok
+2026-12-20T18:54:19.9960980Z test notify::tests::derives_debug_equality_and_hash ... ok
+2026-12-20T18:54:19.9963815Z test notify::tests::from_setting_key_reverses_setting_key ... ok
+2026-12-20T18:54:19.9965653Z test notify::tests::from_setting_key_trims_whitespace_only ... ok
+2026-12-20T18:54:19.9968545Z test notify::tests::parse_ignores_case_and_whitespace ... ok
+2026-12-20T18:54:19.9970042Z test notify::tests::parse_round_trips_every_kind_name ... ok
+2026-12-20T18:54:19.9970806Z test notify::tests::setting_keys_match_legacy_settings_extra ... ok
+2026-12-20T18:54:19.9971771Z test notify::tests::unknown_names_and_keys_return_none ... ok
+2026-12-20T18:54:19.9975060Z test paths::tests::absolute_path_and_normcase_normalization ... ok
+2026-12-20T18:54:20.0015185Z test paths::tests::boot_log_candidates_with_and_without_temp ... ok
+2026-12-20T18:54:20.0024399Z test paths::tests::clean_temp_missing_items_and_no_temp_dir ... ok
+2026-12-20T18:54:20.0030610Z test paths::tests::clean_temp_records_failures ... ok
+2026-12-20T18:54:20.0095768Z test log::tests::concurrent_lines_are_not_lost_and_clones_share_state ... ok
+2026-12-20T18:54:20.0097250Z test paths::tests::data_dir_adopts_usable_env_dir_and_normalizes_it ... ok
+2026-12-20T18:54:20.0099642Z test paths::tests::data_dir_cache_is_stable_and_shared_with_clones ... ok
+2026-12-20T18:54:20.0106256Z test paths::tests::env_lookup_prefers_first_non_empty_value ... ok
+2026-12-20T18:54:20.0128144Z test paths::tests::from_process_keeps_given_root ... ok
+2026-12-20T18:54:20.0164016Z test paths::tests::data_dir_cache_is_thread_safe ... ok
+2026-12-20T18:54:20.0166670Z test paths::tests::clean_temp_removes_old_items_and_keeps_unrelated ... ok
+2026-12-20T18:54:20.0171219Z test paths::tests::data_dir_falls_back_to_root_when_env_dir_is_unusable ... ok
+2026-12-20T18:54:20.0256101Z test paths::tests::migrate_empty_pointer_removes_pointer_without_failures ... ok
+2026-12-20T18:54:20.0358270Z test paths::tests::migrate_failure_keeps_pointer_and_reports_non_regular_source ... ok
+2026-12-20T18:54:20.0359566Z test paths::tests::migrate_invalid_utf8_pointer_records_error_and_keeps_pointer ... ok
+2026-12-20T18:54:20.0416890Z test paths::tests::migrate_missing_source_directory_removes_pointer ... ok
+2026-12-20T18:54:20.0423752Z test paths::tests::migrate_creates_missing_target_directory ... ok
+2026-12-20T18:54:20.0430714Z test paths::tests::migrate_copies_old_files_and_removes_pointer ... ok
+2026-12-20T18:54:20.0435960Z test paths::tests::migrate_pointer_directory_records_error_and_keeps_pointer ... ok
+2026-12-20T18:54:20.0539513Z test paths::tests::migrate_pointer_with_bom_and_whitespace_is_accepted ... ok
+2026-12-20T18:54:20.0544758Z test paths::tests::migrate_records_missing_sources_and_removes_pointer ... ok
+2026-12-20T18:54:20.0547359Z test paths::tests::migrate_removal_failure_records_pointer_error_and_keeps_pointer ... ok
+2026-12-20T18:54:20.0549829Z test paths::tests::migrate_same_directory_ignores_case_on_windows ... ok
+2026-12-20T18:54:20.0661613Z test paths::tests::migrate_same_directory_removes_pointer_without_copying ... ok
+2026-12-20T18:54:20.0668464Z test paths::tests::migrate_target_creation_failure_keeps_pointer ... ok
+2026-12-20T18:54:20.0689733Z test paths::tests::migrate_without_pointer_is_noop ... ok
+2026-12-20T18:54:20.0693681Z test paths::tests::migrate_skips_existing_target_files_without_overwriting ... ok
+2026-12-20T18:54:20.0729742Z test paths::tests::paths_join_data_dir_and_legacy_path ... ok
+2026-12-20T18:54:20.0735076Z test paths::tests::program_dir_is_absolute_existing_directory ... ok
+2026-12-20T18:54:20.0744855Z test paths::tests::pointer_candidates_order_and_dedup ... ok
+2026-12-20T18:54:20.0767121Z test paths::tests::usable_data_dir_accepts_writable_directory_without_residue ... ok
+2026-12-20T18:54:20.0770543Z test paths::tests::migrate_uses_first_pointer_candidate_only ... ok
+2026-12-20T18:54:20.0775774Z test paths::tests::old_data_pointer_prefers_first_existing_candidate ... ok
+2026-12-20T18:54:20.0789788Z test paths::tests::usable_data_dir_rejects_missing_path_and_does_not_create_it ... ok
+2026-12-20T18:54:20.0792270Z test paths::tests::usable_data_dir_rejects_blocked_probe ... ok
+2026-12-20T18:54:20.0795690Z test settings::tests::canonical_json_is_sorted_bomless_and_has_no_trailing_newline ... ok
+2026-12-20T18:54:20.0796676Z test paths::tests::usable_data_dir_rejects_file_path ... ok
+2026-12-20T18:54:20.0801000Z test settings::tests::canonical_text_keys_are_sorted_lexicographically ... ok
+2026-12-20T18:54:20.0802151Z test settings::tests::constants_match_contract ... ok
+2026-12-20T18:54:20.1446574Z test settings::tests::corrupt_main_restores_valid_backup ... ok
+2026-12-20T18:54:20.2225185Z test settings::tests::corrupt_quarantine_names_are_unique ... ok
+2026-12-20T18:54:20.2230160Z test settings::tests::corrupt_main_with_bad_backup_reports_backup_rejected ... ok
+2026-12-20T18:54:20.2234364Z test settings::tests::defaults_have_all_48_keys_and_expected_values ... ok
+2026-12-20T18:54:20.2239447Z test settings::tests::fixture_loads_as_legacy_and_keeps_all_44_values ... ok
+2026-12-20T18:54:20.2244052Z test settings::tests::higher_schema_is_read_only_and_keeps_known_and_unknown_keys ... ok
+2026-12-20T18:54:20.2246819Z test settings::tests::issue_constructor_and_small_types_behave_as_documented ... ok
+2026-12-20T18:54:20.2250656Z test settings::tests::legacy_bool_mappings_are_tolerant_but_strict_about_truthiness ... ok
+2026-12-20T18:54:20.2256564Z test settings::tests::legacy_enums_and_strings_normalize_like_v1 ... ok
+2026-12-20T18:54:20.2258858Z test settings::tests::legacy_int_mappings_accept_integral_floats_and_numeric_strings ... ok
+2026-12-20T18:54:20.2262541Z test settings::tests::legacy_pointer_default_matrix_matches_freeze_checklist ... ok
+2026-12-20T18:54:20.2683870Z test settings::tests::migrate_legacy_rejects_corrupt_or_non_object_legacy_without_creating_target ... ok
+2026-12-20T18:54:20.3008019Z test settings::tests::migrate_legacy_settings_writes_target_and_preserves_legacy ... ok
+2026-12-20T18:54:20.3122941Z test settings::tests::migrate_legacy_skips_existing_target_and_missing_legacy ... ok
+2026-12-20T18:54:20.3147296Z test settings::tests::missing_file_returns_defaults_without_creating_files ... ok
+2026-12-20T18:54:20.3150366Z test settings::tests::notify_enabled_maps_all_seven_kinds_and_master_switch ... ok
+2026-12-20T18:54:20.3459002Z test settings::tests::fixture_saves_to_canonical_and_reloads_byte_stable ... ok
+2026-12-20T18:54:20.4878404Z test settings::tests::save_does_not_touch_existing_backup_when_main_is_corrupt ... ok
+2026-12-20T18:54:20.4885919Z test settings::tests::corrupt_files_are_quarantined_untouched_and_fall_back ... ok
+2026-12-20T18:54:20.4987041Z test settings::tests::save_rejects_unsupported_and_non_v1_schema_versions ... ok
+2026-12-20T18:54:20.4992377Z test settings::tests::save_creates_parent_writes_backup_and_cleans_temp_files ... ok
+2026-12-20T18:54:20.5005983Z test settings::tests::saved_fixture_keeps_44_keys_readable_by_old_python_rules ... ok
+2026-12-20T18:54:20.5010087Z test settings::tests::schema_version_zero_is_legacy_and_bad_shapes_are_errors ... ok
+2026-12-20T18:54:20.5013154Z test settings::tests::to_value_merges_extra_and_known_fields_win ... ok
+2026-12-20T18:54:20.5015934Z test settings::tests::v1_bool_accepts_only_json_booleans ... ok
+2026-12-20T18:54:20.5019817Z test settings::tests::v1_enums_are_normalized_and_invalid_values_fall_back ... ok
+2026-12-20T18:54:20.5022740Z test settings::tests::v1_missing_keys_use_defaults_without_issues ... ok
+2026-12-20T18:54:20.5026039Z test settings::tests::v1_range_checks_fall_back_to_defaults ... ok
+2026-12-20T18:54:20.5030406Z test settings::tests::v1_rejects_loose_types_and_falls_back ... ok
+2026-12-20T18:54:20.5035175Z test settings::tests::v1_unknown_keys_are_preserved_in_extra ... ok
+2026-12-20T18:54:20.5037992Z test tests::crate_name_matches_cargo ... ok
+2026-12-20T18:54:20.5040537Z test tests::responsibility_is_not_empty ... ok
+2026-12-20T18:54:20.5043477Z test tests::stage_constants_describe_stage_seven ... ok
+2026-12-20T18:54:20.5045824Z test tests::version_is_the_workspace_version ... ok
+2026-12-20T18:54:20.5048920Z test version::tests::accepts_optional_v_prefix_and_surrounding_whitespace ... ok
+2026-12-20T18:54:20.5051999Z test version::tests::current_parses_the_workspace_version ... ok
+2026-12-20T18:54:20.5054775Z test version::tests::display_round_trips ... ok
+2026-12-20T18:54:20.5057309Z test version::tests::from_str_implementation_round_trips ... ok
+2026-12-20T18:54:20.5060132Z test version::tests::hashing_and_equality_follow_the_parsed_fields ... ok
+2026-12-20T18:54:20.5062895Z test version::tests::numeric_identifiers_compare_by_value_and_before_text ... ok
+2026-12-20T18:54:20.5065710Z test version::tests::orders_core_versions_before_prereleases ... ok
+2026-12-20T18:54:20.5069108Z test version::tests::orders_identifier_sequences ... ok
+2026-12-20T18:54:20.5073802Z test version::tests::parses_core_versions ... ok
+2026-12-20T18:54:20.5074705Z test settings::tests::save_into_directory_target_fails_and_cleans_up_temp_file ... ok
+2026-12-20T18:54:20.5077257Z test version::tests::rejects_invalid_inputs ... ok
+2026-12-20T18:54:20.5079275Z test version::tests::sorting_uses_semver_order ... ok
+2026-12-20T18:54:20.5096608Z test settings::tests::saved_bytes_match_canonical_json_encoding ... ok
+2026-12-20T18:54:20.5353891Z test settings::tests::concurrent_saves_and_loads_never_observe_partial_files ... ok
+2026-12-20T18:54:20.5354410Z 
+2026-12-20T18:54:20.5355452Z test result: ok. 134 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+2026-12-20T18:54:20.5355882Z 
+2026-12-20T18:54:20.5376315Z [1m[92m     Running[0m tests\stage1_contract.rs (target\debug\build\dx-core/453a74aafd045b54\out\stage1_contract-453a74aafd045b54.exe)
+2026-12-20T18:54:20.5487961Z 
+2026-12-20T18:54:20.5488200Z running 48 tests
+2026-12-20T18:54:20.5503823Z test canonical_json_is_sorted_pretty_and_newline_free ... ok
+2026-12-20T18:54:20.6216375Z test clean_old_temp_removes_only_known_items ... ok
+2026-12-20T18:54:20.6315672Z test corrupt_settings_reject_invalid_backup ... ok
+2026-12-20T18:54:20.6667458Z test corrupt_settings_restore_valid_backup_with_issues ... ok
+2026-12-20T18:54:20.6671612Z test crate_metadata_identifies_stage1_version ... ok
+2026-12-20T18:54:20.6676342Z test defaults_cover_all_known_keys_and_frozen_values ... ok
+2026-12-20T18:54:20.6679422Z test error_display_texts_match_contract ... ok
+2026-12-20T18:54:20.6681778Z test fixed_clock_controls_time ... ok
+2026-12-20T18:54:20.6686459Z test frozen_key_tables_match_contract ... ok
+2026-12-20T18:54:20.6690633Z test higher_schema_versions_load_read_only ... ok
+2026-12-20T18:54:20.6974623Z test is_usable_data_dir_requires_a_writable_directory ... ok
+2026-12-20T18:54:20.6978719Z test language_parsing_and_resolution ... ok
+2026-12-20T18:54:20.6982296Z test legacy_mode_accepts_python_style_scalars ... ok
+2026-12-20T18:54:20.6986329Z test legacy_mode_falls_back_on_invalid_scalars ... ok
+2026-12-20T18:54:20.6990149Z test legacy_pointer_default_migration_rules ... ok
+2026-12-20T18:54:20.7033419Z test corrupt_settings_without_backup_falls_back_to_defaults ... ok
+2026-12-20T18:54:20.7040396Z test log_options_default_and_level_parsing ... ok
+2026-12-20T18:54:20.7132191Z test load_settings_reads_fixture_without_rewriting_it ... ok
+2026-12-20T18:54:20.7151745Z test logger_reports_unusable_path_without_panicking ... ok
+2026-12-20T18:54:20.7340670Z test logger_rotates_when_existing_file_exceeds_max_bytes ... ok
+2026-12-20T18:54:20.7361029Z test backup_read_only_and_malformed_schema_become_corrupt ... ok
+2026-12-20T18:54:20.7421149Z test logger_rotates_while_writing_past_the_cap ... ok
+2026-12-20T18:54:20.7437704Z test logger_writes_header_filtered_entries_and_blocks ... ok
+2026-12-20T18:54:20.7620106Z test migrate_old_data_dir_failure_keeps_pointer ... ok
+2026-12-20T18:54:20.7754772Z test migrate_old_data_dir_copies_files_and_removes_pointer ... ok
+2026-12-20T18:54:20.7857785Z test migrate_old_data_dir_handles_missing_empty_same_and_missing_source ... ok
+2026-12-20T18:54:20.7986600Z test migrate_old_data_dir_never_overwrites_existing_target_files ... ok
+2026-12-20T18:54:20.8004526Z test missing_settings_file_returns_defaults_without_creating_it ... ok
+2026-12-20T18:54:20.8007648Z test notify_kinds_map_to_settings_keys ... ok
+2026-12-20T18:54:20.8013623Z test parse_fixture_legacy_file ... ok
+2026-12-20T18:54:20.8016385Z test path_constants_match_contract ... ok
+2026-12-20T18:54:20.8071244Z test migrate_legacy_settings_rules ... ok
+2026-12-20T18:54:20.8073372Z test migrate_old_data_dir_unreadable_pointer_is_reported ... ok
+2026-12-20T18:54:20.8124490Z test path_resolver_data_dir_is_cached_across_clones ... ok
+2026-12-20T18:54:20.8220588Z test path_resolver_prefers_usable_env_data_dir ... ok
+2026-12-20T18:54:20.8230598Z test path_resolver_pointer_and_boot_log_candidates ... ok
+2026-12-20T18:54:20.8682923Z test save_refuses_read_only_and_malformed_schema_versions ... ok
+2026-12-20T18:54:20.8688309Z test schema_version_shape_errors ... ok
+2026-12-20T18:54:20.9331891Z test unknown_keys_are_preserved_verbatim ... ok
+2026-12-20T18:54:20.9335054Z test save_creates_backup_and_atomic_file ... ok
+2026-12-20T18:54:20.9337011Z test utc_datetime_formatting_matches_contract ... ok
+2026-12-20T18:54:20.9368062Z test v1_strict_booleans_and_integers ... ok
+2026-12-20T18:54:20.9371263Z test version_ordering_follows_semantic_rules ... ok
+2026-12-20T18:54:20.9374431Z test version_parse_accepts_release_and_prerelease_forms ... ok
+2026-12-20T18:54:20.9377485Z test version_parse_rejects_invalid_forms ... ok
+2026-12-20T18:54:20.9383767Z test v1_enums_and_string_fields ... ok
+2026-12-20T18:54:20.9481987Z test save_never_backs_up_a_corrupt_main_file ... ok
+2026-12-20T18:54:21.1669073Z test concurrent_saves_serialize_and_leave_valid_files ... ok
+2026-12-20T18:54:21.1669566Z 
+2026-12-20T18:54:21.1670250Z test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+2026-12-20T18:54:21.1670800Z 
+2026-12-20T18:54:21.1690808Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-device/6738ef5ff9e06efd\out\dx_device-6738ef5ff9e06efd.exe)
+2026-12-20T18:54:21.1801434Z 
+2026-12-20T18:54:21.1802036Z running 252 tests
+2026-12-20T18:54:21.1809623Z test adb::tests::from_path_resolver_copies_root ... ok
+2026-12-20T18:54:21.1810826Z test adb::tests::config_defaults_and_accessors ... ok
+2026-12-20T18:54:21.1813939Z test adb::tests::fixed_command_table_argv_and_timeouts ... ok
+2026-12-20T18:54:21.1817343Z test adb::tests::parse_adb_version_cases ... ok
+2026-12-20T18:54:21.1823182Z test adb::tests::run_raw_has_no_serial_and_run_prepends_it ... ok
+2026-12-20T18:54:21.1825725Z test adb::tests::run_rejects_empty_and_blank_serial_before_running ... ok
+2026-12-20T18:54:21.1828030Z test adb::tests::version_uses_10s_timeout_and_never_fails ... ok
+2026-12-20T18:54:21.1830815Z test adb::tests::wait_for_device_honours_custom_timeout_and_exit_code ... ok
+2026-12-20T18:54:21.1845306Z test apk::inflate::tests::empty_payload_round_trips ... ok
+2026-12-20T18:54:21.1851067Z test apk::inflate::tests::error_display_mentions_the_problem ... ok
+2026-12-20T18:54:21.1852746Z test adb::tests::new_fails_without_adb_and_succeeds_when_bundled_exists ... ok
+2026-12-20T18:54:21.1862383Z test adb::tests::resolved_adb_path_uses_locator_order ... ok
+2026-12-20T18:54:21.1864836Z test apk::inflate::tests::garbage_and_truncated_streams_are_invalid ... ok
+2026-12-20T18:54:21.1865815Z test apk::inflate::tests::exact_limit_is_accepted_and_one_byte_less_is_too_large ... ok
+2026-12-20T18:54:21.1870929Z test apk::tests::adb_install_honours_a_pre_cancelled_token ... ok
+2026-12-20T18:54:21.1872592Z test apk::tests::adb_install_fallback_ignores_uninstall_failure_and_keeps_retry_output ... ok
+2026-12-20T18:54:21.1875585Z test apk::inflate::tests::round_trips_raw_deflate_data ... ok
+2026-12-20T18:54:21.1877014Z test apk::tests::adb_install_passes_reinstall_flag ... ok
+2026-12-20T18:54:21.1878077Z test apk::tests::adb_install_only_falls_back_for_the_exact_marker ... ok
+2026-12-20T18:54:21.1880682Z test apk::tests::adb_install_propagates_transport_errors ... ok
+2026-12-20T18:54:21.1884061Z test apk::tests::adb_install_requires_zero_exit_and_success_text ... ok
+2026-12-20T18:54:21.1885890Z test apk::tests::adb_install_retries_after_update_incompatible ... ok
+2026-12-20T18:54:21.1888761Z test apk::tests::adb_install_runs_install_and_reads_success ... ok
+2026-12-20T18:54:21.1889554Z test apk::tests::adb_installed_version_parses_dumpsys_output ... ok
+2026-12-20T18:54:21.1890423Z test apk::tests::adb_installed_version_returns_default_on_non_zero_exit ... ok
+2026-12-20T18:54:21.1895031Z test apk::tests::adb_is_installed_checks_for_package_prefix_and_ignores_exit_code ... ok
+2026-12-20T18:54:21.1896053Z test apk::tests::adb_uninstall_reports_success_and_builds_expected_command ... ok
+2026-12-20T18:54:21.1897275Z test apk::tests::adb_uninstall_requires_zero_exit_and_success_text ... ok
+2026-12-20T18:54:21.1900117Z test apk::tests::apk_policy_default_matches_contract ... ok
+2026-12-20T18:54:21.1901591Z test apk::tests::apk_version_label_falls_back_to_question_mark ... ok
+2026-12-20T18:54:21.1902466Z test apk::tests::axml_accepts_hexadecimal_and_zero_version_codes ... ok
+2026-12-20T18:54:21.1905261Z test apk::tests::axml_duplicate_and_invalid_attributes_follow_legacy_overrides ... ok
+2026-12-20T18:54:21.1906222Z test apk::tests::axml_reads_version_code_and_name_in_both_encodings ... ok
+2026-12-20T18:54:21.1908562Z test apk::tests::axml_rejects_malformed_structures ... ok
+2026-12-20T18:54:21.1913048Z test apk::tests::axml_round_trips_unicode_names_in_both_encodings ... ok
+2026-12-20T18:54:21.1914555Z test apk::tests::axml_rejects_short_and_truncated_documents ... ok
+2026-12-20T18:54:21.1917698Z test apk::tests::axml_skips_unknown_chunks_and_other_start_tags ... ok
+2026-12-20T18:54:21.1918643Z test apk::tests::axml_version_name_falls_back_to_data_index_when_raw_is_negative ... ok
+2026-12-20T18:54:21.1921756Z test apk::tests::axml_version_name_uses_raw_index_when_present ... ok
+2026-12-20T18:54:21.1922520Z test apk::tests::crc32_matches_known_vectors ... ok
+2026-12-20T18:54:21.1925716Z test apk::tests::decide_apk_action_covers_every_branch ... ok
+2026-12-20T18:54:21.1927212Z test apk::tests::decide_apk_action_treats_missing_or_zero_codes_as_unknown_version ... ok
+2026-12-20T18:54:21.1930773Z test apk::tests::install_apk_emits_install_result_on_success ... ok
+2026-12-20T18:54:21.1931601Z test apk::tests::install_apk_handles_empty_failure_output ... ok
+2026-12-20T18:54:21.1935077Z test apk::tests::install_apk_maps_cancellation_to_device_failure ... ok
+2026-12-20T18:54:21.1936294Z test apk::tests::install_apk_maps_transport_timeout_to_device_failure ... ok
+2026-12-20T18:54:21.1939530Z test apk::tests::install_apk_prefers_the_highest_priority_hint ... ok
+2026-12-20T18:54:21.1940549Z test apk::tests::install_apk_reports_failure_with_install_hint ... ok
+2026-12-20T18:54:21.1944528Z test apk::tests::install_apk_reports_failure_without_hint ... ok
+2026-12-20T18:54:21.1945391Z test apk::tests::install_apk_retries_custom_package_after_update_incompatible ... ok
+2026-12-20T18:54:21.1948928Z test apk::tests::install_apk_uses_the_last_non_empty_line ... ok
+2026-12-20T18:54:21.1950009Z test apk::tests::install_hint_is_case_insensitive_and_ordered ... ok
+2026-12-20T18:54:21.1952928Z test apk::tests::install_hint_returns_frozen_messages_for_every_language ... ok
+2026-12-20T18:54:21.1953782Z test apk::tests::parse_installed_version_edge_cases ... ok
+2026-12-20T18:54:21.1956679Z test apk::tests::parse_installed_version_fields_are_independent ... ok
+2026-12-20T18:54:21.1958008Z test apk::tests::parse_installed_version_reads_typical_dumpsys_output ... ok
+2026-12-20T18:54:21.1960735Z test apk::tests::parse_installed_version_takes_the_first_match ... ok
+2026-12-20T18:54:21.1974267Z test apk::tests::prepare_apk_asks_before_installing_older_phone_build ... ok
+2026-12-20T18:54:21.1975154Z test apk::tests::prepare_apk_declines_update_when_prompt_says_no ... ok
+2026-12-20T18:54:21.1992888Z test apk::tests::prepare_apk_install_cancellation_uses_cancelled_message ... ok
+2026-12-20T18:54:21.2003328Z test apk::tests::prepare_apk_falls_back_to_root_apk ... ok
+2026-12-20T18:54:21.2020096Z test apk::tests::axml_round_trips_long_utf8_and_utf16_strings ... ok
+2026-12-20T18:54:21.2023669Z test apk::tests::prepare_apk_installs_missing_package_from_dist_apk ... ok
+2026-12-20T18:54:21.2038130Z test apk::tests::prepare_apk_installs_unreadable_local_manifest_with_unknown_label ... ok
+2026-12-20T18:54:21.2042858Z test apk::tests::prepare_apk_maps_query_cancellation_to_prepare_cancelled ... ok
+2026-12-20T18:54:21.2044270Z test apk::tests::prepare_apk_maps_query_transport_errors ... ok
+2026-12-20T18:54:21.2058551Z test apk::tests::prepare_apk_prompt_unavailable_reports_prompt_failed ... ok
+2026-12-20T18:54:21.2060555Z test apk::tests::prepare_apk_propagates_install_failure_with_hint_and_events ... ok
+2026-12-20T18:54:21.2079444Z test apk::tests::prepare_apk_reinstall_flag_still_installs_missing_package_without_r ... ok
+2026-12-20T18:54:21.2088140Z test apk::tests::prepare_apk_prefers_dist_apk_over_root_apk ... ok
+2026-12-20T18:54:21.2094996Z test apk::tests::prepare_apk_propagates_install_failure_without_hint ... ok
+2026-12-20T18:54:21.2108161Z test apk::tests::prepare_apk_reports_missing_apk_without_touching_the_phone ... ok
+2026-12-20T18:54:21.2118587Z test apk::tests::prepare_apk_reinstalls_when_configured ... ok
+2026-12-20T18:54:21.2127158Z test apk::tests::prepare_apk_reports_up_to_date_when_codes_are_equal_or_local_is_older ... ok
+2026-12-20T18:54:21.2134732Z test apk::tests::prepare_apk_timeout_declines_without_approve_on_timeout ... ok
+2026-12-20T18:54:21.2142328Z test apk::tests::prepare_apk_timeout_installs_with_approve_on_timeout ... ok
+2026-12-20T18:54:21.2151303Z test apk::tests::prepare_apk_treats_missing_or_directory_explicit_path_as_no_apk_file ... ok
+2026-12-20T18:54:21.2154797Z test apk::tests::prepare_apk_skips_when_codes_are_missing_or_zero ... ok
+2026-12-20T18:54:21.2155970Z test apk::tests::reads_repository_apk_versions_when_present ... ok
+2026-12-20T18:54:21.2159987Z test apk::tests::uninstall_app_delegates_to_adb_uninstall ... ok
+2026-12-20T18:54:21.2161289Z test apk::tests::prepare_apk_uses_custom_package_for_queries_and_fallback_uninstall ... ok
+2026-12-20T18:54:21.2185099Z test apk::tests::zip_enforces_declared_size_limits ... ok
+2026-12-20T18:54:21.2200627Z test apk::tests::zip_finds_the_eocd_before_a_comment_containing_signature_bytes ... ok
+2026-12-20T18:54:21.2221599Z test apk::tests::try_read_apk_version_classifies_errors_and_read_apk_version_defaults ... ok
+2026-12-20T18:54:21.2229619Z test apk::inflate::tests::bomb_hits_the_limit_early ... ok
+2026-12-20T18:54:21.2230549Z test apk::tests::zip_reads_data_descriptor_entries ... ok
+2026-12-20T18:54:21.2252485Z test apk::tests::zip_reads_manifest_even_when_it_is_not_the_first_entry ... ok
+2026-12-20T18:54:21.2258593Z test apk::tests::zip_rejects_archives_without_a_manifest ... ok
+2026-12-20T18:54:21.2291255Z test apk::tests::zip_reads_stored_and_deflated_manifests ... ok
+2026-12-20T18:54:21.2300996Z test apk::tests::zip_rejects_encrypted_entries ... ok
+2026-12-20T18:54:21.2389433Z test apk::tests::zip_rejects_corrupt_entries ... ok
+2026-12-20T18:54:21.2431176Z test apk::tests::zip_rejects_multi_disk_archives ... ok
+2026-12-20T18:54:21.2446576Z test apk::tests::zip_rejects_oversized_central_directory ... ok
+2026-12-20T18:54:21.2472230Z test apk::tests::zip_rejects_short_files_and_trailing_garbage ... ok
+2026-12-20T18:54:21.2473655Z test apk::tests::zip_accepts_the_maximum_entry_count ... ok
+2026-12-20T18:54:21.2506134Z test apk::tests::zip_rejects_unsupported_compression_methods ... ok
+2026-12-20T18:54:21.2530521Z test apk::tests::zip_rejects_more_than_the_maximum_entry_count ... ok
+2026-12-20T18:54:21.2550096Z test apk::tests::zip_uses_central_directory_metadata_and_ignores_local_name_and_sizes ... ok
+2026-12-20T18:54:21.2572557Z test apk::tests::zip_uses_the_last_manifest_entry ... ok
+2026-12-20T18:54:21.2577085Z test devices::tests::describe_phone_uses_legacy_format_and_priority ... ok
+2026-12-20T18:54:21.2580168Z test devices::tests::devices_cancellation_does_not_run_commands ... ok
+2026-12-20T18:54:21.2581279Z test apk::tests::zip_rejects_zip64_archives ... ok
+2026-12-20T18:54:21.2586604Z test devices::tests::devices_command_parses_and_keeps_raw ... ok
+2026-12-20T18:54:21.2589012Z test devices::tests::devices_nonzero_exit_is_adb_error ... ok
+2026-12-20T18:54:21.2596127Z test devices::tests::find_device_adb_error_keeps_source_in_diagnostic ... ok
+2026-12-20T18:54:21.2597741Z test devices::tests::find_device_cancellation ... ok
+2026-12-20T18:54:21.2604283Z test devices::tests::find_device_no_ready_uses_frozen_message ... ok
+2026-12-20T18:54:21.2605807Z test devices::tests::find_device_pinned_handles_adb_error_and_cancel ... ok
+2026-12-20T18:54:21.2612363Z test devices::tests::find_device_pinned_hit_missing_and_wrong_state ... ok
+2026-12-20T18:54:21.2615123Z test devices::tests::find_device_pinned_rejects_empty_serial_before_adb ... ok
+2026-12-20T18:54:21.2621960Z test devices::tests::find_device_returns_first_ready ... ok
+2026-12-20T18:54:21.2623564Z test devices::tests::huawei_hints_delegate_to_frozen_messages ... ok
+2026-12-20T18:54:21.2629075Z test devices::tests::is_huawei_checks_vendor_fields_but_not_model ... ok
+2026-12-20T18:54:21.2630742Z test devices::tests::parse_devices_empty_and_banner_only ... ok
+2026-12-20T18:54:21.2637021Z test devices::tests::parse_devices_fields_and_duplicates ... ok
+2026-12-20T18:54:21.2638453Z test devices::tests::parse_devices_handles_crlf_and_bare_cr ... ok
+2026-12-20T18:54:21.2643634Z test devices::tests::parse_devices_label_falls_back_to_serial_and_keeps_spacing ... ok
+2026-12-20T18:54:21.2645439Z test devices::tests::parse_devices_skips_daemon_and_adb_chatter ... ok
+2026-12-20T18:54:21.2650588Z test devices::tests::parse_devices_standard_rows_and_states ... ok
+2026-12-20T18:54:21.2652244Z test devices::tests::parse_getprop_filters_noise_empty_and_duplicates ... ok
+2026-12-20T18:54:21.2657827Z test devices::tests::parse_getprop_reads_all_eight_fields ... ok
+2026-12-20T18:54:21.2659544Z test devices::tests::parse_getprop_stops_value_at_first_closing_bracket ... ok
+2026-12-20T18:54:21.2665805Z test devices::tests::phone_info_parses_nonzero_exit_and_defaults_on_errors ... ok
+2026-12-20T18:54:21.2667335Z test devices::tests::phone_info_runs_getprop_with_exact_command ... ok
+2026-12-20T18:54:21.2672765Z test devices::tests::probe_adb_failure_reports_detail ... ok
+2026-12-20T18:54:21.2674655Z test devices::tests::probe_cancellation_is_reported_without_commands ... ok
+2026-12-20T18:54:21.2680654Z test devices::tests::probe_no_device_reports_raw_and_message ... ok
+2026-12-20T18:54:21.2682250Z test devices::tests::probe_ready_picks_first_and_keeps_raw ... ok
+2026-12-20T18:54:21.2689572Z test devices::tests::probe_unauthorized_takes_priority_over_wrong_state ... ok
+2026-12-20T18:54:21.2691341Z test devices::tests::probe_with_config_missing_adb_becomes_adb_failed ... ok
+2026-12-20T18:54:21.2698278Z test devices::tests::probe_wrong_state_joins_states_in_order ... ok
+2026-12-20T18:54:21.2699944Z test devices::tests::select_device_pinned_matches_exact_ready_serial ... ok
+2026-12-20T18:54:21.2705830Z test devices::tests::select_device_pinned_never_falls_back ... ok
+2026-12-20T18:54:21.2707420Z test devices::tests::select_device_unpinned_lists_when_nothing_ready ... ok
+2026-12-20T18:54:21.2714507Z test diagnose::tests::android_problem_devices_filters_by_friendly_name ... ok
+2026-12-20T18:54:21.2716310Z test diagnose::tests::diagnose_adb_unavailable_reports_once_and_keeps_checking ... ok
+2026-12-20T18:54:21.2722003Z test diagnose::tests::diagnose_devices_cancelled_returns_partial_report ... ok
+2026-12-20T18:54:21.2723748Z test diagnose::tests::diagnose_continues_when_a_script_step_fails ... ok
+2026-12-20T18:54:21.2729635Z test diagnose::tests::diagnose_devices_failure_reports_unavailable_after_version ... ok
+2026-12-20T18:54:21.2731219Z test diagnose::tests::diagnose_entry_point_signature_is_read_only ... ok
+2026-12-20T18:54:21.2741349Z test diagnose::tests::diagnose_full_snapshot_without_devices ... ok
+2026-12-20T18:54:21.2743860Z test diagnose::tests::diagnose_lists_devices_and_only_describes_ready_ones ... ok
+2026-12-20T18:54:21.2749878Z test diagnose::tests::diagnose_pre_cancelled_returns_empty_report_without_calls ... ok
+2026-12-20T18:54:21.2752046Z test diagnose::tests::diagnose_runner_cancel_during_port_query_returns_partial_report ... ok
+2026-12-20T18:54:21.2759670Z test diagnose::tests::diagnose_runner_cancel_on_first_script_returns_partial_report ... ok
+2026-12-20T18:54:21.2761640Z test diagnose::tests::diagnose_with_missing_adb_uses_injected_runner ... ok
+2026-12-20T18:54:21.2766488Z test diagnose::tests::hdc_conflict_uses_port_holder_when_no_processes ... ok
+2026-12-20T18:54:21.2768190Z test diagnose::tests::parse_hdc_processes_handles_windows_output ... ok
+2026-12-20T18:54:21.2773464Z test diagnose::tests::parse_port_listeners_handles_windows_output ... ok
+2026-12-20T18:54:21.2779461Z test diagnose::tests::parse_problem_devices_handles_windows_output ... ok
+2026-12-20T18:54:21.2784613Z test diagnose::tests::port_status_line_matches_legacy_lines ... ok
+2026-12-20T18:54:21.2786172Z test diagnose::tests::report_render_and_json_shapes ... ok
+2026-12-20T18:54:21.2790702Z test diagnose::tests::scripts_match_legacy_text_exactly ... ok
+2026-12-20T18:54:21.2793040Z test diagnose::tests::split_lines_matches_python_splitlines ... ok
+2026-12-20T18:54:21.2797472Z test diagnose::tests::usb_mode_hint_delegates_to_messages ... ok
+2026-12-20T18:54:21.2813176Z test locator::tests::default_temp_dir_is_tools_tmp ... ok
+2026-12-20T18:54:21.2837808Z test locator::tests::empty_path_entries_are_ignored ... ok
+2026-12-20T18:54:21.2865518Z test locator::tests::empty_root_and_path_yield_none ... ok
+2026-12-20T18:54:21.2879513Z test locator::tests::bundled_adb_wins_over_path_and_sdk ... ok
+2026-12-20T18:54:21.2930839Z test locator::tests::locate_apk_prefers_dist_then_root ... ok
+2026-12-20T18:54:21.2959713Z test locator::tests::path_beats_sdk_but_loses_to_bundled ... ok
+2026-12-20T18:54:21.2976023Z test messages::tests::device_event_render_apk_variants ... ok
+2026-12-20T18:54:21.2987331Z test messages::tests::device_event_render_app_and_info ... ok
+2026-12-20T18:54:21.2994171Z test locator::tests::sdk_is_the_last_fallback ... ok
+2026-12-20T18:54:21.2996069Z test messages::tests::device_event_render_auto_matches_chinese ... ok
+2026-12-20T18:54:21.3002201Z test messages::tests::device_event_render_reverse_variants ... ok
+2026-12-20T18:54:21.3003823Z test messages::tests::device_failure_constructors ... ok
+2026-12-20T18:54:21.3009579Z test messages::tests::device_failure_converts_into_dx_error ... ok
+2026-12-20T18:54:21.3011241Z test messages::tests::device_failure_new_and_text ... ok
+2026-12-20T18:54:21.3017068Z test messages::tests::device_failure_separates_user_text_from_diagnostics ... ok
+2026-12-20T18:54:21.3018700Z test messages::tests::frozen_adb_no_answer ... ok
+2026-12-20T18:54:21.3024844Z test messages::tests::frozen_apk_decision_messages ... ok
+2026-12-20T18:54:21.3026153Z test messages::tests::frozen_device_probe_messages ... ok
+2026-12-20T18:54:21.3031400Z test messages::tests::frozen_keep_link_lines ... ok
+2026-12-20T18:54:21.3032532Z test messages::tests::frozen_reverse_log_lines ... ok
+2026-12-20T18:54:21.3039066Z test messages::tests::hdc_conflict_uses_processes_then_holder_and_is_bilingual ... ok
+2026-12-20T18:54:21.3040586Z test messages::tests::huawei_hints_are_frozen_for_both_languages ... ok
+2026-12-20T18:54:21.3046207Z test messages::tests::install_hint_matches_case_insensitively_in_legacy_order ... ok
+2026-12-20T18:54:21.3047703Z test messages::tests::install_hints_are_frozen_bilingual_messages ... ok
+2026-12-20T18:54:21.3053687Z test messages::tests::localized_message_selects_language_and_plain_matches_both ... ok
+2026-12-20T18:54:21.3055677Z test messages::tests::reverse_transport_failed_is_bilingual ... ok
+2026-12-20T18:54:21.3060951Z test messages::tests::serial_and_cancel_helpers_are_bilingual ... ok
+2026-12-20T18:54:21.3064954Z test messages::tests::usb_mode_hint_covers_devices_problems_and_charge_only ... ok
+2026-12-20T18:54:21.3066194Z test messages::tests::sinks_discard_collect_take_and_clear ... ok
+2026-12-20T18:54:21.3069834Z test powershell::tests::candidate_order_matches_legacy_ps_py ... ok
+2026-12-20T18:54:21.3070773Z test powershell::tests::candidate_root_is_joined_not_hardcoded ... ok
+2026-12-20T18:54:21.3098005Z test powershell::tests::capture_file_names_are_unique_and_removed_by_guard ... ok
+2026-12-20T18:54:21.3102388Z test powershell::tests::fake_runner_checks_cancel_before_recording ... ok
+2026-12-20T18:54:21.3107253Z test powershell::tests::fake_runner_default_is_empty ... ok
+2026-12-20T18:54:21.3111188Z test powershell::tests::capture_process_failure_for_missing_executable_is_failed ... ok
+2026-12-20T18:54:21.3112277Z test powershell::tests::fake_runner_pops_replies_in_order_and_records_calls ... ok
+2026-12-20T18:54:21.3115646Z test powershell::tests::probe_and_timeout_constants_match_legacy ... ok
+2026-12-20T18:54:21.3116578Z test powershell::tests::runner_path_accessor_returns_configured_path ... ok
+2026-12-20T18:54:21.3119648Z test powershell::tests::runner_without_path_returns_empty_output ... ok
+2026-12-20T18:54:21.3120884Z test powershell::tests::runner_without_path_still_reports_cancellation ... ok
+2026-12-20T18:54:21.3148685Z test process::tests::read_capture_decodes_lossily_without_stripping_ansi ... ok
+2026-12-20T18:54:21.3200906Z test process::tests::select_work_dir_falls_back_to_env_temp_when_preferred_is_a_file ... ok
+2026-12-20T18:54:21.6157016Z test apk::tests::zip_rejects_every_truncated_prefix ... ok
+2026-12-20T18:54:21.7036297Z test process::windows_tests::cancel_kills_child_and_cleans_up ... ok
+2026-12-20T18:54:21.7080375Z test process::windows_tests::captures_output_and_exit_code_and_cleans_up ... ok
+2026-12-20T18:54:21.7461411Z test process::tests::read_capture_caps_output_at_16_mib ... ok
+2026-12-20T18:54:21.7479775Z test process::windows_tests::pre_cancelled_token_returns_cancelled_without_creating_files ... ok
+2026-12-20T18:54:21.7707086Z test process::windows_tests::merges_stdout_and_stderr ... ok
+2026-12-20T18:54:21.7782087Z test process::windows_tests::spawn_failure_returns_io_error_and_cleans_up ... ok
+2026-12-20T18:54:21.8406243Z test process::windows_tests::sets_tmp_and_temp_to_the_work_dir ... ok
+2026-12-20T18:54:21.8873652Z test apk::tests::zip_stops_deflate_bombs ... ok
+2026-12-20T18:54:21.8877282Z test process::windows_tests::unwritable_preferred_dir_falls_back_to_env_temp ... ok
+2026-12-20T18:54:21.8878282Z test reverse::tests::all_ok_requires_every_add_code_to_be_zero ... ok
+2026-12-20T18:54:21.8881152Z test reverse::tests::cancellation_from_transport_is_not_reported_as_transport_error ... ok
+2026-12-20T18:54:21.8882253Z test reverse::tests::cancellation_on_second_mapping_keeps_first_attempt_event_only ... ok
+2026-12-20T18:54:21.8884769Z test reverse::tests::cancelled_token_stops_before_any_call ... ok
+2026-12-20T18:54:21.8886350Z test reverse::tests::custom_mappings_keep_order_and_mark_second_as_touch ... ok
+2026-12-20T18:54:21.8887613Z test reverse::tests::default_mappings_are_frozen_host_then_touch ... ok
+2026-12-20T18:54:21.8890701Z test reverse::tests::empty_mappings_produce_an_ok_empty_report ... ok
+2026-12-20T18:54:21.8892335Z test reverse::tests::default_mappings_remove_only_own_ports_then_add ... ok
+2026-12-20T18:54:21.8895476Z test reverse::tests::empty_serial_is_invalid_input_before_any_call ... ok
+2026-12-20T18:54:21.8896756Z test reverse::tests::host_failure_is_reported_but_does_not_stop_touch_mapping ... ok
+2026-12-20T18:54:21.8900653Z test reverse::tests::mapping_to_touch_input_port_is_touch_wherever_it_appears ... ok
+2026-12-20T18:54:21.8902898Z test reverse::tests::nonzero_remove_code_is_ignored_and_kept_in_report ... ok
+2026-12-20T18:54:21.8904663Z test reverse::tests::remove_own_reverse_cancellation_propagates_without_event ... ok
+2026-12-20T18:54:21.8906070Z test reverse::tests::remove_own_reverse_only_removes_own_ports ... ok
+2026-12-20T18:54:21.8907535Z test reverse::tests::remove_own_reverse_rejects_empty_serial ... ok
+2026-12-20T18:54:21.8909816Z test reverse::tests::remove_own_reverse_transport_error_emits_event_and_propagates ... ok
+2026-12-20T18:54:21.8911878Z test reverse::tests::timeout_on_add_counts_as_transport_error ... ok
+2026-12-20T18:54:21.8915441Z test reverse::tests::touch_failure_uses_touch_prefix_and_reports_all_ok_false ... ok
+2026-12-20T18:54:21.8916433Z test reverse::tests::transport_error_on_add_is_emitted_and_never_masked ... ok
+2026-12-20T18:54:21.8918875Z test reverse::tests::transport_error_on_remove_is_emitted_and_stops_the_loop ... ok
+2026-12-20T18:54:21.8919927Z test screen::tests::display_info_propagates_transport_errors_and_cancel ... ok
+2026-12-20T18:54:21.8922237Z test screen::tests::display_info_trims_output_and_ignores_exit_code ... ok
+2026-12-20T18:54:21.8923998Z test screen::tests::parse_physical_size_falls_through_only_when_label_does_not_match ... ok
+2026-12-20T18:54:21.8925556Z test screen::tests::parse_physical_size_handles_whitespace_and_crlf ... ok
+2026-12-20T18:54:21.8927296Z test screen::tests::parse_physical_size_matches_labeled_and_bare_forms ... ok
+2026-12-20T18:54:21.8928857Z test screen::tests::parse_physical_size_rejects_zero_without_falling_through ... ok
+2026-12-20T18:54:21.8930508Z test screen::tests::parse_screen_portrait_cur_uses_first_pair ... ok
+2026-12-20T18:54:21.8932249Z test screen::tests::parse_surface_orientation_reads_number ... ok
+2026-12-20T18:54:21.8934197Z test screen::tests::physical_size_parses_and_handles_nonzero_exit ... ok
+2026-12-20T18:54:21.8936711Z test screen::tests::screen_portrait_degrades_to_none_on_probe_failures ... ok
+2026-12-20T18:54:21.8939431Z test screen::tests::screen_portrait_degrades_to_none_on_transport_errors ... ok
+2026-12-20T18:54:21.8941679Z test screen::tests::screen_portrait_falls_back_to_surface_orientation ... ok
+2026-12-20T18:54:21.8942486Z test screen::tests::screen_portrait_from_truth_table ... ok
+2026-12-20T18:54:21.8944995Z test screen::tests::screen_portrait_uses_cur_when_present ... ok
+2026-12-20T18:54:21.8946611Z test screen::tests::screen_portrait_propagates_cancellation_and_invalid_serial ... ok
+2026-12-20T18:54:21.8948342Z test tests::crate_name_matches_cargo ... ok
+2026-12-20T18:54:21.8949857Z test tests::responsibility_and_ports_are_frozen ... ok
+2026-12-20T18:54:21.8951860Z test tests::version_matches_package_and_core ... ok
+2026-12-20T18:54:21.8954005Z test transport::tests::cancel_token_is_shared_between_clones ... ok
+2026-12-20T18:54:21.8954842Z test transport::tests::exhausted_queue_returns_empty_success ... ok
+2026-12-20T18:54:21.8959127Z test transport::tests::fake_transport_maps_error_replies ... ok
+2026-12-20T18:54:21.8960027Z test transport::tests::fake_transport_records_calls_and_plays_replies_in_order ... ok
+2026-12-20T18:54:21.8961569Z test transport::tests::pre_cancelled_token_does_not_consume_a_reply ... ok
+2026-12-20T18:54:22.1556300Z test process::windows_tests::timeout_kills_child_and_cleans_up ... ok
+2026-12-20T18:54:22.6853272Z test process::windows_tests::large_output_is_capped_and_cleaned_up ... ok
+2026-12-20T18:54:22.6853750Z 
+2026-12-20T18:54:22.6854036Z test result: ok. 252 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+2026-12-20T18:54:22.6854392Z 
+2026-12-20T18:54:22.6881854Z [1m[92m     Running[0m tests\stage2_contract.rs (target\debug\build\dx-device/9c3d9ee6cea6f795\out\stage2_contract-9c3d9ee6cea6f795.exe)
+2026-12-20T18:54:22.6994506Z 
+2026-12-20T18:54:22.6994933Z running 74 tests
+2026-12-20T18:54:22.7004133Z test apk_decide_table_matches_legacy_priority ... ok
+2026-12-20T18:54:22.7010173Z test adb_devices_and_phone_info_use_expected_argv ... ok
+2026-12-20T18:54:22.7015389Z test apk_install_hint_kinds_order_and_exact_messages ... ok
+2026-12-20T18:54:22.7019857Z test apk_parse_installed_version_matches_legacy_regexes ... ok
+2026-12-20T18:54:22.7034658Z test apk_adb_low_level_install_uninstall_and_queries ... ok
+2026-12-20T18:54:22.7042256Z test apk_install_apk_fallback_and_failure_reporting ... ok
+2026-12-20T18:54:22.7076165Z test apk_prepare_install_missing_and_no_apk_flows ... ok
+2026-12-20T18:54:22.7092765Z test apk_prepare_older_on_phone_prompt_outcomes ... ok
+2026-12-20T18:54:22.7119549Z test apk_prepare_reinstall_unknown_and_up_to_date_flows ... ok
+2026-12-20T18:54:22.7168641Z test apk_prepare_query_failures_and_default_lookup ... ok
+2026-12-20T18:54:22.7172827Z test collecting_sink_preserves_order_and_can_take ... ok
+2026-12-20T18:54:22.7179418Z test describe_phone_matches_old_adb_py ... ok
+2026-12-20T18:54:22.7183906Z test device_event_render_matches_frozen_wording ... ok
+2026-12-20T18:54:22.7200211Z test diag_cancel_before_start_returns_empty_report ... ok
+2026-12-20T18:54:22.7253277Z test apk_reads_manifest_from_fixtures_and_zip_variants ... ok
+2026-12-20T18:54:22.7267009Z test diag_cancel_during_scripts_returns_partial_report ... ok
+2026-12-20T18:54:22.7268307Z test apk_axml_builder_handles_adversarial_attributes ... ok
+2026-12-20T18:54:22.7719462Z test apk_zip_reader_accepts_valid_and_rejects_adversarial_archives ... ok
+2026-12-20T18:54:24.3894670Z test diag_fake_adb_devices_error_reports_adb_unavailable ... ok
+2026-12-20T18:54:24.3898046Z test diag_parse_hdc_processes_table ... ok
+2026-12-20T18:54:24.3901326Z test diag_parse_port_listeners_table ... ok
+2026-12-20T18:54:24.3905536Z test diag_parse_problem_devices_and_android_filter ... ok
+2026-12-20T18:54:24.3921229Z test diag_port_status_line_three_states ... ok
+2026-12-20T18:54:24.3921902Z test diag_report_render_and_json ... ok
+2026-12-20T18:54:24.3923561Z test diag_empty_devices_with_fake_adb_reports_raw_pnp_and_busy_port ... ok
+2026-12-20T18:54:24.3926426Z test diag_runner_cancelled_error_returns_partial_report ... ok
+2026-12-20T18:54:24.3927889Z test diag_script_constants_and_port_query ... ok
+2026-12-20T18:54:24.3940198Z test diag_with_missing_adb_matches_legacy_line_order ... ok
+2026-12-20T18:54:24.3943039Z test diag_with_missing_adb_reports_problems_hdc_and_busy_ports ... ok
+2026-12-20T18:54:24.3946426Z test failure_keeps_user_prose_separate_from_diagnostics ... ok
+2026-12-20T18:54:24.3951662Z test find_device_and_pinned_failures_match_old_session_py ... ok
+2026-12-20T18:54:24.3954161Z test diag_with_port_holder_only_conflict ... ok
+2026-12-20T18:54:24.3955662Z test frozen_apk_and_reverse_messages_match_old_python ... ok
+2026-12-20T18:54:24.3957763Z test frozen_failure_messages_match_old_python ... ok
+2026-12-20T18:54:24.3959335Z test getprop_parsing_matches_old_regex_subset ... ok
+2026-12-20T18:54:24.3961270Z test hdc_conflict_matches_old_adb_py ... ok
+2026-12-20T18:54:24.3962008Z test huawei_hints_are_identical_in_messages_and_devices ... ok
+2026-12-20T18:54:24.3964945Z test install_hint_priority_and_case_insensitivity ... ok
+2026-12-20T18:54:24.3966294Z test is_huawei_only_checks_vendor_fields ... ok
+2026-12-20T18:54:24.3968782Z test messages_resolve_auto_to_chinese_and_plain_is_neutral ... ok
+2026-12-20T18:54:24.3971311Z test parse_devices_accepts_all_known_states_and_bare_cr ... ok
+2026-12-20T18:54:24.3973432Z test parse_devices_does_not_treat_colonless_tokens_as_fields ... ok
+2026-12-20T18:54:24.3975660Z test parse_devices_filters_banners_and_parses_fields ... ok
+2026-12-20T18:54:24.3977181Z test parse_physical_size_matches_old_regex_priority ... ok
+2026-12-20T18:54:24.3978985Z test parse_screen_portrait_cur_matches_old_regex ... ok
+2026-12-20T18:54:24.3981309Z test parse_surface_orientation_reads_first_decimal ... ok
+2026-12-20T18:54:24.3982783Z test powershell_constants_and_fake_runner_behavior ... ok
+2026-12-20T18:54:24.4633782Z test diag_full_with_fake_adb_process_transport ... ok
+2026-12-20T18:54:24.5761305Z test diag_cancel_during_fake_adb_version_returns_partial_report ... ok
+2026-12-20T18:54:24.8787883Z test prepare_full_flow_order_events_and_launch ... ok
+2026-12-20T18:54:25.2297258Z test powershell_real_runner_probe_and_script ... ok
+2026-12-20T18:54:25.2301968Z test probe_device_classifies_outcomes_like_old_session_py ... ok
+2026-12-20T18:54:25.2305180Z test probe_device_handles_adb_failure_and_cancel ... ok
+2026-12-20T18:54:25.2944637Z test prepare_launch_delay_cancel_and_disable ... ok
+2026-12-20T18:54:25.3411584Z test process_transport_captures_stdout_stderr_and_exit_code ... ok
+2026-12-20T18:54:25.3717604Z test prepare_failures_cancel_validation_and_launch_exit_codes ... ok
+2026-12-20T18:54:25.3776237Z test process_transport_missing_program_reports_spawn_error_and_cleans_capture ... ok
+2026-12-20T18:54:25.3814050Z test process_transport_pre_cancelled_token_does_not_spawn_or_create_files ... ok
+2026-12-20T18:54:25.3901145Z test process_transport_falls_back_when_temp_dir_is_unusable ... ok
+2026-12-20T18:54:25.4627061Z test process_transport_sets_tmp_and_temp_to_the_work_dir ... ok
+2026-12-20T18:54:25.4693949Z test process_transport_small_output_not_truncated_and_lossy_utf8 ... ok
+2026-12-20T18:54:25.5930271Z test process_transport_truncates_output_beyond_16_mib ... ok
+2026-12-20T18:54:25.5934192Z test reverse_defaults_and_happy_path_order ... ok
+2026-12-20T18:54:25.5937520Z test reverse_ensure_continues_after_failure_and_custom_mappings ... ok
+2026-12-20T18:54:25.5941231Z test reverse_transport_errors_cancel_validation_and_remove_own ... ok
+2026-12-20T18:54:25.5944627Z test screen_adb_commands_use_legacy_grep_strings_and_timeouts ... ok
+2026-12-20T18:54:25.5948496Z test screen_portrait_falls_back_to_orientation_times_physical_size ... ok
+2026-12-20T18:54:25.5950825Z test screen_portrait_from_covers_all_combinations ... ok
+2026-12-20T18:54:25.5954004Z test screen_probes_degrade_to_none_but_cancel_propagates ... ok
+2026-12-20T18:54:25.5957205Z test select_device_follows_legacy_and_pinned_rules ... ok
+2026-12-20T18:54:25.5959691Z test usb_mode_hint_matches_old_adb_py ... ok
+2026-12-20T18:54:25.8204081Z test process_transport_cancel_kills_process_tree_and_cleans_capture ... ok
+2026-12-20T18:54:25.9665282Z test powershell_real_timeout_and_cancel_kill_the_child ... ok
+2026-12-20T18:54:26.2951471Z test process_transport_timeout_kills_process_tree_and_cleans_capture ... ok
+2026-12-20T18:54:26.2951928Z 
+2026-12-20T18:54:26.2952195Z test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.60s
+2026-12-20T18:54:26.2952539Z 
+2026-12-20T18:54:26.2974441Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-display/65a5f591ee2df13c\out\dx_display-65a5f591ee2df13c.exe)
+2026-12-20T18:54:26.3126486Z 
+2026-12-20T18:54:26.3126797Z running 79 tests
+2026-12-20T18:54:26.3135278Z test display::tests::disp_change_names_cover_known_codes ... ok
+2026-12-20T18:54:26.3136638Z test display::tests::apply_request_defaults ... ok
+2026-12-20T18:54:26.3138109Z test display::tests::attach_mode_maps_preference_onto_advertised_modes ... ok
+2026-12-20T18:54:26.3139638Z test display::tests::retarget_checks_mode_refresh_and_position ... ok
+2026-12-20T18:54:26.3142983Z test display::tests::mirror_target_note_explains_fallback ... ok
+2026-12-20T18:54:26.3144940Z test display::tests::retarget_json_keeps_old_fields_and_adds_verification ... ok
+2026-12-20T18:54:26.3147666Z test display::tests::summary_lines_match_python_host ... ok
+2026-12-20T18:54:26.3148491Z test ownership::tests::orphan_cleanup_never_removes_the_last_screen ... ok
+2026-12-20T18:54:26.3149365Z test ownership::tests::ours_by_hardware_id_or_monitor_id_only ... ok
+2026-12-20T18:54:26.3151673Z test ownership::tests::owned_device_gate_accepts_only_mttvdd_devices ... ok
+2026-12-20T18:54:26.3152659Z test ownership::tests::owned_adapters_are_ranked_and_foreign_ones_excluded ... ok
+2026-12-20T18:54:26.3154580Z test ownership::tests::ownership_tokens_are_whole_values_not_substrings ... ok
+2026-12-20T18:54:26.3156031Z test ownership::tests::pnp_nodes_match_by_hardware_ids_not_instance_number ... ok
+2026-12-20T18:54:26.3157665Z test policy::tests::empty_or_zero_modes_never_panic ... ok
+2026-12-20T18:54:26.3159268Z test policy::tests::closest_mode_matches_area_first_best_mode_matches_aspect_first ... ok
+2026-12-20T18:54:26.3160935Z test policy::tests::mirror_target_falls_back_to_primary ... ok
+2026-12-20T18:54:26.3162171Z test policy::tests::exact_size_and_rate_is_preferred ... ok
+2026-12-20T18:54:26.3163556Z test policy::tests::positions_sit_adjacent_to_primary ... ok
+2026-12-20T18:54:26.3164320Z test policy::tests::refresh_rate_picks_nearest_advertised_rate ... ok
+2026-12-20T18:54:26.3166744Z test repair::tests::constants_match_the_python_shortcut ... ok
+2026-12-20T18:54:26.3168114Z test repair::tests::fix_body_failure_lists_notes_then_failure_paragraph ... ok
+2026-12-20T18:54:26.3169379Z test repair::tests::fix_body_separates_notes_with_a_blank_line ... ok
+2026-12-20T18:54:26.3170656Z test repair::tests::fix_body_uses_only_the_closing_paragraph_without_notes ... ok
+2026-12-20T18:54:26.3171547Z test repair::tests::wait_budgets_follow_the_full_and_fast_modes ... ok
+2026-12-20T18:54:26.3174600Z test selfheal::tests::marker_path_and_contents ... ok
+2026-12-20T18:54:26.3188657Z test selfheal::tests::clear_marker_missing_is_success ... ok
+2026-12-20T18:54:26.3193233Z test tests::crate_name_matches_cargo ... ok
+2026-12-20T18:54:26.3194285Z test selfheal::tests::check_last_run_reports_marker_write_failure ... ok
+2026-12-20T18:54:26.3197158Z test tests::responsibility_is_not_empty ... ok
+2026-12-20T18:54:26.3198918Z test tests::version_matches_package_and_core ... ok
+2026-12-20T18:54:26.3202035Z test vdd::tests::fallback_is_used_for_pnputil_refusals_but_not_for_clear_conditions ... ok
+2026-12-20T18:54:26.3203630Z test selfheal::tests::write_read_and_clear_marker_roundtrip ... ok
+2026-12-20T18:54:26.3205398Z test selfheal::tests::check_last_run_on_clean_start_only_writes_the_marker ... ok
+2026-12-20T18:54:26.3208129Z test vdd::tests::node_enabled_only_accepts_ok_status ... ok
+2026-12-20T18:54:26.3261382Z test vdd::tests::non_admin_toggle_and_restart_return_clear_errors_without_running_pnputil ... ok
+2026-12-20T18:54:26.3263866Z test vdd::tests::pnputil_args_use_native_device_switches ... ok
+2026-12-20T18:54:26.3267724Z test vdd::tests::pnputil_exe_is_the_system_binary ... ok
+2026-12-20T18:54:26.3271082Z test vdd::tests::pnputil_failure_message_drops_banner_and_joins_lines ... ok
+2026-12-20T18:54:26.3274479Z test vdd::tests::pnputil_failure_message_prefers_output_and_falls_back_to_exit_code ... ok
+2026-12-20T18:54:26.3277446Z test vdd::tests::ps_failure_detail_turns_rows_into_readable_text ... ok
+2026-12-20T18:54:26.3294363Z test vdd::tests::read_text_lossy_strips_bom ... ok
+2026-12-20T18:54:26.3298099Z test vdd::tests::restart_ps_script_disables_then_enables_and_checks_status ... ok
+2026-12-20T18:54:26.3300740Z test vdd::tests::settings_path_follows_install_dir ... ok
+2026-12-20T18:54:26.3303535Z test vdd::tests::toggle_failure_message_reports_missing_elevation_for_code_1223 ... ok
+2026-12-20T18:54:26.3307068Z test vdd::tests::toggle_ps_script_quotes_ids_and_switches_cmdlets ... ok
+2026-12-20T18:54:26.3351929Z test vdd::tests::install_checks_script_then_powershell_then_admin_and_never_runs_non_admin ... ok
+2026-12-20T18:54:26.3356382Z test win32::tests::decode_oem_keeps_ascii_and_uses_the_oem_code_page ... ok
+2026-12-20T18:54:26.3361161Z test win32::tests::dpi_awareness_returns_a_known_mode ... ok
+2026-12-20T18:54:26.3367072Z test win32::tests::layouts_match_win32_contracts ... ok
+2026-12-20T18:54:26.3372477Z test win32::tests::multi_sz_parses_string_lists ... ok
+2026-12-20T18:54:26.3377662Z test win32::tests::tech_names_cover_indirect_outputs ... ok
+2026-12-20T18:54:26.3381664Z test vdd::tests::uninstall_checks_script_then_powershell_then_admin_and_never_runs_non_admin ... ok
+2026-12-20T18:54:26.3383355Z test xml::tests::add_resolution_text_checks_duplicates_before_the_closing_tag ... ok
+2026-12-20T18:54:26.3392779Z test xml::tests::add_resolution_text_evicts_auto_rows_one_at_a_time ... ok
+2026-12-20T18:54:26.3393759Z test xml::tests::add_resolution_text_evicts_oldest_auto_row_at_the_ceiling ... ok
+2026-12-20T18:54:26.3399239Z test xml::tests::add_resolution_text_inserts_with_python_indentation ... ok
+2026-12-20T18:54:26.3403461Z test xml::tests::add_resolution_text_reports_no_room_without_evictable_rows ... ok
+2026-12-20T18:54:26.3405160Z test xml::tests::constants_match_the_python_reference ... ok
+2026-12-20T18:54:26.3409381Z test xml::tests::declared_count_text_matches_python_search_semantics ... ok
+2026-12-20T18:54:26.3416793Z test xml::tests::declared_modes_text_dedups_and_sorts ... ok
+2026-12-20T18:54:26.3421072Z test xml::tests::declared_modes_text_reads_whitespace_and_sorts_rates ... ok
+2026-12-20T18:54:26.3426022Z test xml::tests::declared_modes_text_requires_complete_rows ... ok
+2026-12-20T18:54:26.3433620Z test xml::tests::duplicate_detection_matches_python ... ok
+2026-12-20T18:54:26.3473981Z test xml::tests::crlf_file_normalisation_allows_auto_eviction ... ok
+2026-12-20T18:54:26.3539570Z test xml::tests::fresh_file_roundtrip_through_add_resolution ... ok
+2026-12-20T18:54:26.3550349Z test xml::tests::io_errors_are_reported_and_leave_the_original_untouched ... ok
+2026-12-20T18:54:26.3582665Z test xml::tests::missing_bad_xml_and_directory_paths_are_classified ... ok
+2026-12-20T18:54:26.3591842Z test xml::tests::pure_text_does_not_translate_crlf_so_auto_rows_are_not_evicted ... ok
+2026-12-20T18:54:26.3595142Z test xml::tests::rates_fallback_to_one_mode_per_row ... ok
+2026-12-20T18:54:26.3609215Z test xml::tests::no_room_outcomes_leave_the_file_untouched ... ok
+2026-12-20T18:54:26.3614450Z test xml::tests::real_world_table_is_reported_like_python ... ok
+2026-12-20T18:54:26.3663294Z test xml::tests::reading_normalises_lone_cr_and_replaces_invalid_utf8 ... ok
+2026-12-20T18:54:26.3669178Z test xml::tests::set_count_text_matches_python_for_the_same_documents ... ok
+2026-12-20T18:54:26.3679433Z test xml::tests::set_count_text_matches_python_special_cases ... ok
+2026-12-20T18:54:26.3686772Z test xml::tests::target_mode_count_and_mode_room_match_python_edge_cases ... ok
+2026-12-20T18:54:26.3691370Z test xml::tests::unicode_whitespace_is_accepted_like_python ... ok
+2026-12-20T18:54:26.3716775Z test xml::tests::set_count_file_roundtrip_and_outcomes ... ok
+2026-12-20T18:54:26.3769288Z test vdd::tests::fallback_without_powershell_reports_the_pnputil_error_and_the_missing_retry ... ok
+2026-12-20T18:54:27.5471397Z test vdd::tests::fallback_reports_both_failures_when_powershell_cannot_fix_the_node ... ok
+2026-12-20T18:54:27.5472220Z 
+2026-12-20T18:54:27.5473175Z test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+2026-12-20T18:54:27.5473696Z 
+2026-12-20T18:54:27.5502183Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-input/6324eb009009adea\out\dx_input-6324eb009009adea.exe)
+2026-12-20T18:54:27.5635593Z 
+2026-12-20T18:54:27.5635910Z running 35 tests
+2026-12-20T18:54:27.5642506Z test auth::tests::challenge_and_response_parse_roundtrip ... ok
+2026-12-20T18:54:27.5643870Z test auth::tests::constant_time_compare_behaves_like_eq ... ok
+2026-12-20T18:54:27.5648038Z test auth::tests::contract_constants_match ... ok
+2026-12-20T18:54:27.5648863Z test auth::tests::deterministic_auth_vector_from_contract ... ok
+2026-12-20T18:54:27.5650660Z test auth::tests::hmac_sha256_rfc4231_vectors ... ok
+2026-12-20T18:54:27.5652220Z test auth::tests::proof_changes_with_secret_nonce_and_is_truncated_hmac ... ok
+2026-12-20T18:54:27.5653908Z test auth::tests::sha256_standard_vectors ... ok
+2026-12-20T18:54:27.5656478Z test injector::tests::custom_stuck_after_is_formatted_with_zero_decimals ... ok
+2026-12-20T18:54:27.5658456Z test injector::tests::down_move_up_emit_expected_flags ... ok
+2026-12-20T18:54:27.5661230Z test injector::tests::inject_record_json_keys_and_values ... ok
+2026-12-20T18:54:27.5662659Z test injector::tests::mapping_matches_dx_protocol_formula ... ok
+2026-12-20T18:54:27.5663459Z test injector::tests::move_flags_match_contract ... ok
+2026-12-20T18:54:27.5678888Z test injector::tests::record_file_creation_error_is_reported ... ok
+2026-12-20T18:54:27.5680705Z test injector::tests::release_semantics_and_log_reasons ... ok
+2026-12-20T18:54:27.5684591Z test injector::tests::null_injector_logs_release_and_recording_injector_records ... ok
+2026-12-20T18:54:27.5686319Z test injector::tests::scroll_accumulates_vertical_before_horizontal_and_handles_negatives ... ok
+2026-12-20T18:54:27.5687520Z test injector::tests::scroll_while_dragging_is_ignored_and_stuck_press_is_released ... ok
+2026-12-20T18:54:27.5691041Z test injector::tests::sync_ttl_and_device_following ... ok
+2026-12-20T18:54:27.5692330Z test server::tests::log_strings_match_contract ... ok
+2026-12-20T18:54:27.5693012Z test server::tests::touch_server_is_send_and_sync ... ok
+2026-12-20T18:54:27.5696530Z test tests::crate_name_matches_cargo ... ok
+2026-12-20T18:54:27.5697751Z test injector::tests::record_file_is_truncated_and_matches_jsonl ... ok
+2026-12-20T18:54:27.5700059Z test tests::reexports_are_reachable ... ok
+2026-12-20T18:54:27.5701077Z test tests::responsibility_is_not_empty ... ok
+2026-12-20T18:54:27.5701997Z test tests::version_matches_package_and_core ... ok
+2026-12-20T18:54:27.5704228Z test types::tests::auth_mode_parse_and_names ... ok
+2026-12-20T18:54:27.5705697Z test types::tests::config_defaults_match_contract ... ok
+2026-12-20T18:54:27.5707983Z test types::tests::notice_kinds_classify_and_name ... ok
+2026-12-20T18:54:27.5709248Z test types::tests::stats_defaults_and_json_keys ... ok
+2026-12-20T18:54:27.5712247Z test win32::tests::desktop_rectangles_are_positive ... ok
+2026-12-20T18:54:27.5714032Z test win32::tests::double_click_time_is_clamped ... ok
+2026-12-20T18:54:27.5715518Z test win32::tests::dpi_awareness_call_is_cached_and_named ... ok
+2026-12-20T18:54:27.5716511Z test win32::tests::process_layout_sizes_match_windows ... ok
+2026-12-20T18:54:27.5718272Z test win32::tests::unknown_device_has_no_rect ... ok
+2026-12-20T18:54:27.5719215Z test win32::tests::random_bytes_have_requested_length_and_vary ... ok
+2026-12-20T18:54:27.5719603Z 
+2026-12-20T18:54:27.5719860Z test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-20T18:54:27.5720214Z 
+2026-12-20T18:54:27.5743137Z [1m[92m     Running[0m tests\loopback.rs (target\debug\build\dx-input/83ab8e57a1d89b45\out\loopback-83ab8e57a1d89b45.exe)
+2026-12-20T18:54:27.5875979Z 
+2026-12-20T18:54:27.5876246Z running 16 tests
+2026-12-20T18:54:27.5887607Z test auth_wire_vectors_roundtrip_and_rejection ... ok
+2026-12-20T18:54:27.6451404Z test drag_move_up_emit_expected_records ... ok
+2026-12-20T18:54:27.6453028Z test compat_legacy_client_passes_without_auth ... ok
+2026-12-20T18:54:27.6454115Z test double_click_snaps_up_to_first_tap ... ok
+2026-12-20T18:54:27.6455397Z test external_release_reports_held_and_logs_only_when_held ... ok
+2026-12-20T18:54:27.6995725Z test right_click_emits_right_down_then_right_up ... ok
+2026-12-20T18:54:27.6998235Z test notices_notify_callback_and_log_once ... ok
+2026-12-20T18:54:27.7519786Z test mapping_device_sync_ttl_and_record_file_format ... ok
+2026-12-20T18:54:27.7530436Z test scroll_accumulates_and_orders_vertical_before_horizontal ... ok
+2026-12-20T18:54:27.9513518Z test off_mode_sends_no_challenge_and_ignores_auth_records ... ok
+2026-12-20T18:54:27.9570713Z test single_active_takeover_and_old_eof_does_not_release_new_press ... ok
+2026-12-20T18:54:28.2064481Z test stream_framing_handles_split_multi_and_partial_records ... ok
+2026-12-20T18:54:28.4620945Z test watchdog_releases_long_held_press ... ok
+2026-12-20T18:54:28.8140193Z test strict_auth_handshake_and_rate_limit ... ok
+2026-12-20T18:54:28.8629511Z test scroll_after_stuck_press_releases_then_scrolls ... ok
+2026-12-20T18:54:30.7850286Z test stop_is_fast_idempotent_and_closes_listener_and_connections ... ok
+2026-12-20T18:54:30.7850751Z 
+2026-12-20T18:54:30.7851085Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s
+2026-12-20T18:54:30.7851551Z 
+2026-12-20T18:54:30.7876969Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-media/e5d0d09ec76aaf30\out\dx_media-e5d0d09ec76aaf30.exe)
+2026-12-20T18:54:30.7988135Z 
+2026-12-20T18:54:30.7988664Z running 115 tests
+2026-12-20T18:54:30.7999542Z test annexb::tests::h264_first_au_groups_sps_pps_and_idr ... ok
+2026-12-20T18:54:30.8000541Z test annexb::tests::h264_multi_slice_picture_stays_in_one_au ... ok
+2026-12-20T18:54:30.8001371Z test annexb::tests::h264_aud_before_sps_is_part_of_the_au ... ok
+2026-12-20T18:54:30.8002129Z test annexb::tests::h264_leading_sei_joins_the_following_idr ... ok
+2026-12-20T18:54:30.8002912Z test annexb::tests::hevc_first_au_groups_vps_sps_pps_with_irap ... ok
+2026-12-20T18:54:30.8005782Z test annexb::tests::h264_three_byte_start_codes_are_supported ... ok
+2026-12-20T18:54:30.8006836Z test annexb::tests::hevc_multi_slice_picture_stays_in_one_au ... ok
+2026-12-20T18:54:30.8008780Z test annexb::tests::incomplete_last_start_code_is_not_treated_as_a_boundary ... ok
+2026-12-20T18:54:30.8010192Z test annexb::tests::hevc_irap_types_16_to_21_are_keyframes ... ok
+2026-12-20T18:54:30.8010933Z test annexb::tests::short_buffer_is_all_remainder ... ok
+2026-12-20T18:54:30.8013726Z test annexb::tests::splitter_accepts_whole_streams_in_one_push ... ok
+2026-12-20T18:54:30.8014815Z test annexb::tests::splitter_empty_push_is_a_noop ... ok
+2026-12-20T18:54:30.8018900Z test annexb::tests::splitter_is_equivalent_to_one_shot_split ... ok
+2026-12-20T18:54:30.8021824Z test annexb::tests::splitter_is_chunk_size_independent_for_multi_slice_pictures ... ok
+2026-12-20T18:54:30.8023452Z test annexb::tests::start_codes_scans_three_and_four_byte_prefixes ... ok
+2026-12-20T18:54:30.8026453Z test annexb::tests::wrong_codec_interpretation_does_not_panic ... ok
+2026-12-20T18:54:30.8030680Z test capture::tests::access_lost_also_matches_plain_english_and_stays_false_otherwise ... ok
+2026-12-20T18:54:30.8034343Z test capture::tests::auto_fallback_attempts_every_candidate_in_order ... ok
+2026-12-20T18:54:30.8037666Z test capture::tests::capture_seq_is_shared_and_monotonic_across_backends ... ok
+2026-12-20T18:54:30.8236658Z test capture::tests::dead_stalled_and_stop_semantics ... ok
+2026-12-20T18:54:30.9367049Z test capture::tests::bounded_queue_blocks_the_reader_instead_of_dropping_frames ... ok
+2026-12-20T18:54:30.9529012Z test capture::tests::error_tail_keeps_only_the_last_8kib ... ok
+2026-12-20T18:54:30.9537469Z test capture::tests::explicit_native_logs_the_unavailable_notice_and_falls_back ... ok
+2026-12-20T18:54:30.9544789Z test capture::tests::ffmpeg_backend_keeps_native_fields_empty_even_with_pending_lines ... ok
+2026-12-20T18:54:30.9961775Z test annexb::tests::just_below_the_cap_is_not_trimmed ... ok
+2026-12-20T18:54:31.0015070Z test annexb::tests::oversized_remainder_is_trimmed_to_the_tail_window ... ok
+2026-12-20T18:54:31.0018648Z test capture::tests::last_nonempty_line_trims_and_falls_back ... ok
+2026-12-20T18:54:31.0021609Z test capture::tests::list_native_outputs_reports_a_missing_sidecar ... ok
+2026-12-20T18:54:31.0169137Z test capture::tests::get_frames_waits_then_returns_empty_without_data ... ok
+2026-12-20T18:54:31.0171648Z test capture::tests::native_au_pairs_with_verbose_frame_line_and_aligns_clocks ... ok
+2026-12-20T18:54:31.0173309Z test capture::tests::join_with_timeout_observes_finished_and_slow_threads ... ok
+2026-12-20T18:54:31.0175470Z test capture::tests::plan_backends_follows_the_contract_order ... ok
+2026-12-20T18:54:31.0178435Z test capture::tests::request_idr_needs_a_running_native_process_with_stdin ... ok
+2026-12-20T18:54:31.0181082Z test capture::tests::set_fps_validates_and_reports_the_next_start_rate ... ok
+2026-12-20T18:54:31.0183962Z test capture::tests::start_validates_the_configuration_before_any_attempt ... ok
+2026-12-20T18:54:31.0187478Z test capture::tests::start_without_any_executable_records_attempts_and_errors ... ok
+2026-12-20T18:54:31.0192182Z test capture::tests::stats_persist_after_stop_and_reset_on_the_next_start ... ok
+2026-12-20T18:54:31.0196045Z test capture::tests::stderr_loop_parses_frame_and_perf_lines_and_records_access_loss ... ok
+2026-12-20T18:54:31.0200824Z test ffmpeg::tests::amf_vbr_and_cbr_branches ... ok
+2026-12-20T18:54:31.0207757Z test ffmpeg::tests::ddagrab_different_size_downloads_and_scales_then_selects ... ok
+2026-12-20T18:54:31.0211984Z test ffmpeg::tests::ddagrab_hevc_h264_specific_options_gated_by_codec ... ok
+2026-12-20T18:54:31.0216327Z test ffmpeg::tests::ddagrab_same_size_uses_plain_select_filter ... ok
+2026-12-20T18:54:31.0219840Z test ffmpeg::tests::ddagrab_unknown_native_size_keeps_the_plain_select_filter ... ok
+2026-12-20T18:54:31.0221163Z test capture::tests::real_child_process_accepts_idr_bytes_and_stops_cleanly ... ok
+2026-12-20T18:54:31.0223697Z test ffmpeg::tests::describe_groups_outputs_by_adapter ... ok
+2026-12-20T18:54:31.0224462Z test ffmpeg::tests::encoder_families_and_hardware_flag ... ok
+2026-12-20T18:54:31.0227844Z test ffmpeg::tests::ffmpeg_command_starts_with_exe ... ok
+2026-12-20T18:54:31.0229041Z test ffmpeg::tests::explicit_gop_zero_falls_back_to_one_second_and_none_too ... ok
+2026-12-20T18:54:31.0233092Z test ffmpeg::tests::gdigrab_nvenc_vbr_full_command_matches_the_old_host ... ok
+2026-12-20T18:54:31.0233975Z test ffmpeg::tests::gdigrab_uses_rect_offsets_and_draw_mouse ... ok
+2026-12-20T18:54:31.0236523Z test ffmpeg::tests::nvenc_cbr_uses_rc_cbr_and_the_ceiling ... ok
+2026-12-20T18:54:31.0252252Z test ffmpeg::tests::nvenc_invalid_preset_falls_back_to_p4_and_hevc_has_no_h264_extras ... ok
+2026-12-20T18:54:31.0265085Z test ffmpeg::tests::parses_showinfo_size_line ... ok
+2026-12-20T18:54:31.0269540Z test ffmpeg::tests::parses_using_device_line ... ok
+2026-12-20T18:54:31.0279767Z test ffmpeg::tests::pick_ddagrab_output_only_accepts_a_unique_size_match ... ok
+2026-12-20T18:54:31.0280756Z test capture::tests::monitor_thread_records_exit_code_and_marks_the_backend_dead ... ok
+2026-12-20T18:54:31.0284263Z test ffmpeg::tests::probe_args_match_the_old_probe_command ... ok
+2026-12-20T18:54:31.0285667Z test ffmpeg::tests::qsv_rejects_unknown_preset ... ok
+2026-12-20T18:54:31.0295011Z test ffmpeg::tests::qsv_vbr_and_cbr_branches ... ok
+2026-12-20T18:54:31.0296105Z test ffmpeg::tests::reason_prefers_ddagrab_error_then_error_then_last_line ... ok
+2026-12-20T18:54:31.0302295Z test ffmpeg::tests::unknown_encoder_falls_back_to_x264_options ... ok
+2026-12-20T18:54:31.0303189Z test ffmpeg::tests::svtav1_uses_preset_10_and_params ... ok
+2026-12-20T18:54:31.0308921Z test ffmpeg::tests::x265_vbr_and_hevc_profile ... ok
+2026-12-20T18:54:31.0311687Z test ffmpeg::tests::x264_vbr_matches_the_old_host ... ok
+2026-12-20T18:54:31.0316567Z test native::tests::describe_matches_the_old_format ... ok
+2026-12-20T18:54:31.0317255Z test native::tests::hevc_native_flag_is_used ... ok
+2026-12-20T18:54:31.0321536Z test native::tests::native_args_defaults_gop_infinite_and_verbose_optional ... ok
+2026-12-20T18:54:31.0322727Z test native::tests::native_args_follow_the_old_order_and_values ... ok
+2026-12-20T18:54:31.0323543Z test ffmpeg::tests::missing_exe_probe_returns_an_error_not_a_panic ... ok
+2026-12-20T18:54:31.0326751Z test native::tests::native_command_starts_with_the_exe_path ... ok
+2026-12-20T18:54:31.0328550Z test native::tests::parse_list_keeps_only_attached_outputs ... ok
+2026-12-20T18:54:31.0330004Z test native::tests::parses_a_perf_line ... ok
+2026-12-20T18:54:31.0331299Z test native::tests::parses_a_verbose_frame_line ... ok
+2026-12-20T18:54:31.0332523Z test native::tests::parses_fresh_zero_and_negative_enc ... ok
+2026-12-20T18:54:31.0335340Z test native::tests::parses_negative_positions_and_secondary_outputs ... ok
+2026-12-20T18:54:31.0336643Z test native::tests::pick_ignores_detached_outputs ... ok
+2026-12-20T18:54:31.0337663Z test native::tests::parses_the_real_native_output_line ... ok
+2026-12-20T18:54:31.0339549Z test native::tests::pick_is_ambiguous_with_two_same_size_outputs_and_no_position_match ... ok
+2026-12-20T18:54:31.0340811Z test native::tests::pick_prefers_exact_size_and_position ... ok
+2026-12-20T18:54:31.0343682Z test native::tests::pick_uses_unique_size_then_unique_position ... ok
+2026-12-20T18:54:31.0344746Z test native::tests::preset_mapping_matches_the_old_rules ... ok
+2026-12-20T18:54:31.0346614Z test native::tests::rejects_list_noise_and_truncated_lines ... ok
+2026-12-20T18:54:31.0347662Z test native::tests::rejects_malformed_perf_lines ... ok
+2026-12-20T18:54:31.0348248Z test native::tests::rejects_non_frame_lines ... ok
+2026-12-20T18:54:31.0351920Z test perf::tests::done_estimate_is_capped_by_the_host_stamp ... ok
+2026-12-20T18:54:31.0353856Z test perf::tests::enc_us_handles_edge_values ... ok
+2026-12-20T18:54:31.0355287Z test perf::tests::estimates_are_non_decreasing_for_a_normal_frame_sequence ... ok
+2026-12-20T18:54:31.0356374Z test perf::tests::extreme_inputs_do_not_panic ... ok
+2026-12-20T18:54:31.0359110Z test perf::tests::first_sample_establishes_the_offset ... ok
+2026-12-20T18:54:31.0360506Z test perf::tests::offset_is_the_running_minimum_of_the_difference ... ok
+2026-12-20T18:54:31.0361225Z test perf::tests::offset_may_be_negative ... ok
+2026-12-20T18:54:31.0362753Z test perf::tests::reset_forgets_the_offset ... ok
+2026-12-20T18:54:31.0366065Z test perf::tests::update_returns_the_updated_offset ... ok
+2026-12-20T18:54:31.0366904Z test perf::tests::start_estimate_deducts_encode_time_and_saturates ... ok
+2026-12-20T18:54:31.0369234Z test tests::crate_name_matches_cargo ... ok
+2026-12-20T18:54:31.0369839Z test tests::responsibility_is_not_empty ... ok
+2026-12-20T18:54:31.0371774Z test tests::version_matches_package_and_core ... ok
+2026-12-20T18:54:31.0375517Z test trace::tests::backend_start_and_stop_json ... ok
+2026-12-20T18:54:31.0377639Z test trace::tests::capture_json_has_every_contract_field ... ok
+2026-12-20T18:54:31.0378829Z test trace::tests::capture_json_for_ffmpeg_uses_nulls ... ok
+2026-12-20T18:54:31.0381538Z test trace::tests::lines_are_single_json_objects_with_trailing_newline ... ok
+2026-12-20T18:54:31.0383403Z test trace::tests::native_perf_json_nests_the_perf_object ... ok
+2026-12-20T18:54:31.0385597Z test trace::tests::non_finite_floats_become_null_instead_of_invalid_json ... ok
+2026-12-20T18:54:31.0386835Z test types::tests::backend_preference_round_trips ... ok
+2026-12-20T18:54:31.0388361Z test trace::tests::reason_with_quotes_and_backslashes_round_trips ... ok
+2026-12-20T18:54:31.0390489Z test types::tests::codec_spellings_and_flags ... ok
+2026-12-20T18:54:31.0391829Z test types::tests::default_config_matches_contract ... ok
+2026-12-20T18:54:31.0392718Z test types::tests::exe_paths_prefer_explicit_override ... ok
+2026-12-20T18:54:31.0395640Z test types::tests::rate_control_spellings ... ok
+2026-12-20T18:54:31.0396319Z test types::tests::rect_falls_back_to_full_frame_when_unset ... ok
+2026-12-20T18:54:31.0396957Z test types::tests::rect_helpers ... ok
+2026-12-20T18:54:31.0400042Z test types::tests::validate_accepts_known_good_config ... ok
+2026-12-20T18:54:31.0401232Z test types::tests::validate_accepts_range_boundaries ... ok
+2026-12-20T18:54:31.0401886Z test types::tests::validate_rejects_bad_ranges ... ok
+2026-12-20T18:54:32.3812328Z test capture::tests::deferred_reader_holds_frames_back_until_begin_reader ... ok
+2026-12-20T18:54:32.3812862Z 
+2026-12-20T18:54:32.3813200Z test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+2026-12-20T18:54:32.3813664Z 
+2026-12-20T18:54:32.3841265Z [1m[92m     Running[0m unittests examples\capture_smoke.rs (target\debug\build\dx-media/b27ba879c1402d2f\out\capture_smoke-b27ba879c1402d2f.exe)
+2026-12-20T18:54:32.3951278Z 
+2026-12-20T18:54:32.3951624Z running 0 tests
+2026-12-20T18:54:32.3951887Z 
+2026-12-20T18:54:32.3952337Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-20T18:54:32.3952986Z 
+2026-12-20T18:54:32.3970182Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-protocol/bed4da4a6eb89e88\out\dx_protocol-bed4da4a6eb89e88.exe)
+2026-12-20T18:54:32.4072749Z 
+2026-12-20T18:54:32.4072998Z running 3 tests
+2026-12-20T18:54:32.4078893Z test uplink::tests::python_float_accepts_underscores_and_specials ... ok
+2026-12-20T18:54:32.4079906Z test uplink::tests::scan_hello_requests_remaining_bytes_and_stops_on_newline ... ok
+2026-12-20T18:54:32.4080426Z test uplink::tests::reader_quirk_keeps_leftover_until_data_arrives ... ok
+2026-12-20T18:54:32.4080716Z 
+2026-12-20T18:54:32.4080955Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-20T18:54:32.4081295Z 
+2026-12-20T18:54:32.4095567Z [1m[92m     Running[0m tests\stage3_contract.rs (target\debug\build\dx-protocol/bb5dd2a10016495e\out\stage3_contract-bb5dd2a10016495e.exe)
+2026-12-20T18:54:32.4199056Z 
+2026-12-20T18:54:32.4199347Z running 53 tests
+2026-12-20T18:54:32.4232214Z test clock_drift_vectors ... ok
+2026-12-20T18:54:32.4234094Z test clock_early_fix_and_report_fix_vectors ... ok
+2026-12-20T18:54:32.4235255Z test clock_dxu1_vectors ... ok
+2026-12-20T18:54:32.4237449Z test clock_java_round_edges ... ok
+2026-12-20T18:54:32.4238481Z test bad_stream_vectors_error_kind_and_message ... ok
+2026-12-20T18:54:32.4258240Z test clock_pts_vectors ... ok
+2026-12-20T18:54:32.4259695Z test clock_percentile_vectors ... ok
+2026-12-20T18:54:32.4265265Z test clock_shown_latency_vectors ... ok
+2026-12-20T18:54:32.4266212Z test clock_sample_window_vectors ... ok
+2026-12-20T18:54:32.4269439Z test decode_stream_empty_and_handshake_only_are_eof ... ok
+2026-12-20T18:54:32.4270132Z test decode_stream_frame_boundary_truncations ... ok
+2026-12-20T18:54:32.4274128Z test decode_stream_handles_unaligned_and_long_payloads ... ok
+2026-12-20T18:54:32.4285265Z test clock_stale_vectors ... ok
+2026-12-20T18:54:32.4288500Z test codec_rule_vectors ... ok
+2026-12-20T18:54:32.4292353Z test frame_header_decode_truncation_and_boundaries ... ok
+2026-12-20T18:54:32.4298566Z test dxs2_vectors_encode_and_decode ... ok
+2026-12-20T18:54:32.4320682Z test frame_header_vectors_accepted_decode ... ok
+2026-12-20T18:54:32.4324176Z test effect_vectors_handle_line ... ok
+2026-12-20T18:54:32.4327512Z test frame_header_vectors_encode_exactly ... ok
+2026-12-20T18:54:32.4348873Z test frame_header_vectors_rejected_bad_length ... ok
+2026-12-20T18:54:32.4352797Z test header_bad_magic_detail_is_latin1 ... ok
+2026-12-20T18:54:32.4371226Z test fuzz_structured_mutations_never_panic_and_keep_invariants ... ok
+2026-12-20T18:54:32.4375162Z test header_magic_roundtrip ... ok
+2026-12-20T18:54:32.4378977Z test encode_frame_validates_length ... ok
+2026-12-20T18:54:32.4383342Z test header_decode_truncation_ladder ... ok
+2026-12-20T18:54:32.4408113Z test header_vectors_decode_and_phone_view ... ok
+2026-12-20T18:54:32.4422749Z test hello_overflow_vectors_report_overflow_and_are_ignored ... ok
+2026-12-20T18:54:32.4423563Z test header_vectors_encode_exactly ... ok
+2026-12-20T18:54:32.4449663Z test hello_vectors_parse_and_scan ... ok
+2026-12-20T18:54:32.4453421Z test portrait_line_parsing_variants ... ok
+2026-12-20T18:54:32.4457530Z test protocol_constants_match_frozen_contract ... ok
+2026-12-20T18:54:32.4461399Z test protocol_error_display_and_kinds ... ok
+2026-12-20T18:54:32.4464949Z test phone_messages_vectors_flow ... ok
+2026-12-20T18:54:32.4472886Z test notice_vectors_texts_and_records ... ok
+2026-12-20T18:54:32.4477289Z test reader_buffer_limit_and_split_lines ... ok
+2026-12-20T18:54:32.4481235Z test reader_crlf_invalid_utf8_and_multiple_lines ... ok
+2026-12-20T18:54:32.4485660Z test reader_feed_is_inert_on_empty_chunk ... ok
+2026-12-20T18:54:32.4488808Z test reader_timeout_schedule_and_state_constructors ... ok
+2026-12-20T18:54:32.4492132Z test fuzz_random_inputs_never_panic ... ok
+2026-12-20T18:54:32.4505240Z test read_hello_vectors_scan_ladder ... ok
+2026-12-20T18:54:32.4508920Z test stream_clock_model_early_fix_resets_everything ... ok
+2026-12-20T18:54:32.4513037Z test stream_clock_model_observe_and_counters ... ok
+2026-12-20T18:54:32.4514779Z test read_uplink_vectors_state_machine ... ok
+2026-12-20T18:54:32.4517586Z test stream_clock_model_report_clock_fix_resets_all ... ok
+2026-12-20T18:54:32.4518565Z test stream_clock_model_report_drift_sequence ... ok
+2026-12-20T18:54:32.4522274Z test stream_clock_model_with_skew_and_default ... ok
+2026-12-20T18:54:32.4526124Z test touch_record_decode_rejects_wrong_lengths ... ok
+2026-12-20T18:54:32.4542019Z test stats_vectors_parse ... ok
+2026-12-20T18:54:32.4542532Z test scroll_vectors_decode_and_encode ... ok
+2026-12-20T18:54:32.4545744Z test uplink_state_keyframe_and_stats_preservation ... ok
+2026-12-20T18:54:32.4546647Z test uplink_log_truncation_counts_characters ... ok
+2026-12-20T18:54:32.4547645Z test stream_vectors_decode_exact ... ok
+2026-12-20T18:54:32.4566100Z test touch_record_vectors_roundtrip ... ok
+2026-12-20T18:54:32.4566435Z 
+2026-12-20T18:54:32.4566778Z test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+2026-12-20T18:54:32.4567134Z 
+2026-12-20T18:54:32.4588756Z [1m[92m     Running[0m tests\vectors_clock.rs (target\debug\build\dx-protocol/38045d43582f5dbb\out\vectors_clock-38045d43582f5dbb.exe)
+2026-12-20T18:54:32.4695039Z 
+2026-12-20T18:54:32.4695325Z running 18 tests
+2026-12-20T18:54:32.4732186Z test drift_vectors ... ok
+2026-12-20T18:54:32.4735794Z test constants_match_fixture ... ok
+2026-12-20T18:54:32.4736572Z test dxu1_vectors ... ok
+2026-12-20T18:54:32.4738439Z test early_fix_vectors ... ok
+2026-12-20T18:54:32.4739475Z test java_round_matches_java_math_round ... ok
+2026-12-20T18:54:32.4742989Z test percentile_window_is_capped_to_256 ... ok
+2026-12-20T18:54:32.4759444Z test fixture_has_all_ten_vector_classes ... ok
+2026-12-20T18:54:32.4762104Z test percentile_vectors ... ok
+2026-12-20T18:54:32.4764851Z test pts_vectors ... ok
+2026-12-20T18:54:32.4766105Z test report_throttles_before_period ... ok
+2026-12-20T18:54:32.4771525Z test report_fix_vectors ... ok
+2026-12-20T18:54:32.4786764Z test report_reset_vectors ... ok
+2026-12-20T18:54:32.4791472Z test stream_clock_early_fix_out_of_window_and_threshold ... ok
+2026-12-20T18:54:32.4792140Z test sample_window_vectors ... ok
+2026-12-20T18:54:32.4792582Z test shown_latency_vectors ... ok
+2026-12-20T18:54:32.4794802Z test stream_clock_early_fix_scenario ... ok
+2026-12-20T18:54:32.4795379Z test stream_clock_report_fix_then_drift ... ok
+2026-12-20T18:54:32.4798421Z test stale_skip_vectors ... ok
+2026-12-20T18:54:32.4799055Z 
+2026-12-20T18:54:32.4799444Z test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-20T18:54:32.4799809Z 
+2026-12-20T18:54:32.4817519Z [1m[92m     Running[0m tests\vectors_touch.rs (target\debug\build\dx-protocol/9c8f6043c6910ed8\out\vectors_touch-9c8f6043c6910ed8.exe)
+2026-12-20T18:54:32.4920891Z 
+2026-12-20T18:54:32.4921139Z running 20 tests
+2026-12-20T18:54:32.4928373Z test injector_scroll_ignores_drag_and_releases_stuck_hold ... ok
+2026-12-20T18:54:32.4979544Z test coordinate_vectors_java_rounding_and_clamp ... ok
+2026-12-20T18:54:32.4983653Z test desktop_mapping_vectors ... ok
+2026-12-20T18:54:32.4985595Z test input_queue_pack_vectors ... ok
+2026-12-20T18:54:32.4986292Z test injector_scroll_vectors ... ok
+2026-12-20T18:54:32.4996495Z test notice_callback_panic_is_swallowed ... ok
+2026-12-20T18:54:32.5000001Z test record_decode_rejects_wrong_length ... ok
+2026-12-20T18:54:32.5033657Z test notice_vectors_text_callback_and_log ... ok
+2026-12-20T18:54:32.5034411Z test phone_emission_order_example ... ok
+2026-12-20T18:54:32.5037511Z test record_wire_types_reject_out_of_range_values ... ok
+2026-12-20T18:54:32.5038161Z test release_forgets_click_pairing ... ok
+2026-12-20T18:54:32.5041570Z test scroll_research_example_hex ... ok
+2026-12-20T18:54:32.5044754Z test scroll_sign_roundtrip_exhaustive_edges ... ok
+2026-12-20T18:54:32.5048643Z test stream_double_click_window_and_slop ... ok
+2026-12-20T18:54:32.5049261Z test record_vectors_golden_encode_decode ... ok
+2026-12-20T18:54:32.5052553Z test stream_ignores_many_bad_records_without_injection ... ok
+2026-12-20T18:54:32.5083320Z test input_queue_vectors ... ok
+2026-12-20T18:54:32.5090429Z test scroll_vectors_clamp_encode_decode_roundtrip ... ok
+2026-12-20T18:54:32.5099103Z test stream_vectors_read_loop ... ok
+2026-12-20T18:54:32.5101346Z test touch_constants_match_fixture ... ok
+2026-12-20T18:54:32.5101782Z 
+2026-12-20T18:54:32.5102221Z test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-20T18:54:32.5102842Z 
+2026-12-20T18:54:32.5120136Z [1m[92m     Running[0m tests\vectors_uplink.rs (target\debug\build\dx-protocol/3070840ae581ca01\out\vectors_uplink-3070840ae581ca01.exe)
+2026-12-20T18:54:32.5223774Z 
+2026-12-20T18:54:32.5223972Z running 8 tests
+2026-12-20T18:54:32.5278730Z test hello_overflow_vectors ... ok
+2026-12-20T18:54:32.5279792Z test phone_messages_vectors ... ok
+2026-12-20T18:54:32.5285097Z test effect_vectors ... ok
+2026-12-20T18:54:32.5286397Z test hello_vectors ... ok
+2026-12-20T18:54:32.5289449Z test reader_api_and_log_helpers ... ok
+2026-12-20T18:54:32.5316503Z test stats_vectors ... ok
+2026-12-20T18:54:32.5321650Z test read_hello_vectors ... ok
+2026-12-20T18:54:32.5326043Z test read_uplink_vectors ... ok
+2026-12-20T18:54:32.5326431Z 
+2026-12-20T18:54:32.5327296Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-20T18:54:32.5327946Z 
+2026-12-20T18:54:32.5345284Z [1m[92m     Running[0m tests\vectors_video.rs (target\debug\build\dx-protocol/c2962dae5cdaec4f\out\vectors_video-c2962dae5cdaec4f.exe)
+2026-12-20T18:54:32.5445146Z 
+2026-12-20T18:54:32.5445360Z running 9 tests
+2026-12-20T18:54:32.5481219Z test dxs2_vectors_encode_decode_and_phone_view ... ok
+2026-12-20T18:54:32.5482265Z test codec_vectors_match_note_rule ... ok
+2026-12-20T18:54:32.5486939Z test bad_stream_vectors_match_reference_errors ... ok
+2026-12-20T18:54:32.5513250Z test frame_header_vectors_match_host_and_phone ... ok
+2026-12-20T18:54:32.5514300Z test fixture_constants_match_protocol_constants ... ok
+2026-12-20T18:54:32.5518499Z test protocol_error_magic_and_codec_edge_cases ... ok
+2026-12-20T18:54:32.5531834Z test header_vectors_encode_decode_and_phone_view ... ok
+2026-12-20T18:54:32.5544406Z test stream_vectors_decode_and_rebuild_wire ... ok
+2026-12-20T18:54:32.5569136Z test encode_frame_and_validate_frame_length ... ok
+2026-12-20T18:54:32.5569402Z 
+2026-12-20T18:54:32.5570244Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-20T18:54:32.5570604Z 
+2026-12-20T18:54:32.5588276Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-session/19f06bfc622b381f\out\dx_session-19f06bfc622b381f.exe)
+2026-12-20T18:54:32.5688825Z 
+2026-12-20T18:54:32.5689040Z running 80 tests
+2026-12-20T18:54:32.5696442Z test keep_link::tests::constants_match_legacy ... ok
+2026-12-20T18:54:32.5697841Z test keep_link::tests::disabled_does_nothing_and_clears_gone ... ok
+2026-12-20T18:54:32.5700052Z test keep_link::tests::default_keep_link_uses_legacy_timings ... ok
+2026-12-20T18:54:32.5701552Z test keep_link::tests::connected_clears_gone_state ... ok
+2026-12-20T18:54:32.5702629Z test keep_link::tests::error_after_no_device_does_not_log_when_link_back_stays_false ... ok
+2026-12-20T18:54:32.5704847Z test keep_link::tests::error_logs_only_while_not_link_back ... ok
+2026-12-20T18:54:32.5705713Z test keep_link::tests::first_grace_then_repair_before_first_client ... ok
+2026-12-20T18:54:32.5707128Z test keep_link::tests::link_back_retries_every_six_seconds_and_no_log_when_already_back ... ok
+2026-12-20T18:54:32.5708634Z test keep_link::tests::on_client_connected_logs_after_gone_and_clears_state ... ok
+2026-12-20T18:54:32.5710147Z test keep_link::tests::on_client_connected_logs_after_link_back ... ok
+2026-12-20T18:54:32.5712884Z test keep_link::tests::serial_is_updated_only_when_non_empty ... ok
+2026-12-20T18:54:32.5714907Z test keep_link::tests::success_after_no_device_logs_link_back_when_ever_client ... ok
+2026-12-20T18:54:32.5717013Z test note::tests::appends_non_empty_backend_only ... ok
+2026-12-20T18:54:32.5718562Z test media_source::tests::wrapper_reports_config_and_starts_from_media ... ok
+2026-12-20T18:54:32.5720178Z test note::tests::keeps_unknown_and_empty_encoder_names ... ok
+2026-12-20T18:54:32.5721310Z test note::tests::maps_known_encoders ... ok
+2026-12-20T18:54:32.5722151Z test note::tests::upper_cases_rate_control ... ok
+2026-12-20T18:54:32.5723627Z test note::tests::wanted_fps_caps_by_panel_and_handles_zero ... ok
+2026-12-20T18:54:32.5724798Z test replay::tests::bytes_without_start_code_are_one_non_keyframe_unit ... ok
+2026-12-20T18:54:32.5725612Z test replay::tests::capture_source_object_safe ... ok
+2026-12-20T18:54:32.5726299Z test replay::tests::empty_capture_fails_start ... ok
+2026-12-20T18:54:32.5726882Z test replay::tests::empty_input_has_no_units ... ok
+2026-12-20T18:54:32.5728673Z test replay::tests::hevc_idr_n_lp_is_a_keyframe ... ok
+2026-12-20T18:54:32.5732142Z test replay::tests::splits_h264_on_aud ... ok
+2026-12-20T18:54:32.5736070Z test replay::tests::splits_h264_on_parameter_sets_without_aud ... ok
+2026-12-20T18:54:32.5739039Z test replay::tests::splits_hevc_on_aud_and_detects_idr ... ok
+2026-12-20T18:54:32.5741281Z test replay::tests::from_file_reads_stream_and_reports_missing_file ... ok
+2026-12-20T18:54:32.5838547Z test replay::tests::start_resets_and_emits_frames_at_fps ... ok
+2026-12-20T18:54:32.6146113Z test replay::tests::stop_wakes_blocked_get_units ... ok
+2026-12-20T18:54:32.6148882Z test replay::tests::supports_three_byte_start_codes ... ok
+2026-12-20T18:54:32.6152057Z test replay::tests::whole_file_is_one_unit_without_boundaries ... ok
+2026-12-20T18:54:32.6154853Z test state::tests::active_states_only ... ok
+2026-12-20T18:54:32.6157661Z test state::tests::as_str_matches_contract ... ok
+2026-12-20T18:54:32.6160439Z test state::tests::capture_events_illegal_before_start_and_after_stop ... ok
+2026-12-20T18:54:32.6162969Z test state::tests::capture_transitions_keep_client_state ... ok
+2026-12-20T18:54:32.6165332Z test state::tests::fatal_moves_any_state_to_failed ... ok
+2026-12-20T18:54:32.6168170Z test state::tests::idle_can_start_and_illegal_events_are_rejected ... ok
+2026-12-20T18:54:32.6170419Z test state::tests::listening_and_streaming_toggle_with_client ... ok
+2026-12-20T18:54:32.6172963Z test state::tests::start_failure_moves_to_failed ... ok
+2026-12-20T18:54:32.6175535Z test state::tests::start_while_active_is_rejected_with_already_or_running ... ok
+2026-12-20T18:54:32.6178253Z test state::tests::stop_from_idle_stopped_failed_is_illegal ... ok
+2026-12-20T18:54:32.6180985Z test state::tests::stop_sequence_from_active_states ... ok
+2026-12-20T18:54:32.6182935Z test state::tests::stopped_and_failed_can_start_again ... ok
+2026-12-20T18:54:32.6185621Z test state::tests::stopped_only_from_stopping ... ok
+2026-12-20T18:54:32.6188058Z test stats::tests::default_constants_match_legacy ... ok
+2026-12-20T18:54:32.6190982Z test stats::tests::equal_shown_fps_to_threshold_is_not_suppressed ... ok
+2026-12-20T18:54:32.6193189Z test stats::tests::formats_capture_rates_without_report ... ok
+2026-12-20T18:54:32.6195947Z test stats::tests::formats_phone_report_line ... ok
+2026-12-20T18:54:32.6198857Z test stats::tests::key_not_moved_emits_nothing ... ok
+2026-12-20T18:54:32.6201269Z test stats::tests::latency_needs_more_than_50ms_delta ... ok
+2026-12-20T18:54:32.6203728Z test stats::tests::low_shown_fps_is_suppressed_before_late_deadline ... ok
+2026-12-20T18:54:32.6206192Z test stats::tests::missing_capture_keeps_rates ... ok
+2026-12-20T18:54:32.6208548Z test stats::tests::negative_delta_clamps_to_zero ... ok
+2026-12-20T18:54:32.6211310Z test stats::tests::no_line_before_quiet_window ... ok
+2026-12-20T18:54:32.6213702Z test stats::tests::quiet_window_blocks_line_but_still_updates_rates ... ok
+2026-12-20T18:54:32.6216293Z test stats::tests::record_updates_rates_without_line ... ok
+2026-12-20T18:54:32.6218804Z test stats::tests::report_is_fresh_up_to_six_seconds ... ok
+2026-12-20T18:54:32.6221574Z test stats::tests::reset_clears_state_and_allows_first_line_again ... ok
+2026-12-20T18:54:32.6224306Z test stats::tests::respects_emit_interval ... ok
+2026-12-20T18:54:32.6226729Z test stats::tests::sampling_is_throttled_to_750ms ... ok
+2026-12-20T18:54:32.6229204Z test stats::tests::stale_or_missing_report_falls_back_to_no_report ... ok
+2026-12-20T18:54:32.6231979Z test stats::tests::state_change_emits_immediately ... ok
+2026-12-20T18:54:32.6234304Z test stats::tests::stream_fps_zero_uses_one_as_reference ... ok
+2026-12-20T18:54:32.6237271Z test trace::tests::json_string_escapes_control_and_quotes ... ok
+2026-12-20T18:54:32.6239477Z test trace::tests::send_line_contains_contract_fields ... ok
+2026-12-20T18:54:32.6242301Z test trace::tests::session_start_and_summary_lines_are_valid_json_shapes ... ok
+2026-12-20T18:54:32.6257354Z test replay::tests::non_looping_replay_stalls_at_end ... ok
+2026-12-20T18:54:32.6260205Z test watchdog::tests::access_lost_sets_hint ... ok
+2026-12-20T18:54:32.6262310Z test trace::tests::trace_writer_appends_lines_and_reports_errors ... ok
+2026-12-20T18:54:32.6264113Z test watchdog::tests::begin_attempt_respects_throttle_and_counts ... ok
+2026-12-20T18:54:32.6265935Z test watchdog::tests::dead_reason_and_first_attempt_is_loud ... ok
+2026-12-20T18:54:32.6266886Z test watchdog::tests::healthy_resets_tries ... ok
+2026-12-20T18:54:32.6269788Z test watchdog::tests::no_capture_is_waiting_and_keeps_tries ... ok
+2026-12-20T18:54:32.6271500Z test watchdog::tests::on_recovered_resets_tries_but_keeps_last_attempt_time ... ok
+2026-12-20T18:54:32.6273024Z test watchdog::tests::quiet_pattern_matches_legacy_formula ... ok
+2026-12-20T18:54:32.6274810Z test watchdog::tests::stalled_reason_uses_whole_seconds_of_limit ... ok
+2026-12-20T18:54:32.6276487Z test watchdog::tests::throttles_attempts_by_recover_wait ... ok
+2026-12-20T18:54:32.6277731Z test watchdog::tests::zero_wait_allows_back_to_back_attempts ... ok
+2026-12-20T18:54:32.6473798Z test replay::tests::die_after_sets_dead ... ok
+2026-12-20T18:54:32.6673162Z test replay::tests::stall_after_stops_output_and_reports_stalled ... ok
+2026-12-20T18:54:32.6673731Z 
+2026-12-20T18:54:32.6674064Z test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+2026-12-20T18:54:32.6674566Z 
+2026-12-20T18:54:32.6696754Z [1m[92m     Running[0m tests\server_loopback.rs (target\debug\build\dx-session/d0d1dc59714db68c\out\server_loopback-d0d1dc59714db68c.exe)
+2026-12-20T18:54:32.6806540Z 
+2026-12-20T18:54:32.6806828Z running 17 tests
+2026-12-20T18:54:32.6853297Z test default_config_and_addresses_match_contract ... ok
+2026-12-20T18:54:32.6921911Z test concurrent_puts_are_frame_atomic ... ok
+2026-12-20T18:54:32.7091838Z test dxs3_handshake_sends_header_frames_and_logs ... ok
+2026-12-20T18:54:32.7787856Z test empty_put_drop_client_and_eof_cleanup ... ok
+2026-12-20T18:54:32.9305444Z test header_panic_and_long_note_do_not_break_the_server ... ok
+2026-12-20T18:54:32.9841446Z test dxs2_header_and_no_hello_legacy_client ... ok
+2026-12-20T18:54:32.9950020Z test hello_leftover_is_processed_lazily_on_next_chunk ... ok
+2026-12-20T18:54:32.9970031Z test big_frame_boundaries_are_enforced ... ok
+2026-12-20T18:54:33.0275929Z test keyframe_callback_panic_is_swallowed ... ok
+2026-12-20T18:54:33.1711331Z test new_connection_replaces_old_and_resets_client_state ... ok
+2026-12-20T18:54:33.1918050Z test non_finite_hello_is_ignored_and_late_hello_still_works ... ok
+2026-12-20T18:54:33.3910281Z test put_before_handshake_write_is_a_noop ... ok
+2026-12-20T18:54:33.6539968Z test slow_frame_is_counted ... ok
+2026-12-20T18:54:33.7919779Z test late_hello_updates_hz_and_logs_once ... ok
+2026-12-20T18:54:33.8248736Z test slow_client_stalls_and_uplink_keeps_working ... ok
+2026-12-20T18:54:33.9434957Z test uplink_events_update_state_and_logs ... ok
+2026-12-20T18:54:34.7265070Z test stop_is_idempotent_and_quick ... ok
+2026-12-20T18:54:34.7265425Z 
+2026-12-20T18:54:34.7265791Z test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+2026-12-20T18:54:34.7266305Z 
+2026-12-20T18:54:34.7290196Z [1m[92m     Running[0m tests\session_behavior.rs (target\debug\build\dx-session/0aa87a86670f9141\out\session_behavior-0aa87a86670f9141.exe)
+2026-12-20T18:54:34.7434722Z 
+2026-12-20T18:54:34.7436256Z running 6 tests
+2026-12-20T18:54:34.7703630Z test basic_start_stop_and_concurrent_start_guard ... ok
+2026-12-20T18:54:34.9556975Z test late_hello_aligns_fps_and_restarts_capture ... ok
+2026-12-20T18:54:34.9585026Z test client_connects_streams_and_reconnects_while_capture_keeps_running ... ok
+2026-12-20T18:54:35.5650375Z test watchdog_recovers_from_stall_and_dead_capture ... ok
+2026-12-20T18:54:36.7318144Z test keep_link_repairs_while_waiting_and_logs_lost_and_reconnect ... ok
+2026-12-20T18:54:36.8440590Z test stats_keyframe_and_orientation_hints_with_client ... ok
+2026-12-20T18:54:36.8441042Z 
+2026-12-20T18:54:36.8441384Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+2026-12-20T18:54:36.8441835Z 
+2026-12-20T18:54:36.8467904Z [1m[92m     Running[0m tests\stage3_contract.rs (target\debug\build\dx-session/1b995c57495f46bf\out\stage3_contract-1b995c57495f46bf.exe)
+2026-12-20T18:54:36.8608842Z 
+2026-12-20T18:54:36.8609220Z running 59 tests
+2026-12-20T18:54:36.8621832Z test keep_link_disabled_never_repairs ... ok
+2026-12-20T18:54:36.8623932Z test keep_link_connected_tick_clears_gone_state ... ok
+2026-12-20T18:54:36.8625138Z test keep_link_first_grace_repairs_and_back_interval ... ok
+2026-12-20T18:54:36.8625875Z test keep_link_lost_notice_error_quiet_and_reconnect ... ok
+2026-12-20T18:54:36.8627427Z test note_quality_note_matches_legacy_formats ... ok
+2026-12-20T18:54:36.8628669Z test note_wanted_stream_fps_caps_and_zero_handling ... ok
+2026-12-20T18:54:36.8631147Z test replay_empty_input_fails_start_and_raw_bytes_is_one_unit ... ok
+2026-12-20T18:54:36.8642277Z test replay_from_file_reads_stream_and_reports_io_errors ... ok
+2026-12-20T18:54:36.9333710Z test replay_loops_and_emits_paced_units ... ok
+2026-12-20T18:54:36.9420815Z test server_bind_conflict_returns_error ... ok
+2026-12-20T18:54:36.9473640Z test replay_splits_units_and_reports_capture_started ... ok
+2026-12-20T18:54:36.9567682Z test server_concurrent_put_single_writer_frames_never_interleave ... ok
+2026-12-20T18:54:36.9604040Z test server_drop_client_logs_once_and_closes ... ok
+2026-12-20T18:54:36.9651934Z test replay_single_pass_exhausts_when_not_looping ... ok
+2026-12-20T18:54:36.9689212Z test server_handshake_and_frames ... ok
+2026-12-20T18:54:36.9730558Z test server_hello_read_is_capped_at_32_bytes ... ok
+2026-12-20T18:54:37.0124085Z test replay_stall_after_and_die_after_report_flags ... ok
+2026-12-20T18:54:37.1166728Z test server_large_frame_max_unit_roundtrip ... ok
+2026-12-20T18:54:37.1358295Z test server_invalid_uplink_lines_are_ignored_without_killing_the_reader ... ok
+2026-12-20T18:54:37.1384255Z test server_invalid_frame_lengths_are_dropped_not_written ... ok
+2026-12-20T18:54:37.1410892Z test server_new_connection_replaces_old_and_resets_phone_state ... ok
+2026-12-20T18:54:37.1440296Z test server_put_without_client_is_silent_noop ... ok
+2026-12-20T18:54:37.1514623Z test server_put_during_handshake_is_noop_and_never_blocks ... ok
+2026-12-20T18:54:37.1643504Z test server_stop_is_fast_idempotent_and_disconnects ... ok
+2026-12-20T18:54:37.1889928Z test server_uplink_eof_drops_quietly_and_accepts_reconnect ... ok
+2026-12-20T18:54:37.2075877Z test server_uplink_events_update_state_and_logs ... ok
+2026-12-20T18:54:37.2821443Z test session_capture_size_change_drops_phone_for_new_handshake ... ok
+2026-12-20T18:54:37.3613733Z test server_slow_client_stalls_then_is_dropped_quietly ... ok
+2026-12-20T18:54:37.4316329Z test server_no_hello_times_out_to_zero_hz_and_accepts_late_hello ... ok
+2026-12-20T18:54:37.4444815Z test server_late_hello_after_hello_late_window_is_still_accepted ... ok
+2026-12-20T18:54:37.4543459Z test session_concurrent_start_has_single_winner ... ok
+2026-12-20T18:54:37.4545766Z test session_constants_match_contract ... ok
+2026-12-20T18:54:37.4688806Z test session_drop_disconnects_phone ... ok
+2026-12-20T18:54:37.4783565Z test session_drop_stops_quickly_and_releases_port ... ok
+2026-12-20T18:54:37.4928992Z test session_handshake_host_time_comes_from_injected_clock ... ok
+2026-12-20T18:54:37.5042461Z test session_clean_disconnect_and_reconnect_counts_and_fps ... ok
+2026-12-20T18:54:37.5218794Z test session_capture_waits_for_boot_wait_or_first_phone ... ok
+2026-12-20T18:54:37.7043193Z test session_late_hello_updates_panel_rate_and_fps ... ok
+2026-12-20T18:54:37.7140013Z test session_lifecycle_spawn_start_stop_and_events ... ok
+2026-12-20T18:54:37.7353827Z test session_live_replacement_closes_old_phone_and_logs ... ok
+2026-12-20T18:54:37.7989241Z test session_loopback_handshake_streams_frames_and_uplink ... ok
+2026-12-20T18:54:37.9603183Z test session_orientation_hint_disabled_by_match_phone_false ... ok
+2026-12-20T18:54:38.0264586Z test session_capture_start_failure_and_recovery_retry ... ok
+2026-12-20T18:54:38.0958742Z test session_restart_after_stop_resets_run_state ... ok
+2026-12-20T18:54:38.1804346Z test session_orientation_hint_logged_once_when_match_phone_enabled ... ok
+2026-12-20T18:54:38.1848854Z test session_stop_before_start_is_already_stopped ... ok
+2026-12-20T18:54:38.1973928Z test session_keyframe_requests_are_all_forwarded_and_log_is_throttled ... ok
+2026-12-20T18:54:38.1976715Z test state_machine_capture_recovery_paths ... ok
+2026-12-20T18:54:38.1979346Z test state_machine_happy_path_and_strings ... ok
+2026-12-20T18:54:38.1982442Z test state_machine_illegal_transitions_are_errors_and_keep_state ... ok
+2026-12-20T18:54:38.1984838Z test stats_tracker_negative_deltas_clamp_and_none_capture_keeps_rates ... ok
+2026-12-20T18:54:38.1987602Z test stats_tracker_rates_throttle_and_report_lines ... ok
+2026-12-20T18:54:38.1989896Z test stats_tracker_suppresses_low_shown_fps_until_late ... ok
+2026-12-20T18:54:38.1992549Z test watchdog_begin_attempt_respects_throttle ... ok
+2026-12-20T18:54:38.1995080Z test watchdog_dead_reason_and_access_lost_hint ... ok
+2026-12-20T18:54:38.1997328Z test watchdog_healthy_waiting_and_stalled_decisions ... ok
+2026-12-20T18:54:38.2591219Z test session_watchdog_recovers_dead_capture ... ok
+2026-12-20T18:54:39.1999303Z test session_keep_link_repairs_and_logs_through_session ... ok
+2026-12-20T18:54:39.6789420Z test session_stats_line_reaches_log_snapshot_and_events ... ok
+2026-12-20T18:54:39.6789814Z 
+2026-12-20T18:54:39.6791501Z test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+2026-12-20T18:54:39.6791967Z 
+2026-12-20T18:54:39.6817501Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-shell/6dde2039c10d54bc\out\dx_shell-6dde2039c10d54bc.exe)
+2026-12-20T18:54:39.6958209Z 
+2026-12-20T18:54:39.6958463Z running 57 tests
+2026-12-20T18:54:39.6964712Z test assets::tests::unknown_paths_are_not_served ... ok
+2026-12-20T18:54:39.6965715Z test assets::tests::known_paths_resolve_with_mime ... ok
+2026-12-20T18:54:39.6966632Z test bridge::tests::act_table_has_28_unique_names ... ok
+2026-12-20T18:54:39.6973633Z test bridge::tests::doc_and_answer_validate_arguments ... ok
+2026-12-20T18:54:39.6975118Z test bridge::tests::envelopes_and_script_template ... ok
+2026-12-20T18:54:39.6976464Z test bridge::tests::every_known_act_dispatches_without_panic ... ok
+2026-12-20T18:54:39.6977371Z test bridge::tests::logs_dispatch_validates_seq ... ok
+2026-12-20T18:54:39.6980469Z test bridge::tests::open_url_forbidden_does_not_call_backend ... ok
+2026-12-20T18:54:39.6981534Z test bridge::tests::quit_marks_quit_without_calling_backend ... ok
+2026-12-20T18:54:39.6987695Z test bridge::tests::request_parsing_rejects_bad_envelopes ... ok
+2026-12-20T18:54:39.6988974Z test bridge::tests::set_rejects_unknown_field_and_missing_value ... ok
+2026-12-20T18:54:39.6991330Z test bridge::tests::set_theme_marks_theme_changed_when_backend_agrees ... ok
+2026-12-20T18:54:39.6992652Z test bridge::tests::dir_allow_list_uses_canonical_roots ... ok
+2026-12-20T18:54:39.6993403Z test bridge::tests::unimplemented_reply_is_explicit_object ... ok
+2026-12-20T18:54:39.6994771Z test bridge::tests::unknown_act_returns_false_without_calling_backend ... ok
+2026-12-20T18:54:39.6996708Z test bridge::tests::url_allow_list ... ok
+2026-12-20T18:54:39.6997356Z test close::tests::ask_is_singleton_and_times_out_to_tray ... ok
+2026-12-20T18:54:39.6998815Z test close::tests::ask_then_quit_runs_shutdown ... ok
+2026-12-20T18:54:39.7000025Z test close::tests::ask_then_tray_returns_to_idle ... ok
+2026-12-20T18:54:39.7002018Z test close::tests::cancel_does_not_undo_quit_or_tray ... ok
+2026-12-20T18:54:39.7003096Z test close::tests::cancelled_ask_returns_to_idle_and_can_ask_again ... ok
+2026-12-20T18:54:39.7004869Z test close::tests::close_request_after_deadline_falls_back_to_tray ... ok
+2026-12-20T18:54:39.7006543Z test close::tests::parses_close_actions ... ok
+2026-12-20T18:54:39.7008939Z test close::tests::quit_act_works_from_idle ... ok
+2026-12-20T18:54:39.7010720Z test close::tests::quit_action_shuts_down_once ... ok
+2026-12-20T18:54:39.7012831Z test close::tests::tray_action_hides_without_changing_state ... ok
+2026-12-20T18:54:39.7013597Z test gui::tests::ask_close_script_only_targets_page_hook ... ok
+2026-12-20T18:54:39.7015217Z test gui::tests::geometry_sanity ... ok
+2026-12-20T18:54:39.7016665Z test gui::tests::geometry_stores_inner_size_and_normal_position ... ok
+2026-12-20T18:54:39.7018261Z test gui::tests::parses_win_actions ... ok
+2026-12-20T18:54:39.7019168Z test gui::tests::startup_plan_only_hides_when_tray_exists ... ok
+2026-12-20T18:54:39.7020715Z test gui::tests::theme_script_is_ascii_and_matches_contract ... ok
+2026-12-20T18:54:39.7021432Z test icon::tests::embedded_ico_parses_all_images ... ok
+2026-12-20T18:54:39.7023916Z test icon::tests::parse_ico_rejects_garbage_and_truncated_data ... ok
+2026-12-20T18:54:39.7024853Z test icon::tests::pick_entry_finds_closest_size ... ok
+2026-12-20T18:54:39.7031057Z test single::tests::activating_missing_window_returns_false ... ok
+2026-12-20T18:54:39.7033359Z test single::tests::instance_running_tracks_live_mutex ... ok
+2026-12-20T18:54:39.7040118Z test single::tests::instance_suffix_filters_and_appends ... ok
+2026-12-20T18:54:39.7048313Z test single::tests::second_acquire_reports_existing_and_drop_releases ... ok
+2026-12-20T18:54:39.7049354Z test single::tests::signalling_a_missing_event_reports_false ... ok
+2026-12-20T18:54:39.7051744Z test tests::stage_constants ... ok
+2026-12-20T18:54:39.7053647Z test tests::error_display_is_human_readable ... ok
+2026-12-20T18:54:39.7055756Z test theme::tests::parses_known_values ... ok
+2026-12-20T18:54:39.7056603Z test theme::tests::resolves_dark_flag ... ok
+2026-12-20T18:54:39.7058610Z test theme::tests::value_helper_defaults_to_auto ... ok
+2026-12-20T18:54:39.7061255Z test tray::tests::balloon_nid_fills_info_fields ... ok
+2026-12-20T18:54:39.7063620Z test tray::tests::balloon_without_tray_returns_false ... ok
+2026-12-20T18:54:39.7065346Z test tray::tests::callback_and_menu_mapping ... ok
+2026-12-20T18:54:39.7067950Z test tray::tests::copy_utf16_truncates_safely_and_terminates ... ok
+2026-12-20T18:54:39.7069455Z test tray::tests::notify_icon_data_layout ... ok
+2026-12-20T18:54:39.7070303Z test tray::tests::notify_message_is_distinct_and_mapped ... ok
+2026-12-20T18:54:39.7094531Z test icon::tests::icons_load_and_drop_without_panicking ... ok
+2026-12-20T18:54:39.7143422Z test winhook::tests::hook_thread_starts_and_stops ... ok
+2026-12-20T18:54:39.7150802Z test winhook::tests::maps_session_messages ... ok
+2026-12-20T18:54:39.7167617Z test winhook::tests::hook_window_forwards_end_session ... ok
+2026-12-20T18:54:39.7251333Z test tray::tests::tray_spawns_and_removes_cleanly ... ok
+2026-12-20T18:54:39.7348612Z test single::tests::activation_event_signal_wakes_the_primary ... ok
+2026-12-20T18:54:39.7349257Z 
+2026-12-20T18:54:39.7349670Z test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+2026-12-20T18:54:39.7350134Z 
+2026-12-20T18:54:39.7384257Z [1m[92m     Running[0m unittests examples\shell_smoke.rs (target\debug\build\dx-shell/d610df7b2b301b10\out\shell_smoke-d610df7b2b301b10.exe)
+2026-12-20T18:54:39.7491965Z 
+2026-12-20T18:54:39.7492291Z running 0 tests
+2026-12-20T18:54:39.7492531Z 
+2026-12-20T18:54:39.7492943Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-20T18:54:39.7493471Z 
+2026-12-20T18:54:39.7510087Z [1m[92m     Running[0m unittests src\lib.rs (target\debug\build\dx-update/5f4eb5283b9a4ac4\out\dx_update-5f4eb5283b9a4ac4.exe)
+2026-12-20T18:54:39.7614195Z 
+2026-12-20T18:54:39.7614490Z running 49 tests
+2026-12-20T18:54:39.7622005Z test http::tests::ie_proxy_is_ignored_when_no_proxy_is_configured ... ok
+2026-12-20T18:54:39.7622888Z test http::tests::ie_proxy_rejects_empty_and_incomplete_values ... ok
+2026-12-20T18:54:39.7623666Z test http::tests::ie_proxy_ignores_socks_only_lists ... ok
+2026-12-20T18:54:39.7624721Z test http::tests::ie_proxy_accepts_a_plain_host_port ... ok
+2026-12-20T18:54:39.7626024Z test http::tests::live_read_ie_proxy_config_probe ... ignored, reads the live registry; run manually to verify the WinHTTP FFI
+2026-12-20T18:54:39.7627287Z test http::tests::proxy_values_are_normalized_for_winhttp ... ok
+2026-12-20T18:54:39.7628146Z test http::tests::ie_proxy_scheme_list_prefers_https_then_http ... ok
+2026-12-20T18:54:39.7628925Z test install::tests::encode_ps_script_writes_bom_and_crlf ... ok
+2026-12-20T18:54:39.7630393Z test install::tests::ps_quote_doubles_single_quotes ... ok
+2026-12-20T18:54:39.7635098Z test install::tests::render_ps_script_dev_run_and_keep_installer_variants ... ok
+2026-12-20T18:54:39.7636159Z test install::tests::render_ps_script_keeps_the_legacy_template_layout ... ok
+2026-12-20T18:54:39.7637090Z test install::tests::render_ps_script_quotes_paths_with_spaces_and_apostrophes ... ok
+2026-12-20T18:54:39.7645190Z test tests::api_allowlist_covers_api_host_and_asset_hosts ... ok
+2026-12-20T18:54:39.7679367Z test install::tests::run_installer_reports_unusable_work_dir_without_spawning_powershell ... ok
+2026-12-20T18:54:39.7686602Z test install::tests::write_ps_script_writes_utf8_bom_with_crlf_and_chinese_paths ... ok
+2026-12-20T18:54:39.7688627Z test tests::check_result_maps_success_and_failure ... ok
+2026-12-20T18:54:39.7692068Z test tests::crate_identity_and_constants ... ok
+2026-12-20T18:54:39.7693534Z test tests::digest_sha_accepts_only_sha256_prefixed_or_bare_hex64 ... ok
+2026-12-20T18:54:39.7714767Z test tests::download_rejects_non_allowlisted_urls_without_network ... ok
+2026-12-20T18:54:39.7717246Z test tests::download_result_defaults ... ok
+2026-12-20T18:54:39.7724558Z test tests::download_rejects_missing_or_malformed_sha_without_network ... ok
+2026-12-20T18:54:39.7725755Z test tests::expand_tilde_matches_legacy_windows_rules ... ok
+2026-12-20T18:54:39.7730747Z test tests::hex_encode_matches_sha256_lowercase_hex ... ok
+2026-12-20T18:54:39.7732051Z test tests::expand_vars_matches_legacy_ntpath_behavior ... ok
+2026-12-20T18:54:39.7736419Z test tests::is_pre_matches_legacy_markers ... ok
+2026-12-20T18:54:39.7738307Z test tests::live_check_prerelease_lists_releases ... ignored, hits the network: requires access to api.github.com
+2026-12-20T18:54:39.7740518Z test tests::live_check_reaches_github ... ignored, hits the network: requires access to api.github.com
+2026-12-20T18:54:39.7741820Z test tests::live_download_verifies_latest_setup ... ignored, hits the network: downloads the latest Setup asset (~28 MB)
+2026-12-20T18:54:39.7742862Z test tests::host_allowlist_matches_legacy_cases ... ok
+2026-12-20T18:54:39.7744060Z test tests::check_mz_requires_exe_magic_bytes ... ok
+2026-12-20T18:54:39.7744722Z test tests::newer_matches_legacy_cases ... ok
+2026-12-20T18:54:39.7745424Z test tests::parse_content_length_handles_present_and_garbage_values ... ok
+2026-12-20T18:54:39.7747740Z test tests::normalize_want_requires_64_hex_digits ... ok
+2026-12-20T18:54:39.7750822Z test tests::parse_errors_never_panic_and_are_human_readable ... ok
+2026-12-20T18:54:39.7751611Z test tests::parse_latest_release_defaults_and_fallbacks ... ok
+2026-12-20T18:54:39.7758073Z test tests::parse_latest_release_with_digest ... ok
+2026-12-20T18:54:39.7761997Z test tests::parse_latest_release_falls_back_to_body_checksum_table ... ok
+2026-12-20T18:54:39.7768278Z test tests::parse_prerelease_list_ignores_drafts_and_picks_highest_ver_key ... ok
+2026-12-20T18:54:39.7769168Z test tests::pick_asset_selects_first_setup_exe ... ok
+2026-12-20T18:54:39.7773580Z test tests::part_path_appends_part_to_destination ... ok
+2026-12-20T18:54:39.7774223Z test tests::setup_asset_json_shape ... ok
+2026-12-20T18:54:39.7781106Z test tests::sha_from_notes_parses_checksum_table_lines ... ok
+2026-12-20T18:54:39.7783081Z test tests::redirect_targets_resolve_and_are_allowlisted_per_hop ... ok
+2026-12-20T18:54:39.7808710Z test tests::update_dir_accepts_tilde_custom_folder ... ok
+2026-12-20T18:54:39.7815580Z test tests::update_info_json_shape_and_alias ... ok
+2026-12-20T18:54:39.7821952Z test tests::ver_key_matches_legacy_cases ... ok
+2026-12-20T18:54:39.7866259Z test tests::update_dir_expands_environment_variables ... ok
+2026-12-20T18:54:39.7877622Z test tests::update_dir_uses_writable_custom_folder_and_falls_back ... ok
+2026-12-20T18:54:43.5140579Z test install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up ... FAILED
+2026-12-20T18:54:43.5141395Z 
+2026-12-20T18:54:43.5141538Z failures:
+2026-12-20T18:54:43.5141716Z 
+2026-12-20T18:54:43.5142314Z ---- install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up stdout ----
+2026-12-20T18:54:43.5143069Z 
+2026-12-20T18:54:43.5143897Z thread 'install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up' (6064) panicked at dx-update\src\install.rs:536:9:
+2026-12-20T18:54:43.5145076Z script should delete itself
+2026-12-20T18:54:43.5145725Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2026-12-20T18:54:43.5146276Z 
+2026-12-20T18:54:43.5146282Z 
+2026-12-20T18:54:43.5146420Z failures:
+2026-12-20T18:54:43.5147080Z     install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up
+2026-12-20T18:54:43.5147693Z 
+2026-12-20T18:54:43.5148150Z test result: FAILED. 44 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 3.75s
+2026-12-20T18:54:43.5149384Z 
+2026-12-20T18:54:43.5160892Z [1m[91merror[0m: test failed, to rerun pass `-p dx-update --lib`
+2026-12-20T18:54:43.6280620Z ##[error]Process completed with exit code 1.
+2026-12-20T18:54:43.6554763Z Post job cleanup.
+2026-12-20T18:54:43.8506464Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-20T18:54:43.8894229Z git version 2.56.1.windows.2
+2026-12-20T18:54:43.8979594Z Temporarily overriding HOME='D:\a\_temp\e1f304c4-04d7-4f5f-b0df-c509b8e64a57' before making global git config changes
+2026-12-20T18:54:43.8980819Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-20T18:54:43.8994139Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\DroidExtend\DroidExtend
+2026-12-20T18:54:43.9564061Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-20T18:54:44.0005467Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-20T18:54:44.5725507Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-20T18:54:44.6059004Z http.https://github.com/.extraheader
+2026-12-20T18:54:44.6105644Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-20T18:54:44.6476700Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-20T18:54:45.2117806Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-20T18:54:45.2486862Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-20T18:54:45.8244960Z Cleaning up orphan processes
+2026-12-20T18:54:45.8518118Z Terminate orphan process: pid (1056) (vctip)
+2026-12-20T18:54:45.8661436Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
