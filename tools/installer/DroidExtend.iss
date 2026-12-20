@@ -32,7 +32,7 @@
 
 #define P "..\.."
 #define AppName "DroidExtend"
-#define AppVer "3.2.0"
+#define AppVer "3.2.1"
 
 [Setup]
 AppId={{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}
@@ -47,14 +47,23 @@ DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 ; An update has to land in the folder the running copy is already in, without
-; asking: "auto" hides the destination page exactly when Setup found an earlier
-; installation -- and then reuses that folder -- while a first install, where
-; there is nothing to reuse and the choice is real, still gets the page.
+; asking: `UsePreviousAppDir=yes` makes Inno Setup reuse the folder of the
+; previous installation (found in the uninstall registry key), so an upgrade
+; lands in the same place by default; a first install falls back to
+; DefaultDirName and shows the destination page for a real choice.
 ; The in-app updater passes /DIR= as well, so a silent update cannot drift into
 ; a second copy of the program either.
 ; UsePreviousAppDir is spelled out because it is the whole point here.
 DisableDirPage=no
 UsePreviousAppDir=yes
+; 3.2.1: do not inherit the task selection of an older install. 3.2.0 and
+; earlier shipped `desktopicon` with `checkedonce`, so their stored
+; "Deselected Tasks" contains `desktopicon`; inheriting it would keep the old
+; desktop shortcut (without `gui`) untouched on upgrade even after
+; `checkedonce` is gone. Using the defaults on every upgrade makes the
+; desktop shortcut ticked and refreshed by default (the user can still untick
+; it on the wizard page).
+UsePreviousTasks=no
 ; Stage 10 upgrade fix (MAJOR-1): Inno Setup does NOT run the old uninstaller
 ; before [Files] on an upgrade -- it appends the new undo records to the old
 ; unins000.dat by default. An old 2.4.9 log still contains its catch-all
@@ -169,9 +178,16 @@ en.UninstalledAll=%1 was removed successfully.
 en.UninstallAppFullTitle=Uninstall %1
 en.UninstallStatusLabel=Removing %1 from your computer, please wait...
 
+[CustomMessages]
+cn.SelectDirReuse=检测到已安装的旧版本，默认沿用上一次的安装位置（记录在 Windows 的“应用和功能”里，不是写死的路径）。想装到别处请点“浏览”。
+en.SelectDirReuse=An older version was found, so its previous install folder is reused by default (the path is recorded in Windows "Apps & features", not hard-coded). Click Browse to install somewhere else.
+
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; Languages: cn; Flags: checkedonce
-Name: "desktopicon"; Description: "Create a desktop shortcut"; Languages: en; Flags: checkedonce
+; 3.2.1: no `checkedonce` -- with it, upgrades had the task unchecked and left
+; the old desktop shortcut untouched (still launching without `gui`). Keeping
+; the default checked state refreshes the shortcut on every upgrade.
+Name: "desktopicon"; Description: "创建桌面快捷方式"; Languages: cn
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Languages: en
 
 [Files]
 ; Stage 10 / ADR-009: the Rust GUI entry point (dx-app.exe built with WebView2, no Python runtime).
@@ -387,11 +403,18 @@ end;
 
 procedure InitializeWizard();
 var
-  RequestedDir, FixedDir: String;
+  RequestedDir, FixedDir, PrevDir: String;
 begin
   RequestedDir := WizardForm.DirEdit.Text;
   if IsUsableInstallDir(RequestedDir) then
+  begin
+    // Explain why an existing folder (for example D:\DroidExtend) is shown
+    // instead of the default: it came from the previous installation.
+    PrevDir := PreviousInstallDir();
+    if (PrevDir <> '') and (CompareText(NormalizeInstallDir(RequestedDir), PrevDir) = 0) then
+      WizardForm.SelectDirLabel.Caption := ExpandConstant('{cm:SelectDirReuse}');
     Exit;
+  end;
   FixedDir := PreviousInstallDir();
   if FixedDir = '' then
     FixedDir := ExpandConstant('{localappdata}\Programs\{#AppName}');

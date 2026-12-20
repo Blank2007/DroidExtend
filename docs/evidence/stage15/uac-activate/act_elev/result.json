@@ -1,0 +1,127 @@
+{
+  "steps": [
+    {
+      "name": "elevated_launch_accepted",
+      "ok": true,
+      "detail": "28864\n"
+    },
+    {
+      "name": "window_created",
+      "ok": true,
+      "detail": "15731510"
+    },
+    {
+      "name": "window_visible_at_start",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "primary_is_elevated",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "elevated_close_posted",
+      "ok": true,
+      "detail": "posted 0xf00b36 1 0\n"
+    },
+    {
+      "name": "hidden_to_tray_alive",
+      "ok": true,
+      "detail": "hidden=True alive=True"
+    },
+    {
+      "name": "second_instance_exits_zero",
+      "ok": true,
+      "detail": "rc=0 dt=0.019s"
+    },
+    {
+      "name": "second_instance_fast_no_uac",
+      "ok": true,
+      "detail": "0.019s"
+    },
+    {
+      "name": "window_reactivated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rect_preserved",
+      "ok": true,
+      "detail": "[128, 128, 1142, 806] -> [128, 128, 1142, 806]"
+    },
+    {
+      "name": "window_foreground",
+      "ok": true,
+      "detail": "0xf00b36"
+    },
+    {
+      "name": "no_new_uac_prompt",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "auto_quit_graceful",
+      "ok": true,
+      "detail": "INFO: No tasks are running which match the specified criteria."
+    },
+    {
+      "name": "log_hidden_to_tray",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "log_shown_from_tray",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "log_clean_shutdown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no_uac_at_all",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "ok": true,
+  "consent_before": [],
+  "pid": 28864,
+  "elevated": true,
+  "rect_initial": [
+    128,
+    128,
+    1142,
+    806
+  ],
+  "second_instance": {
+    "rc": 0,
+    "seconds": 0.019,
+    "stdout": "",
+    "stderr": ""
+  },
+  "rect_after": [
+    128,
+    128,
+    1142,
+    806
+  ],
+  "foreground_after": 15731510,
+  "consent_after_second": [],
+  "log_tail": [
+    "",
+    "=== 2026-12-20 21:59:20 gui ===",
+    "21:59:20 [INFO] DroidExtend v3.2.1 启动",
+    "21:59:20 [DEBUG] dx-shell stage 7 starting",
+    "21:59:20 [DEBUG] window created hwnd=0xf00b36 dark=true dwm20=0 dwm19=0",
+    "21:59:20 [DEBUG] webview built",
+    "21:59:20 [DEBUG] tray icon ready",
+    "21:59:21 [DEBUG] window hidden to tray",
+    "21:59:22 [DEBUG] window shown from tray",
+    "22:00:40 [DEBUG] shutdown requested: Quit",
+    "22:00:40 [INFO] 收尾完成，退出。"
+  ],
+  "consent_total": []
+}

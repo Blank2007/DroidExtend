@@ -873,7 +873,9 @@ fn new_connection_replaces_old_and_resets_client_state() {
     assert_eq!(h.server.client_stats(), None);
     assert_eq!(h.server.client_stats_at_ms(), None);
     assert!(h.wait_log_exact("上一路连接已断开，接受新连接", secs(1)));
-    assert_eq!(h.log_occurrences("已发送握手"), 2);
+    // The disconnect line is logged before the new connection's handshake line,
+    // so wait for the handshake log instead of asserting immediately.
+    assert!(wait_until(|| h.log_occurrences("已发送握手") == 2, secs(1)));
     assert_eq!(h.server.stats().clients, 2);
     assert_eq!(h.connected.lock().expect("connected lock").len(), 2);
     assert_eq!(h.connected.lock().expect("connected lock")[1].hz, 120);

@@ -1,0 +1,110 @@
+{
+  "phase": "minor1",
+  "started_at": "2026-12-20T22:18:41+0800",
+  "checks": {
+    "m1b_window_appeared": true,
+    "m1b_foreign_kept_log": true,
+    "m1b_foreign_kept_log2": true,
+    "m1b_foreign_run_unchanged": true,
+    "m1b_foreign_no_task_created": true,
+    "m1b_exit_code_0": true,
+    "m1b_no_leftover_process": true,
+    "m1_window_appeared": true,
+    "m1_foreign_kept_log": true,
+    "m1_foreign_kept_log2_absent_when_off": true,
+    "m1_foreign_run_unchanged": true,
+    "m1_foreign_no_task_created": true,
+    "m1_toggle_on_settings": true,
+    "m1_toggle_on_log": true,
+    "m1_toggle_on_own_entry_created": true,
+    "m1_toggle_on_foreign_run_cleared": true,
+    "m1_toggle_off_settings": true,
+    "m1_toggle_off_log": true,
+    "m1_toggle_off_task_removed": true,
+    "m1_exit_code_0": true,
+    "m1_no_leftover_process": true,
+    "m1_cleanup_clean": true
+  },
+  "evidence": {
+    "scheduler_probe": {
+      "rc": 1,
+      "out": "",
+      "err": "ERROR: Access is denied.\r\r\n"
+    },
+    "b2_log": [
+      "22:18:43 检测到其它副本的开机自动启动项（\"C:\\Other\\DroidExtend.exe\" gui --minimized），已保留未改动。本次未写入本副本的开机自动启动项。"
+    ],
+    "run_before": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Other\\DroidExtend.exe\" gui --minimized"
+    },
+    "run_after_startup": {
+      "type": "REG_SZ",
+      "data": "\"C:\\Other\\DroidExtend.exe\" gui --minimized"
+    },
+    "b_log": [
+      "22:18:45 检测到其它副本的开机自动启动项（\"C:\\Other\\DroidExtend.exe\" gui --minimized），已保留未改动。"
+    ],
+    "c_settings": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_01_settings.png",
+      "bytes": 41520,
+      "sha256": "52872fd6d2a0c29d73930e3a7ff2f78972967a6a5da634093e712e6598023e43",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "c_boot_page": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_02_boot.png",
+      "bytes": 47682,
+      "sha256": "0e10200189d503c6c40bf8c89d479a283ca1ac30733ad904546e3110d38e4b00",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "c_after_on": {
+      "settings_autostart": true,
+      "task_exists": false,
+      "task_out": "",
+      "run": {
+        "type": "REG_SZ",
+        "data": "\"D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe\" gui"
+      },
+      "log": [
+        "22:18:54 已设置开机自动启动：\"D:\\probe_test\\stage11-e2e\\stage\\DroidExtend.exe\" gui"
+      ]
+    },
+    "c_after_on_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_03_boot_on.png",
+      "bytes": 47964,
+      "sha256": "75791b12dd68b9d26ea5b070d507512f28f53c53e1e27544bdc469f300555c08",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "c_after_off": {
+      "settings_autostart": false,
+      "task_exists": false,
+      "log": [
+        "22:18:58 已取消开机自动启动。"
+      ]
+    },
+    "c_after_off_shot": {
+      "path": "D:\\probe_test\\stage11-e2e\\evidence\\real-full\\minor1\\m1_04_boot_off.png",
+      "bytes": 47679,
+      "sha256": "0154522916bffcfd78b039ea7ad603592227ecf3e563e4a95348d88198725c30",
+      "size": [
+        1322,
+        988
+      ],
+      "nonblank": true
+    },
+    "cleanup_run": null
+  },
+  "finished_at": "2026-12-20T22:19:04+0800"
+}

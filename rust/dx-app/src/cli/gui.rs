@@ -703,6 +703,22 @@ pub struct GuiBackend {
     stop_probe: Arc<AtomicBool>,
     started_at: Instant,
     auto_update_checked: bool,
+    test_quit_at: Option<Instant>,
+}
+
+/// Test/automation hook: when set to a positive number of milliseconds the GUI
+/// asks the shell to quit gracefully after that long. Automated tests use it to
+/// close an elevated instance that a non-elevated test process cannot signal.
+const TEST_AUTO_QUIT_ENV: &str = "DX_TEST_AUTO_QUIT_MS";
+
+fn parse_auto_quit_ms(raw: Option<&str>) -> Option<u64> {
+    let ms: u64 = raw?.trim().parse().ok()?;
+    (ms > 0).then_some(ms)
+}
+
+fn auto_quit_at() -> Option<Instant> {
+    let ms = parse_auto_quit_ms(std::env::var(TEST_AUTO_QUIT_ENV).ok().as_deref())?;
+    Some(Instant::now() + Duration::from_millis(ms))
 }
 
 impl GuiBackend {
@@ -767,6 +783,7 @@ impl GuiBackend {
             stop_probe: Arc::new(AtomicBool::new(false)),
             started_at: Instant::now(),
             auto_update_checked: false,
+            test_quit_at: auto_quit_at(),
         };
         backend.log("info", &format!("DroidExtend v{VERSION} 启动"));
         backend
@@ -3655,6 +3672,9 @@ impl HostBackend for GuiBackend {
     }
 
     fn wants_quit(&mut self) -> bool {
+        if self.test_quit_at.is_some_and(|at| Instant::now() >= at) {
+            return true;
+        }
         let g = lock_inner(&self.shared);
         g.quit_for_update
     }
@@ -3836,8 +3856,8 @@ pub(crate) fn run_gui_cli_real(tokens: &[OsString]) -> CliRun {
 fn gui_launch_gate(raw_args: &[OsString]) -> Option<CliRun> {
     #[cfg(windows)]
     {
-        if dx_shell::single::instance_running(dx_shell::single::SINGLE_INSTANCE_NAME) {
-            let _ = dx_shell::single::activate_existing_with_retry(dx_shell::WINDOW_TITLE, 10);
+        if dx_shell::single::instance_running(&dx_shell::single::instance_name()) {
+            let _ = dx_shell::single::activate_existing(dx_shell::WINDOW_TITLE);
             return Some(CliRun {
                 code: 0,
                 stdout: String::new(),

@@ -1,3 +1,9 @@
+v3.2.1  (2026-12-20)
+  • Application icons are back: the title bar, taskbar, tray and Explorer now all show DroidExtend's own icon (window and tray used to fall back to the generic system icon, and the exe carried no icon resource).
+  • Fixed the tray case where clicking the desktop/Start-menu shortcut did not bring the program back: the second launch used to be blocked by Windows' privilege rules. It now tells the already-running window to show itself and come to the front, without another UAC prompt.
+  • Setup: the install folder still reuses the previous install location (recorded in Windows "Apps & features", not a hard-coded path), and the folder page now says so when it does; a fresh install defaults to %LOCALAPPDATA%\Programs\DroidExtend and can be changed. Upgrades now refresh the desktop shortcut by default (it used to be unticked, leaving the old shortcut in place).
+  • In-app updates, cable speed test, cursor rendering test and USB driver install from 3.2.0 are unchanged.
+
 v3.2.0  (2026-12-20)
   • The five UI actions missing since 3.0/3.1 now work like they did in 2.x: "Check for updates / Download and install" on the About page, and "Test the USB cable speed", "Cursor rendering test" and "Install USB driver" on the Device page. Users on 3.0.2 / 3.1.0 have to install 3.2.0 manually once; after that updates work from inside the app.
   • In-app updates: query GitHub Releases (optionally including pre-releases) -> compare versions -> download the installer -> verify size, SHA-256 and the PE header -> quit and hand over to a silent installer -> reopen the new version automatically. Progress, cancel and retry match 2.x. The check honours the system proxy (IE proxy settings), and updating quits without disabling the virtual-display driver node.

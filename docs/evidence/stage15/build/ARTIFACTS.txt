@@ -1,0 +1,21 @@
+Stage 15 (3.2.1) frozen artifacts
+==================================
+
+dx-app-3.2.1.exe            5,522,944 B  sha256 8789a59d3da8eb8241907a6133ac83aa51660f146a91d310ee5b556520a3c407
+                            built 2026-12-20 21:50:56; icon resource (7 RT_ICON + 1 RT_GROUP_ICON); v3.2.1 changelog assets
+DroidExtend.apk              157,987 B  sha256 cc5756684c433009cc57429a97f1c9072e6d594ce3646cefc7733d6b52ccc45d
+                            versionCode 81 / versionName 3.2.1; installed on d1de99c4
+DroidExtend-Setup-3.2.1.exe 28,328,685 B sha256 f89a373d894c4bdaf5253420205b963ec11a72110ede36c27652cba503241b32
+                            built 2026-12-20 22:34; frozen; embeds the final README and assets
+notes-3.2.1.release.md       27,285 B  sha256 ebc57e0cc9534a7be7c6922e751877e7ee238e8ed097cbf9d1121f26b55946c3
+                            release body before the checksum table appended by xtask release
+
+DroidExtend.ico              27,428 B  sha256 1a257bec557661fa70ce96c0d039767a032f9f1b11bc00a3690871a2e3891d8f
+                            build input (7 PNG entries: 16/24/32/48/64/128/256)
+
+Evidence summary:
+- gates: fmt/clippy/tests/verify-version/tests-en all exit 0; tests 39 suites / 1465 passed / 0 failed / 4 ignored; verify-version PASS (3.2.1, versionCode 81, 24 literals)
+- e2e: 163/163 (mirror60 47/47, mirror30 24/24, mirror120 24/24, auto 26/26, ui 20/20, minor1 22/22), final exe, 2026-12-20 22:12:53-22:19:04
+- probes: non-elevated activation ALL_OK; elevated activation 17/17; tray overflow first cell D icon; ExtractIconExW=1 matching ICO frames
+- upgrade: 3.2.0 -> 3.2.1 17/17 with the frozen Setup (upgrade-final/); first pass 16/17 (desktop_lnk_args_gui) led to UsePreviousTasks=no
+- stability: 40-minute run not repeated at the user's request (see stability/README.md)

@@ -1,0 +1,49 @@
+{
+  "first_window_found": true,
+  "first_visible": true,
+  "icon_wm_small": {
+    "rgba_sha256": "4aa6e0272267f53bc46baa327b990770cec8996e64ba18170ea6fbb6d60ea47a",
+    "rgb_sha256": "7266103d9139c525e370dde5f85d2f34adc863893f5c248bdfb57090abcff725",
+    "nonzero_alpha": 252
+  },
+  "icon_wm_big": {
+    "rgba_sha256": "8834d345c56c8371f409b6f9f5da1ec421cccffb1a3a4ab176f753ce341ea11a",
+    "rgb_sha256": "9b28a16860c839458a21e4f0f445322876c95979380045feffe5ecb63f4e14a3",
+    "nonzero_alpha": 1008
+  },
+  "icon_default_small": {
+    "rgba_sha256": "0c0963d150508ba6fdafe69b56f1897a47c3502c440bda7d89b7199d038481df",
+    "rgb_sha256": "315ebaaa766472009b28aff63c960bb3da32e1454dc7fbb264d02fe0e866597b",
+    "nonzero_alpha": 180
+  },
+  "icon_expected_32": {
+    "rgba_sha256": "8834d345c56c8371f409b6f9f5da1ec421cccffb1a3a4ab176f753ce341ea11a",
+    "rgb_sha256": "9b28a16860c839458a21e4f0f445322876c95979380045feffe5ecb63f4e14a3"
+  },
+  "icon_expected_16": {
+    "rgba_sha256": "4aa6e0272267f53bc46baa327b990770cec8996e64ba18170ea6fbb6d60ea47a",
+    "rgb_sha256": "7266103d9139c525e370dde5f85d2f34adc863893f5c248bdfb57090abcff725"
+  },
+  "window_icon_matches_ico_rgb": true,
+  "window_icon_matches_ico_rgba": true,
+  "window_icon_not_default": true,
+  "hidden_to_tray": true,
+  "alive_after_hide": true,
+  "second_exit_code": 0,
+  "second_exit_seconds": 0.02,
+  "reactivated_visible": true,
+  "reactivated_rect": [
+    256,
+    256,
+    1270,
+    934
+  ],
+  "first_alive_after_activate": true,
+  "first_exit_code": 0,
+  "first_graceful_auto_quit": true,
+  "log_has_start": true,
+  "log_has_hidden": true,
+  "log_has_shown": true,
+  "log_has_clean_exit": true,
+  "all_ok": true
+}

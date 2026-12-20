@@ -28,6 +28,7 @@ use crate::bridge::{
     E_UNKNOWN_METHOD,
 };
 use crate::close::{CloseDecision, CloseMachine, CloseState, DEFAULT_ASK_TIMEOUT_MS};
+use crate::icon::AppIcons;
 use crate::single::{self, SingleInstance};
 use crate::tray::{Tray, TrayEvent};
 use crate::winhook::{SessionEvent, SessionHook};
@@ -50,6 +51,8 @@ const WAKE_INTERVAL_MS: u64 = 50;
 pub enum ShellUserEvent {
     /// Periodic tick: poll session/tray channels and close timeouts.
     Wake,
+    /// A second launch asked the running instance to show its window.
+    Activate,
 }
 
 /// `DwmSetWindowAttribute` attributes controlling the dark title bar.
@@ -92,6 +95,7 @@ extern "system" {
 extern "system" {
     fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
     fn IsZoomed(hwnd: isize) -> i32;
+    fn IsIconic(hwnd: isize) -> i32;
     fn SetForegroundWindow(hwnd: isize) -> i32;
     fn PostMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> i32;
     fn ReleaseCapture() -> i32;
@@ -321,7 +325,15 @@ fn hide_to_tray(state: &mut ShellState) {
 }
 
 fn show_window(state: &mut ShellState) {
-    show_window_raw(state.hwnd, true);
+    // SAFETY: hwnd is the live tao window handle.
+    unsafe {
+        if IsIconic(state.hwnd) != 0 {
+            ShowWindow(state.hwnd, SW_RESTORE);
+        } else {
+            ShowWindow(state.hwnd, SW_SHOW);
+        }
+        SetForegroundWindow(state.hwnd);
+    }
     state.visible = true;
     state.backend.ui_event(UiEvent::Shown);
     state.log("debug", "window shown from tray");
@@ -534,10 +546,10 @@ fn poll_channels(
 
 /// Runs the native shell. See [`crate::run_gui`].
 pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32, ShellError> {
-    let _single = match SingleInstance::acquire(single::SINGLE_INSTANCE_NAME)? {
+    let _single = match SingleInstance::acquire(&single::instance_name())? {
         Some(guard) => guard,
         None => {
-            let _ = single::activate_existing_with_retry(WINDOW_TITLE, 10);
+            let _ = single::activate_existing(WINDOW_TITLE);
             return Ok(0);
         }
     };
@@ -562,6 +574,26 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
             }
         })
         .ok();
+    // Listen for second launches on a named event. Waking the window from
+    // inside this (possibly elevated) process is the only reliable way to show
+    // it after a non-elevated second instance started from the shortcut: UIPI
+    // silently rejects ShowWindow from a lower integrity level.
+    match single::ActivateSignal::create(&single::activate_event_name()) {
+        Ok(signal) => {
+            let activate_proxy = event_loop.create_proxy();
+            std::thread::Builder::new()
+                .name("dx-shell-activate".into())
+                .spawn(move || {
+                    while signal.wait(u32::MAX) {
+                        if activate_proxy.send_event(ShellUserEvent::Activate).is_err() {
+                            break;
+                        }
+                    }
+                })
+                .ok();
+        }
+        Err(e) => backend.shell_log("debug", &format!("activation event unavailable: {e}")),
+    }
     let minimized = options.minimized;
     let stream_on_start = options.stream;
     let geometry = backend.saved_geometry().filter(geometry_usable);
@@ -582,6 +614,10 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
         .build(&event_loop)
         .map_err(|e| ShellError::Window(e.to_string()))?;
     let hwnd = window.hwnd();
+    // 3.2.1: give the window/taskbar the real DroidExtend icon (the Rust shell
+    // never assigned one and showed the generic Windows icon).
+    let icons = AppIcons::load();
+    icons.apply(hwnd);
     let dark = backend.appearance().dark;
     let (hr20, hr19) = apply_dwm_dark(hwnd, dark);
     backend.shell_log(
@@ -701,13 +737,17 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
             return;
         }
         let wake = matches!(event, Event::UserEvent(ShellUserEvent::Wake));
-        if !is_close && !wake {
+        let activate = matches!(event, Event::UserEvent(ShellUserEvent::Activate));
+        if !is_close && !wake && !activate {
             return;
         }
         if let Ok(mut s) = state_ev.try_borrow_mut() {
             if pending_close {
                 pending_close = false;
                 let _ = handle_close_request(&mut s);
+            }
+            if activate && !s.exit_requested {
+                show_window(&mut s);
             }
             drop(s);
             if wake {

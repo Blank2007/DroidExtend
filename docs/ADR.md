@@ -2,7 +2,7 @@
   <b>简体中文</b> · <a href="ADR.en.md">English</a>
 </p>
 
-# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-016）
+# DroidExtend Rust 重写架构决策记录（ADR-001 – ADR-017）
 
 > **阶段 0 基线文档（2026-12-15）**。依据 [Rust迁移深度审计报告.md](Rust迁移深度审计报告.md) 的 §7.4、§7.5、§7.6、§9、§11，以及用户已接受的 §11 十四项推荐默认（下称“已接受默认”）撰写。本文只记录决策，不重复审计报告的证据链，也不新增实测结论；凡依赖真机或运行时的结论，均在“验证 / 回滚”中标注为阶段门禁。
 
@@ -33,6 +33,7 @@
 | ADR-014 | 2.4.x 应用内更新到 3.x：`/DIR` 盘符根容错与安装目录回退 | 已接受（阶段 12 已实施；两次真实 2.4.9 → 3.0.2 升级验证通过；3.0.2 已于 2026-12-19 21:52:35 +08 发布，release id `489128311`） | 阶段 12 |
 | ADR-015 | 启动时一次 UAC 自提权、去 PowerShell/cmd 窗口与日志两档 | 已接受（阶段 13 已实施；3.1.0 已于 2026-12-20 发布） | 阶段 13 |
 | ADR-016 | 补齐程序内更新链与三个设备诊断工具（3.2.0） | 已接受（阶段 14 已实施；3.2.0 于 2026-12-20 发布，release id 489853263） | 阶段 14 |
+| ADR-017 | 窗口/托盘/文件图标、托盘后快捷方式激活与安装器目录说明（3.2.1） | 已接受（阶段 15 已实施；3.2.1 发布事实发布后回填） | 阶段 15 |
 
 ## ADR-001 无线程运行时：OS 线程 + crossbeam/parking_lot
 
@@ -544,6 +545,25 @@
 
 **发布**：3.2.0 正式版于 2026-12-20 16:57:16 +08 发布为 [v3.2.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.2.0)（release id `489853263`，`prerelease=false`、`draft=false`，发布后 `latest` 指向 `v3.2.0`；发布提交 `aad2267`，annotated tag `v3.2.0`，tag 对象 `31f610ff445a11bb7d58530e86b05500f9d73bb3`）。6 个资产：`DroidExtend-Setup-3.2.0.exe` 28,322,162 B `74f1c6d5af2ca6cc2b61247bde5e62c840c4cb9a768a5d74256225c643655ff4`、`DroidExtend.apk` 157,987 B `37064405f83ad24059123363f6b09f6969de5fb9cd904ce514d164ec344fab96`、`dx-app-3.2.0.exe` 5,450,240 B `d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb`、`Stage14-AcceptanceReport-zh.md` 43,563 B `767b9cf5313b669a99964959ab6c45b6db4df8183d0a195d9a6f92a2d2f4a13f`、`Stage14-AcceptanceReport-en.md` 47,401 B `0003bd5bf07cd16d7902559d30b9714e06291b3bd1fb53f971b87dde98f0beb3`、`Stage14-Evidence-and-Release.zip` 17,518,041 B `f20a23970ad2234f7ef19cfbfda957081ccf6d3da2aabdf011d518011a276a4d`。`Rust CI` 在发布提交 `aad2267` 上因测试依赖开发机系统光标位图失败（run `50604604707`），fix-forward 提交 `4819fd4` 后 run `50606353692` success（tag 与产物不变）。发布后两次 3.0.9→3.2.0 补测完成了发现、下载校验、交接与 UAC 弹出，但 UAC 未在 2 分钟时限内确认（Setup 退出码 2），3.2.0 安装器自身的静默安装未在真机完成；完整静默升级链由 3.0.9→3.1.0 的 27/28 覆盖。发布后仅回填 docs，`dist/` 快照与 ZIP 不改写；回填提交记录在 `docs/evidence/stage14/release/release-record.md`。
 
+## ADR-017 窗口/托盘/文件图标、托盘后快捷方式激活与安装器目录说明（3.2.1）
+
+**状态**：已接受（阶段 15 已实施；3.2.1 发布事实发布后回填）。
+
+**背景**：用户 2026-12-20 20:39 反馈三项（m74231）：① 软件图标丢失（窗口与托盘都显示系统通用图标）；② 对安装程序安装目录是否写死、本机出现不知名目录的疑虑；③ 最小化到托盘后点快捷方式无法再次打开窗口。根因（阶段 15 探针实证）：① `dx-app` 的 exe 没有 Win32 图标资源（`ExtractIconExW` 返回 0 组），`dx-shell` 创建 tao 窗口未设窗口图标（无 `WM_SETICON`，tao 默认 `hIcon=0`），`tray.rs` 用 `LoadIconW(0, IDI_APPLICATION=32512)` 系统通用图标；`DroidExtend.ico` 仅作为文件随安装器放到 `{app}` 并被快捷方式/Setup 引用，程序本身从未加载。② 安装目录不是写死的：ISS 默认 `DefaultDirName={localappdata}\Programs\{#AppName}`，`UsePreviousAppDir=yes` 在检测到旧版本时沿用注册表（`HKLM Uninstall\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1` 的 `Inno Setup: App Path`）记录的旧目录；用户自 2026-10-19 起装在 `D:\DroidExtend`，3.2.0 于 20:33 升级时复用了该目录，并未新建目录。关联问题：`[Tasks] desktopicon` 带 `checkedonce` 且 Inno 默认 `UsePreviousTasks=yes`，升级时任务被取消勾选（注册表 `Deselected Tasks: desktopicon`），2026-11-14 的旧公共桌面快捷方式（参数为空）没有刷新，导致桌面快捷方式过期（真机首轮升级 16/17 即因此失败，补 `UsePreviousTasks=no` 后 17/17）。③ 主实例以管理员身份运行（启动一次 UAC 自提权）；隐藏到托盘后，用户点快捷方式启动第二实例（非管理员）。`gui_launch_gate` 通过单实例 mutex 判定已有实例后调用旧 `activate_existing`（`FindWindowW` + `ShowWindow`）跨进程显示提权主窗，被 UIPI 拦截：`ShowWindow` 返回 0、`GetLastError=5`（ACCESS_DENIED），窗口保持隐藏，第二实例静默退出。
+
+**决策**：
+
+1. **窗口、托盘与文件图标**：新增 `rust/dx-shell/src/icon.rs`，以 `include_bytes!("../../../DroidExtend.ico")` 内嵌 ICO，`parse_ico` / `pick_entry` 解析 7 个 PNG 条目；`AppIcons::load` 优先读取 exe 同目录的 `DroidExtend.ico`，否则使用内嵌副本，`CreateIconFromResourceEx` 按 `SM_CXSMICON` / `SM_CXICON` 生成小/大图标，窗口创建后 `AppIcons::apply(hwnd)` 以 `WM_SETICON` 设置 `ICON_SMALL` / `ICON_BIG`；`TrayIcon::load` 取 `SM_CXSMICON`，`Drop` 时 `DestroyIcon`，仅在加载失败时回退系统通用图标。新增 `rust/dx-app/build.rs`（纯 Rust 由 `DroidExtend.ico` 生成 `.res`，含 7 个 `RT_ICON` + 1 个 `RT_GROUP_ICON`，经 `cargo:rustc-link-arg-bin=dx-app` 嵌入 exe）。`tray.rs` 去掉 `IDI_APPLICATION` / `LoadIconW`，改用 `TrayIcon`；`gui.rs` 在窗口创建后调用 `AppIcons::apply(hwnd)`；`lib.rs` 导出 `icon` 模块。
+2. **托盘后快捷方式激活（不触发 UAC）**：`rust/dx-shell/src/single.rs` 新增命名自动重置事件 `Local\DroidExtend.Activate`：`ActivateSignal::create` / `wait`，`signal_existing` / `signal_existing_with_retry`（`OpenEventW` `EVENT_MODIFY_STATE` + `AllowSetForegroundWindow(ASFW_ANY)` + `SetEvent`），`activate_existing` 先发事件、失败再回退旧的 `FindWindowW` 方式；主实例监听线程等待事件并向事件循环投递 `ShellUserEvent::Activate`；`gui.rs` 收到后调用 `show_window`（`IsIconic` 则 `SW_RESTORE`，否则 `SW_SHOW` + `SetForegroundWindow` + `ui_event(Shown)`，完整日志记录 debug 行 `window shown from tray`）；第二实例先发信号再退出 0，不再触发提权/UAC。`gui_launch_gate` 使用 `instance_name()` / `activate_existing()`。
+3. **安装目录说明与桌面快捷方式刷新**：安装目录不是写死的——保留 `DefaultDirName={localappdata}\Programs\{#AppName}` 与 `UsePreviousAppDir=yes`（首次安装用默认目录，检测到旧版本时沿用注册表记录的旧目录）；ISS 顶部注释说明该目录策略；`[CustomMessages]` 新增 `cn.SelectDirReuse` / `en.SelectDirReuse`（“检测到已安装的旧版本，默认沿用上一次的安装位置（记录在 Windows 的“应用和功能”里，不是写死的路径）。想装到别处请点“浏览”。”），`InitializeWizard` 中当复用的目录等于 `PreviousInstallDir()` 时把 `WizardForm.SelectDirLabel.Caption` 设为该提示（不改动用户选择的目录）。`[Setup]` 设 `UsePreviousTasks=no`（不继承旧版任务选择状态）且 `[Tasks] desktopicon` 去掉 `checkedonce`，升级时默认勾选并刷新桌面快捷方式（`{autodesktop}\DroidExtend.lnk`，参数 `gui`，图标 `{app}\DroidExtend.ico`；开始菜单项本来已带 `gui` 参数）。
+4. **测试钩子与版本**：`DX_INSTANCE_SUFFIX`（单实例 mutex / 事件名后缀，测试隔离，默认无后缀）与 `DX_TEST_AUTO_QUIT_MS`（自动优雅退出，仅测试）；3.2.1 / versionCode 81（`APP_DATE=2026-12-20`）。
+
+**影响**：窗口标题栏/任务栏、托盘与托盘溢出弹窗、exe 文件图标统一为 DroidExtend 的 D 图标，`DroidExtend.ico` 同时作为 exe 资源嵌入；隐藏到托盘后点快捷方式会由非提权第二实例唤醒已提权主实例并前置，全程不再弹 UAC；安装器在复用旧目录时向用户说明来源，升级时桌面快捷方式默认保持勾选并刷新为带 `gui` 参数的新快捷方式；`DroidExtend.ico` 成为 exe 构建输入（修改图标后需重新构建）；`dx-shell` 新增 `icon` 模块与激活事件，`DX_INSTANCE_SUFFIX` / `DX_TEST_AUTO_QUIT_MS` 仅用于测试。边界：用户所指“不知名目录”尚未确认，需请用户指出具体路径；`Local\` 命名事件仅在当前会话内有效；`DX_INSTANCE_SUFFIX` 非空时第二实例与主实例须使用相同后缀才能互相激活。
+
+**验证 / 回滚**：`dx-shell` 单测 **57 passed / 0 failed**（含 icon 4 个、single 6 个：`activation_event_signal_wakes_the_primary`、`instance_suffix_filters_and_appends` 等）；`ExtractIconExW(dist/dx-app-3.2.1.exe, -1) = 1`，提取 big(32)/small(16) 像素与 ICO 帧一致（big RGB sha `8834d345…` == ico32，small `4aa6e027…` == ico16）；非提权探针在 21:43 构建 `4d6279d1` 上 ALL_OK（`WM_GETICON` small=`0x446005ed` big=`0x5cdc0c99`，RGBA 与 ICO 32/16 完全一致且 != 系统默认图标），截图标题栏/任务栏/固定按钮均为 D 图标，托盘溢出弹窗（UIA InvokePattern 打开「显示隐藏的图标」）首格显示 D 图标（证据 `tray2/02-overflow-open.png`、`crop-overflow.png`）；提权激活探针 **17/17**（管理员主实例 + 非管理员第二实例 `gui` 参数 → 无 UAC、窗口重新显示/前景、日志 `window shown from tray`）；非提权探针与最终 exe 上的托盘溢出复核 完成（非提权激活探针 ALL_OK：`WM_GETICON` 小/大图标 RGBA 与 ICO 16/32 帧一致且不等于系统默认图标，第二实例 0.02 s 退出 0，窗口恢复并前置；提权激活探针 17/17；托盘溢出弹窗首格为 D 图标；均为最终 exe `8789a59d…`）；安装器真机升级（`D:\DroidExtend` 3.2.0 → 3.2.1）真机升级通过（17/17；首轮未加 `UsePreviousTasks=no` 时 16/17、修复后 17/17）：3.2.0 → 3.2.1 覆盖升级，`/SILENT` 未带 `/DIR` 沿用 `D:\DroidExtend`、未新建目录，桌面快捷方式参数由空刷新为 `gui`，exe 图标资源 0→1，升级后 3.2.1 启动并干净退出；最终门禁 39 suites / 1465 passed / 0 failed / 4 ignored；fmt / clippy / tests / verify-version / EN 全绿；全量镜像 e2e **163/163**（mirror60 47/47、mirror30 24/24、mirror120 24/24、auto 26/26、ui 20/20、minor1 22/22；2026-12-20 22:12:53–22:19:04，最终 exe `8789a59d…`）；稳定性按用户要求未重跑（沿用阶段 13 的 1260 s / 2400 s 提前结束记录，不做 PASS 声明）。回滚：改动集中在 `rust/dx-shell/src/{icon.rs,single.rs,tray.rs,gui.rs,lib.rs}`、`rust/dx-app/build.rs`、`rust/dx-app/src/cli/gui.rs` 与 `tools/installer/DroidExtend.iss`；3.2.0、3.1.0、3.0.2、3.0.1、3.0.0 与 2.4.9 安装包、分支与 tag 保留，覆盖安装可回退；`settings.json` 旧键保留。
+
+**发布**：3.2.1 正式版发布事实（发布后回填）：tag `{{TAG_3_2_1}}`；release id `{{RELEASE_ID}}`；发布时间 `{{RELEASE_TIME}}`；发布提交 `{{RELEASE_COMMIT}}`；6 资产（`DroidExtend-Setup-3.2.1.exe`、`DroidExtend.apk`、`dx-app-3.2.1.exe`、`Stage15-AcceptanceReport-zh.md`、`Stage15-AcceptanceReport-en.md`、`Stage15-Evidence-and-Release.zip`）大小与 SHA-256 `{{RELEASE_ASSETS}}`；CI `{{CI_RUN}}`；verifier `{{VERIFIER_VERDICT}}`；回填提交 `{{BACKFILL_COMMIT}}`。
+
 ## 与 §11 十四项已接受默认的对应
 
 | 默认项 | 摘要 | 落实位置 |
@@ -566,7 +586,7 @@
 ## 变更控制与复核
 
 - 本文件是阶段 0 决策基线；每个 ADR 的状态变化与实施分支定案（如标题栏、脚本或原生后端、shim 或 Rust IPC、证书可用性、helper 可行性）以“修订记录”方式补充，必要时新开 ADR 取代旧项并标注被取代关系。
-- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）、阶段 14（程序内更新链/数据线测速/光标检测/USB 驱动与 3.2.0）；未通过门禁不得进入下一阶段（§9.3）。
+- 阶段门禁：阶段 0（冻结与验证）、阶段 4（VDD 真机）、阶段 5（采集决策门）、阶段 6/8（触摸认证与 Android 兼容）、阶段 7（GUI 与关闭验收）、阶段 9（签名/回执/发布链）、阶段 10（移除 Python 与切换）、阶段 11（原生构建/发版工具链与 3.0.1）、阶段 12（2.4.x 应用内更新容错与 3.0.2 热修）、阶段 13（UAC 自提权/去窗口/日志两档与 3.1.0）、阶段 14（程序内更新链/数据线测速/光标检测/USB 驱动与 3.2.0）、阶段 15（图标、托盘激活与安装器目录说明与 3.2.1）；未通过门禁不得进入下一阶段（§9.3）。
 - 证据要求：每个阶段报告必须给出实际运行的测试/基准/真机结果；未测项标注“未验证”，不得用“已编译”代替；性能数据必须附环境、哈希、链路与原始样本（§10）。
 - 回滚总则：每阶段独立 tag；阶段 10 前旧 Python 主机与旧安装包始终可回退；协议保持向后兼容；配置/数据迁移前备份；VDD 驱动不卸载（§9.3）。
 - 语言与格式：遵循 AGENTS，新增文档中英双语；本文与 [ADR.en.md](ADR.en.md) 内容对应，格式遵循仓库 docs 门禁（UTF-8 无 BOM、LF、无 tab、无行尾空白、标题不跳级、结尾单换行、表格列一致）。

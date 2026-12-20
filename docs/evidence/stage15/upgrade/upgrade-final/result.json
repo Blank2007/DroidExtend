@@ -1,0 +1,281 @@
+{
+  "started_at": "2026-12-20T22:37:58",
+  "setup": "D:\\dsh projects\\droid-extend\\dist\\DroidExtend-Setup-3.2.1.exe",
+  "setup_size": 28328685,
+  "setup_sha256": "f89a373d894c4bdaf5253420205b963ec11a72110ede36c27652cba503241b32",
+  "checks": {
+    "pre_320_installed": true,
+    "pre_desktop_lnk_args_empty": true,
+    "setup_exit_zero": true,
+    "installed_exe_is_321": true,
+    "installed_in_previous_dir": true,
+    "registry_321": true,
+    "install_location_unchanged": true,
+    "desktop_lnk_args_gui": true,
+    "desktop_lnk_target": true,
+    "desktop_lnk_icon": true,
+    "installed_exe_has_icon": true,
+    "no_new_programs_dir": true,
+    "startmenu_main_gui": true,
+    "setup_log_destdir": true,
+    "launched_exe_reports_321": true,
+    "launched_exe_clean_exit": true,
+    "version_output_321": true
+  },
+  "pre": {
+    "label": "pre",
+    "files": {
+      "DroidExtend.exe": {
+        "size": 5450240,
+        "mtime": "2026-12-20 15:32:24",
+        "sha256": "d8b829f3b6cc9d04b792749fe925ccccb63d947eca0037d23fcdaf0a13b002fb",
+        "icon_count": 0
+      },
+      "DroidExtend.ico": {
+        "size": 27428,
+        "mtime": "2026-11-28 22:50:16"
+      },
+      "DroidExtend.log": {
+        "size": 653134,
+        "mtime": "2026-12-20 21:26:41"
+      },
+      "LICENSE": {
+        "size": 1079,
+        "mtime": "2026-10-12 13:32:40"
+      },
+      "README.md": {
+        "size": 94800,
+        "mtime": "2026-12-20 16:41:40"
+      },
+      "cursor-profile.json": {
+        "size": 4725,
+        "mtime": "2026-11-30 03:02:33"
+      },
+      "settings.json": {
+        "size": 1080,
+        "mtime": "2026-12-20 21:26:41"
+      },
+      "settings.json.bak": {
+        "size": 1080,
+        "mtime": "2026-12-20 21:26:41"
+      },
+      "unins000.dat": {
+        "size": 17961,
+        "mtime": "2026-12-20 22:37:54"
+      },
+      "unins000.exe": {
+        "size": 4377928,
+        "mtime": "2026-12-20 22:37:51"
+      },
+      "vdd_install.log": {
+        "size": 1766,
+        "mtime": "2026-11-27 20:47:41"
+      },
+      "第三方组件许可.txt": {
+        "size": 13916,
+        "mtime": "2026-12-19 12:07:38"
+      }
+    },
+    "dirs": {
+      "d_root": [
+        "D:\\DroidExtend"
+      ],
+      "local_programs": [],
+      "local_droid": [
+        "C:\\Users\\15530\\AppData\\Local\\DroidExtend"
+      ]
+    },
+    "public_desktop_lnk": {
+      "wd": "D:\\DroidExtend",
+      "args": "",
+      "target": "D:\\DroidExtend\\DroidExtend.exe",
+      "icon": "D:\\DroidExtend\\DroidExtend.ico,0",
+      "desc": "",
+      "exists": true
+    },
+    "user_desktop_lnk": {
+      "wd": "",
+      "args": "",
+      "target": "",
+      "icon": ",0",
+      "desc": "",
+      "exists": true
+    },
+    "start_menu": {
+      "DroidExtend 修复：回到单屏.lnk": {
+        "wd": "D:\\DroidExtend",
+        "args": "--fix-display",
+        "target": "D:\\DroidExtend\\DroidExtend.exe",
+        "icon": "D:\\DroidExtend\\DroidExtend.ico,0",
+        "desc": "投屏没有正常退出、开机后卡在扩展模式时用这个",
+        "exists": true
+      },
+      "DroidExtend.lnk": {
+        "wd": "D:\\DroidExtend",
+        "args": "gui",
+        "target": "D:\\DroidExtend\\DroidExtend.exe",
+        "icon": "D:\\DroidExtend\\DroidExtend.ico,0",
+        "desc": "用数据线把安卓手机变成拓展屏",
+        "exists": true
+      },
+      "卸载 DroidExtend.lnk": {
+        "wd": "D:\\DroidExtend",
+        "args": "",
+        "target": "D:\\DroidExtend\\unins000.exe",
+        "icon": ",0",
+        "desc": "",
+        "exists": true
+      }
+    },
+    "registry": {
+      "app_path": null,
+      "tasks": null,
+      "display_version": "3.2.0",
+      "uninstall": "\"D:\\DroidExtend\\unins000.exe\"",
+      "deselected": null,
+      "exists": true,
+      "install_location": "D:\\DroidExtend\\"
+    }
+  },
+  "setup_result": {
+    "ok": true,
+    "rc": 0,
+    "out": "",
+    "err": "",
+    "ms": 2891
+  },
+  "setup_seconds": 2.91,
+  "post": {
+    "label": "post",
+    "files": {
+      "DroidExtend.exe": {
+        "size": 5522944,
+        "mtime": "2026-12-20 21:50:38",
+        "sha256": "8789a59d3da8eb8241907a6133ac83aa51660f146a91d310ee5b556520a3c407",
+        "icon_count": 1
+      },
+      "DroidExtend.ico": {
+        "size": 27428,
+        "mtime": "2026-11-28 22:50:16"
+      },
+      "DroidExtend.log": {
+        "size": 653134,
+        "mtime": "2026-12-20 21:26:41"
+      },
+      "LICENSE": {
+        "size": 1079,
+        "mtime": "2026-10-12 13:32:40"
+      },
+      "README.md": {
+        "size": 107521,
+        "mtime": "2026-12-20 22:32:42"
+      },
+      "cursor-profile.json": {
+        "size": 4725,
+        "mtime": "2026-11-30 03:02:33"
+      },
+      "settings.json": {
+        "size": 1080,
+        "mtime": "2026-12-20 21:26:41"
+      },
+      "settings.json.bak": {
+        "size": 1080,
+        "mtime": "2026-12-20 21:26:41"
+      },
+      "unins000.dat": {
+        "size": 18735,
+        "mtime": "2026-12-20 22:38:02"
+      },
+      "unins000.exe": {
+        "size": 4377928,
+        "mtime": "2026-12-20 22:38:00"
+      },
+      "vdd_install.log": {
+        "size": 1766,
+        "mtime": "2026-11-27 20:47:41"
+      },
+      "第三方组件许可.txt": {
+        "size": 13916,
+        "mtime": "2026-12-19 12:07:38"
+      }
+    },
+    "dirs": {
+      "d_root": [
+        "D:\\DroidExtend"
+      ],
+      "local_programs": [],
+      "local_droid": [
+        "C:\\Users\\15530\\AppData\\Local\\DroidExtend"
+      ]
+    },
+    "public_desktop_lnk": {
+      "wd": "D:\\DroidExtend",
+      "args": "gui",
+      "target": "D:\\DroidExtend\\DroidExtend.exe",
+      "icon": "D:\\DroidExtend\\DroidExtend.ico,0",
+      "desc": "",
+      "exists": true
+    },
+    "user_desktop_lnk": {
+      "wd": "",
+      "args": "",
+      "target": "",
+      "icon": ",0",
+      "desc": "",
+      "exists": true
+    },
+    "start_menu": {
+      "DroidExtend 修复：回到单屏.lnk": {
+        "wd": "D:\\DroidExtend",
+        "args": "--fix-display",
+        "target": "D:\\DroidExtend\\DroidExtend.exe",
+        "icon": "D:\\DroidExtend\\DroidExtend.ico,0",
+        "desc": "投屏没有正常退出、开机后卡在扩展模式时用这个",
+        "exists": true
+      },
+      "DroidExtend.lnk": {
+        "wd": "D:\\DroidExtend",
+        "args": "gui",
+        "target": "D:\\DroidExtend\\DroidExtend.exe",
+        "icon": "D:\\DroidExtend\\DroidExtend.ico,0",
+        "desc": "用数据线把安卓手机变成拓展屏",
+        "exists": true
+      },
+      "卸载 DroidExtend.lnk": {
+        "wd": "D:\\DroidExtend",
+        "args": "",
+        "target": "D:\\DroidExtend\\unins000.exe",
+        "icon": ",0",
+        "desc": "",
+        "exists": true
+      }
+    },
+    "registry": {
+      "app_path": null,
+      "tasks": null,
+      "display_version": "3.2.1",
+      "uninstall": "\"D:\\DroidExtend\\unins000.exe\"",
+      "deselected": null,
+      "exists": true,
+      "install_location": "D:\\DroidExtend\\"
+    }
+  },
+  "new_dirs_under_local_programs": [],
+  "setup_log_tail": "-12-20 22:38:02.701   Dest filename: C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\DroidExtend\\DroidExtend.lnk\r\n2026-12-20 22:38:02.702   Creating the icon.\r\n2026-12-20 22:38:02.770   Successfully created the icon.\r\n2026-12-20 22:38:02.780   -- Icon entry --\r\n2026-12-20 22:38:02.780   Dest filename: C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\DroidExtend\\DroidExtend 修复：回到单屏.lnk\r\n2026-12-20 22:38:02.782   Creating the icon.\r\n2026-12-20 22:38:02.782   Successfully created the icon.\r\n2026-12-20 22:38:02.800   -- Icon entry --\r\n2026-12-20 22:38:02.800   Dest filename: C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\DroidExtend\\卸载 DroidExtend.lnk\r\n2026-12-20 22:38:02.803   Creating the icon.\r\n2026-12-20 22:38:02.805   Successfully created the icon.\r\n2026-12-20 22:38:02.813   -- Icon entry --\r\n2026-12-20 22:38:02.813   Dest filename: C:\\Users\\Public\\Desktop\\DroidExtend.lnk\r\n2026-12-20 22:38:02.813   Creating the icon.\r\n2026-12-20 22:38:02.815   Successfully created the icon.\r\n2026-12-20 22:38:02.821   Saving uninstall information.\r\n2026-12-20 22:38:02.821   Renaming uninstaller.\r\n2026-12-20 22:38:02.821   Deleting uninstall key left over from previous administrative 64-bit install.\r\n2026-12-20 22:38:02.821   Creating new uninstall key: HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7C4E1A62-9D3B-4F58-9E21-5B7A0C3D6E14}_is1\r\n2026-12-20 22:38:02.821   Writing uninstall key values.\r\n2026-12-20 22:38:02.822   Detected previous non administrative install? No\r\n2026-12-20 22:38:02.822   Detected previous administrative 32-bit install? No\r\n2026-12-20 22:38:02.824   Installation process succeeded.\r\n2026-12-20 22:38:02.890   Need to restart Windows? No\r\n2026-12-20 22:38:02.907   Deinitializing Setup.\r\n2026-12-20 22:38:02.914   Log closed.\r\n",
+  "launch": {
+    "rc": 0,
+    "seconds": 9.16,
+    "pid": 26500,
+    "log_lines": [
+      "",
+      "=== 2026-12-20 22:38:06 gui ===",
+      "22:38:06 DroidExtend v3.2.1 启动",
+      "22:38:15 收尾完成，退出。"
+    ]
+  },
+  "version_output": "DroidExtend 3.2.1 (stage 7: gui-app-integration)",
+  "finished_at": "2026-12-20T22:38:15",
+  "passed": 17,
+  "total": 17,
+  "all_ok": true
+}

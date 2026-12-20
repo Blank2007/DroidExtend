@@ -41,7 +41,6 @@ const NIF_ICON: u32 = 0x0002;
 const NIF_TIP: u32 = 0x0004;
 const NIF_INFO: u32 = 0x0010;
 const NIIF_INFO: u32 = 0x0001;
-const IDI_APPLICATION: usize = 32512;
 
 const MF_STRING: u32 = 0x0000;
 const TPM_RIGHTBUTTON: u32 = 0x0002;
@@ -185,7 +184,6 @@ extern "system" {
     fn PostQuitMessage(exit_code: i32);
     fn DefWindowProcW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
     fn GetModuleHandleW(name: *const u16) -> isize;
-    fn LoadIconW(instance: isize, name: *const u16) -> isize;
     fn GetCursorPos(pt: *mut Point) -> i32;
     fn SetForegroundWindow(hwnd: isize) -> i32;
     fn CreatePopupMenu() -> isize;
@@ -454,8 +452,10 @@ impl Tray {
                 let mut nid = empty_nid(hwnd);
                 nid.u_flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
                 nid.u_callback_message = WM_TRAY_CALLBACK;
-                // SAFETY: LoadIconW with a system icon id.
-                nid.h_icon = unsafe { LoadIconW(0, IDI_APPLICATION as *const u16) };
+                // Application icon (DroidExtend.ico, embedded fallback) instead of
+                // the generic system icon; kept alive for the tray thread's life.
+                let icon = crate::icon::TrayIcon::load();
+                nid.h_icon = icon.handle();
                 copy_utf16(&mut nid.sz_tip, &tip);
                 // SAFETY: nid is a valid NOTIFYICONDATAW.
                 if unsafe { Shell_NotifyIconW(NIM_ADD, &nid) } == 0 {

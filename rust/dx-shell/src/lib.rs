@@ -18,6 +18,8 @@ pub mod theme;
 #[cfg(windows)]
 pub mod gui;
 #[cfg(windows)]
+pub mod icon;
+#[cfg(windows)]
 pub mod single;
 #[cfg(windows)]
 pub mod tray;
