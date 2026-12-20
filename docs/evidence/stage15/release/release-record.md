@@ -54,7 +54,7 @@ ZIP 由 `docs/evidence/stage15/scripts/build_stage15_archive.py` 生成（确定
 
 | 项 | 值 |
 |---|---|
-| 回填提交 | `@@B1@@`（docs-only；回填 3.2.1 发布事实、CI 结果与发布记录；父提交 `63a2e82`） |
+| 回填提交 | `c8f268d64169060d17cbc6820cc7099693fd32f5`（docs-only；回填 3.2.1 发布事实、CI 结果与发布记录；父提交 `63a2e82`） |
 | 回填范围 | 2 份验收报告（§5.2、顶部、§1.2、§8）、`docs/evidence/stage15/verifier-report.md`、`docs/evidence/stage15/release/`（本文件 + API 快照 + CI 日志）、ADR-017（中英）、开发日志/CHANGELOG §81.3、README/README.en 阶段 15 段 |
 | dist 快照 | 未改写（7 个发布文件哈希与发布时一致，见 §2/§4） |
 | 说明 | 回填提交哈希由紧随其后的 docs-only follow-up 提交填入本文件与报告 §5.2；`dist/` 与 ZIP 保持发布时快照 |
