@@ -1,0 +1,129 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 156263031851,
+      "run_id": 50641673379,
+      "workflow_name": "Rust CI",
+      "head_branch": "rust-rewrite",
+      "run_url": "https://api.github.com/repos/Blank2007/DroidExtend/actions/runs/50641673379",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVDZcoc8AAAAkYgCkKw",
+      "head_sha": "63a2e82fc1f79d517f1a0df83cb95ad81e5f0055",
+      "url": "https://api.github.com/repos/Blank2007/DroidExtend/actions/jobs/156263031851",
+      "html_url": "https://github.com/Blank2007/DroidExtend/actions/runs/50641673379/job/156263031851",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-20T15:07:42Z",
+      "started_at": "2026-12-20T15:07:44Z",
+      "completed_at": "2026-12-20T15:11:50Z",
+      "name": "Rust baseline (fmt, clippy, test, xtask)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-20T15:07:45Z",
+          "completed_at": "2026-12-20T15:07:46Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-20T15:07:46Z",
+          "completed_at": "2026-12-20T15:07:59Z"
+        },
+        {
+          "name": "Install pinned Rust toolchain (MSVC) with rustfmt and clippy",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-20T15:07:59Z",
+          "completed_at": "2026-12-20T15:08:14Z"
+        },
+        {
+          "name": "Check formatting",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-20T15:08:14Z",
+          "completed_at": "2026-12-20T15:08:17Z"
+        },
+        {
+          "name": "Lint (clippy, warnings are errors)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-20T15:08:17Z",
+          "completed_at": "2026-12-20T15:09:14Z"
+        },
+        {
+          "name": "Build and run tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-20T15:09:14Z",
+          "completed_at": "2026-12-20T15:10:59Z"
+        },
+        {
+          "name": "Minimal dx-app binary smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-20T15:10:59Z",
+          "completed_at": "2026-12-20T15:11:00Z"
+        },
+        {
+          "name": "xtask version, consistency check and hash (stage 11)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-20T15:11:00Z",
+          "completed_at": "2026-12-20T15:11:09Z"
+        },
+        {
+          "name": "xtask build/release dry-run plans (informational)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-20T15:11:09Z",
+          "completed_at": "2026-12-20T15:11:11Z"
+        },
+        {
+          "name": "xtask check (version gates + full workspace tests)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-20T15:11:11Z",
+          "completed_at": "2026-12-20T15:11:46Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-20T15:11:46Z",
+          "completed_at": "2026-12-20T15:11:49Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-20T15:11:49Z",
+          "completed_at": "2026-12-20T15:11:49Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/Blank2007/DroidExtend/check-runs/156263031851",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000000449,
+      "runner_name": "GitHub Actions 1000000449",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
