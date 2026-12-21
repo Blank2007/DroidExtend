@@ -59,8 +59,8 @@
 | 16 | User real-device confirmation | User m78702 confirmed the three 17b fixes and stopped testing | §3.6 |
 | 17 | 40-minute GUI stability | Not rerun (testing stopped at the user's request; carries forward the stage 13 early-ended record, no PASS claim) | §3.7 |
 | 18 | Independent verifier | Not dispatched (tests stopped and release published directly at user request, m78913); recorded honestly here and in the archive | §3.7, §5.1 |
-| 19 | Publish 3.3.0 (6 assets, stable) and CI | Release facts in §5.2 (backfilled after release) | §5.2 |
-| 20 | Post-release backfill (§5.2, release record, evidence archive) | See §5.2 (backfilled after release) | §5.2 |
+| 19 | Publish 3.3.0 (6 assets, stable) and CI | Published v3.3.0 (release id `491732746`, all 6 assets `uploaded`, CI run `50881730337` success); see §5.2 | §5.2 |
+| 20 | Post-release backfill (§5.2, release record, evidence archive) | Backfilled on the docs side (§5.2, `docs/evidence/stage17/release/release-record.md`, dev log §83.3, CHANGELOG §83.3); dist snapshots and ZIP unchanged | §5.2 |
 | 21 | Relicense to MITNC-1.0, synchronize all text/manifests, rebuild APK/exe/Setup (m79020) | Done | §2.7, §1.4, `build/ARTIFACTS.txt` |
 
 ### 1.4 Deliverables
@@ -178,11 +178,15 @@ exe `fcdebe87…` + APK vc83, 2026-12-21 21:39–21:46 (`verify/result.json`, `v
 | `probe/` | phone settings screenshots (switch on/off, home) and ffmpeg ddagrab+AMF argument experiment logs |
 | `scripts/` | `verify_330.py`, `verify_330b.py`, `touch_ab.py`, `probe_17b_quick.py`, `probe_17b_autoexit.py`, `run_gates_final.py` |
 | `repo/` | frozen source snapshot: 58 modified files + `AGENTS.md`, `DroidExtend.ico`, `docs/ADR*.md`, `docs/STAGE17_ACCEPTANCE_REPORT*.md`, workflows and `.gitignore` |
-| `release/` | release record, notes snapshot, post-release CI/Release API records (filled after release) |
+| `release/` | release record (`release-record.md`), `PRE-RELEASE-NOTE.md`, post-release CI/Release API records (`github-*.json`, `ci-job-157054796257.log`) |
 
 ### 5.2 Release facts
 
-Release execution and backfill in progress (release id, tag, commit, asset checksum table and CI run are recorded in `docs/STAGE17_ACCEPTANCE_REPORT.en.md` §5.2 and `docs/evidence/stage17/release/release-record.md`).
+- **Release**: 3.3.0 stable was published as [v3.3.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.3.0) at **2026-12-22 03:33:56 +08** (release id `491732746`, `draft=false`, `prerelease=false`, `latest` = `v3.3.0`; created 03:33:48, published 03:33:56 +08; body 24,875 characters with an auto-appended `### 校验` table of 6 rows; table sizes/SHA-256 match the 6 asset API digests and local files).
+- **Release commit and tag**: `52325319ad674ecd4635203608d47ac98e0e8fdf` (short `5232531`, parent `8a773182261933a38783e7a116496da9f4107eb9`, 2026-12-22 03:33:36 +08, title "DroidExtend 3.3.0 — 阶段 17：主界面实时指标与采集显卡切换、触摸关闭卡顿修复、Android 自动退出与 NVIDIA 控制面板说明"); annotated tag `v3.3.0` (tag object `8c0d1f7c60e4fab143b151f7095be7429bc480d8`, tagger `Void_Blank`); remote `rust-rewrite` = `5232531`.
+- **6 assets (all `uploaded`)**: `DroidExtend-Setup-3.3.0.exe` 28,378,688 B `430cbc94…`; `DroidExtend.apk` 162,083 B `d34c8763…`; `dx-app-3.3.0.exe` 5,668,352 B `219a782a…`; `Stage17-AcceptanceReport-zh.md` 29,194 B `eab22738…`; `Stage17-AcceptanceReport-en.md` 31,359 B `187590a6…`; `Stage17-Evidence-and-Release.zip` 18,468,196 B `b1468560…` (full hashes in the release checksum table and `docs/evidence/stage17/release/release-record.md`).
+- **CI**: the release commit's `Rust CI` run [`50881730337`](https://github.com/Blank2007/DroidExtend/actions/runs/50881730337) (head `5232531`, 03:33:48–03:37:33 +08) completed **success**; the single job `157054796257` "Rust baseline (fmt, clippy, test, xtask)" passed all 12 steps (including `xtask check`: `Result: PASS - 39 suites; 1492 passed; 0 failed; 4 ignored`) on the first attempt, with no fix-forward.
+- **Post-release backfill**: only the docs side was backfilled (this report §5.2/§5.1/DoD, dev log §83.3, CHANGELOG §83.3, `docs/evidence/stage17/release/` release record and API/CI records); the `dist/` release snapshots, `notes-3.3.0.release.md`, the `repo/` source snapshot, `EVIDENCE-INDEX.md`/`SUMMARY.md`/`INVENTORY.txt`/`MANIFEST.sha256` and the ZIP are unchanged. Backfill commit hash: `docs/evidence/stage17/release/release-record.md` §5.
 
 ### 5.3 Upgrade and rollback
 

@@ -59,8 +59,8 @@
 | 16 | 用户真机确认 | 用户 m78702 确认三项 17b 修复正常并停止测试 | §3.6 |
 | 17 | 40 分钟 GUI 稳定性 | 未重跑（按用户要求停止测试；沿用阶段 13 提前结束记录，不声明 PASS） | §3.7 |
 | 18 | 独立 verifier 复核 | 未派发（按用户要求停止测试并直接发版，m78913）；本报告与证据归档如实记录 | §3.7、§5.1 |
-| 19 | 发布 3.3.0（6 资产、正式版）与 CI | 发布事实见 §5.2（发布后回填） | §5.2 |
-| 20 | 发布后回填（§5.2、release-record、证据归档） | 见 §5.2（发布后回填） | §5.2 |
+| 19 | 发布 3.3.0（6 资产、正式版）与 CI | 已发布 v3.3.0（release id `491732746`，6 资产全部 `uploaded`，CI run `50881730337` success），见 §5.2 | §5.2 |
+| 20 | 发布后回填（§5.2、release-record、证据归档） | 已回填 docs 侧（§5.2、`docs/evidence/stage17/release/release-record.md`、开发日志 §83.3、CHANGELOG §83.3）；dist 快照与 ZIP 未改写 | §5.2 |
 | 21 | 项目许可改为 MITNC-1.0 并同步全部文案/清单，重建 APK/exe/Setup（m79020） | 完成 | §2.7、§1.4、`build/ARTIFACTS.txt` |
 
 ### 1.4 交付物
@@ -178,11 +178,15 @@ exe `fcdebe87…` + APK vc83，2026-12-21 21:39–21:46（`verify/result.json`�
 | `probe/` | 手机设置页截图（开关开/关、主页）与 ffmpeg ddagrab+AMF 参数实验日志 |
 | `scripts/` | `verify_330.py`、`verify_330b.py`、`touch_ab.py`、`probe_17b_quick.py`、`probe_17b_autoexit.py`、`run_gates_final.py` |
 | `repo/` | 冻结源文件快照：58 个修改文件 + `AGENTS.md`、`DroidExtend.ico`、`docs/ADR*.md`、`docs/STAGE17_ACCEPTANCE_REPORT*.md`、工作流与 `.gitignore` |
-| `release/` | 发布记录、notes 快照、发布后 CI/Release API 记录（发布后补齐） |
+| `release/` | 发布记录（`release-record.md`）、`PRE-RELEASE-NOTE.md`、发布后 CI/Release API 记录（`github-*.json`、`ci-job-157054796257.log`） |
 
 ### 5.2 发布事实
 
-发布执行与回填中（release id、tag、commit、资产校验表与 CI run 见 `docs/STAGE17_ACCEPTANCE_REPORT.md` §5.2 与 `docs/evidence/stage17/release/release-record.md`）。
+- **发布**：3.3.0 正式版于 **2026-12-22 03:33:56 +08** 发布为 [v3.3.0](https://github.com/Blank2007/DroidExtend/releases/tag/v3.3.0)（release id `491732746`，`draft=false`、`prerelease=false`，`latest` 指向 `v3.3.0`；创建 03:33:48、发布 03:33:56 +08；正文 24,875 字符，自动追加「### 校验」表 6 行；校验表大小/SHA-256 与 6 资产 API digest 及本地文件逐一一致）。
+- **发布提交与 tag**：`52325319ad674ecd4635203608d47ac98e0e8fdf`（短 `5232531`，父 `8a773182261933a38783e7a116496da9f4107eb9`，2026-12-22 03:33:36 +08，标题「DroidExtend 3.3.0 — 阶段 17：主界面实时指标与采集显卡切换、触摸关闭卡顿修复、Android 自动退出与 NVIDIA 控制面板说明」）；annotated tag `v3.3.0`（tag 对象 `8c0d1f7c60e4fab143b151f7095be7429bc480d8`，tagger `Void_Blank`）；远端 `rust-rewrite` = `5232531`。
+- **6 个资产（全部 `uploaded`）**：`DroidExtend-Setup-3.3.0.exe` 28,378,688 B `430cbc94…`；`DroidExtend.apk` 162,083 B `d34c8763…`；`dx-app-3.3.0.exe` 5,668,352 B `219a782a…`；`Stage17-AcceptanceReport-zh.md` 29,194 B `eab22738…`；`Stage17-AcceptanceReport-en.md` 31,359 B `187590a6…`；`Stage17-Evidence-and-Release.zip` 18,468,196 B `b1468560…`（完整哈希见发布页校验表与 `docs/evidence/stage17/release/release-record.md`）。
+- **CI**：发布提交的 `Rust CI` run [`50881730337`](https://github.com/Blank2007/DroidExtend/actions/runs/50881730337)（head `5232531`，03:33:48–03:37:33 +08）**completed success**，唯一 job `157054796257`「Rust baseline (fmt, clippy, test, xtask)」12 步全部 success（含 `xtask check` 的 `Result: PASS - 39 suites; 1492 passed; 0 failed; 4 ignored`），一次通过，无 fix-forward。
+- **发布后回填**：发布后仅回填 docs 侧（本报告 §5.2/§5.1/DoD、开发日志 §83.3、CHANGELOG §83.3、`docs/evidence/stage17/release/` 发布记录与 API/CI 记录）；`dist/` 发布快照、`notes-3.3.0.release.md`、`repo/` 源文件快照、`EVIDENCE-INDEX.md`/`SUMMARY.md`/`INVENTORY.txt`/`MANIFEST.sha256` 与 ZIP 均未改写。回填提交哈希见 `docs/evidence/stage17/release/release-record.md` §5。
 
 ### 5.3 升级与回滚
 
