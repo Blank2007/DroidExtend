@@ -38,7 +38,10 @@ use dx_display::types::{ApplyRequest, Position, VddStatus};
 use dx_display::DisplayBackend;
 use dx_input::auth::AuthMode;
 use dx_input::InjectMode;
-use dx_media::{BackendPreference, Codec, MediaCapture, MediaConfig, RateControl};
+use dx_media::{
+    detect_ddagrab_adapters, gpu_vendor, BackendPreference, Codec, EncoderKind, MediaCapture,
+    MediaConfig, MediaLog, RateControl,
+};
 use dx_protocol::touch::ScreenRect;
 use dx_session::capture::CaptureSource;
 use dx_session::keep_link::{AdbLinkManager, LinkManager};
@@ -63,7 +66,7 @@ use super::CliRun;
 /// patched at runtime with the real workspace version ([VERSION]) and this
 /// date. Update this constant together with the workspace version when
 /// cutting a release.
-pub const APP_DATE: &str = "2026-12-21";
+pub const APP_DATE: &str = "2026-12-22";
 /// Version of the privacy policy / terms document (persisted in settings).
 pub const PRIVACY_VERSION: &str = "1";
 /// Maximum number of log lines kept in memory.
@@ -415,6 +418,11 @@ struct Inner {
     display_target: Option<String>,
     stream_size: Option<(u32, u32)>,
     gpu: String,
+    /// Whether the startup "采集显卡: ..." log line has been written for the
+    /// current session (the capture GPU is only known once capture starts).
+    gpu_logged: bool,
+    /// GPUs found for the capture-GPU picker (`(adapter, GPU name)`).
+    gpu_choices: Vec<(u32, String)>,
     metrics: Metrics,
     driver: Value,
     session: Option<Arc<SessionHandle>>,
@@ -446,6 +454,9 @@ struct Shared {
     /// mouse-shape tracking, shell internals) are dropped from both the file
     /// log and the in-memory ring so the output matches the 2.x format.
     verbose: AtomicBool,
+    /// Latest `settings.touch`; read by the keep-link repair thread so it
+    /// rebuilds only the reverse tunnels that are actually needed (stage 17).
+    touch_flag: Arc<AtomicBool>,
 }
 
 fn lock_inner(shared: &Shared) -> MutexGuard<'_, Inner> {
@@ -474,6 +485,8 @@ impl Shared {
                 display_target: None,
                 stream_size: None,
                 gpu: String::new(),
+                gpu_logged: false,
+                gpu_choices: Vec::new(),
                 metrics: Metrics::default(),
                 driver: json!({"state": "unknown", "instance": "", "enabled": false}),
                 session: None,
@@ -492,6 +505,7 @@ impl Shared {
             cond: Condvar::new(),
             logger: None,
             verbose: AtomicBool::new(false),
+            touch_flag: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -686,6 +700,139 @@ impl EventSink for GuiSink {
     }
 }
 
+/// Parses the `capture_gpu` setting (`"<adapter>|<gpu name>"`, empty = auto).
+fn parse_capture_gpu(raw: &str) -> Option<(u32, String)> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let (adapter, name) = raw.split_once('|')?;
+    let adapter: u32 = adapter.trim().parse().ok()?;
+    Some((adapter, name.trim().to_string()))
+}
+
+/// Formats one capture-GPU choice value (`"<adapter>|<gpu name>"`).
+fn capture_gpu_value(adapter: u32, name: &str) -> String {
+    format!("{}|{}", adapter, name.trim())
+}
+
+/// Probes the GPUs usable for capture: native outputs first, then the cheap
+/// ddagrab adapter pass. Returns `(adapter, GPU name)` pairs; an empty list
+/// means only "Auto" is offered.
+fn probe_gpu_choices(root: &Path) -> Vec<(u32, String)> {
+    let mut choices: Vec<(u32, String)> = Vec::new();
+    let mut push = |adapter: u32, name: &str| {
+        let name = name.trim();
+        if name.is_empty() {
+            return;
+        }
+        if !choices
+            .iter()
+            .any(|(a, n)| *a == adapter && n.eq_ignore_ascii_case(name))
+        {
+            choices.push((adapter, name.to_string()));
+        }
+    };
+    let config = MediaConfig {
+        root: root.to_path_buf(),
+        ..MediaConfig::default()
+    };
+    let log: MediaLog = Arc::new(|_: &str| {});
+    let capture = MediaCapture::new(config, log, None);
+    if let Ok(outputs) = capture.list_native_outputs() {
+        for out in &outputs {
+            push(out.adapter, &out.gpu);
+        }
+    }
+    let ffmpeg = MediaConfig {
+        root: root.to_path_buf(),
+        ..MediaConfig::default()
+    }
+    .ffmpeg_exe_path();
+    if ffmpeg.is_file() {
+        for (adapter, name) in detect_ddagrab_adapters(&ffmpeg, Duration::from_millis(1200)) {
+            push(adapter, &name);
+        }
+    }
+    choices.sort_by_key(|(a, n)| (*a, n.to_lowercase()));
+    choices
+}
+
+/// Builds the capture-GPU dropdown items: "Auto" plus every probed GPU and the
+/// currently stored value (so a saved choice never disappears from the list).
+fn gpu_choice_list(lang: &str, choices: &[(u32, String)], current: &str) -> Vec<Value> {
+    let label = |adapter: u32, name: &str| {
+        if lang == "en" {
+            format!("GPU {adapter} · {name}")
+        } else {
+            format!("显卡 {adapter} · {name}")
+        }
+    };
+    let mut items: Vec<Value> =
+        vec![json!({"v": "", "label": pick(lang, "自动（推荐）", "Auto (recommended)")})];
+    let mut seen_current = current.is_empty();
+    for (adapter, name) in choices {
+        let value = capture_gpu_value(*adapter, name);
+        if value == current {
+            seen_current = true;
+        }
+        items.push(json!({"v": value, "label": label(*adapter, name)}));
+    }
+    if !seen_current {
+        if let Some((adapter, name)) = parse_capture_gpu(current) {
+            items.push(json!({"v": current, "label": label(adapter, &name)}));
+        }
+    }
+    items
+}
+
+/// Label shown on the main page for the capture GPU / capture mode the saved
+/// settings will use on the next start.
+fn capture_label_from_settings(
+    lang: &str,
+    settings: &Settings,
+    choices: &[(u32, String)],
+) -> String {
+    let kind = EncoderKind::from_encoder(&settings.encoder);
+    if !kind.is_hardware() || settings.backend == "gdigrab" {
+        return pick(lang, "gdigrab（软件采集）", "gdigrab (software)").to_string();
+    }
+    if let Some((adapter, name)) = parse_capture_gpu(&settings.capture_gpu) {
+        return choices
+            .iter()
+            .find(|(a, _)| *a == adapter)
+            .map_or(name, |(_, n)| n.clone());
+    }
+    if let Some(want) = kind.preferred_vendor() {
+        if let Some((_, name)) = choices.iter().find(|(_, n)| gpu_vendor(n) == want) {
+            return name.clone();
+        }
+    }
+    choices
+        .first()
+        .map_or_else(String::new, |(_, name)| name.clone())
+}
+
+/// Label for the capture mode of a running (or just-started) session: the
+/// reported GPU name when there is one, otherwise a mode label such as
+/// `gdigrab (software)` so a fallback never leaves a stale GPU name on screen.
+fn capture_label_from_live(lang: &str, gpu: Option<&str>, backend: Option<&str>) -> Option<String> {
+    if let Some(gpu) = gpu.map(str::trim).filter(|gpu| !gpu.is_empty()) {
+        return Some(gpu.to_string());
+    }
+    match backend.map(str::trim) {
+        Some("native") => Some(pick(lang, "原生采集", "Native capture").to_string()),
+        Some("ddagrab") => {
+            Some(pick(lang, "ddagrab（硬件采集）", "ddagrab (hardware)").to_string())
+        }
+        Some("gdigrab") => {
+            Some(pick(lang, "gdigrab（软件采集）", "gdigrab (software)").to_string())
+        }
+        Some(other) if !other.is_empty() => Some(other.to_string()),
+        _ => None,
+    }
+}
+
 // ----------------------------------------------------------------------------
 // backend
 // ----------------------------------------------------------------------------
@@ -747,6 +894,7 @@ impl GuiBackend {
         settings.install_apk = true;
         let verbose = settings.log_verbose;
         shared.verbose.store(verbose, Ordering::Relaxed);
+        shared.touch_flag.store(settings.touch, Ordering::Relaxed);
         if !headless {
             let logger = Logger::open(
                 resolver.log_path(),
@@ -770,6 +918,12 @@ impl GuiBackend {
         {
             let mut g = lock_inner(&shared);
             g.bitrate_mbps = settings.bitrate_mbps;
+            // Show the saved capture GPU / software fallback immediately; the
+            // background probe refreshes the label once adapter names arrive.
+            let label = capture_label_from_settings(lang, &settings, &g.gpu_choices);
+            if !label.is_empty() {
+                g.gpu = label;
+            }
         }
         let backend = Self {
             resolver,
@@ -880,11 +1034,91 @@ impl GuiBackend {
                 refresh_driver_locked(&mut g, &status);
             })
             .ok();
+        let ctx = self.ctx();
+        let stop = Arc::clone(&self.stop_probe);
+        thread::Builder::new()
+            .name("dx-gpu-probe".into())
+            .spawn(move || {
+                // Let the window and the first device probe settle first.
+                for _ in 0..12 {
+                    if stop.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    thread::sleep(Duration::from_millis(100));
+                }
+                // Probing starts ffmpeg processes; wait until no stream is
+                // starting or running so it cannot disturb the first frame.
+                loop {
+                    if stop.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let idle = {
+                        let g = lock_inner(&ctx.shared);
+                        !g.streaming && !g.busy
+                    };
+                    if idle {
+                        thread::sleep(Duration::from_millis(400));
+                        let still_idle = {
+                            let g = lock_inner(&ctx.shared);
+                            !g.streaming && !g.busy
+                        };
+                        if still_idle {
+                            break;
+                        }
+                    } else {
+                        thread::sleep(Duration::from_millis(500));
+                    }
+                }
+                let choices = probe_gpu_choices(&ctx.root);
+                if !choices.is_empty() && !stop.load(Ordering::Relaxed) {
+                    lock_inner(&ctx.shared).gpu_choices = choices;
+                }
+            })
+            .ok();
     }
 
     /// Stops the background probe thread.
     pub fn stop_background(&mut self) {
         self.stop_probe.store(true, Ordering::Relaxed);
+    }
+
+    /// Keeps the touch reverse tunnel (`tcp:27184`) in step with the live touch
+    /// server while streaming. With touch off no tunnel is kept: there is no
+    /// listener on the host, and the phone's input client writing into the dead
+    /// tunnel would stall the USB link for ~2 s on every tap (stage 17).
+    fn sync_touch_reverse(&mut self) {
+        if self.headless {
+            return;
+        }
+        let (streaming, serial) = {
+            let g = lock_inner(&self.shared);
+            (g.streaming, g.serial.clone())
+        };
+        let Some(serial) = serial.filter(|_| streaming) else {
+            return;
+        };
+        let Ok(adb) = Adb::new(AdbConfig::from_root(&self.root)) else {
+            return;
+        };
+        let cancel = CancelToken::new();
+        let result = if self.settings.touch {
+            adb.reverse(&serial, INPUT_PORT, INPUT_PORT, &cancel)
+        } else {
+            adb.reverse_remove(&serial, INPUT_PORT, &cancel)
+        };
+        if let Err(err) = result {
+            self.log(
+                "err",
+                &format!(
+                    "{}: {err}",
+                    pick(
+                        self.lang,
+                        "同步触摸端口转发失败",
+                        "Failed to sync the touch reverse tunnel"
+                    )
+                ),
+            );
+        }
     }
 }
 
@@ -1374,6 +1608,17 @@ impl GuiBackend {
             "auto" | "zh" | "en" => s.language.clone(),
             _ => "auto".to_string(),
         };
+        let capture_gpu = if s.capture_gpu.is_empty() {
+            String::new()
+        } else if parse_capture_gpu(&s.capture_gpu).is_some() {
+            s.capture_gpu.clone()
+        } else {
+            String::new()
+        };
+        let gpu_list = {
+            let g = lock_inner(&self.shared);
+            gpu_choice_list(lang, &g.gpu_choices, &capture_gpu)
+        };
         json!({
             "mode": if s.mode == "mirror" { "mirror" } else { "extend" },
             "res": res,
@@ -1398,6 +1643,8 @@ impl GuiBackend {
             "presetList": presets,
             "backend": be,
             "backendList": caption_list(&BACKENDS),
+            "captureGpu": capture_gpu,
+            "gpuList": gpu_list,
             "position": pos,
             "positionList": caption_list(&POSITIONS),
             "posX": s.pos_x,
@@ -1572,6 +1819,21 @@ impl GuiBackend {
                     }
                     _ => false,
                 },
+                "captureGpu" => match value_string(value) {
+                    Some(text) => {
+                        let text = text.trim();
+                        if text.is_empty() {
+                            s.capture_gpu.clear();
+                            true
+                        } else if let Some((adapter, name)) = parse_capture_gpu(text) {
+                            s.capture_gpu = capture_gpu_value(adapter, &name);
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    None => false,
+                },
                 "position" => match value_string(value) {
                     Some(text)
                         if POSITIONS.iter().any(|(v, _, _)| *v == text)
@@ -1680,7 +1942,34 @@ impl GuiBackend {
         if !self.save_now() {
             return false;
         }
+        if field == "captureGpu" {
+            let text = if self.settings.capture_gpu.is_empty() {
+                pick(self.lang, "自动", "Auto").to_string()
+            } else {
+                parse_capture_gpu(&self.settings.capture_gpu).map_or_else(
+                    || self.settings.capture_gpu.clone(),
+                    |(adapter, name)| {
+                        if self.lang == "en" {
+                            format!("GPU {adapter} ({name})")
+                        } else {
+                            format!("显卡 {adapter}（{name}）")
+                        }
+                    },
+                )
+            };
+            self.log(
+                "info",
+                &format!(
+                    "{}：{}（下次开始投屏生效）",
+                    pick(self.lang, "采集显卡", "Capture GPU"),
+                    text
+                ),
+            );
+        }
         if field == "touch" && self.settings.touch != previous_touch {
+            self.shared
+                .touch_flag
+                .store(self.settings.touch, Ordering::Relaxed);
             let handle = { lock_inner(&self.shared).session.clone() };
             if let Some(handle) = handle {
                 match handle.set_touch(self.settings.touch) {
@@ -1691,6 +1980,7 @@ impl GuiBackend {
                             "触控已关闭。"
                         };
                         self.log("info", msg);
+                        self.sync_touch_reverse();
                     }
                     Err(err) => self.log("err", &format!("切换触控失败: {err}")),
                 }
@@ -2516,6 +2806,7 @@ fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings) -> bool {
         }
         g.busy = true;
         g.auto_cancel = true;
+        g.gpu_logged = false;
         g.stat = "connecting";
         g.note.clear();
         g.fatal = None;
@@ -2527,6 +2818,13 @@ fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings) -> bool {
 fn start_worker(ctx: Ctx, settings: Settings) {
     match build_session(&ctx, &settings) {
         Ok((handle, target, serial, stream_w, stream_h)) => {
+            let capture_label = handle.snapshot().ok().and_then(|s| {
+                capture_label_from_live(
+                    ctx.lang,
+                    s.capture.gpu.as_deref(),
+                    s.capture.backend.as_deref(),
+                )
+            });
             let closing = {
                 let mut g = lock_inner(&ctx.shared);
                 if g.closing {
@@ -2542,12 +2840,19 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                     g.display = target.clone();
                     g.display_target = Some(target.clone());
                     g.stream_size = Some((stream_w, stream_h));
+                    if let Some(label) = &capture_label {
+                        g.gpu = label.clone();
+                        g.gpu_logged = true;
+                    }
                     false
                 }
             };
             if closing {
                 ctx.log("info", "窗口正在关闭，取消本次投屏。");
                 return;
+            }
+            if let Some(label) = &capture_label {
+                ctx.log("info", &format!("采集显卡: {label}"));
             }
             let _ = dx_display::selfheal::write_marker(&ctx.data_dir, &ctx.root);
             ctx.log(
@@ -2624,11 +2929,15 @@ fn build_session(
         "info",
         pick(ctx.lang, "准备手机端 App…", "Preparing the phone app..."),
     );
+    ctx.shared
+        .touch_flag
+        .store(settings.touch, Ordering::Relaxed);
     let mut prompt = GuiPrompt { ctx: ctx.clone() };
     let sink = GuiSink { ctx: ctx.clone() };
     let options = PrepareOptions {
         host_port: HOST_PORT,
         touch_port: INPUT_PORT,
+        touch_enabled: settings.touch,
         reinstall: settings.reinstall_apk,
         auto_launch: true,
         package: DEFAULT_PACKAGE.to_string(),
@@ -2664,6 +2973,7 @@ fn build_session(
     };
     let quality = settings.quality.min(51) as u8;
     let note = quality_note(&encoder, &rc_str, settings.quality, bitrate, None);
+    let capture_adapter = parse_capture_gpu(&settings.capture_gpu).map(|(adapter, _)| adapter);
     let media_config = MediaConfig {
         root: ctx.root.clone(),
         backend: backend_pref,
@@ -2679,6 +2989,8 @@ fn build_session(
         bitrate_mbps: bitrate,
         preset: Some(settings.preset.clone()),
         draw_mouse: settings.draw_mouse,
+        adapter: capture_adapter,
+        dda_adapter: capture_adapter,
         ..MediaConfig::default()
     };
     let media_log: dx_media::MediaLog = {
@@ -2692,11 +3004,10 @@ fn build_session(
         Arc::new(move |line: &str| ctx.log("info", line))
     };
     let link_adb = ctx.adb()?;
-    let link: Option<Arc<dyn LinkManager>> = Some(Arc::new(AdbLinkManager::new(
-        link_adb,
-        Some(serial.clone()),
-        Arc::clone(&log_sink),
-    )));
+    let link: Option<Arc<dyn LinkManager>> = Some(Arc::new(
+        AdbLinkManager::new(link_adb, Some(serial.clone()), Arc::clone(&log_sink))
+            .with_touch_flag(Arc::clone(&ctx.shared.touch_flag)),
+    ));
     let deps = SessionDeps {
         capture,
         link,
@@ -2752,6 +3063,17 @@ fn stop_blocking(ctx: &Ctx) {
             Err(err) => ctx.log("err", &format!("停止时出错: {err}")),
         }
         drop(handle);
+    }
+    // The touch server is down once the session stops; drop its reverse tunnel
+    // too so no stray tunnel can stall the USB link while idle (stage 17).
+    if !ctx.headless {
+        let serial = { lock_inner(&ctx.shared).serial.clone() };
+        if let Some(serial) = serial {
+            if let Ok(adb) = ctx.adb() {
+                let cancel = CancelToken::new();
+                let _ = adb.reverse_remove(&serial, INPUT_PORT, &cancel);
+            }
+        }
     }
     let display = ctx.display();
     let mut lines: Vec<String> = Vec::new();
@@ -3220,6 +3542,7 @@ fn task_install_apk(ctx: Ctx) {
             reinstall: true,
             auto_launch: true,
             approve_on_timeout: true,
+            touch_enabled: ctx.shared.touch_flag.load(Ordering::Relaxed),
             ..PrepareOptions::default()
         };
         prepare_device(&adb, &device.serial, &options, &mut prompt, &sink, &cancel)
@@ -3408,7 +3731,45 @@ impl HostBackend for GuiBackend {
             g.bitrate_mbps = self.settings.bitrate_mbps;
         }
         self.pump_bitrate_cap();
+        // Live session metrics for the main-page cards (2.x wording: capture
+        // fps, send Mbps, phone shown fps and on-screen latency; "-" when no
+        // session is running or the phone stats are stale).
         let lang = self.lang;
+        let live_session = { lock_inner(&self.shared).session.clone() };
+        let (live_metrics, live_label) = match live_session {
+            Some(handle) => match handle.snapshot() {
+                Ok(snap) => {
+                    let fresh_stats = snap
+                        .client
+                        .stats
+                        .as_ref()
+                        .filter(|_| snap.client.stats_age_ms.is_some_and(|age| age < 6000));
+                    (
+                        Metrics {
+                            cap: format!("{:.0}", snap.capture_fps),
+                            send: format!("{:.1}", snap.capture_mbps),
+                            phone: fresh_stats
+                                .map_or_else(|| "-".to_string(), |s| format!("{:.0}", s.shown_fps)),
+                            lat: fresh_stats.map_or_else(
+                                || "-".to_string(),
+                                |s| format!("{:.0}", s.latency_ms),
+                            ),
+                        },
+                        capture_label_from_live(
+                            lang,
+                            snap.capture.gpu.as_deref(),
+                            snap.capture.backend.as_deref(),
+                        ),
+                    )
+                }
+                Err(_) => (Metrics::default(), None),
+            },
+            None => (Metrics::default(), None),
+        };
+        let log_gpu = live_label
+            .as_deref()
+            .filter(|_| !lock_inner(&self.shared).gpu_logged)
+            .map(str::to_string);
         let stat = {
             let g = lock_inner(&self.shared);
             g.stat
@@ -3424,8 +3785,20 @@ impl HostBackend for GuiBackend {
         let summary = self.summary();
         let form = self.form_value();
         let terms = self.terms_pending();
-        let g = lock_inner(&self.shared);
-        json!({
+        let mut g = lock_inner(&self.shared);
+        g.metrics = live_metrics;
+        if let Some(label) = live_label {
+            g.gpu = label;
+        } else {
+            // Idle: mirror the saved capture GPU / software fallback so the
+            // main page follows a settings change right away (empty while an
+            // Auto hardware choice has no probed GPU name yet).
+            g.gpu = capture_label_from_settings(lang, &self.settings, &g.gpu_choices);
+        }
+        if log_gpu.is_some() {
+            g.gpu_logged = true;
+        }
+        let snap_json = json!({
             "stat": stat,
             "statText": stat_text,
             "dot": g.dot,
@@ -3459,7 +3832,12 @@ impl HostBackend for GuiBackend {
                 "payload": a.payload,
                 "answer": a.answer,
             })),
-        })
+        });
+        drop(g);
+        if let Some(gpu) = log_gpu {
+            self.log("info", &format!("采集显卡: {gpu}"));
+        }
+        snap_json
     }
 
     fn logs(&mut self, since: u64) -> Value {
@@ -4551,5 +4929,59 @@ mod tests {
             &format!("Task To Run: {cmd}\n"),
             exe
         ));
+    }
+
+    #[test]
+    fn capture_gpu_setting_roundtrips_adapter_and_name() {
+        assert_eq!(parse_capture_gpu(""), None);
+        assert_eq!(parse_capture_gpu("   "), None);
+        assert_eq!(parse_capture_gpu("auto"), None);
+        assert_eq!(parse_capture_gpu("0"), None);
+        assert_eq!(parse_capture_gpu("|NVIDIA"), None);
+        assert_eq!(parse_capture_gpu("x|NVIDIA"), None);
+        assert_eq!(
+            parse_capture_gpu(" 1 | AMD Radeon(TM) 610M "),
+            Some((1, "AMD Radeon(TM) 610M".to_string()))
+        );
+        let value = capture_gpu_value(0, " NVIDIA GeForce RTX 5070 Laptop GPU ");
+        assert_eq!(value, "0|NVIDIA GeForce RTX 5070 Laptop GPU");
+        assert_eq!(
+            parse_capture_gpu(&value),
+            Some((0, "NVIDIA GeForce RTX 5070 Laptop GPU".to_string()))
+        );
+    }
+
+    #[test]
+    fn gpu_choice_list_offsets_auto_and_keeps_a_saved_choice_visible() {
+        let choices = vec![
+            (0, "NVIDIA GeForce RTX 5070 Laptop GPU".to_string()),
+            (1, "AMD Radeon(TM) 610M".to_string()),
+        ];
+        let zh = gpu_choice_list("zh", &choices, "");
+        assert_eq!(zh.len(), 3);
+        assert_eq!(zh[0]["v"], json!(""));
+        assert_eq!(zh[0]["label"], json!("自动（推荐）"));
+        assert_eq!(zh[1]["v"], json!("0|NVIDIA GeForce RTX 5070 Laptop GPU"));
+        assert_eq!(
+            zh[1]["label"],
+            json!("显卡 0 · NVIDIA GeForce RTX 5070 Laptop GPU")
+        );
+        assert_eq!(zh[2]["v"], json!("1|AMD Radeon(TM) 610M"));
+        assert_eq!(zh[2]["label"], json!("显卡 1 · AMD Radeon(TM) 610M"));
+        let en = gpu_choice_list("en", &choices, "1|AMD Radeon(TM) 610M");
+        assert_eq!(en.len(), 3);
+        assert_eq!(en[0]["label"], json!("Auto (recommended)"));
+        assert_eq!(en[2]["label"], json!("GPU 1 · AMD Radeon(TM) 610M"));
+        // A saved GPU that is not in the probed list (unplugged, or the
+        // probe has not finished yet) stays selectable instead of silently
+        // falling back to Auto.
+        let saved = gpu_choice_list("zh", &choices[..1], "1|AMD Radeon(TM) 610M");
+        assert_eq!(saved.len(), 3);
+        assert_eq!(saved[2]["v"], json!("1|AMD Radeon(TM) 610M"));
+        assert_eq!(saved[2]["label"], json!("显卡 1 · AMD Radeon(TM) 610M"));
+        // An empty probe list still yields just the Auto entry.
+        let empty = gpu_choice_list("zh", &[], "");
+        assert_eq!(empty.len(), 1);
+        assert_eq!(empty[0]["v"], json!(""));
     }
 }

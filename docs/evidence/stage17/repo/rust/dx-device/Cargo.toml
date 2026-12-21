@@ -1,0 +1,15 @@
+[package]
+name = "dx-device"
+description = "ADB subprocess management, device discovery, reverse mappings, APK install/update checks and USB/HDC diagnostics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+dx-core = { path = "../dx-core" }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+
+[lints]
+workspace = true

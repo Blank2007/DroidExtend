@@ -3,8 +3,9 @@
 //! [`prepare_device`] ties the stage-2 building blocks together in the order the
 //! host needs before streaming can start:
 //!
-//! 1. validate the serial and configure the two owned `adb reverse` mappings
-//!    (host and touch input);
+//! 1. validate the serial and configure the owned `adb reverse` mappings: the
+//!    video port always, the touch-input port only while `touch_enabled`
+//!    (when it is off, a stale touch tunnel is removed first);
 //! 2. let [`crate::apk::prepare_apk`] decide whether the bundled APK must be
 //!    installed (a missing APK or a declined update is not an error);
 //! 3. optionally force-stop and start the phone app, with a short cancelable
@@ -25,7 +26,7 @@ use crate::messages::{
     adb_no_answer, prepare_cancelled, reverse_transport_failed, DeviceEvent, DeviceFailure,
     EventSink, LocalizedMessage,
 };
-use crate::reverse::{ensure_reverse, ReverseMapping, ReverseReport};
+use crate::reverse::{ensure_reverse, session_reverse_mappings, ReverseReport};
 use crate::transport::CancelToken;
 use crate::{DEFAULT_COMPONENT, DEFAULT_PACKAGE, HOST_PORT, INPUT_PORT};
 
@@ -42,6 +43,12 @@ pub struct PrepareOptions {
     pub host_port: u16,
     /// TCP port used for the touch-input reverse mapping.
     pub touch_port: u16,
+    /// Whether the touch-input reverse mapping is maintained.
+    ///
+    /// Defaults to `true` to preserve the legacy two-tunnel behaviour. When
+    /// `false` only the video mapping is created and any stale touch tunnel is
+    /// removed before [`ensure_reverse`] runs.
+    pub touch_enabled: bool,
     /// Reinstall the APK even when the installed version looks current.
     pub reinstall: bool,
     /// Force-stop and start the phone app after the APK step.
@@ -61,6 +68,7 @@ impl Default for PrepareOptions {
         Self {
             host_port: HOST_PORT,
             touch_port: INPUT_PORT,
+            touch_enabled: true,
             reinstall: false,
             auto_launch: true,
             package: DEFAULT_PACKAGE.to_string(),
@@ -89,7 +97,7 @@ pub struct LaunchReport {
 pub struct PrepareOutcome {
     /// Serial of the prepared device.
     pub serial: String,
-    /// Result of the two owned reverse mappings.
+    /// Result of the owned reverse mappings.
     pub reverse: ReverseReport,
     /// Result of the APK check/install step.
     pub apk: ApkPrepReport,
@@ -170,16 +178,16 @@ pub fn prepare_device(
         return Err(cancelled_failure());
     }
 
-    let mappings = [
-        ReverseMapping {
-            remote: options.host_port,
-            local: options.host_port,
-        },
-        ReverseMapping {
-            remote: options.touch_port,
-            local: options.touch_port,
-        },
-    ];
+    if !options.touch_enabled {
+        // Best-effort cleanup of a stale touch tunnel left by an earlier
+        // session or by the legacy always-on behaviour: a non-zero exit code
+        // (nothing to remove) is fine, but transport errors and cancellation
+        // propagate exactly like `ensure_reverse` failures below.
+        adb.reverse_remove(serial, options.touch_port, cancel)
+            .map_err(|err| transport_failure(TransportStage::Reverse, err))?;
+    }
+    let mappings =
+        session_reverse_mappings(options.host_port, options.touch_port, options.touch_enabled);
     let reverse = ensure_reverse(adb, serial, &mappings, sink, cancel)
         .map_err(|err| transport_failure(TransportStage::Reverse, err))?;
 
@@ -238,4 +246,171 @@ pub fn prepare_device(
         apk,
         launch,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::adb::AdbConfig;
+    use crate::apk::{ApkOutcome, PromptOutcome, UpdateOffer};
+    use crate::messages::CollectingSink;
+    use crate::transport::{FakeReply, FakeTransport};
+    use dx_core::i18n::Language;
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    /// Prompt that never answers; these tests never reach the update question.
+    struct UnavailablePrompt;
+
+    impl UpdatePrompt for UnavailablePrompt {
+        fn confirm(&mut self, _offer: &UpdateOffer) -> PromptOutcome {
+            PromptOutcome::Unavailable
+        }
+    }
+
+    fn fake_adb(replies: Vec<FakeReply>) -> (Adb, FakeTransport) {
+        let fake = FakeTransport::new(replies);
+        let adb = Adb::with_transport(
+            Arc::new(fake.clone()),
+            PathBuf::from("tools").join("adb.exe"),
+            AdbConfig::from_root("dx-test-root"),
+        );
+        (adb, fake)
+    }
+
+    fn output(code: Option<i32>, text: &str) -> FakeReply {
+        FakeReply::Output {
+            code,
+            text: text.to_string(),
+        }
+    }
+
+    fn args(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_string()).collect()
+    }
+
+    fn prepare_options(touch_enabled: bool) -> PrepareOptions {
+        PrepareOptions {
+            auto_launch: false,
+            touch_enabled,
+            ..PrepareOptions::default()
+        }
+    }
+
+    #[test]
+    fn default_options_keep_touch_mapping_enabled() {
+        assert!(PrepareOptions::default().touch_enabled);
+    }
+
+    #[test]
+    fn prepare_device_with_touch_disabled_only_maps_host_port() {
+        let (adb, fake) = fake_adb(vec![
+            output(Some(1), "error: no such reverse"),
+            output(Some(0), ""),
+            output(Some(0), ""),
+        ]);
+        let options = prepare_options(false);
+        let sink = CollectingSink::new();
+        let cancel = CancelToken::new();
+        let outcome = prepare_device(
+            &adb,
+            "SER",
+            &options,
+            &mut UnavailablePrompt,
+            &sink,
+            &cancel,
+        )
+        .expect("prepare_device");
+        assert_eq!(
+            fake.call_args(),
+            vec![
+                args(&["-s", "SER", "reverse", "--remove", "tcp:27184"]),
+                args(&["-s", "SER", "reverse", "--remove", "tcp:27183"]),
+                args(&["-s", "SER", "reverse", "tcp:27183", "tcp:27183"]),
+            ]
+        );
+        assert_eq!(outcome.reverse.attempts.len(), 1);
+        assert_eq!(outcome.reverse.attempts[0].mapping.remote, HOST_PORT);
+        assert_eq!(outcome.reverse.attempts[0].mapping.local, HOST_PORT);
+        assert!(outcome.reverse.all_ok());
+        assert_eq!(outcome.apk.outcome, ApkOutcome::NoApkFile);
+        assert!(outcome.launch.is_none());
+        let attempts: Vec<DeviceEvent> = sink
+            .events()
+            .into_iter()
+            .filter(|event| matches!(event, DeviceEvent::ReverseAttempt { .. }))
+            .collect();
+        assert_eq!(
+            attempts,
+            vec![DeviceEvent::ReverseAttempt {
+                remote: HOST_PORT,
+                local: HOST_PORT,
+                rc: Some(0),
+                touch: false,
+            }]
+        );
+        assert_eq!(fake.remaining(), 0);
+    }
+
+    #[test]
+    fn prepare_device_with_touch_enabled_maps_both_ports() {
+        let (adb, fake) = fake_adb(vec![
+            output(Some(0), ""),
+            output(Some(0), ""),
+            output(Some(0), ""),
+            output(Some(0), ""),
+        ]);
+        let options = prepare_options(true);
+        let sink = CollectingSink::new();
+        let cancel = CancelToken::new();
+        let outcome = prepare_device(
+            &adb,
+            "SER",
+            &options,
+            &mut UnavailablePrompt,
+            &sink,
+            &cancel,
+        )
+        .expect("prepare_device");
+        assert_eq!(
+            fake.call_args(),
+            vec![
+                args(&["-s", "SER", "reverse", "--remove", "tcp:27183"]),
+                args(&["-s", "SER", "reverse", "tcp:27183", "tcp:27183"]),
+                args(&["-s", "SER", "reverse", "--remove", "tcp:27184"]),
+                args(&["-s", "SER", "reverse", "tcp:27184", "tcp:27184"]),
+            ]
+        );
+        assert_eq!(outcome.reverse.attempts.len(), 2);
+        assert!(outcome.reverse.all_ok());
+        assert_eq!(fake.remaining(), 0);
+    }
+
+    #[test]
+    fn prepare_device_propagates_touch_cleanup_transport_failure() {
+        let (adb, fake) = fake_adb(vec![FakeReply::Adb("boom".to_string())]);
+        let options = prepare_options(false);
+        let sink = CollectingSink::new();
+        let cancel = CancelToken::new();
+        let failure = prepare_device(
+            &adb,
+            "SER",
+            &options,
+            &mut UnavailablePrompt,
+            &sink,
+            &cancel,
+        )
+        .expect_err("transport error must propagate");
+        assert_eq!(
+            failure.text(Language::Auto),
+            "adb 转发失败：adb failed: boom"
+        );
+        let calls = fake.call_args();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(
+            calls[0],
+            args(&["-s", "SER", "reverse", "--remove", "tcp:27184"])
+        );
+        assert!(sink.events().is_empty());
+    }
 }

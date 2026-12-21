@@ -1,0 +1,19 @@
+[package]
+name = "dx-session"
+description = "Session state machine, StreamServer, keep-link handling, capture watchdog and orchestration of display/device/media/input"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+dx-protocol = { path = "../dx-protocol" }
+dx-device = { path = "../dx-device" }
+dx-display = { path = "../dx-display" }
+dx-media = { path = "../dx-media" }
+dx-input = { path = "../dx-input" }
+dx-core = { path = "../dx-core" }
+
+[lints]
+workspace = true

@@ -4,7 +4,8 @@
 //! schema (ADR-005):
 //!
 //! - The 44 frozen keys keep their names, types, defaults and semantics; theme,
-//!   auto_extra, log_verbose and schema_version are added, giving 48 known keys.
+//!   auto_extra, log_verbose, capture_gpu and schema_version are added, giving 49
+//!   known keys.
 //! - Schema v1 parsing is strict: booleans accept only JSON true/false,
 //!   integers only JSON integers (no floats, strings or booleans) and strings only
 //!   JSON strings. Wrong types and out-of-range or invalid enum values fall back
@@ -105,9 +106,9 @@ pub const FROZEN_KEYS: [&str; 44] = [
     "update_offered",
 ];
 
-/// All 48 keys known to schema v1: schema_version, the 44 frozen keys, and
-/// the restored theme, auto_extra and log_verbose keys.
-pub const KNOWN_KEYS: [&str; 48] = [
+/// All 49 keys known to schema v1: schema_version, the 44 frozen keys, and
+/// the restored theme, auto_extra, log_verbose and capture_gpu keys.
+pub const KNOWN_KEYS: [&str; 49] = [
     "schema_version",
     "width",
     "height",
@@ -119,6 +120,7 @@ pub const KNOWN_KEYS: [&str; 48] = [
     "encoder",
     "preset",
     "backend",
+    "capture_gpu",
     "position",
     "mode",
     "draw_mouse",
@@ -239,6 +241,8 @@ pub struct Settings {
     pub preset: String,
     /// Capture backend: auto, native, ffmpeg, ddagrab or gdigrab (default auto).
     pub backend: String,
+    /// Selected capture GPU as `<adapter>|<gpu name>`; empty means automatic.
+    pub capture_gpu: String,
     /// Virtual display position: right, left, above, below or custom (default right).
     pub position: String,
     /// Display mode: extend or mirror (default extend).
@@ -311,6 +315,7 @@ impl Settings {
             encoder: "h264_nvenc".to_string(),
             preset: "p4".to_string(),
             backend: "auto".to_string(),
+            capture_gpu: String::new(),
             position: "right".to_string(),
             mode: "extend".to_string(),
             vdd_off_mode: "deep".to_string(),
@@ -328,7 +333,7 @@ impl Settings {
         }
     }
 
-    /// Serialize the settings into a JSON object containing all 48 known keys
+    /// Serialize the settings into a JSON object containing all 49 known keys
     /// plus every unknown key from Settings::extra. Known fields override
     /// same-named entries in extra; object keys are sorted lexicographically.
     #[must_use]
@@ -390,6 +395,10 @@ impl Settings {
         map.insert("encoder".to_string(), Value::String(self.encoder.clone()));
         map.insert("preset".to_string(), Value::String(self.preset.clone()));
         map.insert("backend".to_string(), Value::String(self.backend.clone()));
+        map.insert(
+            "capture_gpu".to_string(),
+            Value::String(self.capture_gpu.clone()),
+        );
         map.insert("position".to_string(), Value::String(self.position.clone()));
         map.insert("mode".to_string(), Value::String(self.mode.clone()));
         map.insert(
@@ -1075,6 +1084,8 @@ pub fn parse_settings_value(value: &Value) -> Result<SettingsParse> {
         &[],
         &mut issues,
     );
+    settings.capture_gpu =
+        parse_plain_string_field("capture_gpu", get("capture_gpu"), "", &mut issues);
     settings.position = parse_enum_field(
         "position",
         get("position"),
@@ -1686,7 +1697,7 @@ mod tests {
     }
 
     #[test]
-    fn defaults_have_all_48_keys_and_expected_values() {
+    fn defaults_have_all_49_keys_and_expected_values() {
         let settings = Settings::defaults();
         assert_eq!(settings, Settings::default());
         assert_eq!(settings.schema_version, SCHEMA_VERSION);
@@ -1725,6 +1736,7 @@ mod tests {
         assert_eq!(settings.encoder, "h264_nvenc");
         assert_eq!(settings.preset, "p4");
         assert_eq!(settings.backend, "auto");
+        assert_eq!(settings.capture_gpu, "");
         assert_eq!(settings.position, "right");
         assert_eq!(settings.mode, "extend");
         assert_eq!(settings.vdd_off_mode, "deep");
@@ -1742,7 +1754,7 @@ mod tests {
 
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 48);
+        assert_eq!(object.len(), 49);
         let keys: Vec<&str> = object.keys().map(String::as_str).collect();
         let mut expected: Vec<&str> = KNOWN_KEYS.to_vec();
         expected.sort_unstable();
@@ -1753,7 +1765,7 @@ mod tests {
     fn constants_match_contract() {
         assert_eq!(SCHEMA_VERSION, 1);
         assert_eq!(FROZEN_KEYS.len(), 44);
-        assert_eq!(KNOWN_KEYS.len(), 48);
+        assert_eq!(KNOWN_KEYS.len(), 49);
         assert_eq!(
             SESSION_ONLY_KEYS,
             ["spatial_aq", "gop", "monitor", "auto_launch"]
@@ -1769,8 +1781,14 @@ mod tests {
         let mut known_sorted = KNOWN_KEYS.to_vec();
         known_sorted.sort_unstable();
         known_sorted.dedup();
-        assert_eq!(known_sorted.len(), 48);
-        for extra in ["schema_version", "theme", "auto_extra", "log_verbose"] {
+        assert_eq!(known_sorted.len(), 49);
+        for extra in [
+            "schema_version",
+            "theme",
+            "auto_extra",
+            "log_verbose",
+            "capture_gpu",
+        ] {
             assert!(KNOWN_KEYS.contains(&extra));
             assert!(!FROZEN_KEYS.contains(&extra));
         }
@@ -1793,7 +1811,7 @@ mod tests {
             .insert("aaa_future".to_string(), Value::String("保留".to_string()));
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 50);
+        assert_eq!(object.len(), 51);
         assert_eq!(object.get("width"), Some(&Value::from(1280)));
         assert_eq!(
             object.get("aaa_future"),
@@ -1857,7 +1875,7 @@ mod tests {
         assert_eq!(settings.pos_y, 45);
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 48);
+        assert_eq!(object.len(), 49);
         for (key, expected) in fixture_object {
             assert_eq!(object.get(key), Some(expected), "fixture key {key}");
         }
@@ -2997,7 +3015,7 @@ mod tests {
         assert!(object.contains_key("schema_version"));
         assert!(object.contains_key("theme"));
         assert!(object.contains_key("auto_extra"));
-        assert_eq!(object.len(), 48);
+        assert_eq!(object.len(), 49);
     }
 
     #[test]

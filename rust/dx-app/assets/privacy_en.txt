@@ -25,5 +25,5 @@ DroidExtend turns an Android phone or tablet into a second Windows monitor over 
 
 5. Licence
 
-This program is open source under the MIT licence. Third-party notices are in 第三方组件许可.txt next to the program.
+This program is released under the MITNC-1.0 (MIT + NO CLAUDE) licence: source-available, not OSI-approved open source; everyone except Anthropic, PBC and its affiliates may use, modify and redistribute it. The full text is in LICENSE next to the program; third-party notices are in 第三方组件许可.txt.
 Choosing "Agree and continue" means you have read, understood and accept all of the above.

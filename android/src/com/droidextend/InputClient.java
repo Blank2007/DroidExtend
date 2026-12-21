@@ -242,6 +242,12 @@ public class InputClient {
                     } else {
                         retryAt = System.currentTimeMillis() + REFUSED_RETRY_MS;
                     }
+                    if (attempt.socket == null) {
+                        // Nothing is listening (touch control off, or the
+                        // tunnel is down). Taps recorded now would be replayed
+                        // much later when the channel returns; drop them.
+                        queue.clear();
+                    }
                 }
                 continue;
             }
@@ -283,6 +289,10 @@ public class InputClient {
                 synchronized (lock) {
                     if (socket == current) {
                         closeQuietly();
+                        // The batch never landed; anything queued while the
+                        // write was in flight is stale too, so do not replay it
+                        // after reconnecting.
+                        queue.clear();
                     }
                 }
                 continue;

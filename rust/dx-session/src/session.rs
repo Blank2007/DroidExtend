@@ -312,6 +312,8 @@ pub struct CaptureSnapshot {
     pub active: bool,
     /// Last known backend name.
     pub backend: Option<String>,
+    /// GPU name that produced the captured frames, when known.
+    pub gpu: Option<String>,
     /// Current width.
     pub width: u32,
     /// Current height.
@@ -1713,6 +1715,7 @@ impl Supervisor {
             capture: CaptureSnapshot {
                 active: self.capture_active,
                 backend: capture_backend,
+                gpu: self.capture.gpu_used(),
                 width,
                 height,
                 fps: self.capture_fps,

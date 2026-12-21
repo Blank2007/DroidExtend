@@ -160,4 +160,4 @@ DroidExtend workspace
 
 ## Licence
 
-Like the rest of the repository, MIT (see `../LICENSE`).
+Like the rest of the repository, MITNC-1.0 (MIT + NO CLAUDE) (see `../LICENSE`; source-available, not OSI-approved open source, with Anthropic, PBC and its affiliates excluded from the grant).

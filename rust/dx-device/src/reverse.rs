@@ -36,6 +36,36 @@ pub const DEFAULT_REVERSE_MAPPINGS: [ReverseMapping; 2] = [
     },
 ];
 
+/// Reverse mappings for one session: the video port always, and the touch
+/// input port only while touch input is enabled.
+///
+/// The video mapping `host_port -> host_port` is always present. When `touch`
+/// is `true` the touch mapping `touch_port -> touch_port` is appended, unless
+/// `touch_port == host_port` (the single video mapping already covers it).
+///
+/// Keeping the touch tunnel closed while touch input is off avoids the phone's
+/// InputClient connecting through a stale `adb reverse tcp:<touch_port>` to a
+/// host port nobody listens on; each such connect/write stalls the USB
+/// transport for about two seconds.
+#[must_use]
+pub fn session_reverse_mappings(
+    host_port: u16,
+    touch_port: u16,
+    touch: bool,
+) -> Vec<ReverseMapping> {
+    let mut mappings = vec![ReverseMapping {
+        remote: host_port,
+        local: host_port,
+    }];
+    if touch && touch_port != host_port {
+        mappings.push(ReverseMapping {
+            remote: touch_port,
+            local: touch_port,
+        });
+    }
+    mappings
+}
+
 /// Outcome of one mapping attempt in [`ensure_reverse`].
 #[derive(Debug, Clone)]
 pub struct ReverseAttempt {
@@ -691,5 +721,56 @@ mod tests {
         let err = remove_own_reverse(&adb, "", &sink, &cancel).expect_err("empty serial must fail");
         assert!(matches!(err, DxError::InvalidInput(_)), "{err:?}");
         assert!(fake.calls().is_empty());
+    }
+
+    #[test]
+    fn session_mappings_follow_touch_flag() {
+        assert_eq!(
+            session_reverse_mappings(HOST_PORT, INPUT_PORT, true),
+            DEFAULT_REVERSE_MAPPINGS.to_vec()
+        );
+        assert_eq!(
+            session_reverse_mappings(HOST_PORT, INPUT_PORT, false),
+            vec![ReverseMapping {
+                remote: HOST_PORT,
+                local: HOST_PORT,
+            }]
+        );
+        assert_eq!(
+            session_reverse_mappings(28001, 28002, true),
+            vec![
+                ReverseMapping {
+                    remote: 28001,
+                    local: 28001,
+                },
+                ReverseMapping {
+                    remote: 28002,
+                    local: 28002,
+                },
+            ]
+        );
+        assert_eq!(
+            session_reverse_mappings(28001, 28002, false),
+            vec![ReverseMapping {
+                remote: 28001,
+                local: 28001,
+            }]
+        );
+    }
+
+    #[test]
+    fn session_mappings_do_not_duplicate_equal_ports() {
+        let only_host = vec![ReverseMapping {
+            remote: HOST_PORT,
+            local: HOST_PORT,
+        }];
+        assert_eq!(
+            session_reverse_mappings(HOST_PORT, HOST_PORT, true),
+            only_host
+        );
+        assert_eq!(
+            session_reverse_mappings(HOST_PORT, HOST_PORT, false),
+            only_host
+        );
     }
 }

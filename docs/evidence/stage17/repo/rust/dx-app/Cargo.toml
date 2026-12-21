@@ -1,0 +1,22 @@
+[package]
+name = "dx-app"
+description = "Application entry point, startup order, composition root and the lightweight --fix-display binary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+dx-shell = { path = "../dx-shell" }
+dx-session = { path = "../dx-session" }
+dx-media = { path = "../dx-media" }
+dx-input = { path = "../dx-input" }
+dx-update = { path = "../dx-update" }
+dx-display = { path = "../dx-display" }
+dx-device = { path = "../dx-device" }
+dx-protocol = { path = "../dx-protocol" }
+dx-core = { path = "../dx-core" }
+
+[lints]
+workspace = true

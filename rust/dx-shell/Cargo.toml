@@ -4,7 +4,7 @@ description = "Win32 window and message loop, WebView2 hosting, embedded fronten
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license-file.workspace = true
 publish.workspace = true
 
 [dependencies]

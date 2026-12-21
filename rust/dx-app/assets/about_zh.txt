@@ -9,6 +9,8 @@ DroidExtend — 安卓拓展屏
 仓库：https://github.com/Blank2007/DroidExtend
 反馈：https://github.com/Blank2007/DroidExtend/issues
 邮箱：1553008865@qq.com / lsw1553008865@gmail.com
+项目许可：MITNC-1.0（MIT + NO CLAUDE）—— 源码可用，非 OSI 开源；
+          Anthropic, PBC 及其关联方不在授权范围内，全文见程序目录下的 LICENSE。
 
 —— 用到的第三方组件 ——
 · Virtual Display Driver (VDD)（MIT）  github.com/VirtualDrivers/Virtual-Display-Driver
@@ -19,4 +21,4 @@ DroidExtend — 安卓拓展屏
 · WebView2 (Microsoft Edge Runtime)（Microsoft Software Licence）  developer.microsoft.com/microsoft-edge/webview2
 · Inno Setup（只用于生成安装包）（Inno Setup License）  jrsoftware.org/isinfo.php
 
-完整许可与出处见「第三方组件许可」（程序目录下的《第三方组件许可.txt》）。
+完整许可与出处见程序目录下的《LICENSE》与《第三方组件许可.txt》。

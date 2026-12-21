@@ -82,6 +82,57 @@ impl EncoderKind {
             EncoderKind::Nvenc | EncoderKind::Amf | EncoderKind::Qsv
         )
     }
+
+    /// The GPU vendor whose hardware encoder this family uses (None for the
+    /// software codecs). Used to pick a ddagrab capture adapter that matches
+    /// the encoder and to detect cross-GPU captures.
+    #[must_use]
+    pub fn preferred_vendor(&self) -> Option<GpuVendor> {
+        match self {
+            EncoderKind::Nvenc => Some(GpuVendor::Nvidia),
+            EncoderKind::Amf => Some(GpuVendor::Amd),
+            EncoderKind::Qsv => Some(GpuVendor::Intel),
+            EncoderKind::X264 | EncoderKind::X265 | EncoderKind::SvtAv1 => None,
+        }
+    }
+}
+
+/// GPU vendor inferred from an adapter name (for encoder/GPU pairing).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GpuVendor {
+    /// NVIDIA (NVENC).
+    Nvidia,
+    /// AMD (AMF).
+    Amd,
+    /// Intel (QSV).
+    Intel,
+    /// Not recognised or not available.
+    Other,
+}
+
+/// Classifies a GPU adapter name such as "NVIDIA GeForce RTX 5070 Laptop
+/// GPU" or "AMD Radeon(TM) 610M" by its vendor.
+#[must_use]
+pub fn gpu_vendor(name: &str) -> GpuVendor {
+    let lower = name.to_ascii_lowercase();
+    if ["nvidia", "geforce", "quadro", "rtx", "gtx"]
+        .iter()
+        .any(|needle| lower.contains(needle))
+    {
+        GpuVendor::Nvidia
+    } else if ["amd", "radeon", "ati "]
+        .iter()
+        .any(|needle| lower.contains(needle))
+    {
+        GpuVendor::Amd
+    } else if ["intel", "iris", "uhd graphics", "arc "]
+        .iter()
+        .any(|needle| lower.contains(needle))
+    {
+        GpuVendor::Intel
+    } else {
+        GpuVendor::Other
+    }
 }
 
 /// Convenience wrapper: EncoderKind::from_encoder.
@@ -111,6 +162,10 @@ pub enum FfmpegInput {
         output_idx: u32,
         /// Native width/height of that output, if known.
         native_size: Option<(u32, u32)>,
+        /// Adapter holding the encoder's hardware device when it differs from
+        /// the capture adapter. None means the encoder runs on the capture
+        /// adapter itself (single-device path, as on a single-GPU machine).
+        encoder_adapter: Option<u32>,
     },
 }
 
@@ -149,11 +204,36 @@ pub fn ffmpeg_args(config: &MediaConfig, input: &FfmpegInput) -> Vec<String> {
             adapter,
             output_idx,
             native_size,
+            encoder_adapter,
         } => {
-            cmd.push("-init_hw_device".to_string());
-            cmd.push(format!("d3d11va=gpu:{adapter}"));
-            cmd.push("-filter_hw_device".to_string());
-            cmd.push("gpu".to_string());
+            // NVENC on the same adapter can consume ddagrab's D3D11 frames
+            // directly (zero-copy passthrough). Every other combination --
+            // AMF/QSV, or an encoder on a different GPU than the captured
+            // output -- must download the BGRA frames to system memory and
+            // convert to NV12 first; AMF rejects the bgra hardware frames
+            // ("Format of input frames context (bgra) is not supported by
+            // AMF") and a cross-GPU encoder cannot open a session on the
+            // capture device.
+            let encoder_adapter = encoder_adapter.filter(|_| kind.is_hardware());
+            let same_device = encoder_adapter.map_or(true, |e| e == *adapter);
+            let passthrough = kind == EncoderKind::Nvenc && same_device;
+            if same_device {
+                cmd.push("-init_hw_device".to_string());
+                cmd.push(format!("d3d11va=gpu:{adapter}"));
+                cmd.push("-filter_hw_device".to_string());
+                cmd.push("gpu".to_string());
+            } else {
+                let enc = encoder_adapter.unwrap_or(*adapter);
+                cmd.push("-init_hw_device".to_string());
+                cmd.push(format!("d3d11va=cap:{adapter}"));
+                cmd.push("-init_hw_device".to_string());
+                match kind {
+                    EncoderKind::Nvenc => cmd.push(format!("cuda=enc:{enc}")),
+                    _ => cmd.push(format!("d3d11va=enc:{enc}")),
+                }
+                cmd.push("-filter_hw_device".to_string());
+                cmd.push("cap".to_string());
+            }
             cmd.push("-f".to_string());
             cmd.push("lavfi".to_string());
             cmd.push("-i".to_string());
@@ -164,10 +244,22 @@ pub fn ffmpeg_args(config: &MediaConfig, input: &FfmpegInput) -> Vec<String> {
             // when the picked output is not already the size we asked for
             // (scale cannot touch D3D11 frames, so the fallback downloads first).
             let drops = "select=gt(n\\,0)";
-            let filter = match native_size {
-                Some((nw, nh)) if *nw == w && *nh == h => drops.to_string(),
-                Some(_) => format!("hwdownload,format=bgra,scale={w}:{h},format=nv12,{drops}"),
-                None => drops.to_string(),
+            let filter = if passthrough {
+                match native_size {
+                    Some((nw, nh)) if *nw == w && *nh == h => drops.to_string(),
+                    Some(_) => format!("hwdownload,format=bgra,scale={w}:{h},format=nv12,{drops}"),
+                    None => drops.to_string(),
+                }
+            } else {
+                match native_size {
+                    Some((nw, nh)) if *nw == w && *nh == h => {
+                        format!("hwdownload,format=bgra,format=nv12,{drops}")
+                    }
+                    Some(_) => {
+                        format!("hwdownload,format=bgra,scale={w}:{h},format=nv12,{drops}")
+                    }
+                    None => format!("hwdownload,format=bgra,format=nv12,{drops}"),
+                }
             };
             cmd.push("-vf".to_string());
             cmd.push(filter);
@@ -789,6 +881,32 @@ fn probe_details_many(exe: &Path, pairs: &[(u32, u32)], timeout: Duration) -> Ve
     })
 }
 
+/// Lists the existing ddagrab adapters as `(index, GPU name)` pairs by probing
+/// output 0 of adapters 0..7 once. Adapter existence is proven by ffmpeg's
+/// "Using device" line and a repeated vendor:device id ends the list. This is
+/// the cheap first pass of [`detect_ddagrab_outputs`]; the GUI's capture-GPU
+/// picker uses it. Every probe is bounded by timeout.
+#[must_use]
+pub fn detect_ddagrab_adapters(exe: &Path, timeout: Duration) -> Vec<(u32, String)> {
+    let first_pairs: Vec<(u32, u32)> = (0..MAX_DDA_ADAPTERS).map(|a| (a, 0)).collect();
+    let first = probe_details_many(exe, &first_pairs, timeout);
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut adapters: Vec<(u32, String)> = Vec::new();
+    for (a, d) in first.into_iter().enumerate() {
+        let Some((vid, name)) = d.device.clone() else {
+            // No "Using device" line: ffmpeg could not open this adapter index.
+            break;
+        };
+        if !seen.insert(vid) {
+            // An index past the adapter list falls back to the default GPU, so
+            // a repeated device id is the only sign that it does not exist.
+            break;
+        }
+        adapters.push((a as u32, name));
+    }
+    adapters
+}
+
 /// Sweeps adapters 0..7 and outputs 0..7 like the old host: adapter existence
 /// is proven by ffmpeg's "Using device" line and a repeated vendor:device id
 /// ends the adapter list; at most three consecutive failed outputs end an
@@ -1155,6 +1273,7 @@ mod tests {
             adapter: 0,
             output_idx: 1,
             native_size: Some((2560, 1600)),
+            encoder_adapter: None,
         };
         let args = ffmpeg_args(&cfg, &input);
         let j = joined(&args);
@@ -1176,6 +1295,7 @@ mod tests {
             adapter: 1,
             output_idx: 0,
             native_size: Some((2560, 1600)),
+            encoder_adapter: None,
         };
         let j = joined(&ffmpeg_args(&cfg, &input));
         assert!(j.contains("-init_hw_device d3d11va=gpu:1 -filter_hw_device gpu -f lavfi -i ddagrab=output_idx=0:framerate=120:draw_mouse=0 -vf hwdownload,format=bgra,scale=1920:1080,format=nv12,select=gt(n\\,0) -c:v h264_nvenc "), "{j}");
@@ -1188,9 +1308,105 @@ mod tests {
             adapter: 0,
             output_idx: 0,
             native_size: None,
+            encoder_adapter: None,
         };
         let j = joined(&ffmpeg_args(&cfg, &input));
         assert!(j.contains("-vf select=gt(n\\,0) -c:v"));
+    }
+
+    #[test]
+    fn ddagrab_amf_same_adapter_downloads_and_converts_to_nv12() {
+        let cfg = MediaConfig {
+            encoder: "hevc_amf".to_string(),
+            codec: Codec::Hevc,
+            ..base_cfg()
+        };
+        let input = FfmpegInput::Ddagrab {
+            adapter: 1,
+            output_idx: 1,
+            native_size: Some((2560, 1600)),
+            encoder_adapter: None,
+        };
+        let j = joined(&ffmpeg_args(&cfg, &input));
+        assert!(j.starts_with("-hide_banner -loglevel error -nostats -init_hw_device d3d11va=gpu:1 -filter_hw_device gpu -f lavfi -i ddagrab=output_idx=1:framerate=120:draw_mouse=0 -vf hwdownload,format=bgra,format=nv12,select=gt(n\\,0) -c:v hevc_amf "), "{j}");
+    }
+
+    #[test]
+    fn ddagrab_amf_cross_adapter_uses_capture_and_encoder_devices() {
+        let cfg = MediaConfig {
+            encoder: "hevc_amf".to_string(),
+            codec: Codec::Hevc,
+            ..base_cfg()
+        };
+        let input = FfmpegInput::Ddagrab {
+            adapter: 0,
+            output_idx: 1,
+            native_size: Some((2560, 1600)),
+            encoder_adapter: Some(1),
+        };
+        let j = joined(&ffmpeg_args(&cfg, &input));
+        assert!(j.starts_with("-hide_banner -loglevel error -nostats -init_hw_device d3d11va=cap:0 -init_hw_device d3d11va=enc:1 -filter_hw_device cap -f lavfi -i ddagrab=output_idx=1:framerate=120:draw_mouse=0 -vf hwdownload,format=bgra,format=nv12,select=gt(n\\,0) -c:v hevc_amf "), "{j}");
+    }
+
+    #[test]
+    fn ddagrab_nvenc_cross_adapter_uses_cuda_encoder_device() {
+        let cfg = base_cfg();
+        let input = FfmpegInput::Ddagrab {
+            adapter: 1,
+            output_idx: 1,
+            native_size: Some((2560, 1600)),
+            encoder_adapter: Some(0),
+        };
+        let j = joined(&ffmpeg_args(&cfg, &input));
+        assert!(j.starts_with("-hide_banner -loglevel error -nostats -init_hw_device d3d11va=cap:1 -init_hw_device cuda=enc:0 -filter_hw_device cap -f lavfi -i ddagrab=output_idx=1:framerate=120:draw_mouse=0 -vf hwdownload,format=bgra,format=nv12,select=gt(n\\,0) -c:v h264_nvenc "), "{j}");
+    }
+
+    #[test]
+    fn ddagrab_amf_different_size_downloads_scales_and_converts() {
+        let cfg = MediaConfig {
+            encoder: "h264_amf".to_string(),
+            width: 1920,
+            height: 1080,
+            ..base_cfg()
+        };
+        let input = FfmpegInput::Ddagrab {
+            adapter: 1,
+            output_idx: 0,
+            native_size: Some((2560, 1600)),
+            encoder_adapter: None,
+        };
+        let j = joined(&ffmpeg_args(&cfg, &input));
+        assert!(j.contains("-init_hw_device d3d11va=gpu:1 -filter_hw_device gpu -f lavfi -i ddagrab=output_idx=0:framerate=120:draw_mouse=0 -vf hwdownload,format=bgra,scale=1920:1080,format=nv12,select=gt(n\\,0) -c:v h264_amf "), "{j}");
+    }
+
+    #[test]
+    fn gpu_vendor_and_encoder_preferred_vendor() {
+        assert_eq!(
+            gpu_vendor("NVIDIA GeForce RTX 5070 Laptop GPU"),
+            GpuVendor::Nvidia
+        );
+        assert_eq!(gpu_vendor("AMD Radeon(TM) 610M"), GpuVendor::Amd);
+        assert_eq!(gpu_vendor("Intel(R) UHD Graphics"), GpuVendor::Intel);
+        assert_eq!(
+            gpu_vendor("Microsoft Basic Render Driver"),
+            GpuVendor::Other
+        );
+        assert_eq!(
+            EncoderKind::from_encoder("hevc_nvenc").preferred_vendor(),
+            Some(GpuVendor::Nvidia)
+        );
+        assert_eq!(
+            EncoderKind::from_encoder("h264_amf").preferred_vendor(),
+            Some(GpuVendor::Amd)
+        );
+        assert_eq!(
+            EncoderKind::from_encoder("hevc_qsv").preferred_vendor(),
+            Some(GpuVendor::Intel)
+        );
+        assert_eq!(
+            EncoderKind::from_encoder("libx264").preferred_vendor(),
+            None
+        );
     }
 
     #[test]
@@ -1204,6 +1420,7 @@ mod tests {
             adapter: 0,
             output_idx: 0,
             native_size: Some((2560, 1600)),
+            encoder_adapter: None,
         };
         let j = joined(&ffmpeg_args(&cfg, &input));
         assert!(j.ends_with("-profile:v main -f hevc -flush_packets 1 -"));

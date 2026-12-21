@@ -1,0 +1,22 @@
+DroidExtend 3.3.0 — Stage 17 build artifacts (frozen 2026-12-22 03:10 +08)
+
+Final release artifacts (frozen; do not rebuild):
+  dist/DroidExtend-Setup-3.3.0.exe   28,378,688 B  430cbc9427981d62232c518b5b3a87ce21addfabb7c25cbd156e42bc54b4464a  2026-12-22 03:10:42  (Inno Setup; embeds final exe 219a782a…, APK d34c8763… vc84, README.md, LICENSE, 第三方组件许可.txt)
+  dist/DroidExtend.apk                162,083 B  d34c8763cf354c1fc1dfe9d6c14d6814167a7a502813ea79d31bb3c2ecf4907c  2026-12-22 03:07:17  (versionCode 84 / versionName 3.3.0; rebuilt for MITNC-1.0 terms in Terms.java)
+  dist/dx-app-3.3.0.exe             5,668,352 B  219a782a61cefd238fcfc992d5925ee62ba1d0449a99051d190c428ffb71187b  2026-12-22 03:07:50  (final embedded text + MITNC-1.0 licence notice; APP_DATE=2026-12-22)
+  dist/notes-3.3.0.release.md         27,056 B   (pre-release snapshot; release checksum table appended by xtask release)
+  dist/Stage17-AcceptanceReport-zh.md  (release snapshot)
+  dist/Stage17-AcceptanceReport-en.md  (release snapshot)
+  dist/Stage17-Evidence-and-Release.zip (deterministic archive of docs/evidence/stage17 + notes + reports)
+
+Intermediate builds (evidence only):
+  dist/dx-app-3.3.0.exe  fcdebe878904bb92aecfe858f77c6960ba3908e5976618f2c03f2c84d0f770b5  5,650,944 B  2026-12-21 21:07  (vc83 stage; e2e 163/163 and verify_330b 46/46 passed on this exe)
+  dist/DroidExtend.apk   e8254f4d5950e87fd94b535bcfddadeac8aad6009bd55905f1cf5bcbcceb0c44  162,083 B  vc83
+  dist/DroidExtend.apk   e8254f4d5950e87fd94b535bcfddadeac8aad6009bd55905f1cf5bcbcceb0c44  vc84  (17b; overwritten by d34c8763… after Terms.java licence text change)
+  stage17/DroidExtend.exe c89d4d64020078826696824a80de92c133127edab5896886a63bec343abebba4  5,662,720 B  2026-12-22 01:14  (17b test exe; quick17b + auto-exit probe + user real-device confirmation)
+  dist/dx-app-3.3.0.exe  a67a4441ca608a7e7a76741b503c54a4f7b94f6a1e93f187b4eb3b2ad3baff61  5,665,792 B  2026-12-22 02:05  (pre-licence final; README/notes updated; superseded by 219a782a… after MITNC-1.0)
+  dist/DroidExtend-Setup-3.3.0.exe 7af4d38bbf3bb56d61d8b6cfff74317d5732458948c61d17e13a51854b7458ed  28,375,479 B  2026-12-22 02:08:43  (pre-licence Setup; superseded by 430cbc94…)
+
+Build logs in build/: build_apk_330.log (vc83), build_apk_330b.log (vc84 17b), build_apk_330d.log (vc84 licence rebuild), build_exe_330.log, build_exe_330b.log (C89D4D64), build_exe_330c.log (a67a4441), build_exe_330d.log (219a782a), build_installer_330.log, build_installer_330c.log (7af4d38b), build_installer_330d.log (430cbc94), bump.log.
+
+Version: 3.3.0 / versionCode 84 / 24 literals checked (verify-version PASS); licence: MITNC-1.0 (project-owned code; third-party components keep their own licences).

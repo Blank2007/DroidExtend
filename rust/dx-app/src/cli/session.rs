@@ -24,6 +24,7 @@ use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -34,7 +35,7 @@ use dx_core::{STAGE, STAGE_NAME, VERSION};
 use dx_device::adb::{Adb, AdbConfig};
 use dx_device::devices::{find_device, find_device_pinned};
 use dx_device::messages::NoopSink;
-use dx_device::reverse::{ensure_reverse, DEFAULT_REVERSE_MAPPINGS};
+use dx_device::reverse::{ensure_reverse, session_reverse_mappings, ReverseMapping};
 use dx_device::transport::CancelToken;
 use dx_device::{DEFAULT_COMPONENT, DEFAULT_PACKAGE};
 use dx_input::auth::AuthMode;
@@ -1095,8 +1096,16 @@ fn wait_for_run_deadline(
     }
 }
 
+/// Touch mode toggled by `--touch-toggle-at`, plus the shared keep-link flag
+/// updated to the state `set_touch` actually reports so repairs follow the
+/// live touch mode.
+struct TouchToggle<'a> {
+    target: bool,
+    flag: &'a AtomicBool,
+}
+
 /// Wait loop variant used by `--touch-toggle-at`: once the configured offset has
-/// elapsed, switch touch control to `toggle_target` exactly once and keep
+/// elapsed, switch touch control to `toggle.target` exactly once and keep
 /// polling snapshots until `deadline`.
 fn wait_with_touch_toggle(
     handle: &SessionHandle,
@@ -1104,7 +1113,7 @@ fn wait_with_touch_toggle(
     poll: Duration,
     run_started_ms: u64,
     toggle_at_ms: u64,
-    toggle_target: bool,
+    toggle: TouchToggle<'_>,
     log: &SessionLog,
 ) -> Option<String> {
     let mut fired = false;
@@ -1115,12 +1124,15 @@ fn wait_with_touch_toggle(
         }
         if !fired && monotonic_ms().saturating_sub(run_started_ms) >= toggle_at_ms {
             fired = true;
-            match handle.set_touch(toggle_target) {
-                Ok(enabled) => log.info(&format!(
-                    "touch toggle at {:.3}s: touch {}",
-                    toggle_at_ms as f64 / 1000.0,
-                    if enabled { "on" } else { "off" }
-                )),
+            match handle.set_touch(toggle.target) {
+                Ok(enabled) => {
+                    toggle.flag.store(enabled, Ordering::Relaxed);
+                    log.info(&format!(
+                        "touch toggle at {:.3}s: touch {}",
+                        toggle_at_ms as f64 / 1000.0,
+                        if enabled { "on" } else { "off" }
+                    ));
+                }
                 Err(err) => log.warn(&format!(
                     "touch toggle at {:.3}s failed: {err}",
                     toggle_at_ms as f64 / 1000.0
@@ -1248,6 +1260,12 @@ fn parse_touch_secret(raw: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// Reverse mappings for `--ensure-reverse`: the video port always, plus the
+/// touch port only while touch input is enabled for this run.
+fn ensure_reverse_mappings(options: &RunOptions) -> Vec<ReverseMapping> {
+    session_reverse_mappings(options.port, options.touch_port, options.touch)
+}
+
 fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, String> {
     let cancel = CancelToken::new();
     let root = options
@@ -1361,14 +1379,16 @@ fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, Str
         let target_serial = serial
             .as_deref()
             .ok_or_else(|| "no device serial resolved".to_string())?;
-        let report = ensure_reverse(
-            adb_ref,
-            target_serial,
-            &DEFAULT_REVERSE_MAPPINGS,
-            &NoopSink,
-            &cancel,
-        )
-        .map_err(|err| format!("ensure-reverse failed: {err}"))?;
+        if !options.touch {
+            // Drop a stale touch tunnel so the phone stops dialling a host
+            // port that is not listening while touch input is off.
+            adb_ref
+                .reverse_remove(target_serial, options.touch_port, &cancel)
+                .map_err(|err| format!("ensure-reverse failed: {err}"))?;
+        }
+        let mappings = ensure_reverse_mappings(options);
+        let report = ensure_reverse(adb_ref, target_serial, &mappings, &NoopSink, &cancel)
+            .map_err(|err| format!("ensure-reverse failed: {err}"))?;
         if !report.all_ok() {
             let attempts = report
                 .attempts
@@ -1436,13 +1456,13 @@ fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, Str
         let log = Arc::clone(log);
         Arc::new(move |line: &str| log.info(line))
     };
+    let touch_flag = Arc::new(AtomicBool::new(options.touch));
     let link: Option<Arc<dyn LinkManager>> = if options.keep_link {
         let link_adb = make_adb(&root, options.adb.as_deref())?;
-        Some(Arc::new(AdbLinkManager::new(
-            link_adb,
-            options.serial.clone(),
-            Arc::clone(&sink),
-        )))
+        Some(Arc::new(
+            AdbLinkManager::new(link_adb, options.serial.clone(), Arc::clone(&sink))
+                .with_touch_flag(Arc::clone(&touch_flag)),
+        ))
     } else {
         None
     };
@@ -1511,7 +1531,10 @@ fn run_runtime(options: &RunOptions, log: &Arc<SessionLog>) -> Result<Value, Str
             RUN_POLL,
             run_started,
             (seconds * 1000.0).round() as u64,
-            !options.touch,
+            TouchToggle {
+                target: !options.touch,
+                flag: &touch_flag,
+            },
             log.as_ref(),
         ),
         None => wait_for_run_deadline(&handle, deadline, RUN_POLL),
@@ -3007,5 +3030,88 @@ mod tests {
         );
         let _ = handle.stop(STOP_TIMEOUT);
         let _ = handle.shutdown(SHUTDOWN_TIMEOUT);
+    }
+
+    #[test]
+    fn ensure_reverse_mappings_follow_touch_flag() {
+        let off = parse_run_options(&strings(&["--replay", "clip.h264", "--ensure-reverse"]))
+            .expect("parse defaults");
+        assert!(!off.touch);
+        assert_eq!(
+            ensure_reverse_mappings(&off),
+            vec![ReverseMapping {
+                remote: DEFAULT_PORT,
+                local: DEFAULT_PORT,
+            }]
+        );
+
+        let on = parse_run_options(&strings(&[
+            "--replay",
+            "clip.h264",
+            "--ensure-reverse",
+            "--touch",
+            "on",
+        ]))
+        .expect("parse --touch on");
+        assert!(on.touch);
+        assert_eq!(
+            ensure_reverse_mappings(&on),
+            vec![
+                ReverseMapping {
+                    remote: DEFAULT_PORT,
+                    local: DEFAULT_PORT,
+                },
+                ReverseMapping {
+                    remote: dx_input::INPUT_PORT,
+                    local: dx_input::INPUT_PORT,
+                },
+            ]
+        );
+
+        let custom = parse_run_options(&strings(&[
+            "--replay",
+            "clip.h264",
+            "--ensure-reverse",
+            "--touch",
+            "on",
+            "--port",
+            "28001",
+            "--touch-port",
+            "28002",
+        ]))
+        .expect("parse custom ports");
+        assert_eq!(
+            ensure_reverse_mappings(&custom),
+            vec![
+                ReverseMapping {
+                    remote: 28001,
+                    local: 28001,
+                },
+                ReverseMapping {
+                    remote: 28002,
+                    local: 28002,
+                },
+            ]
+        );
+
+        let duplicate = parse_run_options(&strings(&[
+            "--replay",
+            "clip.h264",
+            "--ensure-reverse",
+            "--touch",
+            "on",
+            "--port",
+            "28001",
+            "--touch-port",
+            "28001",
+        ]))
+        .expect("parse duplicate ports");
+        assert_eq!(
+            ensure_reverse_mappings(&duplicate),
+            vec![ReverseMapping {
+                remote: 28001,
+                local: 28001,
+            }]
+        );
     }
 }

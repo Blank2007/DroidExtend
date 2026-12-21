@@ -338,6 +338,8 @@ pub struct CaptureStarted {
     pub width: u32,
     /// Capture height in pixels.
     pub height: u32,
+    /// GPU that produced the captured frames (native / ddagrab only).
+    pub gpu: Option<String>,
 }
 
 /// One access unit (one encoded picture) handed to the caller.

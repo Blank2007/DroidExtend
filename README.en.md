@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/Blank2007/DroidExtend/actions/workflows/ci.yml"><img src="https://github.com/Blank2007/DroidExtend/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6.svg" alt="Platform: Windows 10 / 11">
   <img src="https://img.shields.io/badge/Platform-Android%205.0%2B-3DDC84.svg" alt="Platform: Android 5.0+">
   <a href="https://github.com/Blank2007/DroidExtend/releases/latest"><img src="https://img.shields.io/github/v/release/Blank2007/DroidExtend" alt="latest release"></a>
@@ -21,7 +21,7 @@ You can drag windows off your laptop screen onto the phone and drive them with t
 
 * Resolution, refresh rate, frame rate, bitrate and quality are **all configurable**
 * Runs over the USB cable (adb) — **no Wi-Fi, no shared subnet, no third-party app to install**
-* Host side: a native Rust program (the `dx-app` / `dx-shell` crates under `rust/`; the default host since 3.0.0 — no Python needed; since 3.0.1 building and releasing also live in Rust `xtask`, and the repository contains no Python development tools any more; 3.0.2 fixes the "you must enter a full path with a drive letter" error when 2.4.9's old in-app updater runs the installer; since 3.1.0 the program requests administrator rights only once at startup and never again for the rest of the session, no PowerShell / cmd console window appears in the background, and the log is compact like 2.x by default with a "完整日志" (verbose log) option in Settings; 3.2.0 completes the five missing GUI entry points — in-app updates (Check for updates / Download and install), the cable speed test, cursor check and USB driver install — matching the 2.4.9 behaviour; 3.2.1 fixes the window / taskbar / tray / exe file icon (embedded ICO + runtime loading), reopening from a shortcut after minimising to the tray (a named event wakes the primary instance, no UAC), and reuses the previous install location recorded in "Apps & features" while refreshing the desktop shortcut) plus the bundled native capturer (desktop duplication -> NVENC hardware encoding, no ffmpeg involved), falling back to ffmpeg ddagrab on a machine without an NVIDIA card; 3.2.2 fixes automatic casting / virtual-screen activation failing after a reboot when 「退出时彻底关闭虚拟屏」 (shut the virtual screen down for real) is selected: 3.1.0–3.2.1 switched the driver device-node toggle / restart to plain `pnputil`, which returns exit code 1167 on a node disabled across a reboot; 3.2.2 falls back to a hidden-window PowerShell `Enable-PnpDevice` / `Disable-PnpDevice` when `pnputil` fails, decodes driver output with the OEM code page and shows the complete driver error — no settings change needed
+* Host side: a native Rust program (the `dx-app` / `dx-shell` crates under `rust/`; the default host since 3.0.0 — no Python needed; since 3.0.1 building and releasing also live in Rust `xtask`, and the repository contains no Python development tools any more; 3.0.2 fixes the "you must enter a full path with a drive letter" error when 2.4.9's old in-app updater runs the installer; since 3.1.0 the program requests administrator rights only once at startup and never again for the rest of the session, no PowerShell / cmd console window appears in the background, and the log is compact like 2.x by default with a "完整日志" (verbose log) option in Settings; 3.2.0 completes the five missing GUI entry points — in-app updates (Check for updates / Download and install), the cable speed test, cursor check and USB driver install — matching the 2.4.9 behaviour; 3.2.1 fixes the window / taskbar / tray / exe file icon (embedded ICO + runtime loading), reopening from a shortcut after minimising to the tray (a named event wakes the primary instance, no UAC), and reuses the previous install location recorded in "Apps & features" while refreshing the desktop shortcut) plus the bundled native capturer (desktop duplication -> NVENC hardware encoding, no ffmpeg involved), falling back to ffmpeg ddagrab on a machine without an NVIDIA card; 3.2.2 fixes automatic casting / virtual-screen activation failing after a reboot when 「退出时彻底关闭虚拟屏」 (shut the virtual screen down for real) is selected: 3.1.0–3.2.1 switched the driver device-node toggle / restart to plain `pnputil`, which returns exit code 1167 on a node disabled across a reboot; 3.2.2 falls back to a hidden-window PowerShell `Enable-PnpDevice` / `Disable-PnpDevice` when `pnputil` fails, decodes driver output with the OEM code page and shows the complete driver error — no settings change needed; 3.3.0 brings back the four live metrics on the main window (capture fps / send Mbps / phone fps / display ms) and the capture-GPU readout (which now follows the selected capture card), adds a 「采集显卡」 (capture GPU) dropdown under ≡ → Settings → Device to pick the capture card (AMD integrated GPU + AMF encoding also captures through ddagrab now instead of falling back to gdigrab), stops keeping the `tcp:27184` tunnel while touch control is off (tapping the phone picture no longer freezes the stream for about a second), adds a phone-side 「断开连接或停止投屏后 5 秒自动退出」 switch (exit 5 seconds after the link drops or streaming stops, on by default), and explains why the NVIDIA Control Panel cannot see the virtual display
 * Phone side: the bundled `dist/DroidExtend.apk`
 
 ---
@@ -55,9 +55,10 @@ You can drag windows off your laptop screen onto the phone and drive them with t
 | 🔄 **Verified update packages** | Since 3.2.0 in-app updates work: "Check for updates" on the About page queries GitHub Releases (tick 「测试版也算上」 (include pre-releases) to see prereleases too), offers a dialog with the release notes and "Open download page" / "Download and install"; the package must pass verification (size / SHA256 / file format — **if verification fails, it doesn't install**) and then installs silently and restarts, with no window. About 3 seconds after start-up the program also checks automatically when enabled (default on, after the terms are accepted), shows a tray notification and — while not streaming — one dialog per version. Versions before 3.2.0 (including 3.0.2 / 3.1.0) have no updater and need one manual install of a current installer |
 | 🪟 **Icons and tray wake-up** | Since 3.2.1 the program carries its own `DroidExtend` icon resources: the window title bar, taskbar, tray, tray overflow popup and the exe file itself all show the **D** icon (the `DroidExtend.ico` next to the exe is preferred when present, otherwise the embedded copy is used). After minimising to the tray, clicking the Start menu / desktop shortcut wakes the existing window through the named event `Local\\DroidExtend.Activate` (even when the primary instance runs as administrator — no UAC prompt, and no longer silently failing because UIPI blocked it); an upgrade ticks the desktop-shortcut task by default and refreshes the shortcut with the `gui` argument |
 | 🖥️ **Virtual-screen recovery across reboots** | 3.2.2 fixes automatic casting / activation failing after a reboot when 「退出时彻底关闭虚拟屏」 (the default) is selected: 3.1.0–3.2.1 replaced the PowerShell toggle of the driver's device node with plain `pnputil`, and on a node disabled across a reboot (Problem 22) `pnputil /enable-device` returns exit code 1167 "device is not connected"; 3.2.2 falls back to a hidden (`CREATE_NO_WINDOW`) PowerShell `Enable-PnpDevice` / `Disable-PnpDevice -Confirm:$false` when `pnputil` fails (unless the user cancelled UAC) and checks the status, decodes `pnputil` output with the OEM code page, and reports the full driver failure reason in the log and UI (no longer just the garbled "Microsoft PnP 工具" header line or the generic "设备节点存在，但屏幕未激活"); no settings change needed |
+| 🎛️ **Live metrics and capture GPU** | Since 3.3.0 the four live metrics on the status line (capture fps / send Mbps / phone fps / display ms) and the capture-GPU entry on the grey detail line are shown again (3.2.x left them at `-` / blank because they were never wired up); ≡ → Settings → Device has a new 「采集显卡」 (capture GPU) dropdown (Auto (recommended) or a specific card) that takes effect on the next stream start; turning off 「手机触摸控制电脑」 (phone touch controls the PC) also removes the touch `tcp:27184` tunnel, so tapping the phone picture no longer stalls video for about a second; AMD integrated GPU + AMF encoding (`h264_amf` / `hevc_amf`) also captures through ddagrab (same-GPU and cross-GPU device binding, no fallback to gdigrab); the capture-GPU readout follows the selected card; the phone's display settings gain an 「Exit 5 seconds after the link drops or streaming stops」 switch (on by default, never triggers if the phone never connected) |
 
 > **Just want the ready-made binaries?**
-> * Installer ⬇️ **[the latest release](https://github.com/Blank2007/DroidExtend/releases/latest)** (named like `DroidExtend-Setup-3.2.2.exe`, about 28 MB)
+> * Installer ⬇️ **[the latest release](https://github.com/Blank2007/DroidExtend/releases/latest)** (named like `DroidExtend-Setup-3.3.0.exe`, about 28 MB)
 > * Phone app ⬇️ **[DroidExtend.apk](https://github.com/Blank2007/DroidExtend/releases/latest/download/DroidExtend.apk)** (about 160 KB)
 > * Prefer the old version or need to roll back: the 2.4.9 installer (Python + pywebview host, the fallback stable release, `DroidExtend-Setup-2.4.9.exe`, about 41 MB) stays available at [v2.4.9](https://github.com/Blank2007/DroidExtend/releases/tag/v2.4.9)
 >
@@ -77,11 +78,11 @@ The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze)
 
 ---
 
-## Known limitations (3.2.2)
+## Known limitations (3.3.0)
 
-3.2.2 keeps the 3.0.0 Rust GUI host (`rust/`). These are the places where it differs from 2.4.9 or has not been verified yet:
+3.3.0 keeps the 3.0.0 Rust GUI host (`rust/`). These are the places where it differs from 2.4.9 or has not been verified yet:
 
-* **3.0.2 / 3.1.0 must install a current release manually once**: in-app updates ("Check for updates" / "Download and install") only exist from 3.2.0 on; if you are on 3.0.2 or 3.1.0, download the current `DroidExtend-Setup-3.2.2.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases) and install it once, and in-app updates work from then on (in-app updates exist since 3.2.0, so 3.2.0 → 3.2.1 → 3.2.2 goes through the in-app updater). The 3.2.0 exe grew from 4.90 MB to 5.45 MB (the updater, speed test, cursor check and driver handling); the 3.2.1 exe is 5,522,944 B (about 5.52 MB) and the APK 157,987 B (versionCode 81); the 3.2.2 exe is 5,573,632 B (about 5.57 MB, SHA256 `50723fe4…37649`) and the APK 157,987 B (versionCode 82).
+* **3.0.2 / 3.1.0 must install a current release manually once**: in-app updates ("Check for updates" / "Download and install") only exist from 3.2.0 on; if you are on 3.0.2 or 3.1.0, download the current `DroidExtend-Setup-3.3.0.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases) and install it once, and in-app updates work from then on (in-app updates exist since 3.2.0, so 3.2.0 → 3.2.1 → 3.2.2 → 3.3.0 goes through the in-app updater). The 3.2.0 exe grew from 4.90 MB to 5.45 MB (the updater, speed test, cursor check and driver handling); the 3.2.1 exe is 5,522,944 B (about 5.52 MB) and the APK 157,987 B (versionCode 81); the 3.2.2 exe is 5,573,632 B (about 5.57 MB, SHA256 `50723fe4…37649`) and the APK 157,987 B (versionCode 82); the 3.3.0 exe is 5,668,352 B (about 5.67 MB, SHA256 `219a782a…71187b`) and the APK 162,083 B (versionCode 84, SHA256 `d34c8763…f4907c`).
 * **Update verification has no code signing and no result receipt**: in-app updates rely on the GitHub API `sha256` field and the checksum table in the release body (plus byte count and `MZ`/PE checks) — **if any check fails it does not install**. The project has no code signing certificate (the installer remains unsigned) and no install result receipt (`apply_update.log` stays in the update directory); those remain follow-ups under ADR-008.
 * **The IE system proxy does not support PAC**: the updater tries environment variables > the IE system proxy (`WinHttpGetIEProxyConfigForCurrentUser`) > direct; a PAC (auto-config) script is not evaluated, so set `HTTP_PROXY` / `HTTPS_PROXY` or use a direct connection if needed.
 * **"Test the USB cable speed" needs `toybox nc` on the phone**: the probe takes about 6 s (`adb reverse tcp:27199`, the phone answers with `toybox nc 127.0.0.1 27199`) and fails on trimmed ROMs without `nc`; measuring while streaming warns that the result is lower — stop the stream first for an accurate number.
@@ -92,7 +93,8 @@ The Rust rewrite proceeds in stages. The Stage 0 (baseline and admission freeze)
 * **Autostart and the non-elevated mode**: on a normal launch the program is already elevated, so enabling autostart creates the scheduled task via `schtasks /Create /SC ONLOGON /RL HIGHEST`; in `--no-elevate` / `DX_NO_ELEVATE` non-elevated mode `schtasks` returns `Access is denied` and it falls back to the current-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` key, logging it, and removes it when disabled; a foreign entry (pointing to another copy) is kept and logged, not removed.
 * **First tap after closing and reopening the touch channel triggers reconnect**: the Android `InputClient` only discovers that the old connection is broken when a write fails, so the first tap after re-enabling touch triggers the reconnect (that tap does not take effect) and subsequent taps work normally; the 3.0.0 APK behaves the same (identical `classes.dex`), so this is not a 3.1.0 regression.
 * **Full real-device testing and remaining boundaries**: Stage 13 ran the full mirror real-device e2e suite on the final exe `a3d1daaf…` and passed 163/163 (2026-12-20: mirror60 47/47, mirror30 24/24, mirror120 23/24 on the first round then 24/24 standalone, auto 26/26, ui 20/20, minor1 22/22); the extend-mode UAC self-elevation probe passed 21/22 (the only failure was the non-elevated probe's `WM_CLOSE` blocked by UIPI) plus manual window-close teardown 5/5, with exactly one `consent.exe` prompt in total, zero on close, and no console/shell windows; log probes passed 28/28 and 34/34; Stage 13's GUI stability run stopped early at 21 minutes at the user's request (1260 s / 2400 s, 43 samples, 4 interactions OK, alive, RSS 27.15 MB) and **did not complete the full 40 minutes** (Stage 11 did pass one 40-minute run: started 16:44:40, 2403.8 s, samples 80, evidence `docs/evidence/stage11/real-device/stability/`); Stage 14 ran the final gates (39 suites / 1458 passed / 0 failed / 4 ignored; fmt / clippy / verify-version / English locale all green; `xtask check` was not re-run in the final round — its first-round failure was the update-install test hanging inside the xtask TMP-isolation directory due to its integrity level, an environment limit), the GUI automation probe `probe_ui_actions_final` 19/19 (auto and manual check, cursor report zip with 15 cursors / 47 entries / 45 shapes, USB driver message and URL with the opened Edge window closed, linkspeed 93.24 MB/s = 745.9 Mbps → 559 Mbps), `probe_linkspeed_final` 8/8 (63.18 MB/s = 505.4 Mbps → 379 Mbps with the automatic cap in a single log line), the full mirror e2e suite 163/163 (15:49–15:55) and the real update chain 3.0.9 test build → 3.1.0 measured 27/28 (the only failure being the expected lack of an auto-check log in the old 3.1.0 build, not a defect) on the final `dx-app-3.2.0.exe` (5,450,240 B, SHA256 `d8b829f3…b002fb`); two post-release 3.0.9→3.2.0 runs completed discovery, download/verification, handoff and the UAC prompt, but UAC was not confirmed within the 2-minute window (Setup exit code 2, nothing installed; attempt 2 scored 23/28), so the silent install by the 3.2.0 installer itself was not completed on the real device; the 40-minute stability run was not repeated at the user's request (the Stage 13 21-minute record stands); multi-finger touch, lock screen / incoming-call interruption and the Win32 `SendInput` abnormal branches retain the Stage 6 unverified boundary; Stage 15 verified the icon resources on the final exe `dx-app-3.2.1.exe` (5,522,944 B, SHA256 `8789a59d…a3c407`): `ExtractIconExW` returns one icon group and the extracted 32 / 16 px images match the ICO frames, the non-elevated probe's `WM_GETICON` icons have RGBA identical to ICO 32 / 16 and differ from the system default icon, and the first cell of the tray overflow popup shows the **D** icon; the elevated activation probe passed 17/17 (elevated primary + non-elevated second instance with `gui` → no UAC, window shown again in the foreground, log `window shown from tray`), non-elevated probe ALL_OK (`WM_GETICON` small/large RGBA match the ICO 16/32 frames and differ from the system default; second instance exits 0 in 0.02 s; window restored and foregrounded; final exe `8789a59d…`), tray overflow re-check on the final exe tray overflow popup first cell shows the D icon (re-checked on the final exe `8789a59d…`, screenshot `tray2/crop-overflow.png`), full mirror e2e **163/163** (mirror60 47/47, mirror30 24/24, mirror120 24/24, auto 26/26, ui 20/20, minor1 22/22; 2026-12-20 22:12:53–22:19:04, final exe `8789a59d…`), final gates 39 suites / 1465 passed / 0 failed / 4 ignored; fmt / clippy / tests / verify-version / EN all green, real-device installer upgrade (3.2.0 → 3.2.1: reuse-directory note, desktop shortcut refreshed with `gui`, icons and 3.2.1 start) real-device upgrade passed (17/17; the first pass without `UsePreviousTasks=no` scored 16/17, 17/17 after the fix): in-place 3.2.0 → 3.2.1 upgrade, `/SILENT` without `/DIR` reused `D:\DroidExtend` and created no new directory, the desktop shortcut parameters changed from empty to `gui`, the exe icon resource count went 0→1, and the upgraded 3.2.1 launched and exited cleanly, and `dx-shell` unit tests 57 passed / 0 failed (including 4 `icon` and 6 `single` tests); the Stage 15 40-minute stability run was not repeated at the user's request (the Stage 13 21-minute early-stopped record stands, with no PASS claim). Stage 16 verified with the final exe `dx-app-3.2.2.exe` (5,573,632 B, SHA256 `50723fe4…37649`): elevated extend-mode real-device probe **21/21** (disabled node Problem 22 → re-enabled automatically and cast at 1920x1080@60, first frame +10.0 s, stats 60 fps / 10.0 Mbps, audit of 134 samples 0 visible console windows / 0 new shell child processes, node back to Problem 22 on close; the cross-reboot 1167 fallback was verified separately on the real device and covered by unit tests), full mirror e2e 163/163 (mirror60 47/47, mirror30 24/24, mirror120 24/24, auto 26/26, ui 20/20, minor1 22/22; 2026-12-21 from 01:58:48, exe `50723fe4…` + APK vc82; minor1 scored 18/22 in the first pass because of the user's real boot-autostart scheduled task `\DroidExtend`, which an administrator backed up and temporarily removed, then 22/22 on rerun and the task was restored), final gates 39 suites / 1473 passed / 0 failed / 4 ignored; fmt / clippy / tests / verify-version / EN all green, independent review conditional PASS (BLOCKER 0 / MAJOR 0 / MINOR 2 / OBS 8, see `docs/evidence/stage16/verifier-report.md`); the Stage 16 40-minute stability run was not repeated (the Stage 13 21-minute early-stopped record stands, with no PASS claim).
-* **The `STAGE` constant is still 7 / `gui-app-integration`**: this is a historical value; `--version` prints `DroidExtend 3.2.2 (stage 7: gui-app-integration)`.
+* **Stage 17 real-device verification and boundaries**: the 3.3.0 exe `fcdebe87…` + APK vc83 passed the full mirror e2e suite **163/163** (2026-12-21 23:00:59–23:06:59: mirror60 47/47, mirror30 24/24, mirror120 24/24, auto 26/26, ui 20/20, minor1 22/22 — the real autostart task `\DroidExtend` was temporarily removed for minor1 and restored afterwards) and the real-device probe `verify_330b` 46/46 (four live metrics and capture-GPU readout on the main window, switching between the NVIDIA / AMD capture cards, 12 taps with 0 behind while touch was off, toggling touch mid-stream and adding/removing the reverse mapping); 17b passed on the exe `C89D4D64…` (5,662,720 B) + APK vc84: `quick17b` (`capture_gpu=1|AMD Radeon(TM) 610M` + `hevc_amf` + mirror 60) captures through ddagrab and shows a picture (log: "ddagrab 采集已开始 2560x1600@60", "编码器 hevc_amf / 采集 ddagrab", "采集显卡: AMD Radeon(TM) 610M", "first frame rendered"), the main window shows "虚拟显示器 - · AMD Radeon(TM) 610M" before streaming and "\.\DISPLAY1 · AMD Radeon(TM) 610M" plus "采集 61 fps / 发送 6.4 Mbps / 手机 60 fps / 上屏 21 ms" while streaming (screenshots `D:\probe_test\stage17\quick17b\01_main_before.png`, `02_main_stream.png`); the Android auto-exit probe T1 measured 5.41 s / 5.43 s from Stop to the phone app leaving the foreground (two runs agree), and the user confirmed real-device testing on 2026-12-22; the final delivered exe `219a782a…` (5,668,352 B) differs from `C89D4D64…` only in embedded text (including the MITNC-1.0 licence notice), date and two equivalent code spellings (same functional code, no further real-device run); the APK was rebuilt because `Terms.java` changed its licence text (still vc84, `d34c8763…`, not re-installed on a device); since 3.3.0 the project licence is MITNC-1.0 (MIT + NO CLAUDE, see section 9); the 40-minute stability run was not repeated; the NVIDIA Control Panel cannot see the virtual display because of a platform limitation (see the FAQ).
+* **The `STAGE` constant is still 7 / `gui-app-integration`**: this is a historical value; `--version` prints `DroidExtend 3.3.0 (stage 7: gui-app-integration)`.
 
 ---
 
@@ -223,10 +225,10 @@ replacement settled all of it.
 
 The main window is one page from top to bottom, with no dividers -- five blocks separated by whitespace:
 
-1. **Status line**: a green dot, the state (`就绪` / `已连接` / `投屏中`) and the device (e.g. `24091RPADC · d1de99c4`, refreshed when a cable goes in or out); four live metrics on the right -- capture fps, send Mbps, phone fps, display ms (the last one in green).
+1. **Status line**: a green dot, the state (`就绪` / `已连接` / `投屏中`) and the device (e.g. `24091RPADC · d1de99c4`, refreshed when a cable goes in or out); four live metrics on the right -- capture fps, send Mbps, phone fps, display ms (the last one in green). Since 3.3.0 these four refresh live from the actual session (3.2.x left them at `-`); when nothing is streaming they show `-`.
 2. **Picture**: resolution / refresh rate and frame rate / bitrate Mbps, three dropdowns, applied immediately; choosing "custom" adds a width x height row underneath.
 3. **Current configuration** (e.g. `h264_nvenc · VBR · 2560x1600@120`) and **Start / Stop**.
-4. **One grey detail line**: the virtual display path (e.g. `\.\DISPLAY24 · 2560 × 1600 @ 120 Hz · right`) and the capture GPU (which adapter is grabbing the picture). Switches such as "show mouse pointer" live on the Device page of the settings.
+4. **One grey detail line**: the virtual display path (e.g. `\.\DISPLAY24 · 2560 × 1600 @ 120 Hz · right`) and the capture GPU (which adapter is grabbing the picture; since 3.3.0 shown live, e.g. `\.\DISPLAY1 · NVIDIA GeForce RTX 5070 Laptop GPU`). Switches such as "show mouse pointer" and "capture GPU" live on the Device page of the settings (the capture GPU is selectable since 3.3.0).
 5. **Log card**: copy / save as / clear / expand (expanding fills the whole window).
 
 Clicking ≡ neither drops a menu nor opens a second window -- it **swaps the content area in place**: eight nav entries on the left (Picture / Encoding / Device / Start-up / Notifications / Appearance / Manual / About), "←" top left and "Done" top right. The window size is whatever you make it and never changes on its own when you switch pages -- a page with more content simply scrolls.
@@ -243,7 +245,7 @@ The settings on that page are grouped by:
 | **Quality Q** | Lower is better quality and higher bitrate. Default `20`; `18~20` is essentially visually lossless, and from `24` up you can see blocking. For a sharper 120 fps picture try `17` (measured: 15.8 -> 20.1 Mbps, latency unchanged) |
 | **Encoder** | Every entry is **actually test-encoded** before it is offered. Available here: `h264_nvenc` / `hevc_nvenc` / `av1_nvenc` (NVIDIA), `h264_amf` / `hevc_amf` (AMD), `libx264` / `libx265` (pure CPU fallback). Ones that are compiled in but cannot run on this machine (`*_qsv` and `av1_amf` here) are removed from the menu, and the log says so |
 | **Capture** | `auto` tries **native low latency** first (the bundled `tools\native\DroidCapture.exe`: Desktop Duplication API, zero-copy into NVENC, no ffmpeg needed), then ddagrab, then gdigrab. Native is the default since 2.0.0 and it **draws the mouse pointer itself**: the cursor shape desktop duplication hands over rides in as a second video-processor input composited through an alpha stream in the same blit, with no extra copy, so position, shape and alpha edges match the desktop and "show the mouse pointer" works on either path. Since 2.1.0 the native path encodes H.264 or HEVC: pick `hevc_nvenc` and the capturer switches its codec, while the phone changes decoder from the encoder name in the handshake note (HEVC keyframe types and the VPS/SPS/PPS parameter sets are handled)
-| **Capture GPU (read-only)** | Which adapter is actually grabbing the picture. The old ddagrab could only see one card on a two-GPU machine; since 1.8.5 every card's outputs are probed and the log says `采集显卡: 显卡0 "NVIDIA …"（输出 #1） ／ 编码: NVIDIA 显卡的 NVENC` (capture GPU / encoder) |
+| **Capture GPU** | Selectable since 3.3.0: `自动（推荐）` (Auto, recommended) or a specific capture card (the dropdown lists every detected card). The old ddagrab could only see one card on a two-GPU machine and fell back to gdigrab when both cards had an output of the same size; since 1.8.5 every card's outputs are probed, and since 3.3.0 you can pick which card captures (takes effect on the next stream start; the start-up log says `采集显卡: 显卡0 "NVIDIA …"（输出 #1） ／ 编码: NVIDIA 显卡的 NVENC` — capture GPU / encoder) |
 | **APK version (read-only)** | The app on the phone is compared with the bundled APK by versionCode; an older phone side asks once for confirmation (see the previous section) |
 | **Screen position** | Place the virtual display to the right / left / above / below the primary screen |
 | **Test the USB cable speed** | Measures how many Mbps this cable can actually do and clamps the bitrate cap to a safe value (stop the stream first for a more accurate reading) |
@@ -287,6 +289,12 @@ normalizes touch points against the image's aspect ratio and sends 9-byte record
 `SendInput` in **absolute coordinates across the whole virtual desktop** — so when a touch lands on the virtual
 display, Windows treats it as a real mouse on that display.
 
+Since 3.3.0 the `tcp:27184` reverse tunnel only exists while 「手机触摸控制电脑」 (phone touch controls the PC) is ticked:
+clearing the box removes it and ticking it again rebuilds it. Before, the tunnel stayed up while the host stopped
+listening, so taps on the phone made `InputClient` reconnect repeatedly and hold up USB for about 2 seconds, stalling
+the video for about 1 second (the `behind` lines in the log); taps made while touch is off are not queued and are not
+replayed after touch is turned back on.
+
 Since 3.0.0 this tunnel and the injection service are handled by the Rust `dx-input`: authentication defaults to
 `compat` (the old 2.4.9 phone APK can still connect), `strict` accepts only new clients with the
 challenge-response handshake (touch from the old 2.4.9 APK is rejected and logged), and `off` disables
@@ -296,8 +304,10 @@ authentication; gesture rules are unchanged from 2.4.9.
 > at startup accordingly; so even if you set Windows scaling above 125%, touch points still line up.
 
 > Do not want the phone driving the PC? There is a **"phone touch controls the PC"** box on the right
-> (since 1.9.0) that can be cleared and ticked again mid-stream: clearing it only closes that tunnel --
-> the picture keeps running, nothing reconnects, nothing stutters.
+> (since 1.9.0) that can be cleared and ticked again mid-stream: clearing it only closes the touch tunnel
+> (since 3.3.0 together with the `tcp:27184` reverse mapping) -- the picture keeps running, nothing reconnects,
+> nothing stutters, and tapping the phone no longer stalls the picture for about a second (taps while touch is off
+> do not take effect and are not replayed later).
 
 ### Streaming starts by itself after boot
 
@@ -336,9 +346,9 @@ window. **Send a test notification** on the same page tells you at once whether 
 does not, the usual cause is Windows itself -- notifications for this app switched off, or Focus
 Assist on. The same page links straight to **Windows notification settings...**.
 
-### Screen direction and the settings button (phone side)
+### Screen direction, the settings button and auto exit (phone side)
 
-Two entries in the phone's display settings exist for tablets (since 1.8.6):
+These entries in the phone's display settings exist for tablets and everyday use (since 1.8.6 / 3.3.0):
 
 * **Screen direction**: follow the tablet / always landscape / always portrait. A tablet defaults to
   "follow the tablet", a phone to "always landscape" (held upright with a 16:9 picture, the image shrinks
@@ -352,6 +362,10 @@ Two entries in the phone's display settings exist for tablets (since 1.8.6):
   because it was too small -- the code measured the distance from the finger to the centre of the button,
   so a finger landing near the edge plus a pixel of jitter counted as a drag. It now measures how far the
   finger has moved from where it went down. Next to it there is "put the button back in the top right".
+* **Exit 5 seconds after the link drops or streaming stops** (since 3.3.0, on by default): 5 seconds after the
+  PC stops streaming or the link drops, the phone app exits back to the home screen instead of staying open;
+  turn it off to stay in the app. It never triggers if the phone has not connected successfully (so opening
+  the app before the first connection does not close it).
 
 ### The virtual display disappears after you stop
 
@@ -481,6 +495,8 @@ same behaviour — the old `host/capture.py` was removed in Stage 10.)
   lighter encoder (`h264_nvenc` is the fastest on our machine), or drop to 30 fps.
 * Both numbers fine but the image still stutters → the phone is thermal-throttling; see "Phone side".
 * Even the PC's own mouse starts to lag → the GPU is saturated by something else; see below.
+* On a two-GPU machine (e.g. NVIDIA + AMD integrated) capture fps stays low, or the capture GPU in the log is not the card you expected → pick it by hand under `≡ → Settings → Device → 采集显卡` (since 3.3.0). "Auto" prefers the native capturer (NVIDIA NVENC) when available, otherwise uses ddagrab and tries to pick the card the virtual screen sits on; the choice takes effect on the next stream start, and the grey detail line shows the capture GPU actually in use.
+* With touch control off, tapping the phone picture stalls the video for about 1 second (a `behind` line in the log) → fixed in 3.3.0: turning off 「手机触摸控制电脑」 removes the `tcp:27184` reverse mapping, so the phone side no longer reconnects in a loop and holds up USB; if you still see it, make sure the program is 3.3.0 and touch really is off.
 
 **High GPU usage is expected, and it follows directly from the virtual screen.** The virtual screen
 is not a real panel, but the Windows desktop compositor (DWM) dutifully composites it like one —
@@ -663,7 +679,7 @@ droid-extend/
    rectangle the virtual display occupies and compares it pixel by pixel against a thumbnail of each candidate
    output — only the real one matches. **If it can't tell them apart it falls back to grabbing with gdigrab by
    desktop offset (slower, but always correct) — it never guesses output 0**, because guessing wrong means pushing
-   your laptop's own screen to the phone.
+   your laptop's own screen to the phone. Since 3.3.0 `≡ → Settings → Device → 采集显卡` can pick the capture card (`capture_gpu` setting, empty = auto): a chosen card filters the native / ddagrab outputs by adapter instead of falling back to gdigrab when two cards have outputs of the same size; if the chosen card has no usable output the program reports an error telling you to pick another card instead of silently switching cards.
 3. The encoded raw H.264 is split into access units and sent to the phone through the tunnel established by
    **`adb reverse tcp:27183`** (**`dx-session`** sets up the tunnel and **`dx-protocol`** splits the frames; the phone
    connects to its own `127.0.0.1:27183`, so it **runs entirely over USB with no Wi-Fi needed**).
@@ -677,6 +693,9 @@ droid-extend/
    desktop, as a real mouse. The server authenticates touch first (`AUTH=7` challenge / response, mode `compat` /
    `strict` / `off`, `compat` by default), then runs the 9-byte touch records and the gesture state machine
    (tap / double click / drag / half-second hold = right click / two-finger scroll).
+   Since 3.3.0 this tunnel **only exists while 「手机触摸控制电脑」 (phone touch controls the PC) is ticked**: turning
+touch off removes the `tcp:27184` reverse mapping and turning it on rebuilds it, so tapping the phone while touch is
+off no longer makes `InputClient` reconnect in a loop and hold up USB, and the video no longer stalls for about a second.
 
 ---
 
@@ -724,7 +743,7 @@ The startup log no longer prints a `PowerShell:` line; when started non-elevated
 A: In-app updates work since 3.2.0. To check manually, open `≡ → Settings → About` and press "Check for updates" (tick 「测试版也算上」 (include pre-releases) first if you want beta builds too). When a new version is found, a dialog lists the release notes and offers "Open download page" and "Download and install" — "Download and install" saves the installer under `updates\` in the data directory and verifies it: the download URL must be official GitHub HTTPS, the release must publish a SHA256, the byte count must match, the SHA256 must match, and the file must start with `MZ` and be a PE file; **if any check fails it does not install**. Once verified, a hidden `apply_update.ps1` waits for the current process to exit (up to 180 seconds), runs `/SILENT /NORESTART /DIR=<install dir>`, restarts the new version, deletes the installer and script, and leaves `apply_update.log` in the update directory — no window appears at any point.
 Automatic check: about 3 seconds after start-up, when "启动时自动检查新版本" (check automatically at start-up) is on (default on, after the terms are accepted), the program checks once following the 「测试版也算上」 setting; a new version raises a tray notification and, while not streaming and if that version has not been announced yet, one dialog (once per version).
 The updater's proxy order is environment variables > IE system proxy > direct; the IE system proxy does not support PAC — set `HTTP_PROXY` / `HTTPS_PROXY` if you need a proxy.
-**Note: 3.0.2 / 3.1.0 do not contain this updater.** If you are on one of those, download `DroidExtend-Setup-3.2.2.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases) and install it once; in-app updates work from then on (3.2.0 and later update in-app, so 3.2.0 → 3.2.1 → 3.2.2 goes through the updater). 2.4.9 keeps its original in-app "Check for updates" (it only offers a download link), so moving to the Rust version still means installing a current installer by hand. A beta exists to try new things out and can be rough; stay off it if you do not want that.
+**Note: 3.0.2 / 3.1.0 do not contain this updater.** If you are on one of those, download `DroidExtend-Setup-3.3.0.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases) and install it once; in-app updates work from then on (3.2.0 and later update in-app, so 3.2.0 → 3.2.1 → 3.2.2 → 3.3.0 goes through the updater). 2.4.9 keeps its original in-app "Check for updates" (it only offers a download link), so moving to the Rust version still means installing a current installer by hand. A beta exists to try new things out and can be rough; stay off it if you do not want that.
 
 **Q: The updater says "this program has no code signing certificate" — is that unsafe?**
 A: That's the truth, and it needs saying plainly: this project has not bought (and does not intend to buy) a code
@@ -768,10 +787,21 @@ display may stay in the system — just run `DroidExtend.exe` again and click `�
 **Q: Touch doesn't respond?**
 A: First check whether the phone app's status bar shows a latency number (that means the tunnel is up). Touch runs
 over `tcp:27184`, and `adb reverse` stops working after you replug the cable; press `停止` (Stop) and then
-`开始投屏` (Start casting) to rebuild both tunnels (the status line picks the device up again by itself).
+`开始投屏` (Start casting) to rebuild the tunnel (since 3.3.0 only the video tunnel is created while touch is off, and
+`tcp:27184` is added when touch is turned on). Since 3.3.0 taps made while touch is off do not take effect and are not
+replayed after touch is turned back on.
 Since 3.0.0 touch is served by `dx-input`, whose authentication defaults to `compat` (the old 2.4.9 phone APK still
 works); `strict` accepts only clients with the challenge-response handshake — the old 2.4.9 APK would show no touch
 response — and `off` disables authentication. Gestures are the same as 2.4.9.
+
+**Q: The phone app closed itself after I stopped streaming on the PC?**
+A: Since 3.3.0 the phone's display settings have an "Exit 5 seconds after the link drops or streaming stops" switch, on by default: 5 seconds after you press Stop on the PC or the link drops, the phone app exits back to the home screen. Turn the switch off to stay in the app; it never triggers if the phone has not connected successfully.
+
+**Q: Why can't the NVIDIA Control Panel (or AMD software) see the virtual display?**
+A: That is a platform limitation, not a broken install. The NVIDIA / AMD control panels only enumerate displays connected to a GPU's **physical output ports** (HDMI / DisplayPort) that completed the I2C / EDID handshake; the virtual screen is a Windows IddCx software virtual display driver (MttVDD) with no physical port and no EDID, so it never shows up in the NVIDIA Control Panel (likewise G-SYNC, RTX HDR, RTX Video, digital vibrance and DSR only apply to physical screens). Set the virtual screen's resolution / refresh rate under the program's Picture page (or Windows Display settings); if you really need it visible and controllable in the NVIDIA Control Panel, the only way is an EDID emulator plugged into a physical GPU output.
+
+**Q: The metrics on the main window stay at `-` / how do I change the capture GPU?**
+A: Since 3.3.0 the four metrics (capture fps, send Mbps, phone fps, display ms) and the capture-GPU readout refresh live with the session; they show `-` when nothing is streaming. If they stay `-` while streaming, first check the exe is 3.3.0 or newer. To change the capture card: `≡ → Settings → Device → 采集显卡`, pick `自动（推荐）` (Auto) or a specific card; it takes effect on the next stream start (the log writes `采集显卡: …`). Picking the AMD integrated GPU with AMF encoding also captures through ddagrab (fixed in 3.3.0; it used to fall back to gdigrab or show no picture).
 
 **Q: Do I need to rebuild anything if I switch phones?**
 A: No. The protocol and the resolution are both negotiated at runtime, and any Android 5.0+ arm64/arm phone can
@@ -872,9 +902,9 @@ The script is at `tools/installer/DroidExtend.iss`; the key points:
 Stable release (no beta warning):
 
 ```powershell
-cargo run --offline --manifest-path rust\Cargo.toml -p xtask -- release 3.2.2 --notes dist\notes-3.2.2.release.md `
-  --asset dist\dx-app-3.2.2.exe --asset dist\Stage16-AcceptanceReport-zh.md `
-  --asset dist\Stage16-AcceptanceReport-en.md --asset dist\Stage16-Evidence-and-Release.zip `
+cargo run --offline --manifest-path rust\Cargo.toml -p xtask -- release 3.3.0 --notes dist\notes-3.3.0.release.md `
+  --asset dist\dx-app-3.3.0.exe --asset dist\Stage17-AcceptanceReport-zh.md `
+  --asset dist\Stage17-AcceptanceReport-en.md --asset dist\Stage17-Evidence-and-Release.zip `
   --branch rust-rewrite
 ```
 
@@ -915,10 +945,10 @@ all:
 
 The full license texts, copyright notices and exactly what is distributed for each component are written up in
 **[`第三方组件许可.txt`](第三方组件许可.txt)** (Chinese; it ships inside the installer too, and you can open it from
-`≡ → Settings → About → 第三方组件许可` in the app). Licenses like MIT / Apache-2.0 / BSD all require that "the notice be included
+`≡ → Settings → About → 第三方组件许可` in the app). Since 3.3.0 this project is released under the **MITNC-1.0 (MIT + NO CLAUDE)** licence — source-available, not OSI-approved open source, usable, modifiable and redistributable by everyone except Anthropic, PBC and its affiliates; the full text is in [LICENSE](LICENSE). Third-party components keep their own MIT / Apache-2.0 / BSD licences, and those licences require that "the notice be included
 when distributing binaries", so that file travels with the installer — it isn't optional. The historical paragraphs for
 old components (Python / Tcl-Tk / pywebview / pythonnet / PyInstaller) were cleaned up completely during the 3.0.0
-wrap-up: the file is now 8 sections, 247 lines, 13,916 B (VDD, nefcon, FFmpeg, adb, R8/D8, WebView2, Inno Setup, unused; it was 249 lines, 14,074 B at the Stage 10 wrap-up, and removing the `make_icon.py` mention in Stage 11 made it 247 lines, 13,916 B), and those old component names no longer appear.
+wrap-up: the file is now 8 sections, 249 lines, 14,166 B (VDD, nefcon, FFmpeg, adb, R8/D8, WebView2, Inno Setup, unused; it was 249 lines, 14,074 B at the Stage 10 wrap-up, removing the `make_icon.py` mention in Stage 11 made it 247 lines, 13,916 B, and changing the project-licence paragraph to MITNC-1.0 in 3.3.0 made it 249 lines, 14,166 B), and those old component names no longer appear.
 
 ### Implementations we learned from
 
@@ -938,7 +968,7 @@ pipeline -- came from following paths other people had already walked.
 Not one line of code from those projects was copied into this repository; what we borrowed is the **approach**
 and the **traps**.
 This project's own code (the Rust in `rust/`, the Java in `android/src/`, the scripts in `tools/`, the icons and
-the documentation) is released under the **MIT** license; see [LICENSE](LICENSE).
+the documentation) is released under the **MITNC-1.0 (MIT + NO CLAUDE)** licence (source-available, not OSI-approved open source; Anthropic, PBC and its affiliates are excluded from the grant); see [LICENSE](LICENSE).
 The icons were originally generated pixel by pixel in code by `tools/make_icon.py` (Pillow): the root `DroidExtend.ico` with
 all seven sizes, plus the five `mipmap-*` densities on the phone side. No off-the-shelf assets were used; the
 letter D is drawn in Microsoft YaHei Bold on a grey gradient tile, and the Android adaptive icon splits it into

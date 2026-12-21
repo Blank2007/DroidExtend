@@ -25,6 +25,8 @@ public final class Prefs {
     public static final String ORIENTATION = "orientation";
     /** Optional 64-hex touch-auth key (ADR-011); "" means legacy behaviour. */
     public static final String TOUCH_AUTH_SECRET = "touch_auth_secret";
+    /** Exit the app a few seconds after the link drops; on by default. */
+    public static final String AUTO_EXIT = "auto_exit";
 
     public static final String ORIENT_AUTO = "auto";
     public static final String ORIENT_LANDSCAPE = "landscape";
@@ -62,6 +64,16 @@ public final class Prefs {
      */
     public boolean anim() {
         return sp.getBoolean(ANIM, true);
+    }
+
+    /**
+     * Quit the app five seconds after the PC stops streaming or the link goes
+     * down.  On by default: a tablet on a stand should return to its home
+     * screen instead of sitting on a dead picture; a reconnect within those
+     * five seconds cancels the exit.
+     */
+    public boolean autoExit() {
+        return sp.getBoolean(AUTO_EXIT, true);
     }
 
     public void set(String key, boolean value) {

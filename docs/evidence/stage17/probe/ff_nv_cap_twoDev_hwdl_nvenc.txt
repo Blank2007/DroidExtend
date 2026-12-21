@@ -1,0 +1,29 @@
+ffmpeg version 6.0-essentials_build-www.gyan.dev Copyright (c) 2000-2023 the FFmpeg developers
+  built with gcc 12.2.0 (Rev10, Built by MSYS2 project)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-w32threads --disable-autodetect --enable-fontconfig --enable-iconv --enable-gnutls --enable-libxml2 --enable-gmp --enable-bzlib --enable-lzma --enable-zlib --enable-libsrt --enable-libssh --enable-libzmq --enable-avisynth --enable-sdl2 --enable-libwebp --enable-libx264 --enable-libx265 --enable-libxvid --enable-libaom --enable-libopenjpeg --enable-libvpx --enable-mediafoundation --enable-libass --enable-libfreetype --enable-libfribidi --enable-libvidstab --enable-libvmaf --enable-libzimg --enable-amf --enable-cuda-llvm --enable-cuvid --enable-ffnvcodec --enable-nvdec --enable-nvenc --enable-d3d11va --enable-dxva2 --enable-libvpl --enable-libgme --enable-libopenmpt --enable-libopencore-amrwb --enable-libmp3lame --enable-libtheora --enable-libvo-amrwbenc --enable-libgsm --enable-libopencore-amrnb --enable-libopus --enable-libspeex --enable-libvorbis --enable-librubberband
+  libavutil      58.  2.100 / 58.  2.100
+  libavcodec     60.  3.100 / 60.  3.100
+  libavformat    60.  3.100 / 60.  3.100
+  libavdevice    60.  1.100 / 60.  1.100
+  libavfilter     9.  3.100 /  9.  3.100
+  libswscale      7.  1.100 /  7.  1.100
+  libswresample   4. 10.100 /  4. 10.100
+  libpostproc    57.  1.100 / 57.  1.100
+[AVHWDeviceContext @ 0000000002ba0ac0] Using device 10de:2d18 (NVIDIA GeForce RTX 5070 Laptop GPU).
+Input #0, lavfi, from 'ddagrab=output_idx=0:framerate=120:draw_mouse=1':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, d3d11, 2560x1600 [SAR 1:1 DAR 8:5], 120 fps, 120 tbr, 1000k tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> h264 (h264_nvenc))
+Press [q] to stop, [?] for help
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf60.3.100
+  Stream #0:0: Video: h264 (High), nv12(tv, unknown/bt709/iec61966-2-1, progressive), 2560x1600 [SAR 1:1 DAR 8:5], q=2-31, 50000 kb/s, 120 fps, 120 tbn
+    Metadata:
+      encoder         : Lavc60.3.100 h264_nvenc
+    Side data:
+      cpb: bitrate max/min/avg: 50000000/0/50000000 buffer size: 50000000 vbv_delay: N/A
+frame=    0 fps=0.0 q=24.0 size=       0kB time=00:00:00.03 bitrate=   0.0kbits/s speed=0.405x    [null @ 0000000002bc1440] Application provided invalid, non monotonically increasing dts to muxer in stream 0: 4 >= 4
+frame=    5 fps=0.0 q=23.0 Lsize=N/A time=00:00:00.16 bitrate=N/A speed=0.85x    
+video:254kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown

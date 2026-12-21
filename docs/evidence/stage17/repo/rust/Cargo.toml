@@ -1,0 +1,68 @@
+# DroidExtend Rust workspace -- stage 11 (native build and release tooling).
+# DroidExtend Rust 工作区 —— 阶段 11（Rust 构建与发版工具链）。
+#
+# The workspace contains the complete Rust rewrite (dx-core through dx-app and
+# dx-shell) plus `xtask`, which is now the single build and release entry point:
+# APK packaging, exe/installer builds, version bumping, release publication and
+# verification all run in Rust. The Python development tools (host/version.py,
+# android/build.py, tools/release.py, tools/auto_release.py) were removed in
+# stage 11; see docs/ADR.md (ADR-009) for the migration record.
+# 工作区包含完整的 Rust 重写（dx-core 到 dx-app 与 dx-shell）以及 `xtask`；
+# `xtask` 现在是唯一的构建与发版入口：APK 打包、exe/安装包构建、版本号更新、
+# 发布与校验全部由 Rust 完成。Python 开发工具（host/version.py、
+# android/build.py、tools/release.py、tools/auto_release.py）已在阶段 11 移除，
+# 迁移记录见 docs/ADR.md（ADR-009）。
+#
+# External dependencies: serde/serde_json in dx-core (settings) and xtask
+# (JSON parsing), miniz_oxide in dx-device and xtask (APK ZIP inflate),
+# sha2 and url in dx-update (release checksum verification and URL parsing);
+# dx-protocol, dx-media, dx-display, dx-input, dx-session and dx-shell stay
+# dependency-free beyond the workspace.
+# 外部依赖：dx-core 的 serde/serde_json（配置）与 xtask 的 JSON 解析、
+# dx-device 与 xtask 的 miniz_oxide（APK ZIP 解压）、dx-update 的 sha2 与 url
+# （发布校验和与 URL 解析）；dx-protocol、dx-media、dx-display、dx-input、
+# dx-session 与 dx-shell 除工作区外无外部依赖。
+
+[workspace]
+resolver = "2"
+members = [
+    "dx-core",
+    "dx-protocol",
+    "dx-media",
+    "dx-display",
+    "dx-device",
+    "dx-input",
+    "dx-session",
+    "dx-update",
+    "dx-shell",
+    "dx-app",
+    "xtask",
+]
+
+[workspace.package]
+# Single version source for the whole repository. Every other version literal
+# (installer script, AndroidManifest, Cargo.lock, contract tests) is derived
+# from this value and checked by `cargo xtask verify-version`.
+# 全仓库唯一版本源。其他所有版本字面量（安装脚本、AndroidManifest、
+# Cargo.lock、契约测试）都由它派生，并由 `cargo xtask verify-version` 校验。
+version = "3.3.0"
+edition = "2021"
+# Cargo workspace lints ([workspace.lints]) require Rust 1.74.
+# workspace lints 需要 Rust 1.74，因此把最低支持版本定为 1.74。
+rust-version = "1.74"
+license-file = "../LICENSE"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unused_must_use = "deny"
+# rust_2018_idioms is a lint group: give it a lower priority than the
+# individual lints above so clippy::lint_groups_priority stays quiet.
+# rust_2018_idioms 是 lint 分组：优先级需低于上面的单独 lint，
+# 否则会触发 clippy::lint_groups_priority 警告。
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = "warn"

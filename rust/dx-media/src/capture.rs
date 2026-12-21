@@ -15,8 +15,8 @@ use dx_core::{DxError, Result};
 
 use crate::annexb::{AnnexBSplitter, RawUnit};
 use crate::ffmpeg::{
-    describe_ddagrab_outputs, detect_ddagrab_outputs, ffmpeg_args, is_hardware_encoder,
-    pick_ddagrab_output, DdagrabSweep, EncoderKind, FfmpegInput,
+    describe_ddagrab_outputs, detect_ddagrab_outputs, ffmpeg_args, gpu_vendor, pick_ddagrab_output,
+    DdagrabOutput, DdagrabSweep, EncoderKind, FfmpegInput, GpuVendor,
 };
 use crate::native::{
     describe_native_outputs, native_args, native_list_command, parse_native_frame_line,
@@ -140,6 +140,7 @@ impl ProcessBackend {
         native: bool,
         width: u32,
         height: u32,
+        gpu: Option<String>,
         codec: Codec,
         queue_capacity: usize,
         log: MediaLog,
@@ -156,6 +157,7 @@ impl ProcessBackend {
                 backend: name.to_string(),
                 width,
                 height,
+                gpu,
             },
             queue_capacity: queue_capacity.max(1),
             log,
@@ -774,6 +776,69 @@ fn plan_backends(cfg: &MediaConfig, native_exe_exists: bool) -> (Vec<&'static st
     }
 }
 
+/// True when the native sidecar reported an attached output on `adapter`.
+fn adapter_has_native_output(outputs: &[NativeOutput], adapter: u32) -> bool {
+    outputs.iter().any(|o| o.adapter == adapter && o.attached)
+}
+
+fn adapter_gpu_name(sweep: &DdagrabSweep, adapter: u32) -> Option<String> {
+    sweep
+        .adapters
+        .iter()
+        .find(|(idx, _)| *idx == adapter)
+        .map(|(_, name)| name.clone())
+}
+
+fn adapter_vendor(sweep: &DdagrabSweep, adapter: u32) -> GpuVendor {
+    adapter_gpu_name(sweep, adapter).map_or(GpuVendor::Other, |name| gpu_vendor(&name))
+}
+
+/// Picks the adapter holding the encoder's hardware device for a ddagrab
+/// capture on `capture_adapter`.
+///
+/// - `Ok(None)`: the encoder runs on the capture adapter itself (same vendor,
+///   or the capture adapter's vendor is unknown so the single-device path is
+///   tried).
+/// - `Ok(Some(index))`: cross-GPU pair, the encoder device lives on `index`.
+/// - `Err(reason)`: the encoder needs a vendor that is not present at all.
+fn encoder_adapter_for(
+    sweep: &DdagrabSweep,
+    encoder: &str,
+    capture_adapter: u32,
+) -> std::result::Result<Option<u32>, String> {
+    let kind = EncoderKind::from_encoder(encoder);
+    let Some(want) = kind.preferred_vendor() else {
+        return Ok(None);
+    };
+    let cap_vendor = adapter_vendor(sweep, capture_adapter);
+    if cap_vendor == want {
+        return Ok(None);
+    }
+    if let Some((idx, _)) = sweep
+        .adapters
+        .iter()
+        .find(|(_, name)| gpu_vendor(name) == want)
+    {
+        return Ok(Some(*idx));
+    }
+    if cap_vendor == GpuVendor::Other {
+        // The probe did not name the capture adapter; let the single-device
+        // path try it rather than failing on a guess.
+        return Ok(None);
+    }
+    let cap_name = adapter_gpu_name(sweep, capture_adapter)
+        .unwrap_or_else(|| format!("显卡{capture_adapter}"));
+    let want_name = match want {
+        GpuVendor::Nvidia => "NVIDIA",
+        GpuVendor::Amd => "AMD",
+        GpuVendor::Intel => "Intel",
+        GpuVendor::Other => "?",
+    };
+    Err(format!(
+        "ddagrab 采集显卡（{cap_name}）与编码器 {encoder} 不匹配，且没有检测到 {want_name} 显卡"
+    ))
+}
+
 /// Orchestrates capture startup, backend fallback, frame delivery and restart.
 ///
 /// Every method takes &self; the capture is shared across threads. Expensive
@@ -889,7 +954,24 @@ impl MediaCapture {
             st.last_exit_code = None;
             st.last_stats = MediaStats::default();
         }
-        let (plan, notices) = plan_backends(&cfg, cfg.native_exe_exists());
+        let mut native_exe_exists = cfg.native_exe_exists();
+        let mut adapter_notice: Option<String> = None;
+        if native_exe_exists && EncoderKind::from_encoder(&cfg.encoder) == EncoderKind::Nvenc {
+            if let Some(adapter) = cfg.adapter {
+                if let Ok(outputs) = self.list_native_outputs() {
+                    if !adapter_has_native_output(&outputs, adapter) {
+                        native_exe_exists = false;
+                        adapter_notice = Some(format!(
+                            "所选采集显卡 显卡{adapter} 没有原生采集输出，跳过原生采集"
+                        ));
+                    }
+                }
+            }
+        }
+        let (plan, notices) = plan_backends(&cfg, native_exe_exists);
+        if let Some(notice) = &adapter_notice {
+            (self.log)(notice);
+        }
         for notice in &notices {
             (self.log)(notice);
         }
@@ -966,7 +1048,7 @@ impl MediaCapture {
             )));
         }
         let args = ffmpeg_args(cfg, &FfmpegInput::Gdigrab);
-        self.spawn_and_wait(cfg, &exe, &args, "gdigrab", false)
+        self.spawn_and_wait(cfg, &exe, &args, "gdigrab", false, None)
     }
 
     fn ddagrab_sweep(&self, exe: &Path, timeout_ms: u64) -> DdagrabSweep {
@@ -987,7 +1069,8 @@ impl MediaCapture {
                 exe.display()
             )));
         }
-        if !is_hardware_encoder(&cfg.encoder) {
+        let kind = EncoderKind::from_encoder(&cfg.encoder);
+        if !kind.is_hardware() {
             return Err(DxError::other(format!(
                 "ddagrab 需要硬件编码器（nvenc/amf/qsv），当前编码器: {}",
                 cfg.encoder
@@ -996,35 +1079,103 @@ impl MediaCapture {
         let rect = cfg.effective_rect();
         let explicit_idx = cfg.dda_output_idx.or(cfg.output);
         let explicit_adapter = cfg.dda_adapter.or(cfg.adapter);
-        let (adapter, output_idx, native_size) = match explicit_idx {
+        // One sweep per capture instance: it yields the output sizes (so a
+        // mismatched size gets downloaded/scaled) and the adapter names (so
+        // the capture adapter can be paired with the encoder's GPU).
+        let sweep = self.ddagrab_sweep(&exe, cfg.probe_timeout_ms);
+        let (adapter, output_idx, native_size, gpu) = match explicit_idx {
             Some(idx) => {
                 let adapter = explicit_adapter.unwrap_or(0);
-                let cached_size = lock(&self.dda_cache).as_ref().and_then(|s| {
-                    s.outputs
-                        .iter()
-                        .find(|o| o.adapter == adapter && o.output_idx == idx)
-                        .map(|o| (o.width, o.height))
-                });
-                (adapter, idx, cached_size)
+                let gpu_name = adapter_gpu_name(&sweep, adapter);
+                let cached = sweep
+                    .outputs
+                    .iter()
+                    .find(|o| o.adapter == adapter && o.output_idx == idx)
+                    .map(|o| {
+                        (
+                            o.width,
+                            o.height,
+                            o.gpu.clone().or_else(|| gpu_name.clone()),
+                        )
+                    });
+                match cached {
+                    Some((w, h, gpu)) => (adapter, idx, Some((w, h)), gpu),
+                    None => (adapter, idx, None, gpu_name),
+                }
             }
             None => {
-                let sweep = self.ddagrab_sweep(&exe, cfg.probe_timeout_ms);
                 (self.log)(&format!(
                     "  ddagrab 探测: {}",
                     describe_ddagrab_outputs(&sweep.outputs, &sweep.adapters)
                 ));
-                match pick_ddagrab_output(&sweep.outputs, rect) {
+                // Auto mode: prefer outputs on the encoder vendor's GPU so AMF
+                // runs on AMD and NVENC on NVIDIA; fall back to every output
+                // when the preferred GPU has no display of the requested size
+                // (the cross-GPU path below still handles that case).
+                let candidates: Vec<DdagrabOutput> = match explicit_adapter {
+                    Some(a) => sweep
+                        .outputs
+                        .iter()
+                        .filter(|o| o.adapter == a)
+                        .cloned()
+                        .collect(),
+                    None => {
+                        let preferred: Vec<DdagrabOutput> =
+                            kind.preferred_vendor().map_or_else(Vec::new, |vendor| {
+                                sweep
+                                    .outputs
+                                    .iter()
+                                    .filter(|o| adapter_vendor(&sweep, o.adapter) == vendor)
+                                    .cloned()
+                                    .collect()
+                            });
+                        if preferred.is_empty() {
+                            sweep.outputs.clone()
+                        } else {
+                            preferred
+                        }
+                    }
+                };
+                let gpu_name = explicit_adapter.and_then(|a| adapter_gpu_name(&sweep, a));
+                let picked = pick_ddagrab_output(&candidates, rect);
+                let (candidates, picked) = match (picked, explicit_adapter) {
+                    (None, None) => {
+                        let all = sweep.outputs.clone();
+                        let picked = pick_ddagrab_output(&all, rect);
+                        (all, picked)
+                    }
+                    _ => (candidates, picked),
+                };
+                match picked {
                     Some(i) => {
-                        let o = &sweep.outputs[i];
-                        (o.adapter, o.output_idx, Some((o.width, o.height)))
+                        let o = &candidates[i];
+                        (
+                            o.adapter,
+                            o.output_idx,
+                            Some((o.width, o.height)),
+                            o.gpu
+                                .clone()
+                                .or_else(|| adapter_gpu_name(&sweep, o.adapter))
+                                .or(gpu_name),
+                        )
                     }
                     None => {
-                        let mut reason = format!(
-                            "无法唯一确定 {}x{} 对应的 ddagrab 输出（候选: {}）",
-                            rect.width,
-                            rect.height,
-                            describe_ddagrab_outputs(&sweep.outputs, &sweep.adapters)
-                        );
+                        let mut reason = match explicit_adapter {
+                            Some(a) => {
+                                let name = adapter_gpu_name(&sweep, a)
+                                    .map_or_else(String::new, |n| format!("（{n}）"));
+                                format!(
+                                    "所选采集显卡 显卡{a}{name} 没有可用的 ddagrab 输出（候选: {}）",
+                                    describe_ddagrab_outputs(&candidates, &sweep.adapters)
+                                )
+                            }
+                            None => format!(
+                                "无法唯一确定 {}x{} 对应的 ddagrab 输出（候选: {}）",
+                                rect.width,
+                                rect.height,
+                                describe_ddagrab_outputs(&candidates, &sweep.adapters)
+                            ),
+                        };
                         if let Some(first_err) = sweep.errors.first() {
                             reason.push_str(&format!("；探测错误示例: {first_err}"));
                         }
@@ -1033,6 +1184,19 @@ impl MediaCapture {
                 }
             }
         };
+        let encoder_adapter = match encoder_adapter_for(&sweep, &cfg.encoder, adapter) {
+            Ok(enc) => enc,
+            Err(reason) => return Err(DxError::other(reason)),
+        };
+        if let Some(enc) = encoder_adapter {
+            let cap_name =
+                adapter_gpu_name(&sweep, adapter).unwrap_or_else(|| format!("显卡{adapter}"));
+            let enc_name = adapter_gpu_name(&sweep, enc).unwrap_or_else(|| format!("显卡{enc}"));
+            (self.log)(&format!(
+                "  ddagrab: 采集显卡 {cap_name} 与编码器 {} 不在同一块显卡，改为下载硬件帧后由 {enc_name} 编码",
+                cfg.encoder
+            ));
+        }
         if let Some((nw, nh)) = native_size {
             if nw != cfg.width || nh != cfg.height {
                 (self.log)(&format!(
@@ -1045,9 +1209,10 @@ impl MediaCapture {
             adapter,
             output_idx,
             native_size,
+            encoder_adapter,
         };
         let args = ffmpeg_args(cfg, &input);
-        self.spawn_and_wait(cfg, &exe, &args, "ddagrab", false)
+        self.spawn_and_wait(cfg, &exe, &args, "ddagrab", false, gpu)
     }
 
     fn try_start_native(&self, cfg: &MediaConfig) -> Result<Arc<dyn CaptureBackend>> {
@@ -1071,20 +1236,37 @@ impl MediaCapture {
         let rect = cfg.effective_rect();
         let (adapter, output) = match (cfg.adapter, cfg.output) {
             (Some(a), Some(o)) => (a, o),
-            _ => match pick_native_output(&outputs, rect) {
-                Some(i) => (outputs[i].adapter, outputs[i].output),
-                None => {
-                    return Err(DxError::other(format!(
-                        "无法确定 {}x{}@{},{} 对应的原生采集输出（候选: {}）",
-                        rect.width,
-                        rect.height,
-                        rect.left,
-                        rect.top,
-                        describe_native_outputs(&outputs)
-                    )));
+            _ => {
+                let candidates: Vec<NativeOutput> = match cfg.adapter {
+                    Some(a) => outputs.iter().filter(|o| o.adapter == a).cloned().collect(),
+                    None => outputs.clone(),
+                };
+                match pick_native_output(&candidates, rect) {
+                    Some(i) => (candidates[i].adapter, candidates[i].output),
+                    None => {
+                        let reason = match cfg.adapter {
+                            Some(a) => format!(
+                                "所选采集显卡 显卡{a} 没有可用的原生采集输出（候选: {}）",
+                                describe_native_outputs(&candidates)
+                            ),
+                            None => format!(
+                                "无法确定 {}x{}@{},{} 对应的原生采集输出（候选: {}）",
+                                rect.width,
+                                rect.height,
+                                rect.left,
+                                rect.top,
+                                describe_native_outputs(&outputs)
+                            ),
+                        };
+                        return Err(DxError::other(reason));
+                    }
                 }
-            },
+            }
         };
+        let gpu = outputs
+            .iter()
+            .find(|o| o.adapter == adapter && o.output == output)
+            .map(|o| o.gpu.clone());
         if let Some(chosen) = outputs
             .iter()
             .find(|o| o.adapter == adapter && o.output == output)
@@ -1097,7 +1279,7 @@ impl MediaCapture {
             }
         }
         let args = native_args(cfg, adapter, output);
-        self.spawn_and_wait(cfg, &exe, &args, "native", true)
+        self.spawn_and_wait(cfg, &exe, &args, "native", true, gpu)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1108,6 +1290,7 @@ impl MediaCapture {
         args: &[String],
         name: &'static str,
         native: bool,
+        gpu: Option<String>,
     ) -> Result<Arc<dyn CaptureBackend>> {
         let mut cmd = Command::new(exe);
         cmd.args(args);
@@ -1126,6 +1309,7 @@ impl MediaCapture {
             native,
             cfg.width,
             cfg.height,
+            gpu,
             cfg.codec,
             cfg.queue_capacity,
             Arc::clone(&self.log),
@@ -1315,6 +1499,7 @@ mod tests {
             native,
             2560,
             1600,
+            None,
             codec,
             cap,
             log,
@@ -1428,6 +1613,27 @@ mod tests {
         let gd = plan_backends(&cfg(BackendPreference::Gdigrab, "h264_nvenc"), true);
         assert_eq!(gd.0, vec!["gdigrab"]);
         assert!(gd.1.is_empty());
+    }
+
+    #[test]
+    fn adapter_has_native_output_requires_an_attached_output_on_that_adapter() {
+        let output = |adapter: u32, output: u32, attached: bool| NativeOutput {
+            adapter,
+            output,
+            gpu: format!("GPU {adapter}"),
+            device: format!("\\\\.\\DISPLAY{}", output + 1),
+            width: 1920,
+            height: 1080,
+            x: 0,
+            y: 0,
+            rect: crate::types::CaptureRect::new(0, 0, 1920, 1080),
+            attached,
+        };
+        let outputs = vec![output(0, 0, true), output(1, 0, false)];
+        assert!(adapter_has_native_output(&outputs, 0));
+        assert!(!adapter_has_native_output(&outputs, 1));
+        assert!(!adapter_has_native_output(&outputs, 2));
+        assert!(!adapter_has_native_output(&[], 0));
     }
 
     #[test]
@@ -2116,6 +2322,7 @@ mod tests {
             false,
             2560,
             1600,
+            None,
             Codec::H264,
             6,
             log1,
@@ -2129,6 +2336,7 @@ mod tests {
             false,
             2560,
             1600,
+            None,
             Codec::H264,
             6,
             log2,

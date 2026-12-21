@@ -91,6 +91,10 @@ impl CaptureSource for MediaCaptureSource {
         self.media.backend_used()
     }
 
+    fn gpu_used(&self) -> Option<String> {
+        self.media.started_info().and_then(|started| started.gpu)
+    }
+
     fn stop(&self) {
         self.media.stop();
     }

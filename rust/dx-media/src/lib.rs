@@ -24,10 +24,11 @@ pub use capture::{
     CaptureBackend, MediaCapture, MediaLog, ProcessBackend, TraceSink, NATIVE_UNAVAILABLE_NOTICE,
 };
 pub use ffmpeg::{
-    ddagrab_probe_args, ddagrab_reason, describe_ddagrab_outputs, detect_ddagrab_outputs,
-    encoder_kind, ffmpeg_args, ffmpeg_command, is_hardware_encoder, parse_adapter_device,
-    parse_showinfo_size, pick_ddagrab_output, probe_ddagrab_output, DdagrabOutput, DdagrabSweep,
-    EncoderKind, FfmpegInput, NVENC_PRESETS, X264_PRESETS, X265_PRESETS,
+    ddagrab_probe_args, ddagrab_reason, describe_ddagrab_outputs, detect_ddagrab_adapters,
+    detect_ddagrab_outputs, encoder_kind, ffmpeg_args, ffmpeg_command, gpu_vendor,
+    is_hardware_encoder, parse_adapter_device, parse_showinfo_size, pick_ddagrab_output,
+    probe_ddagrab_output, DdagrabOutput, DdagrabSweep, EncoderKind, FfmpegInput, GpuVendor,
+    NVENC_PRESETS, X264_PRESETS, X265_PRESETS,
 };
 pub use native::{
     describe_native_outputs, native_args, native_command, native_list_command, native_preset,

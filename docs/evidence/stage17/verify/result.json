@@ -1,0 +1,369 @@
+{
+  "checks": {
+    "A_first_frame": {
+      "ok": true,
+      "detail": "first frame rendered"
+    },
+    "A_gpu_log": {
+      "ok": true,
+      "detail": [
+        "21:40:53 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+        "21:40:54 [INFO] 采集显卡: NVIDIA GeForce RTX 5070 Laptop GPU"
+      ]
+    },
+    "A_native_log": {
+      "ok": true,
+      "detail": [
+        "21:40:53 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+        "21:40:54 [INFO] 采集显卡: NVIDIA GeForce RTX 5070 Laptop GPU"
+      ]
+    },
+    "A_stats": {
+      "ok": true,
+      "detail": {
+        "fps": 120,
+        "mbps": 0.8,
+        "phone_fps": 119,
+        "phone_display_fps": 116,
+        "latency_ms": 13,
+        "line": "采集 120 fps · 发送 0.8 Mbps · 手机 收 119 fps / 显示 116 fps · 13 ms"
+      }
+    },
+    "A_reverse_no_27184": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "A_taps_sent": {
+      "ok": true,
+      "detail": 12
+    },
+    "A_no_behind": {
+      "ok": true,
+      "detail": []
+    },
+    "A_no_keyframe_req": {
+      "ok": true,
+      "detail": []
+    },
+    "A_logcat_clean": {
+      "ok": true,
+      "detail": []
+    },
+    "A_stats_after_taps": {
+      "ok": true,
+      "detail": "quiet-suppressed, 0 behind"
+    },
+    "A_reverse_still_off": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "A_quit_clean": {
+      "ok": true,
+      "detail": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 1.4
+      }
+    },
+    "B_first_frame": {
+      "ok": true,
+      "detail": "first frame rendered"
+    },
+    "B_gpu_log": {
+      "ok": true,
+      "detail": [
+        "21:42:19 [INFO] 所选采集显卡 显卡1 没有原生采集输出，跳过原生采集",
+        "21:42:20 [INFO]   ddagrab 探测: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+        "21:42:21 [INFO]   ddagrab 采集已开始 2560x1600@120",
+        "21:42:21 [INFO] 编码器 h264_nvenc / 采集 ddagrab",
+        "21:42:21 [INFO] 采集显卡: AMD Radeon(TM) 610M"
+      ]
+    },
+    "B_ddagrab_log": {
+      "ok": true,
+      "detail": [
+        "21:42:19 [INFO] 所选采集显卡 显卡1 没有原生采集输出，跳过原生采集",
+        "21:42:20 [INFO]   ddagrab 探测: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+        "21:42:21 [INFO]   ddagrab 采集已开始 2560x1600@120",
+        "21:42:21 [INFO] 编码器 h264_nvenc / 采集 ddagrab",
+        "21:42:21 [INFO] 采集显卡: AMD Radeon(TM) 610M"
+      ]
+    },
+    "B_stats": {
+      "ok": true,
+      "detail": {
+        "fps": 117,
+        "mbps": 48.9,
+        "phone_fps": 120,
+        "phone_display_fps": 120,
+        "latency_ms": 20,
+        "line": "采集 117 fps · 发送 48.9 Mbps · 手机 收 120 fps / 显示 120 fps · 20 ms"
+      }
+    },
+    "B_reverse_no_27184": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "B_quit_clean": {
+      "ok": true,
+      "detail": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 1.4
+      }
+    },
+    "C_settings_opened": {
+      "ok": true,
+      "detail": null
+    },
+    "C_ui_gpu_saved": {
+      "ok": true,
+      "detail": "1|AMD Radeon(TM) 610M"
+    },
+    "C_ui_gpu_log": {
+      "ok": true,
+      "detail": [
+        "21:43:38 [INFO] 采集显卡：显卡 1（AMD Radeon(TM) 610M）（下次开始投屏生效）"
+      ]
+    },
+    "C_first_frame": {
+      "ok": true,
+      "detail": "first frame rendered"
+    },
+    "C_gpu_log_amd": {
+      "ok": true,
+      "detail": [
+        "21:43:38 [INFO] 采集显卡：显卡 1（AMD Radeon(TM) 610M）（下次开始投屏生效）",
+        "21:43:48 [INFO] 所选采集显卡 显卡1 没有原生采集输出，跳过原生采集",
+        "21:43:51 [INFO] 采集显卡: AMD Radeon(TM) 610M"
+      ]
+    },
+    "C_ddagrab_log": {
+      "ok": true,
+      "detail": [
+        "21:43:51 [INFO]   ddagrab 采集已开始 2560x1600@60",
+        "21:43:51 [INFO] 编码器 h264_nvenc / 采集 ddagrab"
+      ]
+    },
+    "C_stats": {
+      "ok": true,
+      "detail": {
+        "fps": 61,
+        "mbps": 40.4,
+        "phone_fps": 60,
+        "phone_display_fps": 60,
+        "latency_ms": 21,
+        "line": "采集 61 fps · 发送 40.4 Mbps · 手机 收 60 fps / 显示 60 fps · 21 ms"
+      }
+    },
+    "C_touch_settings_opened": {
+      "ok": true,
+      "detail": null
+    },
+    "C_touch_on_log": {
+      "ok": true,
+      "detail": [
+        "21:44:48 [INFO] 触控已开启。"
+      ]
+    },
+    "C_touch_on_reverse": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183",
+        "UsbFfs tcp:27184 tcp:27184"
+      ]
+    },
+    "C_touch_on_input_connected": {
+      "ok": true,
+      "detail": [
+        "12-21 21:44:48.206 I/DroidExtend(31216): input channel connected to 127.0.0.1:27184"
+      ]
+    },
+    "C_touch_on_input_clean": {
+      "ok": true,
+      "detail": []
+    },
+    "C_touch_off_log": {
+      "ok": true,
+      "detail": [
+        "21:44:55 [INFO] 触控已关闭。"
+      ]
+    },
+    "C_touch_off_reverse": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "C_touch_off_no_behind": {
+      "ok": true,
+      "detail": []
+    },
+    "C_touch_off_logcat_clean": {
+      "ok": true,
+      "detail": {
+        "bad": [],
+        "stale_write": [
+          "12-21 21:44:59.787 W/DroidExtend(31216): input write failed: java.net.SocketException: Broken pipe"
+        ],
+        "reconnect": []
+      }
+    },
+    "C_keep_link_repair_log": {
+      "ok": true,
+      "detail": [
+        "21:45:17 [INFO] 手机断开了，等它回来(插回数据线会自动恢复，不用重新点开始投屏)"
+      ]
+    },
+    "C_keep_link_reverse_no_27184": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "C_reconnect": {
+      "ok": true,
+      "detail": [
+        "21:45:23 [INFO] 手机: behind (behind by 955 ms), asking the host for a keyframe",
+        "21:45:23 [INFO] 手机: decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard",
+        "21:45:23 [INFO] 手机: first frame rendered to the surface",
+        "21:45:23 [INFO] 手机: decoder input queue full, waiting for it to drain",
+        "21:45:31 [INFO] 采集 61 fps · 发送 41.0 Mbps · 手机 收 60 fps / 显示 60 fps · 22 ms"
+      ]
+    },
+    "C_reconnect_reverse_no_27184": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "C_reconnect_stats": {
+      "ok": true,
+      "detail": {
+        "fps": 61,
+        "mbps": 41.0,
+        "phone_fps": 60,
+        "phone_display_fps": 60,
+        "latency_ms": 22,
+        "line": "采集 61 fps · 发送 41.0 Mbps · 手机 收 60 fps / 显示 60 fps · 22 ms"
+      }
+    },
+    "C_reenable_settings_opened": {
+      "ok": true,
+      "detail": null
+    },
+    "C_touch_reenable_log": {
+      "ok": true,
+      "detail": [
+        "21:45:40 [INFO] 触控已开启。"
+      ]
+    },
+    "C_touch_reenable_reverse": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183",
+        "UsbFfs tcp:27184 tcp:27184"
+      ]
+    },
+    "C_final_settings_opened": {
+      "ok": true,
+      "detail": null
+    },
+    "C_final_touch_off_saved": {
+      "ok": true,
+      "detail": false
+    },
+    "C_final_reverse_off": {
+      "ok": true,
+      "detail": [
+        "UsbFfs tcp:27183 tcp:27183"
+      ]
+    },
+    "C_quit_clean": {
+      "ok": true,
+      "detail": {
+        "wm_close_sent": true,
+        "dialog_clicked": false,
+        "forced_kill": false,
+        "exit_code": 0,
+        "exit_elapsed_s": 1.4
+      }
+    }
+  },
+  "scenarios": {
+    "A": {
+      "gpu_lines": [
+        "21:40:53 [INFO]   原生采集输出: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600@0,0",
+        "21:40:54 [INFO] 采集显卡: NVIDIA GeForce RTX 5070 Laptop GPU"
+      ],
+      "stats": [
+        {
+          "fps": 120,
+          "mbps": 0.8,
+          "phone_fps": 119,
+          "phone_display_fps": 116,
+          "latency_ms": 13,
+          "line": "采集 120 fps · 发送 0.8 Mbps · 手机 收 119 fps / 显示 116 fps · 13 ms"
+        }
+      ],
+      "behind": [],
+      "logcat_bad": []
+    },
+    "B": {
+      "gpu_lines": [
+        "21:42:19 [INFO] 所选采集显卡 显卡1 没有原生采集输出，跳过原生采集",
+        "21:42:20 [INFO]   ddagrab 探测: 显卡0 \"NVIDIA GeForce RTX 5070 Laptop GPU\" #0=2560x1600 | 显卡1 \"AMD Radeon(TM) 610M\" #0=2560x1600",
+        "21:42:21 [INFO]   ddagrab 采集已开始 2560x1600@120",
+        "21:42:21 [INFO] 编码器 h264_nvenc / 采集 ddagrab",
+        "21:42:21 [INFO] 采集显卡: AMD Radeon(TM) 610M"
+      ],
+      "stats": [
+        {
+          "fps": 117,
+          "mbps": 48.9,
+          "phone_fps": 120,
+          "phone_display_fps": 120,
+          "latency_ms": 20,
+          "line": "采集 117 fps · 发送 48.9 Mbps · 手机 收 120 fps / 显示 120 fps · 20 ms"
+        }
+      ]
+    },
+    "C": {
+      "stats": [
+        {
+          "fps": 60,
+          "mbps": 40.7,
+          "phone_fps": null,
+          "phone_display_fps": null,
+          "latency_ms": null,
+          "line": "采集 60 fps · 发送 40.7 Mbps"
+        },
+        {
+          "fps": 61,
+          "mbps": 41.0,
+          "phone_fps": 60,
+          "phone_display_fps": 60,
+          "latency_ms": 22,
+          "line": "采集 61 fps · 发送 41.0 Mbps · 手机 收 60 fps / 显示 60 fps · 22 ms"
+        }
+      ]
+    }
+  },
+  "started_at": "2026-12-21T21:40:47+0800",
+  "exe_sha256": "fcdebe878904bb92aecfe858f77c6960ba3908e5976618f2c03f2c84d0f770b5",
+  "finished_at": "2026-12-21T21:46:12+0800",
+  "summary": {
+    "pass": 46,
+    "total": 46
+  }
+}

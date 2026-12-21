@@ -310,6 +310,8 @@ fn snapshot_exposes_all_frontend_keys() {
         "presetList",
         "backend",
         "backendList",
+        "captureGpu",
+        "gpuList",
         "position",
         "positionList",
         "posX",
@@ -469,6 +471,12 @@ fn set_rejects_unknown_field_missing_value_and_bad_types() {
     assert!(form["fps"].as_u64().unwrap() >= 1);
     assert!(form["drawMouse"].is_boolean());
     assert!(form["notify"]["master"].is_boolean());
+    // Headless backends do not run the GPU probe, so only Auto is listed and
+    // the saved value is empty.
+    assert_eq!(form["captureGpu"], json!(""));
+    let gpu_list = form["gpuList"].as_array().unwrap();
+    assert_eq!(gpu_list.len(), 1);
+    assert_eq!(gpu_list[0]["v"], json!(""));
 }
 
 #[test]
@@ -705,6 +713,50 @@ fn set_validates_ranges_and_enumerations() {
         ),
         json!(false)
     );
+    // Capture GPU: empty clears to Auto; a valid "adapter|name" is kept
+    // verbatim (trimmed); malformed values are rejected and leave state alone.
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "captureGpu", "value": " 1 | AMD Radeon(TM) 610M "})
+        ),
+        json!(true)
+    );
+    assert_eq!(
+        backend.snapshot()["form"]["captureGpu"],
+        json!("1|AMD Radeon(TM) 610M")
+    );
+    // The saved GPU is not in the (empty) headless probe list, but must stay
+    // visible in the dropdown so the UI never hides the user's choice.
+    let gpu_list = backend.snapshot()["form"]["gpuList"].clone();
+    assert_eq!(gpu_list.as_array().unwrap().len(), 2);
+    assert_eq!(gpu_list[1]["v"], json!("1|AMD Radeon(TM) 610M"));
+    for bad in [json!("0"), json!("|NVIDIA"), json!("x|NVIDIA"), json!(7)] {
+        assert_eq!(
+            act(
+                &mut backend,
+                "set",
+                json!({"field": "captureGpu", "value": bad})
+            ),
+            json!(false),
+            "malformed captureGpu must be rejected: {bad}"
+        );
+    }
+    assert_eq!(
+        backend.snapshot()["form"]["captureGpu"],
+        json!("1|AMD Radeon(TM) 610M"),
+        "failed captureGpu set must not change state"
+    );
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "captureGpu", "value": ""})
+        ),
+        json!(true)
+    );
+    assert_eq!(backend.snapshot()["form"]["captureGpu"], json!(""));
     assert_eq!(
         act(
             &mut backend,
@@ -818,6 +870,86 @@ fn set_validates_ranges_and_enumerations() {
 }
 
 #[test]
+fn main_page_gpu_label_follows_capture_gpu_and_encoder() {
+    let dir = TempDir::new("gpu-label");
+    let mut backend = backend_in(&dir);
+    set_language(&mut backend, "zh");
+    // Headless runs never probe GPUs, so Auto has no name to show yet; the
+    // label must stay empty rather than keep a stale name from earlier.
+    assert_eq!(backend.snapshot()["gpu"], json!(""));
+    // Picking a capture GPU updates the main-page label immediately.
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "captureGpu", "value": "1|AMD Radeon(TM) 610M"})
+        ),
+        json!(true)
+    );
+    assert_eq!(backend.snapshot()["gpu"], json!("AMD Radeon(TM) 610M"));
+    // A software encoder always captures through gdigrab; the label must say
+    // so instead of keeping the previously selected GPU name.
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "encoder", "value": "libx264"})
+        ),
+        json!(true)
+    );
+    assert_eq!(backend.snapshot()["gpu"], json!("gdigrab（软件采集）"));
+    // Back to hardware + Auto: the stale AMD name must not come back.
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "captureGpu", "value": ""})
+        ),
+        json!(true)
+    );
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "encoder", "value": "hevc_nvenc"})
+        ),
+        json!(true)
+    );
+    assert_eq!(backend.snapshot()["gpu"], json!(""));
+    // English labels follow the same rules.
+    set_language(&mut backend, "en");
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "encoder", "value": "libx264"})
+        ),
+        json!(true)
+    );
+    assert_eq!(backend.snapshot()["gpu"], json!("gdigrab (software)"));
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "captureGpu", "value": "0|NVIDIA GeForce RTX 5070 Laptop GPU"})
+        ),
+        json!(true)
+    );
+    assert_eq!(
+        act(
+            &mut backend,
+            "set",
+            json!({"field": "encoder", "value": "hevc_nvenc"})
+        ),
+        json!(true)
+    );
+    assert_eq!(
+        backend.snapshot()["gpu"],
+        json!("NVIDIA GeForce RTX 5070 Laptop GPU")
+    );
+}
+
+#[test]
 fn set_persists_and_reloads_settings() {
     let dir = TempDir::new("persist");
     {
@@ -866,6 +998,14 @@ fn set_persists_and_reloads_settings() {
             ),
             json!(true)
         );
+        assert_eq!(
+            act(
+                &mut backend,
+                "set",
+                json!({"field": "captureGpu", "value": "1|AMD Radeon(TM) 610M"})
+            ),
+            json!(true)
+        );
         assert_eq!(backend.snapshot()["lang"], json!("en"));
         assert!(backend.appearance().dark);
         assert_eq!(backend.close_action(), CloseAction::Tray);
@@ -880,6 +1020,7 @@ fn set_persists_and_reloads_settings() {
     assert_eq!(form["theme"], json!("dark"));
     assert_eq!(form["closeAction"], json!("tray"));
     assert_eq!(form["language"], json!("en"));
+    assert_eq!(form["captureGpu"], json!("1|AMD Radeon(TM) 610M"));
     assert_eq!(reloaded.close_action(), CloseAction::Tray);
     assert!(reloaded.appearance().dark);
     assert_eq!(reloaded.snapshot()["lang"], json!("en"));

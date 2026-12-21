@@ -1,0 +1,86 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main, rust-rewrite]
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust.yml'
+      - 'android/AndroidManifest.xml'
+      - 'android/src/**'
+      - 'android/test/**'
+      - 'tools/installer/DroidExtend.iss'
+      - 'tools/vdd_install_cmd.bat'
+      - 'tools/vdd_uninstall_cmd.bat'
+      - 'tools/toolchain.lock.json'
+      - 'tests/fixtures/**'
+  pull_request:
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust.yml'
+      - 'android/AndroidManifest.xml'
+      - 'android/src/**'
+      - 'android/test/**'
+      - 'tools/installer/DroidExtend.iss'
+      - 'tools/vdd_install_cmd.bat'
+      - 'tools/vdd_uninstall_cmd.bat'
+      - 'tools/toolchain.lock.json'
+      - 'tests/fixtures/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust baseline (fmt, clippy, test, xtask)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain (MSVC) with rustfmt and clippy
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint (clippy, warnings are errors)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build and run tests
+        run: cargo test --workspace --all-targets
+
+      - name: Minimal dx-app binary smoke
+        run: |
+          cargo run -p dx-app -- --version
+          cargo run -p dx-app -- --help
+
+      - name: xtask version, consistency check and hash (stage 11)
+        run: |
+          cargo run -p xtask -- version
+          cargo run -p xtask -- verify-version
+          cargo run -p xtask -- hash Cargo.toml --json
+          # Regression guard: from the rust/ working directory build-info must
+          # still resolve repo_root() and report a non-null version_code.
+          cargo run -p xtask -- build-info --json rust/Cargo.toml
+
+      # The dry-run planner never writes files; inputs it reports as [MISSING]
+      # (gitignored SDK/keystore/exe/dist assets) are expected on a clean runner,
+      # so this step is informational only and must not fail the build.
+      - name: xtask build/release dry-run plans (informational)
+        continue-on-error: true
+        run: |
+          cargo run -p xtask -- build apk --dry-run
+          cargo run -p xtask -- build exe --dry-run
+          cargo run -p xtask -- build installer --dry-run
+          "# DroidExtend CI dry-run notes" | Out-File -FilePath "$env:RUNNER_TEMP\ci-notes.release.md" -Encoding utf8
+          cargo run -p xtask -- release --dry-run --notes "$env:RUNNER_TEMP\ci-notes.release.md"
+
+      - name: xtask check (version gates + full workspace tests)
+        run: cargo run -p xtask -- check

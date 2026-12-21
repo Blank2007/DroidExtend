@@ -1,0 +1,305 @@
+--------- beginning of main
+12-21 19:45:45.273 I/DroidExtend( 7005): main  启动 v3.2.2  fill=false hud=true log=false gear=1.0,0.0 size=1 orient=auto portrait=false auth=off
+12-21 19:45:45.343 I/DroidExtend( 7005): surface created frame=3200x1800 valid=true
+12-21 19:45:45.344 I/DroidExtend( 7005): surface created frame=3200x1800 valid=true
+12-21 19:45:45.344 I/DroidExtend( 7005): client started
+12-21 19:45:45.344 I/DroidExtend( 7005): surface changed to 3200x1800 frame=3200x1800 valid=true
+12-21 19:45:45.344 I/DroidExtend( 7005): surface changed to 3200x1800 frame=3200x1800 valid=true
+12-21 19:45:45.359 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:45:47.412 I/DroidExtend( 7005): handshake 2560x1600@120 skew=220225058840us note=NVENC CBR · 50Mbps
+12-21 19:45:47.417 I/DroidExtend( 7005): display 120fps -> mode 1@120 requested, panel now 120Hz
+12-21 19:45:47.420 I/DroidExtend( 7005): surface changed to 3200x2000 frame=3200x2000 valid=true
+12-21 19:45:47.420 I/DroidExtend( 7005): surface changed to 3200x2000 frame=3200x2000 valid=true
+12-21 19:45:48.732 I/DroidExtend( 7005): decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-21 19:45:48.765 I/DroidExtend( 7005): decoder uses hardware codec c2.qti.avc.decoder
+12-21 19:45:48.811 I/DroidExtend( 7005): decoder configured video/avc 2560x1600 lowLatency=true csd=35
+12-21 19:45:48.832 I/DroidExtend( 7005): clock fix (early): frames arrived -437.171 ms before they were sent, offset corrected
+12-21 19:45:48.835 I/DroidExtend( 7005): decoder input queue full, waiting for it to drain
+12-21 19:45:48.841 I/DroidExtend( 7005): decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=1, feature-secure-playback=0, color-transfer=3, sar-height=1, crop-bottom=1599, max-width=7680, crop-left=0, width=2560, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=120, height=1600}
+12-21 19:45:48.845 I/DroidExtend( 7005): first frame rendered to the surface
+12-21 19:45:50.837 I/DroidExtend( 7005): clock fix: frames arrived -7.899 ms before they were sent, offset corrected
+12-21 19:45:52.846 I/DroidExtend( 7005): perf fps=120 mbps=1.01 latency_p50_ms=14 latency_p90_ms=20 latency_max_ms=51 dropped_out=4 skipped=0 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:45:54.846 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.137 ms, offset corrected
+12-21 19:45:56.845 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.089 ms, offset corrected
+12-21 19:45:58.846 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.09 ms, offset corrected
+12-21 19:46:00.853 I/DroidExtend( 7005): perf fps=120 mbps=0.96 latency_p50_ms=14 latency_p90_ms=18 latency_max_ms=48 dropped_out=6 skipped=0 net_ms=2 dec_ms=12 iq_ms=2 codec_ms=9 samples=241 (dropped decoded frames)
+12-21 19:46:02.853 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.114 ms, offset corrected
+12-21 19:46:04.861 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.052 ms, offset corrected
+12-21 19:46:06.868 I/DroidExtend( 7005): perf fps=120 mbps=0.93 latency_p50_ms=15 latency_p90_ms=18 latency_max_ms=56 dropped_out=8 skipped=0 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:46:08.878 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.057 ms, offset corrected
+12-21 19:46:08.879 I/DroidExtend( 7005): perf fps=120 mbps=0.93 latency_p50_ms=15 latency_p90_ms=27 latency_max_ms=51 dropped_out=14 skipped=0 net_ms=2 dec_ms=12 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:46:10.883 I/DroidExtend( 7005): perf fps=120 mbps=0.95 latency_p50_ms=15 latency_p90_ms=29 latency_max_ms=50 dropped_out=14 skipped=0 net_ms=2 dec_ms=11 iq_ms=2 codec_ms=10 samples=241
+12-21 19:46:14.894 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.077 ms, offset corrected
+12-21 19:46:14.895 I/DroidExtend( 7005): perf fps=120 mbps=0.93 latency_p50_ms=15 latency_p90_ms=28 latency_max_ms=52 dropped_out=16 skipped=0 net_ms=1 dec_ms=11 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:46:16.902 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.219 ms, offset corrected
+12-21 19:46:16.903 I/DroidExtend( 7005): perf fps=120 mbps=0.95 latency_p50_ms=15 latency_p90_ms=17 latency_max_ms=46 dropped_out=17 skipped=0 net_ms=1 dec_ms=12 iq_ms=2 codec_ms=9 samples=241 (dropped decoded frames)
+12-21 19:46:18.915 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.087 ms, offset corrected
+12-21 19:46:18.916 I/DroidExtend( 7005): perf fps=120 mbps=0.92 latency_p50_ms=14 latency_p90_ms=16 latency_max_ms=51 dropped_out=18 skipped=0 net_ms=3 dec_ms=12 iq_ms=2 codec_ms=9 samples=241 (dropped decoded frames)
+12-21 19:46:20.917 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.076 ms, offset corrected
+12-21 19:46:20.917 I/DroidExtend( 7005): perf fps=120 mbps=0.94 latency_p50_ms=15 latency_p90_ms=30 latency_max_ms=49 dropped_out=21 skipped=0 net_ms=1 dec_ms=20 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:46:22.919 I/DroidExtend( 7005): perf fps=120 mbps=0.94 latency_p50_ms=15 latency_p90_ms=18 latency_max_ms=50 dropped_out=22 skipped=0 net_ms=0 dec_ms=17 iq_ms=2 codec_ms=9 samples=240 (dropped decoded frames)
+12-21 19:46:26.918 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.085 ms, offset corrected
+12-21 19:46:28.926 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.079 ms, offset corrected
+12-21 19:46:30.928 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.111 ms, offset corrected
+12-21 19:46:30.928 I/DroidExtend( 7005): perf fps=120 mbps=0.92 latency_p50_ms=15 latency_p90_ms=19 latency_max_ms=50 dropped_out=22 skipped=0 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=240
+12-21 19:46:32.935 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.079 ms, offset corrected
+12-21 19:46:34.940 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.083 ms, offset corrected
+12-21 19:46:34.941 I/DroidExtend( 7005): perf fps=118 mbps=0.93 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=53 dropped_out=23 skipped=0 net_ms=1 dec_ms=12 iq_ms=2 codec_ms=9 samples=237 (dropped decoded frames)
+12-21 19:46:36.942 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.084 ms, offset corrected
+12-21 19:46:36.943 I/DroidExtend( 7005): perf fps=122 mbps=0.94 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=48 dropped_out=24 skipped=0 net_ms=2 dec_ms=12 iq_ms=2 codec_ms=10 samples=244 (dropped decoded frames)
+12-21 19:46:38.945 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.063 ms, offset corrected
+12-21 19:46:38.945 I/DroidExtend( 7005): perf fps=120 mbps=0.93 latency_p50_ms=15 latency_p90_ms=23 latency_max_ms=56 dropped_out=27 skipped=0 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:46:40.952 I/DroidExtend( 7005): perf fps=120 mbps=0.94 latency_p50_ms=15 latency_p90_ms=17 latency_max_ms=49 dropped_out=27 skipped=0 net_ms=3 dec_ms=13 iq_ms=2 codec_ms=10 samples=241
+12-21 19:46:41.866 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:41.868 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:41.869 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:46:41.870 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:46:43.914 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:46:43.928 I/DroidExtend( 7005): behind (behind by 2038 ms), asking the host for a keyframe
+12-21 19:46:43.929 I/DroidExtend( 7005): perf fps=37 mbps=0.28 latency_p50_ms=22 latency_p90_ms=-1 latency_max_ms=48 dropped_out=28 skipped=1 net_ms=2 dec_ms=10 iq_ms=2 codec_ms=10 samples=111 (dropped decoded frames)
+12-21 19:46:44.089 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:44.093 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:45.895 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:45.901 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:45.901 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:46:45.903 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:46:47.939 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:46:47.948 I/DroidExtend( 7005): behind (behind by 2032 ms), asking the host for a keyframe
+12-21 19:46:48.100 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:48.106 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:49.898 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:49.902 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:49.903 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:46:49.905 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:46:51.951 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:46:51.958 I/DroidExtend( 7005): behind (behind by 2044 ms), asking the host for a keyframe
+12-21 19:46:51.958 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.314 ms, offset corrected
+12-21 19:46:51.958 I/DroidExtend( 7005): perf fps=120 mbps=2.33 latency_p50_ms=528 latency_p90_ms=-1 latency_max_ms=51 dropped_out=31 skipped=501 net_ms=10 dec_ms=11 iq_ms=2 codec_ms=10 samples=480 (dropped decoded frames)
+12-21 19:46:52.128 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:52.133 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:53.930 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:53.932 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:53.933 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:46:53.935 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:46:55.987 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:46:55.999 I/DroidExtend( 7005): behind (behind by 2045 ms), asking the host for a keyframe
+12-21 19:46:55.999 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.064 ms, offset corrected
+12-21 19:46:55.999 I/DroidExtend( 7005): perf fps=120 mbps=2.20 latency_p50_ms=527 latency_p90_ms=-1 latency_max_ms=54 dropped_out=35 skipped=750 net_ms=5 dec_ms=10 iq_ms=2 codec_ms=10 samples=484 (dropped decoded frames)
+12-21 19:46:56.184 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:56.187 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:57.894 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:57.898 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:46:57.899 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:46:57.900 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:46:59.958 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:46:59.971 I/DroidExtend( 7005): behind (behind by 2048 ms), asking the host for a keyframe
+12-21 19:46:59.971 I/DroidExtend( 7005): perf fps=120 mbps=2.23 latency_p50_ms=543 latency_p90_ms=-1 latency_max_ms=53 dropped_out=36 skipped=1000 net_ms=7 dec_ms=11 iq_ms=2 codec_ms=10 samples=476 (dropped decoded frames)
+12-21 19:47:00.129 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:00.132 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:01.930 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:01.932 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:01.933 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:47:01.935 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:47:03.976 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:47:03.987 I/DroidExtend( 7005): behind (behind by 2033 ms), asking the host for a keyframe
+12-21 19:47:03.987 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.19 ms, offset corrected
+12-21 19:47:03.988 I/DroidExtend( 7005): perf fps=121 mbps=2.09 latency_p50_ms=538 latency_p90_ms=-1 latency_max_ms=53 dropped_out=41 skipped=1251 net_ms=11 dec_ms=10 iq_ms=2 codec_ms=10 samples=484 (dropped decoded frames)
+12-21 19:47:04.130 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:04.135 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:05.935 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:05.941 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:05.942 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:47:05.944 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:47:08.007 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:47:08.019 I/DroidExtend( 7005): behind (behind by 2056 ms), asking the host for a keyframe
+12-21 19:47:08.020 I/DroidExtend( 7005): perf fps=119 mbps=2.02 latency_p50_ms=530 latency_p90_ms=-1 latency_max_ms=46 dropped_out=42 skipped=1500 net_ms=4 dec_ms=11 iq_ms=2 codec_ms=10 samples=481 (dropped decoded frames)
+12-21 19:47:08.176 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:08.179 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:09.889 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:09.894 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:09.895 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:47:09.897 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:47:11.949 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:47:11.962 I/DroidExtend( 7005): behind (behind by 2048 ms), asking the host for a keyframe
+12-21 19:47:11.962 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.059 ms, offset corrected
+12-21 19:47:11.962 I/DroidExtend( 7005): perf fps=120 mbps=1.98 latency_p50_ms=551 latency_p90_ms=-1 latency_max_ms=46 dropped_out=45 skipped=1751 net_ms=9 dec_ms=10 iq_ms=2 codec_ms=10 samples=474 (dropped decoded frames)
+12-21 19:47:12.122 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:12.127 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:13.929 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:13.934 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:13.934 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:47:13.937 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:47:15.983 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:47:15.994 I/DroidExtend( 7005): behind (behind by 2042 ms), asking the host for a keyframe
+12-21 19:47:15.994 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.107 ms, offset corrected
+12-21 19:47:15.995 I/DroidExtend( 7005): perf fps=120 mbps=2.05 latency_p50_ms=535 latency_p90_ms=-1 latency_max_ms=54 dropped_out=47 skipped=2001 net_ms=9 dec_ms=12 iq_ms=2 codec_ms=9 samples=485 (dropped decoded frames)
+12-21 19:47:16.157 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:16.162 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:17.862 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:17.866 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:17.866 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:47:17.867 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:47:19.927 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:47:19.939 I/DroidExtend( 7005): behind (behind by 2052 ms), asking the host for a keyframe
+12-21 19:47:19.940 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.058 ms, offset corrected
+12-21 19:47:19.940 I/DroidExtend( 7005): perf fps=120 mbps=2.04 latency_p50_ms=546 latency_p90_ms=-1 latency_max_ms=49 dropped_out=49 skipped=2251 net_ms=8 dec_ms=12 iq_ms=2 codec_ms=9 samples=472 (dropped decoded frames)
+12-21 19:47:20.098 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:20.102 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:21.942 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.147 ms, offset corrected
+12-21 19:47:21.942 I/DroidExtend( 7005): perf fps=244 mbps=4.15 latency_p50_ms=15 latency_p90_ms=21 latency_max_ms=50 dropped_out=51 skipped=2501 net_ms=4 dec_ms=13 iq_ms=2 codec_ms=10 samples=488 (dropped decoded frames)
+12-21 19:47:22.539 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:22.541 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:22.542 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:47:23.942 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.176 ms, offset corrected
+12-21 19:47:24.678 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:24.682 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:25.950 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.091 ms, offset corrected
+12-21 19:47:26.582 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:26.585 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:28.586 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:28.591 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:29.951 I/DroidExtend( 7005): perf fps=120 mbps=0.84 latency_p50_ms=15 latency_p90_ms=33 latency_max_ms=51 dropped_out=53 skipped=2501 net_ms=1 dec_ms=17 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:47:30.579 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:30.584 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:31.951 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.056 ms, offset corrected
+12-21 19:47:32.585 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:32.591 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:33.957 I/DroidExtend( 7005): perf fps=119 mbps=1.27 latency_p50_ms=15 latency_p90_ms=19 latency_max_ms=61 dropped_out=55 skipped=2501 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=239 (dropped decoded frames)
+12-21 19:47:34.583 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:34.587 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:35.958 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.104 ms, offset corrected
+12-21 19:47:36.592 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:36.596 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:37.961 I/DroidExtend( 7005): perf fps=120 mbps=0.82 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=54 dropped_out=56 skipped=2501 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:47:38.587 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:38.591 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:39.966 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.307 ms, offset corrected
+12-21 19:47:39.966 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=33 latency_max_ms=51 dropped_out=56 skipped=2501 net_ms=3 dec_ms=13 iq_ms=2 codec_ms=10 samples=241
+12-21 19:47:40.578 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:40.584 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:41.969 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.091 ms, offset corrected
+12-21 19:47:41.970 I/DroidExtend( 7005): perf fps=120 mbps=0.82 latency_p50_ms=15 latency_p90_ms=21 latency_max_ms=48 dropped_out=57 skipped=2501 net_ms=1 dec_ms=12 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:47:42.596 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:42.602 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:43.977 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.203 ms, offset corrected
+12-21 19:47:44.591 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:44.597 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:45.983 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.092 ms, offset corrected
+12-21 19:47:45.983 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=52 dropped_out=59 skipped=2501 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:47:46.576 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:46.582 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:47.983 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.074 ms, offset corrected
+12-21 19:47:47.984 I/DroidExtend( 7005): perf fps=120 mbps=0.82 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=49 dropped_out=61 skipped=2501 net_ms=0 dec_ms=12 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:47:48.562 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:48.564 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:49.993 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.066 ms, offset corrected
+12-21 19:47:49.993 I/DroidExtend( 7005): perf fps=120 mbps=0.82 latency_p50_ms=15 latency_p90_ms=27 latency_max_ms=56 dropped_out=62 skipped=2501 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:47:50.568 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:50.573 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:51.994 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.148 ms, offset corrected
+12-21 19:47:51.995 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=21 latency_max_ms=44 dropped_out=64 skipped=2501 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:47:52.562 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:52.568 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:54.546 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:54.551 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:55.999 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.085 ms, offset corrected
+12-21 19:47:55.999 I/DroidExtend( 7005): perf fps=120 mbps=0.82 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=48 dropped_out=65 skipped=2501 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:47:56.564 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:56.570 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:58.012 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.054 ms, offset corrected
+12-21 19:47:58.012 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=29 latency_max_ms=50 dropped_out=68 skipped=2501 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:47:58.569 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:47:58.571 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:00.020 I/DroidExtend( 7005): perf fps=119 mbps=0.82 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=54 dropped_out=68 skipped=2501 net_ms=1 dec_ms=17 iq_ms=2 codec_ms=10 samples=240
+12-21 19:48:00.582 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:00.585 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:02.025 I/DroidExtend( 7005): perf fps=121 mbps=0.83 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=49 dropped_out=69 skipped=2501 net_ms=3 dec_ms=16 iq_ms=2 codec_ms=10 samples=242 (dropped decoded frames)
+12-21 19:48:04.026 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.071 ms, offset corrected
+12-21 19:48:06.033 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.051 ms, offset corrected
+12-21 19:48:08.043 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.1 ms, offset corrected
+12-21 19:48:08.043 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=16 latency_p90_ms=22 latency_max_ms=49 dropped_out=70 skipped=2501 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:48:10.049 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.302 ms, offset corrected
+12-21 19:48:10.050 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=49 dropped_out=70 skipped=2501 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=10 samples=241
+12-21 19:48:12.049 I/DroidExtend( 7005): perf fps=120 mbps=0.83 latency_p50_ms=15 latency_p90_ms=24 latency_max_ms=51 dropped_out=72 skipped=2501 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:48:14.050 I/DroidExtend( 7005): perf fps=120 mbps=0.82 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=51 dropped_out=77 skipped=2501 net_ms=2 dec_ms=15 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:48:16.057 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=21 latency_max_ms=49 dropped_out=78 skipped=2501 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=10 samples=241 (dropped decoded frames)
+12-21 19:48:20.061 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.09 ms, offset corrected
+12-21 19:48:20.061 I/DroidExtend( 7005): perf fps=120 mbps=0.81 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=55 dropped_out=79 skipped=2501 net_ms=19 dec_ms=22 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:48:22.066 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.211 ms, offset corrected
+12-21 19:48:24.066 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.081 ms, offset corrected
+12-21 19:48:26.071 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.056 ms, offset corrected
+12-21 19:48:28.073 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.053 ms, offset corrected
+12-21 19:48:30.073 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.051 ms, offset corrected
+12-21 19:48:30.074 I/DroidExtend( 7005): perf fps=120 mbps=0.83 latency_p50_ms=15 latency_p90_ms=21 latency_max_ms=50 dropped_out=80 skipped=2501 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=10 samples=240 (dropped decoded frames)
+12-21 19:48:32.074 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.153 ms, offset corrected
+12-21 19:48:32.167 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:48:34.195 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:48:34.206 I/DroidExtend( 7005): behind (behind by 2021 ms), asking the host for a keyframe
+12-21 19:48:34.206 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.688 ms, offset corrected
+12-21 19:48:34.255 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:34.259 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:35.256 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:35.266 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:36.208 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.09 ms, offset corrected
+12-21 19:48:36.211 I/DroidExtend( 7005): perf fps=242 mbps=4.16 latency_p50_ms=14 latency_p90_ms=22 latency_max_ms=48 dropped_out=81 skipped=2748 net_ms=0 dec_ms=13 iq_ms=2 codec_ms=10 samples=484 (dropped decoded frames)
+12-21 19:48:37.278 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:37.279 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:48:37.283 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:48:37.284 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:39.339 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:48:39.356 I/DroidExtend( 7005): behind (behind by 2048 ms), asking the host for a keyframe
+12-21 19:48:39.357 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.065 ms, offset corrected
+12-21 19:48:39.357 I/DroidExtend( 7005): perf fps=41 mbps=0.29 latency_p50_ms=19 latency_p90_ms=-1 latency_max_ms=50 dropped_out=83 skipped=2749 net_ms=11 dec_ms=10 iq_ms=2 codec_ms=10 samples=130 (dropped decoded frames)
+12-21 19:48:39.520 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:39.528 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:41.340 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:41.345 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:41.346 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:48:41.347 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:48:43.414 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:48:43.430 I/DroidExtend( 7005): behind (behind by 2057 ms), asking the host for a keyframe
+12-21 19:48:43.431 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.088 ms, offset corrected
+12-21 19:48:43.431 I/DroidExtend( 7005): perf fps=119 mbps=1.86 latency_p50_ms=537 latency_p90_ms=-1 latency_max_ms=48 dropped_out=83 skipped=3000 net_ms=5 dec_ms=12 iq_ms=2 codec_ms=10 samples=486
+12-21 19:48:43.584 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:43.588 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:45.287 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:45.292 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:45.293 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:48:45.295 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:48:47.350 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:48:47.367 I/DroidExtend( 7005): behind (behind by 2053 ms), asking the host for a keyframe
+12-21 19:48:47.368 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.053 ms, offset corrected
+12-21 19:48:47.368 I/DroidExtend( 7005): perf fps=120 mbps=2.13 latency_p50_ms=556 latency_p90_ms=-1 latency_max_ms=51 dropped_out=85 skipped=3254 net_ms=12 dec_ms=24 iq_ms=2 codec_ms=10 samples=473 (dropped decoded frames)
+12-21 19:48:47.522 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:47.526 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:49.345 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:49.350 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:49.350 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:48:49.352 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:48:51.416 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:48:51.429 I/DroidExtend( 7005): behind (behind by 2059 ms), asking the host for a keyframe
+12-21 19:48:51.598 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:51.601 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:53.307 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:53.312 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:53.432 I/DroidExtend( 7005): perf fps=244 mbps=4.37 latency_p50_ms=15 latency_p90_ms=20 latency_max_ms=50 dropped_out=86 skipped=3756 net_ms=1 dec_ms=12 iq_ms=2 codec_ms=10 samples=489 (dropped decoded frames)
+12-21 19:48:55.321 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:55.323 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:48:55.325 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:55.326 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:48:57.372 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:48:57.385 I/DroidExtend( 7005): behind (behind by 2040 ms), asking the host for a keyframe
+12-21 19:48:57.385 I/DroidExtend( 7005): clock resync: the two clocks drifted -0.051 ms, offset corrected
+12-21 19:48:57.544 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:57.550 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:59.366 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:59.371 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:48:59.372 W/DroidExtend( 7005): input write failed: java.net.SocketException: Broken pipe
+12-21 19:48:59.374 I/DroidExtend( 7005): input channel connected to 127.0.0.1:27184
+12-21 19:49:01.441 W/DroidExtend( 7005): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 19:49:01.456 I/DroidExtend( 7005): behind (behind by 2059 ms), asking the host for a keyframe
+12-21 19:49:01.457 I/DroidExtend( 7005): clock resync: the two clocks drifted 0.259 ms, offset corrected
+12-21 19:49:01.457 I/DroidExtend( 7005): perf fps=119 mbps=2.33 latency_p50_ms=531 latency_p90_ms=-1 latency_max_ms=50 dropped_out=88 skipped=4008 net_ms=10 dec_ms=11 iq_ms=2 codec_ms=10 samples=486 (dropped decoded frames)
+12-21 19:49:01.620 I/DroidExtend( 7005): touch action=0 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:49:01.626 I/DroidExtend( 7005): touch action=1 ptrs=1 at 1068.0,1532.0 view=3200x2000
+12-21 19:49:03.013 W/DroidExtend( 7005): stream ended: java.io.EOFException

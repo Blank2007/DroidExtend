@@ -2639,10 +2639,10 @@ fn reads_repository_apk_versions_when_present() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let apk = root.join("dist/DroidExtend.apk");
     if apk.is_file() {
-        assert_eq!(read_apk_version(&apk), ver(Some(82), Some("3.2.2")));
+        assert_eq!(read_apk_version(&apk), ver(Some(84), Some("3.3.0")));
         assert_eq!(
             try_read_apk_version(&apk).expect("oracle APK should parse"),
-            ver(Some(82), Some("3.2.2"))
+            ver(Some(84), Some("3.3.0"))
         );
     } else {
         eprintln!("skipping dist/DroidExtend.apk oracle: file not present");

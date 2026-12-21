@@ -1,0 +1,48 @@
+12-21 21:42:21.891 I/DroidExtend(30859): decoder candidates: c2.qti.avc.decoder, OMX.qcom.video.decoder.avc, c2.qti.avc.decoder.low_latency, OMX.qcom.video.decoder.avc.low_latency
+12-21 21:42:21.924 I/DroidExtend(30859): decoder uses hardware codec c2.qti.avc.decoder
+12-21 21:42:21.987 I/DroidExtend(30859): decoder configured video/avc 2560x1600 lowLatency=true csd=55
+12-21 21:42:21.993 W/DroidExtend(30859): dequeueOutputBuffer stopped: IllegalStateException: Pending dequeue output buffer request cancelled 
+12-21 21:42:22.018 I/DroidExtend(30859): behind (behind by 157 ms), asking the host for a keyframe
+12-21 21:42:22.039 I/DroidExtend(30859): clock fix (early): frames arrived -3.145 ms before they were sent, offset corrected
+12-21 21:42:22.142 I/DroidExtend(30859): decoder output format: {crop-right=2559, max-height=4050, sar-width=1, color-format=2130708361, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], priority=0, color-standard=86, feature-secure-playback=0, color-transfer=2, sar-height=1, crop-bottom=1599, max-width=7680, crop-left=0, width=2560, color-range=2, crop-top=0, rotation-degrees=0, frame-rate=120, height=1600}
+12-21 21:42:22.146 I/DroidExtend(30859): first frame rendered to the surface
+12-21 21:42:22.169 I/DroidExtend(30859): decoder input queue full, waiting for it to drain
+12-21 21:42:24.046 I/DroidExtend(30859): perf fps=145 mbps=60.43 latency_p50_ms=20 latency_p90_ms=67 latency_max_ms=83 dropped_out=5 skipped=119 net_ms=1 dec_ms=12 iq_ms=2 codec_ms=11 samples=291 (dropped decoded frames)
+12-21 21:42:26.053 I/DroidExtend(30859): perf fps=120 mbps=49.86 latency_p50_ms=19 latency_p90_ms=29 latency_max_ms=54 dropped_out=10 skipped=119 net_ms=1 dec_ms=16 iq_ms=2 codec_ms=12 samples=240 (dropped decoded frames)
+12-21 21:42:28.076 I/DroidExtend(30859): clock resync: the two clocks drifted -0.051 ms, offset corrected
+12-21 21:42:28.077 I/DroidExtend(30859): perf fps=119 mbps=49.64 latency_p50_ms=20 latency_p90_ms=28 latency_max_ms=52 dropped_out=11 skipped=119 net_ms=3 dec_ms=15 iq_ms=2 codec_ms=12 samples=241 (dropped decoded frames)
+12-21 21:42:30.093 I/DroidExtend(30859): perf fps=120 mbps=50.19 latency_p50_ms=20 latency_p90_ms=29 latency_max_ms=47 dropped_out=11 skipped=119 net_ms=1 dec_ms=12 iq_ms=2 codec_ms=13 samples=243
+12-21 21:42:32.093 I/DroidExtend(30859): clock resync: the two clocks drifted 0.218 ms, offset corrected
+12-21 21:42:32.094 I/DroidExtend(30859): perf fps=121 mbps=50.22 latency_p50_ms=20 latency_p90_ms=30 latency_max_ms=51 dropped_out=17 skipped=119 net_ms=1 dec_ms=17 iq_ms=2 codec_ms=13 samples=241 (dropped decoded frames)
+12-21 21:42:34.097 I/DroidExtend(30859): clock resync: the two clocks drifted 0.08 ms, offset corrected
+12-21 21:42:34.097 I/DroidExtend(30859): perf fps=120 mbps=50.12 latency_p50_ms=20 latency_p90_ms=28 latency_max_ms=47 dropped_out=18 skipped=119 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=11 samples=241 (dropped decoded frames)
+12-21 21:42:36.103 I/DroidExtend(30859): perf fps=120 mbps=49.86 latency_p50_ms=19 latency_p90_ms=29 latency_max_ms=55 dropped_out=19 skipped=119 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=12 samples=240 (dropped decoded frames)
+12-21 21:42:38.103 I/DroidExtend(30859): clock resync: the two clocks drifted 0.066 ms, offset corrected
+12-21 21:42:38.103 I/DroidExtend(30859): perf fps=120 mbps=49.80 latency_p50_ms=19 latency_p90_ms=31 latency_max_ms=65 dropped_out=21 skipped=119 net_ms=2 dec_ms=15 iq_ms=2 codec_ms=11 samples=239 (dropped decoded frames)
+12-21 21:42:40.105 I/DroidExtend(30859): clock resync: the two clocks drifted -0.086 ms, offset corrected
+12-21 21:42:40.105 I/DroidExtend(30859): perf fps=120 mbps=50.19 latency_p50_ms=19 latency_p90_ms=28 latency_max_ms=49 dropped_out=22 skipped=119 net_ms=3 dec_ms=14 iq_ms=2 codec_ms=12 samples=241 (dropped decoded frames)
+12-21 21:42:42.106 I/DroidExtend(30859): clock resync: the two clocks drifted -0.095 ms, offset corrected
+12-21 21:42:42.106 I/DroidExtend(30859): perf fps=120 mbps=49.96 latency_p50_ms=19 latency_p90_ms=28 latency_max_ms=55 dropped_out=24 skipped=119 net_ms=2 dec_ms=14 iq_ms=2 codec_ms=12 samples=240 (dropped decoded frames)
+12-21 21:42:44.106 I/DroidExtend(30859): clock resync: the two clocks drifted 0.245 ms, offset corrected
+12-21 21:42:44.106 I/DroidExtend(30859): perf fps=121 mbps=50.22 latency_p50_ms=20 latency_p90_ms=30 latency_max_ms=66 dropped_out=28 skipped=119 net_ms=1 dec_ms=18 iq_ms=2 codec_ms=11 samples=241 (dropped decoded frames)
+12-21 21:42:46.108 I/DroidExtend(30859): perf fps=120 mbps=49.99 latency_p50_ms=20 latency_p90_ms=29 latency_max_ms=59 dropped_out=33 skipped=119 net_ms=2 dec_ms=13 iq_ms=2 codec_ms=12 samples=240 (dropped decoded frames)
+12-21 21:42:48.117 I/DroidExtend(30859): clock resync: the two clocks drifted 0.058 ms, offset corrected
+12-21 21:42:48.117 I/DroidExtend(30859): perf fps=119 mbps=49.76 latency_p50_ms=20 latency_p90_ms=30 latency_max_ms=84 dropped_out=35 skipped=119 net_ms=0 dec_ms=23 iq_ms=2 codec_ms=11 samples=240 (dropped decoded frames)
+12-21 21:42:50.126 I/DroidExtend(30859): clock resync: the two clocks drifted 0.058 ms, offset corrected
+12-21 21:42:50.126 I/DroidExtend(30859): perf fps=120 mbps=49.99 latency_p50_ms=20 latency_p90_ms=29 latency_max_ms=56 dropped_out=36 skipped=119 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=12 samples=241 (dropped decoded frames)
+12-21 21:42:52.134 I/DroidExtend(30859): perf fps=121 mbps=50.23 latency_p50_ms=20 latency_p90_ms=32 latency_max_ms=54 dropped_out=40 skipped=119 net_ms=5 dec_ms=17 iq_ms=2 codec_ms=11 samples=242 (dropped decoded frames)
+12-21 21:42:54.156 I/DroidExtend(30859): clock resync: the two clocks drifted -0.134 ms, offset corrected
+12-21 21:42:54.157 I/DroidExtend(30859): perf fps=119 mbps=49.67 latency_p50_ms=20 latency_p90_ms=30 latency_max_ms=55 dropped_out=41 skipped=119 net_ms=2 dec_ms=15 iq_ms=2 codec_ms=12 samples=241 (dropped decoded frames)
+12-21 21:42:56.163 I/DroidExtend(30859): clock resync: the two clocks drifted 0.226 ms, offset corrected
+12-21 21:42:56.164 I/DroidExtend(30859): perf fps=121 mbps=50.25 latency_p50_ms=19 latency_p90_ms=27 latency_max_ms=45 dropped_out=42 skipped=119 net_ms=1 dec_ms=14 iq_ms=2 codec_ms=12 samples=242 (dropped decoded frames)
+12-21 21:42:58.168 I/DroidExtend(30859): clock resync: the two clocks drifted -0.057 ms, offset corrected
+12-21 21:42:58.168 I/DroidExtend(30859): perf fps=121 mbps=50.30 latency_p50_ms=19 latency_p90_ms=30 latency_max_ms=57 dropped_out=44 skipped=119 net_ms=2 dec_ms=15 iq_ms=2 codec_ms=12 samples=242 (dropped decoded frames)
+12-21 21:43:00.175 I/DroidExtend(30859): perf fps=120 mbps=49.86 latency_p50_ms=19 latency_p90_ms=28 latency_max_ms=45 dropped_out=45 skipped=119 net_ms=2 dec_ms=16 iq_ms=2 codec_ms=11 samples=240 (dropped decoded frames)
+12-21 21:43:02.185 I/DroidExtend(30859): clock resync: the two clocks drifted -0.068 ms, offset corrected
+12-21 21:43:02.185 I/DroidExtend(30859): perf fps=120 mbps=49.95 latency_p50_ms=19 latency_p90_ms=30 latency_max_ms=50 dropped_out=48 skipped=119 net_ms=4 dec_ms=17 iq_ms=2 codec_ms=12 samples=241 (dropped decoded frames)
+12-21 21:43:04.186 I/DroidExtend(30859): clock resync: the two clocks drifted 0.361 ms, offset corrected
+12-21 21:43:04.186 I/DroidExtend(30859): perf fps=120 mbps=49.99 latency_p50_ms=20 latency_p90_ms=28 latency_max_ms=53 dropped_out=52 skipped=119 net_ms=1 dec_ms=15 iq_ms=2 codec_ms=11 samples=240 (dropped decoded frames)
+12-21 21:43:06.193 I/DroidExtend(30859): perf fps=120 mbps=50.04 latency_p50_ms=19 latency_p90_ms=28 latency_max_ms=52 dropped_out=53 skipped=119 net_ms=2 dec_ms=15 iq_ms=2 codec_ms=12 samples=241 (dropped decoded frames)
+12-21 21:43:08.193 I/DroidExtend(30859): perf fps=120 mbps=50.01 latency_p50_ms=19 latency_p90_ms=28 latency_max_ms=48 dropped_out=55 skipped=119 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=11 samples=240 (dropped decoded frames)
+12-21 21:43:10.198 I/DroidExtend(30859): perf fps=120 mbps=49.89 latency_p50_ms=19 latency_p90_ms=25 latency_max_ms=52 dropped_out=57 skipped=119 net_ms=1 dec_ms=13 iq_ms=2 codec_ms=11 samples=240 (dropped decoded frames)
+12-21 21:43:13.968 W/DroidExtend(30859): stream ended: java.io.IOException: eof

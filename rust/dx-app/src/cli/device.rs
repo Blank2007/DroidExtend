@@ -1492,6 +1492,7 @@ fn cmd_prepare(ctx: &Ctx<'_>, cancel: &CancelToken) -> CommandOutput {
     let prepare_options = PrepareOptions {
         host_port: HOST_PORT,
         touch_port: INPUT_PORT,
+        touch_enabled: true,
         reinstall: !ctx.options.no_reinstall,
         auto_launch: !ctx.options.no_launch,
         package: package.clone(),

@@ -1,23 +1,29 @@
 //! Keep the adb reverse tunnels alive so "unplug the cable, plug it back" needs no button press.
 //!
 //! Port of `Session._keep_link` from `host/session.py`, plus the real
-//! [`AdbLinkManager`] that asks adb for ready devices and re-creates the two
-//! reverse mappings. The timing logic lives in [`KeepLink`]; talking to adb
+//! [`AdbLinkManager`] that asks adb for ready devices and re-creates the owned
+//! reverse mappings (the video tunnel always, the touch tunnel only while
+//! touch input is enabled). The timing logic lives in [`KeepLink`]; talking to adb
 //! lives behind the [`LinkManager`] trait so tests never touch a device.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use dx_core::DxError;
 use dx_device::adb::Adb;
 use dx_device::messages::NoopSink;
-use dx_device::reverse::{ensure_reverse, DEFAULT_REVERSE_MAPPINGS};
+use dx_device::reverse::{ensure_reverse, session_reverse_mappings, DEFAULT_REVERSE_MAPPINGS};
 use dx_device::transport::CancelToken;
 
 use crate::{LogSink, HOST_PORT, INPUT_PORT, LINK_FIRST_GRACE, LINK_RETRY, LINK_RETRY_BACK};
 
 /// Delay after a client disconnect before the "phone went away" line is logged (old hard-coded 1.5 s).
 pub const LINK_LOST_DELAY: Duration = Duration::from_millis(1500);
-/// The ports re-created by [`AdbLinkManager`]: video then touch.
+/// The legacy ports re-created by [`AdbLinkManager`] when no touch flag is attached: video then touch.
+///
+/// Kept for API compatibility; with a touch flag the repaired set follows the
+/// flag (video always, touch only while enabled).
 pub const REPAIRED_PORTS: [u16; 2] = [HOST_PORT, INPUT_PORT];
 /// Log line emitted once per disconnect when a client had been connected before.
 pub const LINK_LOST_TEXT: &str = "手机断开了，等它回来(插回数据线会自动恢复，不用重新点开始投屏)";
@@ -33,7 +39,7 @@ pub const LINK_RECONNECTED_TEXT: &str = "手机重新连上了，画面继续";
 pub struct LinkRepair {
     /// Device serial whose reverse mappings were re-created.
     pub serial: String,
-    /// Host ports that were mapped again (video and touch).
+    /// Remote ports that were mapped again: the video port always, the touch port only while touch input is enabled.
     pub mappings: Vec<u16>,
 }
 
@@ -234,11 +240,12 @@ impl KeepLink {
 }
 
 /// Real [`LinkManager`] backed by adb: finds a ready device, then re-creates
-/// the video and touch reverse tunnels with `ensure_reverse`.
+/// the owned reverse tunnels with `ensure_reverse`.
 pub struct AdbLinkManager {
     adb: Adb,
     preferred_serial: Option<String>,
     log: LogSink,
+    touch: Option<Arc<AtomicBool>>,
 }
 
 impl AdbLinkManager {
@@ -253,7 +260,20 @@ impl AdbLinkManager {
             adb,
             preferred_serial: preferred_serial.filter(|serial| !serial.is_empty()),
             log,
+            touch: None,
         }
+    }
+
+    /// Attach the shared touch-input flag so repairs follow the live touch state.
+    ///
+    /// With a flag attached, `repair` re-creates the video tunnel always and the
+    /// touch tunnel only while the flag is `true`; while it is `false` a stale
+    /// touch tunnel is removed first. Without a flag the legacy two tunnels are
+    /// re-created unconditionally.
+    #[must_use]
+    pub fn with_touch_flag(mut self, flag: Arc<AtomicBool>) -> Self {
+        self.touch = Some(flag);
+        self
     }
 
     /// Pick the serial to repair: preferred device if ready, else the first ready device.
@@ -278,13 +298,20 @@ impl LinkManager for AdbLinkManager {
         let Some(serial) = self.pick_serial()? else {
             return Ok(None);
         };
-        let report = ensure_reverse(
-            &self.adb,
-            &serial,
-            &DEFAULT_REVERSE_MAPPINGS,
-            &NoopSink,
-            &CancelToken::new(),
-        )?;
+        let cancel = CancelToken::new();
+        let mappings = match &self.touch {
+            Some(flag) => {
+                let touch = flag.load(Ordering::Relaxed);
+                if !touch {
+                    // Best-effort cleanup of a stale touch tunnel so the phone
+                    // stops dialling a host port nobody listens on.
+                    self.adb.reverse_remove(&serial, INPUT_PORT, &cancel)?;
+                }
+                session_reverse_mappings(HOST_PORT, INPUT_PORT, touch)
+            }
+            None => DEFAULT_REVERSE_MAPPINGS.to_vec(),
+        };
+        let report = ensure_reverse(&self.adb, &serial, &mappings, &NoopSink, &cancel)?;
         if !report.all_ok() {
             let detail = report
                 .attempts
@@ -307,7 +334,7 @@ impl LinkManager for AdbLinkManager {
         }
         Ok(Some(LinkRepair {
             serial,
-            mappings: REPAIRED_PORTS.to_vec(),
+            mappings: mappings.iter().map(|mapping| mapping.remote).collect(),
         }))
     }
 
@@ -330,7 +357,10 @@ fn duration_ms(duration: Duration) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dx_device::adb::AdbConfig;
+    use dx_device::transport::{FakeReply, FakeTransport};
     use std::collections::VecDeque;
+    use std::path::PathBuf;
     use std::sync::{Arc, Mutex};
 
     #[derive(Default)]
@@ -398,6 +428,113 @@ mod tests {
             serial: serial.to_string(),
             mappings: REPAIRED_PORTS.to_vec(),
         }
+    }
+
+    fn fake_adb(replies: Vec<FakeReply>) -> (Adb, FakeTransport) {
+        let fake = FakeTransport::new(replies);
+        let adb = Adb::with_transport(
+            Arc::new(fake.clone()),
+            PathBuf::from("tools").join("adb.exe"),
+            AdbConfig::from_root("dx-test-root"),
+        );
+        (adb, fake)
+    }
+
+    fn output(text: &str) -> FakeReply {
+        FakeReply::Output {
+            code: Some(0),
+            text: text.to_string(),
+        }
+    }
+
+    fn device_list() -> FakeReply {
+        output("List of devices attached\nSER1\tdevice model:Pixel\n")
+    }
+
+    fn noop_log() -> LogSink {
+        Arc::new(|_: &str| {})
+    }
+
+    fn reverse_call(serial: &str, rest: &[&str]) -> Vec<String> {
+        let mut call = vec!["-s".to_string(), serial.to_string(), "reverse".to_string()];
+        call.extend(rest.iter().map(|value| (*value).to_string()));
+        call
+    }
+
+    fn devices_call() -> Vec<String> {
+        vec!["devices".to_string(), "-l".to_string()]
+    }
+
+    #[test]
+    fn repair_without_touch_flag_keeps_legacy_two_mappings() {
+        let (adb, fake) = fake_adb(vec![
+            device_list(),
+            output(""),
+            output(""),
+            output(""),
+            output(""),
+        ]);
+        let manager = AdbLinkManager::new(adb, None, noop_log());
+        let repaired = manager.repair(0).expect("repair").expect("serial");
+        assert_eq!(repaired.serial, "SER1");
+        assert_eq!(repaired.mappings, REPAIRED_PORTS.to_vec());
+        assert_eq!(
+            fake.call_args(),
+            vec![
+                devices_call(),
+                reverse_call("SER1", &["--remove", "tcp:27183"]),
+                reverse_call("SER1", &["tcp:27183", "tcp:27183"]),
+                reverse_call("SER1", &["--remove", "tcp:27184"]),
+                reverse_call("SER1", &["tcp:27184", "tcp:27184"]),
+            ]
+        );
+        assert_eq!(fake.remaining(), 0);
+    }
+
+    #[test]
+    fn repair_with_touch_disabled_rebuilds_only_video_and_removes_touch() {
+        let (adb, fake) = fake_adb(vec![device_list(), output(""), output(""), output("")]);
+        let flag = Arc::new(AtomicBool::new(false));
+        let manager = AdbLinkManager::new(adb, None, noop_log()).with_touch_flag(Arc::clone(&flag));
+        let repaired = manager.repair(0).expect("repair").expect("serial");
+        assert_eq!(repaired.serial, "SER1");
+        assert_eq!(repaired.mappings, vec![HOST_PORT]);
+        assert_eq!(
+            fake.call_args(),
+            vec![
+                devices_call(),
+                reverse_call("SER1", &["--remove", "tcp:27184"]),
+                reverse_call("SER1", &["--remove", "tcp:27183"]),
+                reverse_call("SER1", &["tcp:27183", "tcp:27183"]),
+            ]
+        );
+        assert_eq!(fake.remaining(), 0);
+    }
+
+    #[test]
+    fn repair_with_touch_enabled_rebuilds_both_tunnels() {
+        let (adb, fake) = fake_adb(vec![
+            device_list(),
+            output(""),
+            output(""),
+            output(""),
+            output(""),
+        ]);
+        let flag = Arc::new(AtomicBool::new(true));
+        let manager = AdbLinkManager::new(adb, None, noop_log()).with_touch_flag(flag);
+        let repaired = manager.repair(0).expect("repair").expect("serial");
+        assert_eq!(repaired.mappings, REPAIRED_PORTS.to_vec());
+        assert_eq!(
+            fake.call_args(),
+            vec![
+                devices_call(),
+                reverse_call("SER1", &["--remove", "tcp:27183"]),
+                reverse_call("SER1", &["tcp:27183", "tcp:27183"]),
+                reverse_call("SER1", &["--remove", "tcp:27184"]),
+                reverse_call("SER1", &["tcp:27184", "tcp:27184"]),
+            ]
+        );
+        assert_eq!(fake.remaining(), 0);
     }
 
     fn setup(

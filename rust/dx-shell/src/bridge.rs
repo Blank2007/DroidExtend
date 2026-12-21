@@ -68,7 +68,7 @@ pub const ACT_NAMES: [&str; 28] = [
 /// Fields accepted by `act("set")`: exactly the keys `core.py:335-395 _set_field`
 /// accepts (the form fields the page can write). Unknown keys are rejected
 /// with `E_BAD_ARGS` before reaching the backend.
-pub const SET_FIELD_NAMES: [&str; 30] = [
+pub const SET_FIELD_NAMES: [&str; 31] = [
     "res",
     "w",
     "h",
@@ -83,6 +83,7 @@ pub const SET_FIELD_NAMES: [&str; 30] = [
     "rc",
     "preset",
     "backend",
+    "captureGpu",
     "position",
     "mode",
     "theme",

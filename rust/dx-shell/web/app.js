@@ -210,7 +210,8 @@ const LISTS = {
   res: (f) => f.resList, hz: (f) => f.hzList, fps: (f) => f.fpsList,
   bitrate: (f) => f.bitrateList, quality: (f) => f.qualityList,
   preset: (f) => f.presetList, encoder: (f) => f.encList,
-  backend: (f) => f.backendList, position: (f) => f.positionList,
+  backend: (f) => f.backendList, captureGpu: (f) => f.gpuList,
+  position: (f) => f.positionList,
   rc: (f) => f.rcList, vddOffMode: (f) => f.vddOffModeList,
   autoStreamWait: () => WAIT_CHOICES.map((v) => ({ v: v, zh: waitLabel(v) })),
 };
@@ -437,6 +438,9 @@ function renderDevice(box, f) {
   const be = el("div", "fields");
   be.appendChild(selectBox("backend", labelOf(f.backendList, f.backend)));
   s1.appendChild(line("采集方式", be));
+  const gpu = el("div", "fields");
+  gpu.appendChild(selectBox("captureGpu", labelOf(f.gpuList, f.captureGpu)));
+  s1.appendChild(line("采集显卡", gpu));
   s1.appendChild(line("", check("drawMouse", f.drawMouse, "显示鼠标指针（光标周围的黑底会被自动去掉）")));
   s1.appendChild(line("", check("touch", f.touch, "手机触摸控制电脑鼠标")));
   s1.appendChild(line("", check("reinstallApk", f.reinstallApk, "每次重新安装手机端 APK")));
@@ -641,7 +645,7 @@ function renderAbout(box, f) {
   box.appendChild(s1);
   const s2 = section("第三方组件");
   s2.appendChild(line("许可", el("div", "note",
-    "虚拟显示器驱动（MIT）、FFmpeg（GPL）、adb（Apache）等，许可原文随程序一起分发。")));
+    "本项目代码以 MITNC-1.0（MIT + NO CLAUDE）发布；虚拟显示器驱动（MIT）、FFmpeg（GPL）、adb（Apache）等第三方组件保留各自许可，许可原文随程序一起分发。")));
   const b2 = el("div", "btns");
   const lic = el("button", "btn ghost", "第三方组件许可");
   lic.onclick = () => openDoc("license");

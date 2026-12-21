@@ -160,4 +160,4 @@ DroidExtend workspace
 
 ## 许可
 
-与仓库其余部分一致，采用 MIT 许可（见 `../LICENSE`）。
+与仓库其余部分一致，采用 MITNC-1.0（MIT + NO CLAUDE）许可（见 `../LICENSE`；源码可用，非 OSI 开源，Anthropic, PBC 及其关联方不在授权范围内）。

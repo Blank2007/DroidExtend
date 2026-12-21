@@ -15,6 +15,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.text.InputType;
 import android.util.TypedValue;
@@ -80,6 +82,15 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
      * overrides the stored touch-auth key for this run only (never persisted).
      */
     private static final String EXTRA_TOUCH_SECRET = "touch_secret";
+
+    /** Grace period between losing the stream and quitting, when enabled. */
+    private static final long AUTO_EXIT_DELAY_MS = 5000;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    /** Pending "link lost -> finish()" task, or null when none is scheduled. */
+    private Runnable autoExitTask;
+    /** True while the link is down after having been up (until reconnect). */
+    private boolean linkDown;
 
     private VideoSurface surfaceView;
     private HudView hud;
@@ -276,6 +287,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 + " gear=" + prefs.gearX() + "," + prefs.gearY()
                 + " size=" + prefs.gearSize() + " orient=" + prefs.orientation()
                 + " portrait=" + portraitNow()
+                + " autoExit=" + prefs.autoExit()
                 + " auth=" + (touchSecret == null ? "off"
                         : "key:" + TouchAuth.fingerprint(TouchAuth.parseSecret(touchSecret))));
     }
@@ -618,6 +630,25 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 new CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(CompoundButton b, boolean on) {
                         prefs.set(Prefs.ANIM, on);
+                    }
+                }));
+
+        // Stopping the stream on the PC (or a cable that is not coming back)
+        // used to leave the tablet on a dead picture for ever.  Five seconds
+        // later the app now closes itself; a reconnect inside those five
+        // seconds cancels the exit, and the switch turns the whole thing off.
+        card.addView(check(Lang.t("断开连接或停止投屏后 5 秒自动退出",
+                        "Exit 5 seconds after the link drops or streaming stops"),
+                prefs.autoExit(),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                        prefs.set(Prefs.AUTO_EXIT, on);
+                        AppLog.i("ui    断开后自动退出 -> " + on);
+                        if (!on) {
+                            cancelAutoExit();
+                        } else if (linkDown) {
+                            scheduleAutoExit();
+                        }
                     }
                 }));
 
@@ -1325,6 +1356,36 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         try { wakeLock.release(); } catch (Throwable ignored) { }
     }
 
+    /**
+     * Quit five seconds after the link goes down, when the user has not turned
+     * that off.  onLinkLost() calls this once per outage; a reconnect
+     * (onStatus streaming=true) or turning the switch off cancels the task.
+     */
+    private void scheduleAutoExit() {
+        cancelAutoExit();
+        if (prefs == null || !prefs.autoExit() || isFinishing()) {
+            return;
+        }
+        autoExitTask = new Runnable() {
+            @Override public void run() {
+                autoExitTask = null;
+                if (isFinishing() || prefs == null || !prefs.autoExit()) {
+                    return;
+                }
+                AppLog.i("auto  连接断开 5 秒，自动退出");
+                finish();
+            }
+        };
+        mainHandler.postDelayed(autoExitTask, AUTO_EXIT_DELAY_MS);
+    }
+
+    private void cancelAutoExit() {
+        if (autoExitTask != null) {
+            mainHandler.removeCallbacks(autoExitTask);
+            autoExitTask = null;
+        }
+    }
+
     private void startClientOnce() {
         if (started) {
             return;
@@ -1353,6 +1414,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                         // The screen may have been let go while the link was
                         // down (releaseWake); a picture means hold it again.
                         if (streaming) {
+                            linkDown = false;
+                            cancelAutoExit();
                             ensureAwake();
                         }
                         if (hud != null) {
@@ -1410,6 +1473,16 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                     public void run() {
                         AppLog.i("和电脑端的连接断了一会儿了，先松开屏幕，继续等它回来");
                         releaseWake();
+                    }
+                });
+            }
+
+            @Override public void onLinkLost() {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        linkDown = true;
+                        scheduleAutoExit();
                     }
                 });
             }
@@ -1587,6 +1660,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
             }
             screenReceiver = null;
         }
+        cancelAutoExit();
+        mainHandler.removeCallbacksAndMessages(null);
         stopStream();
         super.onDestroy();
     }

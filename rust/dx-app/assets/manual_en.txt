@@ -67,6 +67,12 @@ DroidExtend manual   v2.4.9
   Do not want the phone driving the PC?  In ≡ -> Settings -> Devices the "phone
   touch controls the PC mouse" box can be cleared and ticked again mid-stream
   (since 1.9.0); the picture keeps running and nothing reconnects.
+  Taps while touch is off do nothing, and they are not replayed when touch is
+  turned back on (since 3.3.0).  Turning touch off also no longer makes the
+  picture stall for a second or two when you tap the phone (fixed in 3.3.0):
+  the touch port forward used to stay behind while nothing was listening, so
+  the phone kept writing into a dead port and blocked the USB link for about
+  two seconds; now the forward only exists while touch is on.
 
   Note: touch is injected at coordinates on that virtual screen, so the real
   cursor does move over there and the pointer leaves your main screen.  That is
@@ -104,6 +110,16 @@ DroidExtend manual   v2.4.9
                   an alpha stream), so "Draw pointer" works on either path.
                   Since 2.1.0 it encodes H.264 or HEVC; choosing hevc_nvenc makes it
                   encode HEVC, and the phone follows the encoder name in the handshake.
+  Capture GPU    Dropdown under ≡ -> Settings -> Devices -> Capture and touch;
+                 "Auto" by default.  On a dual-GPU machine (e.g. NVIDIA discrete
+                 plus AMD integrated) you can pick which card captures; it takes
+                 effect on the next start.  With the integrated GPU and NVENC the
+                 native helper is skipped automatically and ffmpeg (ddagrab)
+                 captures from that card into NVENC; with AMF (h264_amf /
+                 hevc_amf) ddagrab captures from the AMD integrated GPU and feeds
+                 AMF directly (since 3.3.0, capture and encoding get separate
+                 devices when they sit on different cards, and it no longer falls
+                 back to gdigrab); the main page shows the capture GPU in use.
   Position       Which side of the main screen the virtual one sits on.  "Right"
                  means you drag windows to the right.
   Draw pointer   Paints the mouse cursor into the picture; ticked by default since 2.0.0.
@@ -265,6 +281,10 @@ DroidExtend manual   v2.4.9
      . "Button size" has four steps (small / medium / large / extra large),
        medium by default, one tap cycles it.  Next to it, "put the button back
        in the top right".
+      . "Exit 5 seconds after the link drops or streaming stops" (since 3.3.0,
+        on by default): 5 seconds after the PC stops streaming or the link drops,
+        the phone app exits back to the home screen; turn it off to stay in the
+        app.  It never triggers if the phone has not connected successfully.
      It was never too small: the code measured the distance from the finger to
      the centre of the button, so a finger landing near the edge plus a pixel
      of jitter counted as a drag.  It now measures how far the finger moved
@@ -335,6 +355,9 @@ DroidExtend manual   v2.4.9
      the line to read: before 1.8.5 ddagrab only ever saw the outputs of one card, so a
      virtual screen sitting on the other one was not found and capture fell back to
      gdigrab for no visible reason.
+     Since 3.3.0 the main page shows live capture GPU, capture fps, sending Mbps,
+     phone shown fps and on-screen latency again (same as 2.x), and the capture GPU
+     can be picked by hand under ≡ -> Settings -> Devices -> Capture and touch.
 
   Q: With MuMu / Parsec / GameViewer installed, the extended screen starts but the phone stays black? (1.8.8)
   A: That is what 1.8.8 fixed.  The program used to match adapters by a fuzzy
@@ -358,6 +381,18 @@ DroidExtend manual   v2.4.9
      retries once through hidden PowerShell (Enable-PnpDevice), so both the automatic stream
      at boot and "Install / repair" bring the virtual screen back; if it still fails the log
      names the full reason.  No setting needs changing -- "off for real" keeps working.
+
+  Q: Why is the virtual screen missing from "NVIDIA Control Panel", and why can I not enable RTX HDR / RTX Video Super Resolution / G-SYNC on it? (3.3.0)
+  A: This is not something the program can change: NVIDIA / AMD control panels only
+     list monitors plugged into a physical output on the GPU (HDMI / DP) whose EDID
+     they read over I2C.  DroidExtend's virtual screen is a Windows software display
+     (IddCx / MttVDD driver), so the NVIDIA driver never sees it as a monitor attached
+     to the card.  RTX HDR, RTX Video enhancement, Digital Vibrance, G-SYNC and DSR
+     only apply to physical monitors.  Set the virtual screen's resolution, refresh
+     rate, HDR and bit depth in Windows Settings -> System -> Display or in this
+     program.  If you really need those features in NVIDIA Control Panel, the only
+     way is an HDMI / DP EDID dummy plug in a physical output -- which is a physical
+     monitor, not this virtual screen.
 
 [7] Settings, updates and where the files live
   . Your settings are remembered; the next launch starts where you left off.
@@ -383,6 +418,10 @@ DroidExtend manual   v2.4.9
     (Chinese) records how the thing was built.
 
 [8] Other people's work (with thanks)
+  The project's own code is released under the MITNC-1.0 (MIT + NO CLAUDE) licence
+  (source-available, not OSI-approved open source; Anthropic, PBC and its affiliates
+  are excluded from the grant; full text in LICENSE in the program folder);
+  the third-party components below keep their own licences:
   . Virtual Display Driver (VDD) -- virtual display driver, MIT licence
     https://github.com/VirtualDrivers/Virtual-Display-Driver
   . nefcon -- small tool for installing and removing device drivers, MIT licence
@@ -401,6 +440,9 @@ DroidExtend manual   v2.4.9
   Every line of this program, from the first to the installer, was written by an
   AI.  A human asked for it, set the direction and accepted the result.
   Owner: Void_Blank (Blank2007)
+  Licence: MITNC-1.0 (MIT + NO CLAUDE) -- source-available, not OSI-approved open
+  source; Anthropic, PBC and its affiliates are excluded from the grant; full text
+  in LICENSE in the program folder.
   Repository: https://github.com/Blank2007/DroidExtend
   Issues: https://github.com/Blank2007/DroidExtend/issues
   Email: 1553008865@qq.com / lsw1553008865@gmail.com

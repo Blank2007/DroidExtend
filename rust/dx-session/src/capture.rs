@@ -88,6 +88,11 @@ pub trait CaptureSource: Send + Sync {
     /// Name of the backend currently in use, if capture is running.
     fn backend_used(&self) -> Option<String>;
 
+    /// GPU name that produced the frames, when the source knows it.
+    fn gpu_used(&self) -> Option<String> {
+        None
+    }
+
     /// Stop capture and wake any thread blocked in [`CaptureSource::get_units`].
     ///
     /// Must be idempotent; a later [`CaptureSource::start`] starts fresh.

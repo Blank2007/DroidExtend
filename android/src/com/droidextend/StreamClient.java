@@ -67,6 +67,14 @@ public class StreamClient extends Thread {
          * see IDLE_RELEASE_MS.
          */
         void onDisconnected();
+
+        /**
+         * Fired once when a link that had been up goes away (stopped stream,
+         * unplugged cable, PC gone), and again only after a later reconnect
+         * has also been lost.  The retry loop keeps running; this is the hint
+         * the Activity uses to schedule its short auto-exit grace period.
+         */
+        void onLinkLost();
     }
 
     private final String host;
@@ -91,6 +99,9 @@ public class StreamClient extends Thread {
     // "lost": at start-up the PC is often not listening yet, and that must not
     // close the app.
     private volatile boolean everConnected;
+    // Set once onLinkLost() has been reported for the current outage; cleared
+    // by the next successful handshake so a later outage reports again.
+    private volatile boolean linkLostNotified;
     // How long a lost link waits before the phone is allowed to dim.
     //
     // 2.4.9: this used to be 10 s and the app *quit*.  Unplugging the
@@ -166,6 +177,12 @@ public class StreamClient extends Thread {
                         status(Lang.t("和电脑端的连接断了，插回数据线会自动恢复",
                                       "Link to the PC is down -- replug the cable "
                                       + "and it comes back"), false);
+                        if (!linkLostNotified) {
+                            linkLostNotified = true;
+                            if (listener != null) {
+                                listener.onLinkLost();
+                            }
+                        }
                         long now = SystemClock.elapsedRealtime();
                         if (deadSince == 0) {
                             deadSince = now;
@@ -342,6 +359,7 @@ public class StreamClient extends Thread {
             listener.onNote(note);
         }
         everConnected = true;
+        linkLostNotified = false;
         status(w + "x" + h + " @" + fps + "fps  " + Lang.t("已连接", "connected"), true);
         Log.i(TAG, "handshake " + w + "x" + h + "@" + fps + " skew=" + clockSkewUs
                 + "us note=" + note);
