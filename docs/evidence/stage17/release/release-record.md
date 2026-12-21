@@ -54,10 +54,11 @@ ZIP 由 `docs/evidence/stage17/scripts/build_stage17_archive.py` 生成（确定
 
 | 项 | 值 |
 |---|---|
-| 回填提交 | （由紧随其后的 docs-only follow-up 提交填入） |
+| 回填提交 | `624811edbf3394f53874b739870398805fd2afa0`（短 `624811e`，docs-only；回填 3.3.0 发布事实、发布记录与 API/CI 快照；父提交 `5232531`） |
 | 回填范围 | 2 份验收报告（§5.2、§5.1、DoD 行 19/20）、`docs/evidence/stage17/release/`（本文件 + API 快照 + CI 日志）、开发日志 §83.3、CHANGELOG §83.3 |
+| 发布后 CI | docs-only 回填提交未命中 `Rust CI` 的 `paths` 过滤（仅 `rust/**`、`android/**`、`tools/installer/DroidExtend.iss` 等），**未触发新 run**；`Rust CI` 最近一次 run 仍为发布提交 `50881730337` success |
 | dist 快照 | 未改写（6 个发布文件与 notes 哈希与发布时一致，见 §2） |
-| follow-up 提交 | （仅填回填提交哈希；docs-only） |
+| follow-up 提交 | 紧随回填提交 `624811e` 之后的 docs-only 补记提交（仅把回填提交哈希与发布后 CI 说明写入本文件与两份验收报告；其哈希见分支历史） |
 | 说明 | 回填提交哈希由紧随其后的 docs-only follow-up 提交填入本文件与报告 §5.2；`dist/` 与 ZIP 保持发布时快照 |
 
 ## 6 发布后新增证据文件（不在 ZIP/MANIFEST 内）
