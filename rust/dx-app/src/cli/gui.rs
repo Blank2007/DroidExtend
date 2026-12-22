@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 use dx_core::clock::{format_local_log_time, now_unix_ms, SystemClock};
 use dx_core::i18n::{resolve_code, Language, SystemLanguage};
 use dx_core::log::{Level, LogOptions, Logger};
+use dx_core::notify::NotifyKind;
 use dx_core::paths::{PathEnvironment, PathResolver};
 use dx_core::serde_json::{json, Value};
 use dx_core::settings::{load_settings, save_settings, Settings};
@@ -48,7 +49,8 @@ use dx_session::keep_link::{AdbLinkManager, LinkManager};
 use dx_session::media_source::MediaCaptureSource;
 use dx_session::note::quality_note;
 use dx_session::server::ServerConfig;
-use dx_session::session::{SessionConfig, SessionDeps, SessionHandle};
+use dx_session::session::{SessionConfig, SessionDeps, SessionEventKind, SessionHandle};
+use dx_session::state::SessionState;
 use dx_session::LogSink;
 use dx_shell::{
     ActName, ActReply, Appearance, CloseAction, GuiOptions, HostBackend, OpenDirKind,
@@ -444,6 +446,11 @@ struct Inner {
     pending_bitrate_cap: Option<u32>,
     /// Last known `settings.bitrate_mbps`, readable from worker threads.
     bitrate_mbps: u32,
+    /// Enabled notification categories (`Settings::notify_enabled` snapshot),
+    /// indexed like [`NotifyKind::ALL`].
+    notify_ok: [bool; 7],
+    /// Recently delivered notifications for the 30-second duplicate guard.
+    notify_recent: Vec<(Instant, NotifyKind, String, String)>,
 }
 
 struct Shared {
@@ -501,6 +508,8 @@ impl Shared {
                 upd_auto_pending: None,
                 pending_bitrate_cap: None,
                 bitrate_mbps: 0,
+                notify_ok: [false; 7],
+                notify_recent: Vec::new(),
             }),
             cond: Condvar::new(),
             logger: None,
@@ -543,6 +552,14 @@ impl Shared {
         });
         while g.logs.len() > LOG_RING_MAX {
             g.logs.pop_front();
+        }
+    }
+
+    /// Refreshes the cached notification switches from `settings`.
+    fn set_notify_prefs(&self, settings: &Settings) {
+        let mut g = lock_inner(self);
+        for (slot, kind) in g.notify_ok.iter_mut().zip(NotifyKind::ALL) {
+            *slot = settings.notify_enabled(kind);
         }
     }
 
@@ -895,6 +912,7 @@ impl GuiBackend {
         let verbose = settings.log_verbose;
         shared.verbose.store(verbose, Ordering::Relaxed);
         shared.touch_flag.store(settings.touch, Ordering::Relaxed);
+        shared.set_notify_prefs(&settings);
         if !headless {
             let logger = Logger::open(
                 resolver.log_path(),
@@ -1137,7 +1155,10 @@ impl GuiBackend {
 
     fn save_now(&mut self) -> bool {
         match save_settings(&self.settings_path, &self.settings) {
-            Ok(_) => true,
+            Ok(_) => {
+                self.shared.set_notify_prefs(&self.settings);
+                true
+            }
             Err(err) => {
                 self.log("err", &format!("保存设置失败: {err}"));
                 false
@@ -1242,11 +1263,10 @@ impl GuiBackend {
         let ctx = self.ctx();
         let shared = Arc::clone(&self.shared);
         let prerelease = self.settings.check_prerelease;
-        let notify = !self.headless && self.settings.notify && self.settings.notify_update;
         let lang = self.lang;
         let spawned = thread::Builder::new()
             .name("dx-upd-check".into())
-            .spawn(move || task_check_update(ctx, shared, manual, prerelease, notify, lang));
+            .spawn(move || task_check_update(ctx, shared, manual, prerelease, lang));
         if spawned.is_err() {
             let mut g = lock_inner(&self.shared);
             g.upd_check_busy = false;
@@ -2009,7 +2029,7 @@ impl GuiBackend {
         if !self.save_now() {
             return ActReply::Bool(false);
         }
-        let started = begin_start(&self.shared, self.ctx(), self.settings.clone());
+        let started = begin_start(&self.shared, self.ctx(), self.settings.clone(), false);
         if !started {
             self.log(
                 "err",
@@ -2212,10 +2232,7 @@ impl GuiBackend {
     }
 
     fn autostart_notify(&self, title: &str, body: &str) {
-        if self.headless || !self.settings.notify || !self.settings.notify_fail {
-            return;
-        }
-        let _ = toast(title, body);
+        let _ = notify(&self.ctx(), NotifyKind::Fail, title, body);
     }
 
     fn reset_settings(&mut self) -> bool {
@@ -2703,9 +2720,18 @@ fn timestamp_name(unix_ms: u64) -> String {
 }
 
 /// Shows a notification as a native tray balloon (no PowerShell, no window).
+///
+/// Windows suppresses tray balloons / toasts raised by elevated processes,
+/// while this host elevates itself at startup (stage 13). An elevated host
+/// therefore hands the balloon to a short-lived medium-integrity helper copy
+/// of itself (see [`crate::win::spawn_notify_helper`]); a non-elevated host
+/// shows the balloon in-process through its own tray icon.
 fn toast(title: &str, body: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
+        if crate::win::is_admin() {
+            return crate::win::spawn_notify_helper(title, body);
+        }
         if dx_shell::show_balloon(title, body) {
             Ok(())
         } else {
@@ -2716,6 +2742,44 @@ fn toast(title: &str, body: &str) -> Result<(), String> {
     {
         let _ = (title, body);
         Err("通知需要 Windows".to_string())
+    }
+}
+
+/// Delivers one category notification when it is enabled in the current
+/// settings, with the legacy 30-second duplicate guard.
+///
+/// The master `notify` switch and the matching `notify_*` switch must both be
+/// on (see [`Settings::notify_enabled`]). Headless backends never show toasts.
+fn notify(ctx: &Ctx, kind: NotifyKind, title: &str, body: &str) -> bool {
+    if ctx.headless {
+        return false;
+    }
+    {
+        let mut g = lock_inner(&ctx.shared);
+        let Some(index) = NotifyKind::ALL.iter().position(|k| *k == kind) else {
+            return false;
+        };
+        if !g.notify_ok[index] {
+            return false;
+        }
+        let now = Instant::now();
+        g.notify_recent
+            .retain(|(at, _, _, _)| now.duration_since(*at) < Duration::from_secs(30));
+        if g.notify_recent
+            .iter()
+            .any(|(_, k, t, b)| *k == kind && t == title && b == body)
+        {
+            return false;
+        }
+        g.notify_recent
+            .push((now, kind, title.to_string(), body.to_string()));
+    }
+    match toast(title, body) {
+        Ok(()) => true,
+        Err(err) => {
+            ctx.log("err", &format!("通知发送失败: {err}"));
+            false
+        }
     }
 }
 
@@ -2798,7 +2862,7 @@ fn apply_display(
     })
 }
 
-fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings) -> bool {
+fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings, auto: bool) -> bool {
     {
         let mut g = lock_inner(shared);
         if g.closing || g.busy || g.streaming || g.session.is_some() {
@@ -2811,11 +2875,11 @@ fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings) -> bool {
         g.note.clear();
         g.fatal = None;
     }
-    thread::spawn(move || start_worker(ctx, settings));
+    thread::spawn(move || start_worker(ctx, settings, auto));
     true
 }
 
-fn start_worker(ctx: Ctx, settings: Settings) {
+fn start_worker(ctx: Ctx, settings: Settings, auto: bool) {
     match build_session(&ctx, &settings) {
         Ok((handle, target, serial, stream_w, stream_h)) => {
             let capture_label = handle.snapshot().ok().and_then(|s| {
@@ -2825,6 +2889,7 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                     s.capture.backend.as_deref(),
                 )
             });
+            let monitor = Arc::clone(&handle);
             let closing = {
                 let mut g = lock_inner(&ctx.shared);
                 if g.closing {
@@ -2862,6 +2927,27 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                     settings.mode, stream_w, stream_h, settings.fps, target
                 ),
             );
+            let kind = if auto {
+                NotifyKind::Stream
+            } else {
+                NotifyKind::Manual
+            };
+            let mode_label = if settings.mode == "mirror" {
+                pick(ctx.lang, "镜像", "Mirror")
+            } else {
+                pick(ctx.lang, "扩展桌面", "Extended desktop")
+            };
+            let body = format!(
+                "{mode_label}  {stream_w}x{stream_h}@{}  {target}",
+                settings.fps
+            );
+            let _ = notify(
+                &ctx,
+                kind,
+                pick(ctx.lang, "投屏已开始", "Streaming started"),
+                &body,
+            );
+            spawn_session_monitor(ctx.clone(), monitor);
         }
         Err(msg) => {
             {
@@ -2872,8 +2958,124 @@ fn start_worker(ctx: Ctx, settings: Settings) {
                 g.stat = "ready";
             }
             ctx.log("err", &format!("开始失败: {msg}"));
+            let _ = notify(
+                &ctx,
+                NotifyKind::Fail,
+                pick(ctx.lang, "投屏没有开始", "Streaming did not start"),
+                &msg,
+            );
         }
     }
+}
+
+/// Watches a running session and notifies about interruptions and recovery.
+fn spawn_session_monitor(ctx: Ctx, handle: Arc<SessionHandle>) {
+    thread::spawn(move || {
+        let mut prev = match handle.snapshot() {
+            Ok(snap) => snap.state,
+            Err(_) => return,
+        };
+        loop {
+            thread::sleep(Duration::from_millis(400));
+            {
+                let g = lock_inner(&ctx.shared);
+                let current = g
+                    .session
+                    .as_ref()
+                    .map(|s| Arc::ptr_eq(s, &handle))
+                    .unwrap_or(false);
+                if g.closing || !current {
+                    return;
+                }
+            }
+            let Ok(snap) = handle.snapshot() else {
+                return;
+            };
+            let state = snap.state;
+            if state != prev {
+                let reason = snap
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.kind {
+                        SessionEventKind::CaptureLost { reason } => Some(reason.clone()),
+                        SessionEventKind::CaptureRestartFailed { error } => Some(error.clone()),
+                        _ => None,
+                    });
+                match (prev, state) {
+                    (SessionState::Streaming, SessionState::Listening) => {
+                        let _ = notify(
+                            &ctx,
+                            NotifyKind::Fail,
+                            pick(ctx.lang, "投屏中断了", "Streaming interrupted"),
+                            pick(
+                                ctx.lang,
+                                "手机连接断开了。确认手机端 App 还在前台，或重新插一下数据线。",
+                                "The phone disconnected. Keep the phone app in the foreground or reconnect the cable.",
+                            ),
+                        );
+                    }
+                    (from, SessionState::RecoveringCapture)
+                        if from != SessionState::RecoveringCapture =>
+                    {
+                        let body = match reason {
+                            Some(reason) if !reason.trim().is_empty() => {
+                                if ctx.lang == "en" {
+                                    format!("Capture stopped: {reason}. Reconnecting...")
+                                } else {
+                                    format!("采集中断：{reason}。正在自动重连…")
+                                }
+                            }
+                            _ => pick(
+                                ctx.lang,
+                                "采集中断，正在自动重连…",
+                                "Capture stopped; reconnecting...",
+                            )
+                            .to_string(),
+                        };
+                        let _ = notify(
+                            &ctx,
+                            NotifyKind::Fail,
+                            pick(ctx.lang, "投屏中断了", "Streaming interrupted"),
+                            &body,
+                        );
+                    }
+                    (SessionState::RecoveringCapture, SessionState::Streaming) => {
+                        let _ = notify(
+                            &ctx,
+                            NotifyKind::Misc,
+                            pick(ctx.lang, "投屏已恢复", "Streaming resumed"),
+                            pick(ctx.lang, "采集已经重新接上。", "Capture is running again."),
+                        );
+                    }
+                    (from, SessionState::Failed) if from != SessionState::Failed => {
+                        let body = reason.unwrap_or_else(|| {
+                            pick(
+                                ctx.lang,
+                                "会话遇到无法恢复的错误，请点「停止」后重新开始。",
+                                "The session hit an unrecoverable error. Stop and start again.",
+                            )
+                            .to_string()
+                        });
+                        let _ = notify(
+                            &ctx,
+                            NotifyKind::Fail,
+                            pick(ctx.lang, "投屏失败", "Streaming failed"),
+                            &body,
+                        );
+                    }
+                    _ => {}
+                }
+                prev = state;
+            }
+            if matches!(
+                state,
+                SessionState::Stopped | SessionState::Failed | SessionState::Idle
+            ) {
+                return;
+            }
+        }
+    });
 }
 
 fn build_session(
@@ -3097,6 +3299,16 @@ fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u
         Ok(adb) => adb,
         Err(err) => {
             ctx.log("err", &format!("开机自动投屏没有开始：{err}"));
+            let _ = notify(
+                &ctx,
+                NotifyKind::Fail,
+                pick(
+                    ctx.lang,
+                    "自动投屏没有开始",
+                    "The automatic start did not begin",
+                ),
+                &err,
+            );
             return;
         }
     };
@@ -3124,12 +3336,24 @@ fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u
                 "err",
                 &format!("开机自动投屏：等了 {wait} 秒还没等到手机，这次算了。"),
             );
-            if settings.notify && settings.notify_fail {
-                let _ = toast(
+            let _ = notify(
+                &ctx,
+                NotifyKind::Fail,
+                pick(
+                    ctx.lang,
                     "自动投屏没有开始",
-                    &format!("等手机等了 {wait} 秒。连上数据线后点「开始投屏」。"),
-                );
-            }
+                    "The automatic start did not begin",
+                ),
+                &format!(
+                    "{} {wait} {}",
+                    pick(ctx.lang, "等手机等了", "Waited"),
+                    pick(
+                        ctx.lang,
+                        "秒。连上数据线后点「开始投屏」。",
+                        "seconds for the phone. Connect the cable, then press Start casting."
+                    )
+                ),
+            );
             return;
         }
         let probe = probe_device(&adb, &cancel);
@@ -3138,7 +3362,7 @@ fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u
                 "ok",
                 &format!("开机自动投屏：手机到了（{}），开始投屏。", device.label()),
             );
-            let _ = begin_start(&shared, ctx.clone(), settings.clone());
+            let _ = begin_start(&shared, ctx.clone(), settings.clone(), true);
             return;
         }
         if last_note.elapsed() >= Duration::from_secs(3) {
@@ -3190,7 +3414,6 @@ fn task_check_update(
     shared: Arc<Shared>,
     manual: bool,
     prerelease: bool,
-    notify: bool,
     lang: &'static str,
 ) {
     let cur = VERSION;
@@ -3254,22 +3477,18 @@ fn task_check_update(
         g.update = info;
         return;
     }
-    if notify {
-        let (title, body) = if lang == "en" {
-            (
-                format!("DroidExtend v{latest}{tag} is ready"),
-                format!("You are on v{cur}. Check for updates installs it now."),
-            )
-        } else {
-            (
-                format!("DroidExtend v{latest}{tag} 可以用了"),
-                format!("你现在是 v{cur}。「检查更新」可以现在就装。"),
-            )
-        };
-        if toast(&title, &body).is_err() {
-            ctx.log("err", "通知发送失败");
-        }
-    }
+    let (title, body) = if lang == "en" {
+        (
+            format!("DroidExtend v{latest}{tag} is ready"),
+            format!("You are on v{cur}. Check for updates installs it now."),
+        )
+    } else {
+        (
+            format!("DroidExtend v{latest}{tag} 可以用了"),
+            format!("你现在是 v{cur}。「检查更新」可以现在就装。"),
+        )
+    };
+    let _ = notify(&ctx, NotifyKind::Update, &title, &body);
     let key = format!("{latest}{tag}");
     let mut g = lock_inner(&shared);
     g.upd_auto_pending = Some(AutoUpdateOffer { key, info });
@@ -3391,6 +3610,20 @@ fn task_install_driver(ctx: Ctx) {
     };
     if op.ok {
         ctx.log("ok", "虚拟显示器驱动已就绪。");
+        let _ = notify(
+            &ctx,
+            NotifyKind::Driver,
+            pick(
+                ctx.lang,
+                "虚拟显示器驱动已就绪",
+                "Virtual display driver is ready",
+            ),
+            pick(
+                ctx.lang,
+                "虚拟显示器已装好并打开。",
+                "The virtual display is installed and enabled.",
+            ),
+        );
     } else {
         let msg = if op.message.trim().is_empty() {
             op.log.clone()
@@ -3400,6 +3633,16 @@ fn task_install_driver(ctx: Ctx) {
         ctx.log(
             "err",
             &format!("驱动操作没有成功：{}", message_summary(&msg)),
+        );
+        let _ = notify(
+            &ctx,
+            NotifyKind::Fail,
+            pick(
+                ctx.lang,
+                "虚拟显示器驱动操作没有成功",
+                "Virtual display driver operation failed",
+            ),
+            &message_summary(&msg),
         );
     }
     let latest = op.status.unwrap_or_else(|| display.status());
@@ -3413,6 +3656,20 @@ fn task_uninstall_driver(ctx: Ctx) {
     let op = display.uninstall(&mut |line| ctx.log("info", line));
     if op.ok {
         ctx.log("ok", "虚拟显示器驱动已卸载。");
+        let _ = notify(
+            &ctx,
+            NotifyKind::Driver,
+            pick(
+                ctx.lang,
+                "虚拟显示器驱动已卸载",
+                "Virtual display driver removed",
+            ),
+            pick(
+                ctx.lang,
+                "投屏用的虚拟显示器已从系统移除。",
+                "The virtual display used for casting was removed.",
+            ),
+        );
     } else {
         let msg = if op.message.trim().is_empty() {
             op.log.clone()
@@ -3420,6 +3677,16 @@ fn task_uninstall_driver(ctx: Ctx) {
             op.message.clone()
         };
         ctx.log("err", &format!("卸载没有成功：{}", message_summary(&msg)));
+        let _ = notify(
+            &ctx,
+            NotifyKind::Fail,
+            pick(
+                ctx.lang,
+                "卸载虚拟显示器驱动没有成功",
+                "Removing the virtual display driver failed",
+            ),
+            &message_summary(&msg),
+        );
     }
     let latest = op.status.unwrap_or_else(|| display.status());
     let mut g = lock_inner(&ctx.shared);
@@ -3509,6 +3776,16 @@ fn task_vdd_off(ctx: Ctx) {
                 "ok",
                 "虚拟屏已彻底关闭：开机不会有这块屏，远程软件也看不到它",
             );
+            let _ = notify(
+                &ctx,
+                NotifyKind::Driver,
+                pick(ctx.lang, "虚拟显示器已关闭", "Virtual display turned off"),
+                pick(
+                    ctx.lang,
+                    "开机不会再有这块虚拟屏。",
+                    "The virtual display will not come back at boot.",
+                ),
+            );
         } else {
             let msg = if op.message.trim().is_empty() {
                 op.log.clone()
@@ -3521,6 +3798,16 @@ fn task_vdd_off(ctx: Ctx) {
                     "彻底关闭没成功（{}），至少先把它移出桌面",
                     message_summary(&msg)
                 ),
+            );
+            let _ = notify(
+                &ctx,
+                NotifyKind::Fail,
+                pick(
+                    ctx.lang,
+                    "彻底关闭虚拟显示器没有成功",
+                    "Turning the virtual display off failed",
+                ),
+                &message_summary(&msg),
             );
             cleanup_orphans_inner(&ctx);
         }
@@ -3550,8 +3837,32 @@ fn task_install_apk(ctx: Ctx) {
         Ok(())
     })();
     match result {
-        Ok(()) => ctx.log("ok", "手机端 App 已就绪"),
-        Err(msg) => ctx.log("err", &format!("安装手机端 App 失败: {msg}")),
+        Ok(()) => {
+            ctx.log("ok", "手机端 App 已就绪");
+            let _ = notify(
+                &ctx,
+                NotifyKind::Misc,
+                pick(ctx.lang, "手机端 App 已就绪", "Phone app is ready"),
+                pick(
+                    ctx.lang,
+                    "已把配套 App 装到手机上。",
+                    "The companion app is installed on the phone.",
+                ),
+            );
+        }
+        Err(msg) => {
+            ctx.log("err", &format!("安装手机端 App 失败: {msg}"));
+            let _ = notify(
+                &ctx,
+                NotifyKind::Fail,
+                pick(
+                    ctx.lang,
+                    "安装手机端 App 失败",
+                    "Installing the phone app failed",
+                ),
+                &msg,
+            );
+        }
     }
 }
 

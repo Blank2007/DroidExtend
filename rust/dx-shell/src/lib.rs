@@ -34,7 +34,7 @@ pub use bridge::{
 };
 pub use close::{CloseDecision, CloseMachine, CloseState, DEFAULT_ASK_TIMEOUT_MS};
 #[cfg(windows)]
-pub use tray::show_balloon;
+pub use tray::{show_balloon, show_transient_balloon};
 
 use std::fmt;
 use std::path::PathBuf;

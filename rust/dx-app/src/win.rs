@@ -28,6 +28,18 @@ const STD_ERROR_HANDLE: u32 = -12i32 as u32;
 const FILE_TYPE_UNKNOWN: u32 = 0x0000;
 const INVALID_HANDLE_VALUE: isize = -1;
 
+const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
+const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
+const TOKEN_ASSIGN_PRIMARY: u32 = 0x0001;
+const TOKEN_DUPLICATE: u32 = 0x0002;
+const TOKEN_QUERY: u32 = 0x0008;
+const MAXIMUM_ALLOWED: u32 = 0x0200_0000;
+const SECURITY_IMPERSONATION: i32 = 2;
+const TOKEN_PRIMARY: i32 = 1;
+const LOGON_WITH_PROFILE: u32 = 0x0000_0001;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const CREATE_UNICODE_ENVIRONMENT: u32 = 0x0000_0400;
+
 #[repr(C)]
 struct ShellExecuteInfoW {
     cb_size: u32,
@@ -45,6 +57,36 @@ struct ShellExecuteInfoW {
     dw_hot_key: u32,
     h_icon_or_monitor: isize,
     h_process: isize,
+}
+
+#[repr(C)]
+struct StartupInfoW {
+    cb: u32,
+    lp_reserved: *const u16,
+    lp_desktop: *const u16,
+    lp_title: *const u16,
+    dw_x: u32,
+    dw_y: u32,
+    dw_x_size: u32,
+    dw_y_size: u32,
+    dw_x_count_chars: u32,
+    dw_y_count_chars: u32,
+    dw_fill_attribute: u32,
+    dw_flags: u32,
+    w_show_window: u16,
+    cb_reserved2: u16,
+    lp_reserved2: *const u8,
+    h_std_input: isize,
+    h_std_output: isize,
+    h_std_error: isize,
+}
+
+#[repr(C)]
+struct ProcessInformation {
+    h_process: isize,
+    h_thread: isize,
+    dw_process_id: u32,
+    dw_thread_id: u32,
 }
 
 #[link(name = "shell32")]
@@ -68,11 +110,38 @@ extern "system" {
     fn AttachConsole(pid: u32) -> i32;
     fn GetStdHandle(which: u32) -> isize;
     fn GetFileType(handle: isize) -> u32;
+    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
+}
+
+#[link(name = "advapi32")]
+extern "system" {
+    fn OpenProcessToken(process: isize, access: u32, token: *mut isize) -> i32;
+    fn DuplicateTokenEx(
+        existing: isize,
+        access: u32,
+        attributes: *const c_void,
+        level: i32,
+        kind: i32,
+        new_token: *mut isize,
+    ) -> i32;
+    fn CreateProcessWithTokenW(
+        token: isize,
+        logon_flags: u32,
+        application: *const u16,
+        command_line: *mut u16,
+        creation_flags: u32,
+        environment: *const c_void,
+        current_directory: *const u16,
+        startup_info: *const StartupInfoW,
+        process_info: *mut ProcessInformation,
+    ) -> i32;
 }
 
 #[link(name = "user32")]
 extern "system" {
     fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, flags: u32) -> i32;
+    fn GetShellWindow() -> isize;
+    fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
 }
 
 const MB_OK: u32 = 0x0000_0000;
@@ -194,6 +263,145 @@ pub fn ensure_elevated(args: &[OsString]) -> ElevateResult {
         Err(err) if err.contains(&format!("(err {ERROR_CANCELLED})")) => ElevateResult::Cancelled,
         Err(err) => ElevateResult::Failed(err),
     }
+}
+
+/// Launches the current executable as a non-elevated helper that shows one
+/// tray balloon: `dx-app notify --title <title> --body <body>`.
+///
+/// Windows suppresses tray balloons / toasts raised by elevated processes,
+/// while the GUI host elevates itself at startup. The helper therefore runs
+/// with the interactive shell's (Explorer's) medium-integrity token, taken
+/// from `GetShellWindow()`, so the notification is displayed normally.
+pub fn spawn_notify_helper(title: &str, body: &str) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let exe_wide = wide(&exe.to_string_lossy());
+    let params = build_params(&[
+        OsString::from("notify"),
+        OsString::from("--title"),
+        OsString::from(title),
+        OsString::from("--body"),
+        OsString::from(body),
+    ]);
+    let mut command_line = wide(&format!("{} {params}", quote_arg(&exe.to_string_lossy())));
+    let cwd = std::env::current_dir().ok();
+    let cwd_wide = cwd.as_ref().map(|p| wide(&p.to_string_lossy()));
+
+    // SAFETY: GetShellWindow/GetWindowThreadProcessId only read the shell HWND.
+    let shell = unsafe { GetShellWindow() };
+    let mut shell_pid = 0u32;
+    if shell != 0 {
+        // SAFETY: `shell_pid` is a valid out-pointer.
+        unsafe { GetWindowThreadProcessId(shell, &mut shell_pid) };
+    }
+    if shell_pid == 0 {
+        return Err("找不到桌面外壳进程".to_string());
+    }
+    // SAFETY: OpenProcess only opens a handle with query access.
+    let mut process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, shell_pid) };
+    if process == 0 {
+        // SAFETY: OpenProcess only opens a handle with query access.
+        process = unsafe { OpenProcess(PROCESS_QUERY_INFORMATION, 0, shell_pid) };
+    }
+    if process == 0 {
+        // SAFETY: GetLastError is valid immediately after the failed call.
+        let err = unsafe { GetLastError() };
+        return Err(format!("OpenProcess(explorer) failed (err {err})"));
+    }
+    let mut token = 0isize;
+    // SAFETY: `process` is a live process handle and `token` is a valid out-pointer.
+    let opened = unsafe {
+        OpenProcessToken(
+            process,
+            TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY | TOKEN_QUERY,
+            &mut token,
+        )
+    };
+    // SAFETY: `process` is owned by this function.
+    unsafe { CloseHandle(process) };
+    if opened == 0 {
+        // SAFETY: GetLastError is valid immediately after the failed call.
+        let err = unsafe { GetLastError() };
+        return Err(format!("OpenProcessToken(explorer) failed (err {err})"));
+    }
+    let mut primary = 0isize;
+    // SAFETY: `token` is a live token handle; null attributes are allowed.
+    let duplicated = unsafe {
+        DuplicateTokenEx(
+            token,
+            MAXIMUM_ALLOWED,
+            ptr::null(),
+            SECURITY_IMPERSONATION,
+            TOKEN_PRIMARY,
+            &mut primary,
+        )
+    };
+    // SAFETY: `token` is owned by this function.
+    unsafe { CloseHandle(token) };
+    if duplicated == 0 {
+        // SAFETY: GetLastError is valid immediately after the failed call.
+        let err = unsafe { GetLastError() };
+        return Err(format!("DuplicateTokenEx(explorer) failed (err {err})"));
+    }
+    let mut startup = StartupInfoW {
+        cb: std::mem::size_of::<StartupInfoW>() as u32,
+        lp_reserved: ptr::null(),
+        lp_desktop: ptr::null(),
+        lp_title: ptr::null(),
+        dw_x: 0,
+        dw_y: 0,
+        dw_x_size: 0,
+        dw_y_size: 0,
+        dw_x_count_chars: 0,
+        dw_y_count_chars: 0,
+        dw_fill_attribute: 0,
+        dw_flags: 0,
+        w_show_window: 0,
+        cb_reserved2: 0,
+        lp_reserved2: ptr::null(),
+        h_std_input: 0,
+        h_std_output: 0,
+        h_std_error: 0,
+    };
+    let mut info = ProcessInformation {
+        h_process: 0,
+        h_thread: 0,
+        dw_process_id: 0,
+        dw_thread_id: 0,
+    };
+    // SAFETY: all pointers reference live buffers for the duration of the call.
+    let created = unsafe {
+        CreateProcessWithTokenW(
+            primary,
+            LOGON_WITH_PROFILE,
+            exe_wide.as_ptr(),
+            command_line.as_mut_ptr(),
+            CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+            ptr::null(),
+            cwd_wide.as_ref().map_or(ptr::null(), Vec::as_ptr),
+            &startup,
+            &mut info,
+        )
+    };
+    // SAFETY: GetLastError is valid immediately after the failed call.
+    let err = if created == 0 {
+        unsafe { GetLastError() }
+    } else {
+        0
+    };
+    // SAFETY: all three handles are owned by this function.
+    unsafe {
+        CloseHandle(primary);
+        if info.h_thread != 0 {
+            CloseHandle(info.h_thread);
+        }
+        if info.h_process != 0 {
+            CloseHandle(info.h_process);
+        }
+    }
+    if created == 0 {
+        return Err(format!("CreateProcessWithTokenW failed (err {err})"));
+    }
+    Ok(())
 }
 
 fn launch_elevated(args: &[OsString]) -> Result<(), String> {

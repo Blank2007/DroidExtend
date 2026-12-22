@@ -39,8 +39,10 @@ const NIM_DELETE: u32 = 0x0002;
 const NIF_MESSAGE: u32 = 0x0001;
 const NIF_ICON: u32 = 0x0002;
 const NIF_TIP: u32 = 0x0004;
+const NIF_STATE: u32 = 0x0008;
 const NIF_INFO: u32 = 0x0010;
 const NIIF_INFO: u32 = 0x0001;
+const NIS_HIDDEN: u32 = 0x0001;
 
 const MF_STRING: u32 = 0x0000;
 const TPM_RIGHTBUTTON: u32 = 0x0002;
@@ -299,6 +301,27 @@ pub fn show_balloon(title: &str, body: &str) -> bool {
     post_balloon(hwnd, title, body)
 }
 
+/// Shows one balloon through a short-lived hidden tray icon.
+///
+/// Used by the non-elevated notification helper: the elevated GUI cannot show
+/// system notifications itself, so it starts a medium-integrity copy of the
+/// executable that calls this function and exits after `hold`. Returns `false`
+/// when the tray icon could not be created or the balloon could not be queued.
+#[must_use]
+pub fn show_transient_balloon(title: &str, body: &str, hold: std::time::Duration) -> bool {
+    let Ok((tray, _rx)) = Tray::spawn_hidden("DroidExtend") else {
+        return false;
+    };
+    let shown = tray.notify(title, body);
+    if shown {
+        // Keep the icon alive while the shell displays the balloon; dropping
+        // the tray removes the icon (and any pending balloon) immediately.
+        thread::sleep(hold);
+    }
+    drop(tray);
+    shown
+}
+
 /// Displays the latest queued balloon on the tray thread (if any).
 fn handle_balloon(hwnd: isize) {
     let payload = PENDING_BALLOON.lock().ok().and_then(|mut slot| slot.take());
@@ -397,6 +420,16 @@ pub struct Tray {
 impl Tray {
     /// Creates the tray icon with `tooltip` and returns the event receiver.
     pub fn spawn(tooltip: &str) -> Result<(Self, Receiver<TrayEvent>), ShellError> {
+        Self::spawn_inner(tooltip, false)
+    }
+
+    /// Creates a tray icon that is not shown in the notification area; it can
+    /// still display balloon notifications. Used by the notification helper.
+    pub fn spawn_hidden(tooltip: &str) -> Result<(Self, Receiver<TrayEvent>), ShellError> {
+        Self::spawn_inner(tooltip, true)
+    }
+
+    fn spawn_inner(tooltip: &str, hidden: bool) -> Result<(Self, Receiver<TrayEvent>), ShellError> {
         let (tx, rx) = mpsc::channel::<TrayEvent>();
         let (init_tx, init_rx) = mpsc::channel::<Result<isize, String>>();
         let tip = tooltip.to_string();
@@ -451,6 +484,11 @@ impl Tray {
                 }
                 let mut nid = empty_nid(hwnd);
                 nid.u_flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+                if hidden {
+                    nid.u_flags |= NIF_STATE;
+                    nid.dw_state = NIS_HIDDEN;
+                    nid.dw_state_mask = NIS_HIDDEN;
+                }
                 nid.u_callback_message = WM_TRAY_CALLBACK;
                 // Application icon (DroidExtend.ico, embedded fallback) instead of
                 // the generic system icon; kept alive for the tray thread's life.

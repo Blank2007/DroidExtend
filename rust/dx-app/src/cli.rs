@@ -31,6 +31,7 @@ pub mod display;
 pub mod gui;
 pub mod input;
 pub mod media;
+pub mod notify;
 pub mod proto;
 pub mod session;
 pub mod tools;
@@ -779,6 +780,9 @@ pub fn run(args: &[String]) -> CliRun {
 /// converted before they are resolved); everything else goes through the stage
 /// 1 parser.
 pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
+    if let Some(run) = notify::dispatch_tokens_os(args) {
+        return run;
+    }
     match display::scan_fix_display_os(args) {
         display::FixDisplayScan::NotPresent => {}
         display::FixDisplayScan::Present(options) => {
