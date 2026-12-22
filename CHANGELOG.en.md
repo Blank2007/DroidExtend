@@ -71,6 +71,42 @@
 | [45](#45-194-check-for-updates-can-see-the-pre-releases-too) | 1.9.4: the update check can see pre-releases | `/releases/latest` never returns a beta |
 | [46](#46-200-ffmpeg-out-of-the-path-and-the-frame-the-decoder-was-waiting-for-back-in) | 2.0.0: native capture / decoder drain / pointer compositing | to the glass 17-31 ms -> **13 ms**, pointer included |
 | [47](#47-210-frame-pacing-stops-guessing-and-the-encoder-learns-hevc) | 2.1.0: high-resolution frame pacing / HEVC end to end | p90 30-37 ms -> **17-19 ms** |
+| [48](#48-211-the-delay-climbs-on-its-own-because-it-was-waited-into-existence) | 2.1.1: The delay climbs on its own, because it was waited into existence | |
+| [49](#49-220-rebuilding-the-interface-backwards-from-a-mockup) | 2.2.0: rebuilding the interface, backwards from a mockup | |
+| [50](#50-230-the-menu-moves-into-the-settings-page-one-window-does-everything) | 2.3.0: the menu moves into the settings page, one window does everything | |
+| [51](#51-231-the-dialog-after--went-missing-and-the-app-looked-dead) | 2.3.1: the dialog after ✕ went missing, and the app looked dead | |
+| [52](#52-240-the-frame-comes-back-and-the-delay-is-dug-all-the-way-down) | 2.4.0: the frame comes back, and the delay is dug all the way down | |
+| [53](#53-241-the-resize-border-grew-in-the-wrong-place) | 2.4.1: the resize border grew in the wrong place | |
+| [54](#54-242-it-resizes-now-but-the-pointer-does-not-know) | 2.4.2: it resizes now, but the pointer does not know | |
+| [55](#55-release-242-the-interface-is-no-longer-drawn-by-tk) | Release 2.4.2: the interface is no longer drawn by Tk | |
+| [56](#56-300-beta1-stage-0-baseline-backup-prerelease) | 3.0.0-beta.1: Stage 0 baseline backup (prerelease) | |
+| [57](#57-300-beta1-stage-1-rust-workspace-and-application-skeleton) | 3.0.0-beta.1: Stage 1 (Rust workspace and application skeleton) | |
+| [58](#58-300-beta2-stage-1-cloud-backup-prerelease) | 3.0.0-beta.2: Stage 1 cloud backup (prerelease) | |
+| [59](#59-stage-2-adb-and-android-device-management-rust-dx-device) | Stage 2: ADB and Android device management (Rust dx-device) | |
+| [60](#60-300-beta3-stage-2-cloud-backup-prerelease-and-automated-release) | 3.0.0-beta.3: Stage 2 cloud backup (prerelease) and automated release | |
+| [61](#61-stage-3-protocol-and-session-management-rust-dx-protocol--dx-session) | Stage 3: protocol and session management (Rust dx-protocol / dx-session) | |
+| [62](#62-300-beta4-stage-3-cloud-backup-prerelease-automated-release) | 3.0.0-beta.4: Stage 3 cloud backup (prerelease, automated release) | |
+| [63](#63-stage-4-display-control-rust-dx-display-and-the-display-cli) | Stage 4: display control (Rust dx-display and the display CLI) | |
+| [64](#64-300-beta5-stage-4-cloud-backup-prerelease-automated-release) | 3.0.0-beta.5: Stage 4 cloud backup (prerelease, automated release) | |
+| [65](#65-stage-5-capture-and-media-orchestration-rust-dx-media-and-the-measurement-chain) | Stage 5: capture and media orchestration (Rust dx-media and the measurement chain) | |
+| [66](#66-300-beta6-stage-5-cloud-backup-prerelease-automated-release) | 3.0.0-beta.6: Stage 5 cloud backup (prerelease, automated release) | |
+| [67](#67-300-beta7-stage-6-input-and-touch-port-prerelease-automated-release) | 3.0.0-beta.7: Stage 6 input and touch port (prerelease, automated release) | |
+| [68](#68-stage-7-gui-and-application-integration-rust-dx-shell-and-dx-app-gui) | Stage 7: GUI and application integration (Rust dx-shell and dx-app gui) | |
+| [69](#69-300-beta8-stage-7-cloud-backup-prerelease-automated-release) | 3.0.0-beta.8: Stage 7 cloud backup (prerelease, automated release) | |
+| [70](#70-stage-8-android-client-adaptation-touch-auth-and-scroll-normalisation) | Stage 8: Android client adaptation (touch auth and scroll normalisation) | |
+| [71](#71-stage-8-verification-and-the-300-beta9-prerelease) | Stage 8 verification and the 3.0.0-beta.9 prerelease | |
+| [72](#72-stage-9-build-and-upgrade-chain) | Stage 9: build and upgrade chain | |
+| [73](#73-stage-9-verification-and-the-300-beta10-prerelease) | Stage 9 verification and the 3.0.0-beta.10 prerelease | |
+| [74](#74-stage-10-default-host-switched-to-the-rust-gui-and-python-runtime-removed) | Stage 10: default host switched to the Rust GUI and Python runtime removed | |
+| [75](#75-stage-10-verification-and-the-300-stable-release) | Stage 10 verification and the 3.0.0 stable release | |
+| [76](#76-stage-11-build-release-and-test-toolchain-moved-to-rust-python-dev-tools-removed) | Stage 11: build, release and test toolchain moved to Rust, Python dev tools removed | |
+| [77](#77-stage-11-verification-and-the-301-release) | Stage 11 verification and the 3.0.1 release | |
+| [78](#78-stage-12-fixing-the-249-in-app-update-and-the-302-hotfix) | Stage 12: fixing the 2.4.9 in-app update and the 3.0.2 hotfix | |
+| [79](#79-stage-13-one-uac-elevation-at-startup-no-powershellcmd-windows-two-log-tiers) | Stage 13: one UAC elevation at startup, no PowerShell/cmd windows, two log tiers | |
+| [80](#80-stage-14-complete-the-in-app-update-chain-and-three-device-diagnostic-tools-320) | Stage 14: complete the in-app update chain and three device diagnostic tools (3.2.0) | |
+| [81](#81-stage-15-fix-windowtrayfile-icons-shortcut-activation-from-the-tray-and-the-install-directory-note-321) | Stage 15: fix window/tray/file icons, shortcut activation from the tray and the install-directory note (3.2.1) | |
+| [82](#82-stage-16-fix-a-virtual-display-that-cannot-be-enabled-after-a-reboot-and-incomplete-error-messages-322) | Stage 16: fix a virtual display that cannot be enabled after a reboot and incomplete error messages (3.2.2) | |
+| [83](#83-stage-17-live-metrics-and-capture-gpu-switching-touch-off-tap-stutter-fix-and-nvidia-control-panel-explanation-330) | Stage 17: live metrics and capture GPU switching, touch-off tap stutter fix and NVIDIA Control Panel explanation (3.3.0) | |
 
 ---
 

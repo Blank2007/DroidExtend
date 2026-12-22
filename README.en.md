@@ -18,13 +18,6 @@
 
 Turn an Android phone into a second display for Windows over a single USB cable. The default mode is **extended display** (an extra screen you can drag windows onto and use with the mouse); **mirror** mode (the phone shows the PC desktop) is also supported.
 
-## Current version
-
-- **Version**: v3.3.0 (2026-12-22)
-- **Windows host**: native Rust program (`dx-app`), UI rendered with the system WebView2
-- **Android client**: `DroidExtend.apk`, bundled with the installer and installed automatically on the first cast
-- **License**: MITNC-1.0
-
 ## Requirements
 
 Windows 10 / 11 (x64); Android 5.0 or later.
