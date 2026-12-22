@@ -342,7 +342,7 @@ pub fn spawn_notify_helper(title: &str, body: &str) -> Result<(), String> {
         let err = unsafe { GetLastError() };
         return Err(format!("DuplicateTokenEx(explorer) failed (err {err})"));
     }
-    let mut startup = StartupInfoW {
+    let startup = StartupInfoW {
         cb: std::mem::size_of::<StartupInfoW>() as u32,
         lp_reserved: ptr::null(),
         lp_desktop: ptr::null(),

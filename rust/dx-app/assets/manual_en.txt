@@ -1,4 +1,4 @@
-DroidExtend manual   v3.3.0
+DroidExtend manual   v3.3.1
 
 DroidExtend turns an Android phone into a second display for Windows over a single USB cable.
 The default is extended display (an extra screen); mirror mode (the phone shows the PC desktop) is also supported.
@@ -14,7 +14,7 @@ The default is extended display (an extra screen); mirror mode (the phone shows 
 3. Connect the phone to the PC with a USB cable and allow this computer to debug it.
 
 3. First use
-1. Run DroidExtend-Setup-3.3.0.exe (installs to %LOCALAPPDATA%\Programs\DroidExtend by default).
+1. Run DroidExtend-Setup-3.3.1.exe (installs to %LOCALAPPDATA%\Programs\DroidExtend by default).
 2. Open DroidExtend and click "Yes" on the UAC prompt at startup.
 3. Click ≡ in the title bar, go to "设置 → 设备" (Settings → Devices) and click "安装 / 修复驱动" (Install / repair) to install the virtual display driver.
 4. Under "设置 → 画面" (Settings → Picture) choose the display mode (extended / mirror), resolution and frame rate.

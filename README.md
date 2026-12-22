@@ -24,7 +24,7 @@ Windows 10 / 11（x64）；Android 5.0 及以上。
 
 ## 下载与安装
 
-从 [Releases](https://github.com/Blank2007/DroidExtend/releases/latest) 下载 `DroidExtend-Setup-3.3.0.exe`，双击安装。默认装到 `%LOCALAPPDATA%\Programs\DroidExtend`，检测到旧版本时沿用上次的安装目录。
+从 [Releases](https://github.com/Blank2007/DroidExtend/releases/latest) 下载 `DroidExtend-Setup-3.3.1.exe`，双击安装。默认装到 `%LOCALAPPDATA%\Programs\DroidExtend`，检测到旧版本时沿用上次的安装目录。
 
 ## 使用
 

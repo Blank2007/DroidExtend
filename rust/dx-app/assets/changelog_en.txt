@@ -1,3 +1,9 @@
+v3.3.1  (2026-12-23)
+  • Fix: system notifications were not shown. DroidExtend requests administrator rights at startup, and Windows suppresses tray balloons raised by elevated processes; the elevated host now hands each notification to a hidden helper copy of itself (the `notify` subcommand of the same exe) running with the desktop shell's (Explorer's) medium-integrity token, which shows the balloon and exits; a non-elevated host still shows it itself.
+  • More notifications: streaming started / failed to start / interrupted (phone disconnected, capture lost, unrecoverable) / resumed / automatic start failed / driver install, removal and shut-down success and failure / phone app install success and failure / update check; the master switch and each category switch under Settings -> Notifications apply, and the same category, title and body are shown at most once per 30 seconds.
+  • README and in-app texts trimmed to the current version (3.3.1), and the "not a mirror" wording corrected: the default is extended desktop, and mirror mode is also supported.
+  • Live metrics, capture GPU switching, the touch-off stutter fix and AMD capture / AMF encoding from 3.3.0 are unchanged; 3.3.0 can update to 3.3.1 in-app.
+
 v3.3.0  (2026-12-22)
   • The main page shows live values again: capture GPU, capture fps, sending Mbps, phone shown fps and on-screen latency (same place and wording as 2.x; "-" while not streaming).
   • New "Capture GPU" choice (Settings -> Devices -> Capture and touch): on a dual-GPU machine you can pick which card captures (e.g. NVIDIA discrete or AMD integrated); it takes effect on the next start. "Auto" keeps the previous behaviour.
