@@ -568,9 +568,17 @@ function renderNotify(box, f) {
     d.appendChild(el("span", null, label));
     s1.appendChild(line("", d));
   }
+  s1.appendChild(line("", check("announceNotify", f.announceNotify, "新公告时发送 Windows 通知")));
+  const btns = el("div", "btns");
   const t = el("button", "btn ghost", "发一条测试通知");
   t.onclick = () => call("act", "testNotify");
-  s1.appendChild(line("", t));
+  btns.appendChild(t);
+  const sys = el("button", "btn ghost", "Windows 通知设置");
+  sys.onclick = () => call("act", "open_url", { url: "ms-settings:notifications" });
+  btns.appendChild(sys);
+  s1.appendChild(line("", btns));
+  s1.appendChild(line("系统", el("div", "note",
+    "新公告会在启动后自动弹出，并通过 Windows 通知再提醒一次。如果没看到系统通知，请到 Windows 通知设置里确认 DroidExtend 的通知已开启、勿扰模式已关闭。")));
   box.appendChild(s1);
 }
 function renderLook(box, f) {
@@ -628,18 +636,10 @@ function renderAbout(box, f) {
   }
   const b0 = el("div", "btns");
   const openAnn = el("button", "btn ghost", "查看公告");
-  openAnn.onclick = () => openAnnouncements();
+  openAnn.onclick = () => openAnnouncements(true);
   b0.appendChild(openAnn);
   s0.appendChild(line("", b0));
   s0.appendChild(line("", check("checkAnnouncements", f.checkAnnouncements, "启动时自动检查公告")));
-  s0.appendChild(line("", check("announceNotify", f.announceNotify, "新公告时发送 Windows 通知")));
-  const b0b = el("div", "btns");
-  const sysAnn = el("button", "btn ghost", "Windows 通知设置");
-  sysAnn.onclick = () => call("act", "open_url", { url: "ms-settings:notifications" });
-  b0b.appendChild(sysAnn);
-  s0.appendChild(line("", b0b));
-  s0.appendChild(line("系统", el("div", "note",
-    "新公告会在启动后自动弹出，并通过 Windows 通知再提醒一次。如果没看到系统通知，请到 Windows 通知设置里确认 DroidExtend 的通知已开启、勿扰模式已关闭。")));
   box.appendChild(s0);
   const s1 = section("版本");
   s1.appendChild(line("程序", "DroidExtend " + ((S.snap && S.snap.version) || "")));
@@ -765,7 +765,7 @@ function initApp() {
   $("#btnDone").onclick = () => showView("main");
   $("#btnStart").onclick = () => call("act", "start");
   $("#btnStop").onclick = () => call("act", "stop");
-  $("#btnAnn").onclick = () => openAnnouncements();
+  $("#btnAnn").onclick = () => openAnnouncements(true);
   for (const b of $$(".lact")) {
     b.onclick = async () => {
       const a = b.dataset.act;
@@ -1179,6 +1179,9 @@ function renderAnnModal(a) {
   refresh.classList.toggle("busy", busy);
   list.innerHTML = "";
   const items = (a && a.active) || [];
+  if (annModal.readAll) {
+    annModal.readAll.disabled = !items.some((it) => !it.read);
+  }
   if (!items.length) {
     list.appendChild(el("div", "annempty", "暂无公告。有新消息时会显示在这里。"));
     return;
@@ -1196,7 +1199,7 @@ async function refreshAnnouncements(btn) {
   toast("没能刷新公告：" + failReason(r, "可能正在检查，稍后再试") + "。");
 }
 
-function openAnnouncements() {
+function openAnnouncements(byUser) {
   if (annModal) closeAnnouncements();
   const wrap = el("div", "modal");
   const box = el("div", "box big annbox");
@@ -1211,6 +1214,9 @@ function openAnnouncements() {
   const list = el("div", "annlist");
   box.appendChild(list);
   const acts = el("div", "acts");
+  const readAll = el("button", "btn ghost", "一键已读");
+  readAll.onclick = () => markAllAnnouncementsRead(readAll);
+  acts.appendChild(readAll);
   const refresh = el("button", "btn ghost", "刷新公告");
   refresh.onclick = () => refreshAnnouncements(refresh);
   acts.appendChild(refresh);
@@ -1221,15 +1227,34 @@ function openAnnouncements() {
   wrap.appendChild(box);
   wrap.onmousedown = (e) => { if (e.target === wrap) closeAnnouncements(); };
   document.body.appendChild(wrap);
-  annModal = { wrap, meta, list, refresh };
+  annModal = { wrap, meta, list, refresh, readAll, byUser: !!byUser };
   const a = S.snap && S.snap.announcements;
   renderAnnModal(a);
-  markAnnouncementsRead(a);
+  if (byUser) markAnnouncementsRead(a);
 }
 
-/* Opening the reader is what "reads" an announcement; the red dot disappears
-   on the next snapshot.  The id@fetchedAt marker keeps a poll from asking
-   again while the host is still saving the first request. */
+async function markAllAnnouncementsRead(btn) {
+  if (btn && btn.disabled) return;
+  const a = S.snap && S.snap.announcements;
+  const unread = ((a && a.active) || []).filter((it) => !it.read);
+  if (!unread.length) return;
+  if (btn) { btn.disabled = true; btn.classList.add("busy"); }
+  for (const it of unread) {
+    try {
+      const key = it.id + "@" + (a.fetchedAt || 0);
+      annReadSent = (annReadSent + "|" + key + "|").slice(-4000);
+      await call("act", "readAnnouncement", { id: it.id });
+    } catch (e) { /* keep going: the next one may still work */ }
+  }
+  await pump();
+  if (btn) btn.classList.remove("busy");
+}
+
+/* Only clicking the Announcements button (or "View announcements" on the
+   About page) marks items read; the automatic popup does not, so the red dot
+   stays until the user opens the reader themselves.  The id@fetchedAt marker
+   keeps a poll from asking again while the host is still saving the first
+   request. */
 function markAnnouncementsRead(a) {
   if (!annModal || !a || !a.active) return;
   for (const it of a.active) {
@@ -1247,21 +1272,21 @@ function pumpAnn(s) {
   renderAnnDot(a);
   if (annModal) {
     renderAnnModal(a);
-    markAnnouncementsRead(a);
   }
   if (annPending && !a.busy) {
     annPending = false;
     toast(a.lastError ? ("刷新公告失败：" + a.lastError) : "公告已刷新。");
   }
   /* New announcements: the host sets a.auto once per unseen id set; open the
-     reader as soon as no other dialog is in front of the user.  Opening it
-     marks the entries read (see markAnnouncementsRead), which clears the dot. */
+     reader as soon as no other dialog is in front of the user.  This automatic
+     popup leaves items unread; the dot clears only after a user click on the
+     Announcements button (see openAnnouncements). */
   if (a.enabled && a.auto && a.unseen > 0 && !annModal && !document.querySelector(".modal")
       && document.getElementById("btnStart")) {
     const key = (a.active || []).filter((it) => !it.read).map((it) => it.id).join(",");
     if (key && annAutoSeen !== key) {
       annAutoSeen = key;
-      openAnnouncements();
+      openAnnouncements(false);
     }
   }
   const sig = JSON.stringify([a.enabled, a.active, a.lastError, a.busy, a.lastCheck]);

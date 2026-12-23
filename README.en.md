@@ -37,7 +37,7 @@ The full manual is in the app under `≡ → 使用说明` (Manual).
 
 ## Announcements
 
-The app fetches announcements from [announcements.json](announcements.json) on the `main` branch: new items pop up automatically after start and leave a red dot on the Announcements button on the home screen until opened, and a Windows system notification is sent as well. Announcement checks and system notifications can be toggled separately in `≡ → 设置 → 关于 → 公告` (Settings → About → Announcements), next to a "Windows notification settings" button for checking the system settings. To publish an announcement, edit that file and push to `main` — no release is needed.
+The app fetches announcements from [announcements.json](announcements.json) on the `main` branch: new items pop up automatically after start and leave a red dot on the Announcements button on the home screen. Only clicking the Announcements button marks them read and clears the red dot; the automatic popup does not. A Windows system notification is sent as well. Announcement checks can be toggled in `≡ → 设置 → 关于 → 公告` (Settings → About → Announcements); the announcement Windows notification can be toggled in `≡ → 设置 → 通知` (Settings → Notifications), next to a "Windows notification settings" button for checking the system settings. To publish an announcement, edit that file and push to `main` — no release is needed.
 
 ## Build from source
 

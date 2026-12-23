@@ -7052,7 +7052,7 @@ Repository announcements added after 3.3.1: the app fetches announcements from `
 
 ## 86. Stage 19 follow-up: announcements read on open, auto popup and Windows notification
 
-Announcement UX changes (still after 3.3.1, unreleased): opening the reader marks items read, the per-item Dismiss button and the `dismissAnnouncement` act are gone; unseen announcements pop up automatically like the update offer, and a Windows system notification is sent as well behind its own toggle.
+Announcement UX changes (still after 3.3.1, unreleased): clicking the Announcements button marks items read and clears the red dot (the automatic popup does not), the per-item Dismiss button and the `dismissAnnouncement` act are gone; unseen announcements pop up automatically like the update offer, and a Windows system notification is sent as well behind a toggle in the Notifications page.
 
 ### 86.1 Protocol and state
 
@@ -7061,9 +7061,9 @@ Announcement UX changes (still after 3.3.1, unreleased): opening the reader mark
 
 ### 86.2 Auto popup and Windows notification
 
-- `rust/dx-app/src/cli/gui.rs`: the snapshot `announcements` drops `dismissible` and gains `auto`; `pump_auto_announce()` offers each unseen id set once after the startup check: it sets `ann_auto_show` so the page opens the announcement dialog, and when `announce_notify` is on it sends one Windows notification through `toast()` (an Explorer-token `notify` helper when elevated, a tray balloon otherwise); it stays quiet while streaming, and turning announcement checks off clears `auto`.
-- UI (`rust/dx-shell/web/`): the Dismiss button is gone; when polling sees `auto` and no other dialog is open the reader opens by itself (opening marks items read and clears the dot); the About page Announcements section gains "Check for announcements at startup" and "Send a Windows notification for new announcements" toggles plus a "Windows notification settings" button that opens `ms-settings:notifications` through `open_url`.
-- The sample item in `announcements.json` now says new items pop up automatically and count as read when opened; README.md / README.en.md follow.
+- `rust/dx-app/src/cli/gui.rs`: the snapshot `announcements` drops `dismissible` and gains `auto`; `pump_auto_announce()` offers each unseen id set once after the startup check: it sets `ann_auto_show` so the page opens the announcement dialog, and when both the master `notify` switch and `announce_notify` are on it sends one Windows notification through `toast()` (an Explorer-token `notify` helper when elevated, a tray balloon otherwise); it stays quiet while streaming, and turning announcement checks off clears `auto`.
+- UI (`rust/dx-shell/web/`): the Dismiss button is gone; when polling sees `auto` and no other dialog is open the reader opens by itself without marking items read, so the red dot stays; only a click on the title-bar Announcements button or "View announcements" on the About page marks items read and clears the dot on the next snapshot; the announcement dialog footer gains a "Mark all read" button that marks every unread item read (disabled when nothing is unread); the About page Announcements section keeps "Check for announcements at startup"; the "Send a Windows notification for new announcements" toggle and the "Windows notification settings" button (opening `ms-settings:notifications` through `open_url`) live on the Notifications page.
+- The sample item in `announcements.json` now says new items pop up automatically and count as read only after clicking the Announcements button; README.md / README.en.md follow.
 
 ### 86.3 Verification and status
 

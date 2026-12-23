@@ -1389,7 +1389,8 @@ impl GuiBackend {
 
     /// Offers unread announcements once per unseen id set per run: sets
     /// `ann_auto_show` so the page opens the announcement dialog on its next
-    /// poll, and raises one Windows notification when `announce_notify` is on.
+    /// poll, and raises one Windows notification when the master `notify`
+    /// switch and `announce_notify` are both on.
     /// Skips while streaming, while the terms dialog is pending, or while the
     /// check is still running.
     fn pump_auto_announce(&mut self) {
@@ -1435,7 +1436,7 @@ impl GuiBackend {
             g.ann_offered = key;
             g.ann_auto_show = true;
         }
-        if self.settings.announce_notify {
+        if self.settings.notify && self.settings.announce_notify {
             let (first_title, _, _) = dx_update::announce::localized(&first, self.lang);
             let title = pick(self.lang, "DroidExtend 公告", "DroidExtend announcement");
             let body = if self.lang == "en" {
