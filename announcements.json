@@ -15,19 +15,6 @@
                       "pinned":  false
                   },
                   {
-                      "id":  "2026-12-23-332-release",
-                      "level":  "info",
-                      "title":  "DroidExtend 3.3.2 已发布",
-                      "title_en":  "DroidExtend 3.3.2 is out",
-                      "body":  "新增仓库公告功能：标题栏新增「公告」按钮与未读红点，有新公告时会自动弹窗并发送 Windows 系统通知；公告弹窗底部可「一键已读」。\n\n「设置 → 关于」可开关启动时自动检查公告，「设置 → 通知」可开关「新公告时发送 Windows 通知」并打开系统通知设置。3.3.1 及更早版本可直接在程序内更新。",
-                      "body_en":  "Repository announcements are here: the title bar gains an Announcements button with an unread red dot, new items pop up automatically and send a Windows system notification, and the dialog has a Mark all read button.\n\nSettings -\u003e About toggles the startup check; Settings -\u003e Notifications toggles the Windows notification and opens the system notification settings. 3.3.1 and earlier can update in-app.",
-                      "published_at":  "2026-12-23",
-                      "link":  "https://github.com/Blank2007/DroidExtend/releases/tag/v3.3.2",
-                      "link_text":  "查看更新",
-                      "link_text_en":  "View release",
-                      "pinned":  false
-                  },
-                  {
                       "id":  "2026-12-23-2058-0124",
                       "level":  "info",
                       "title":  "无线连接功能",
