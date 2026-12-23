@@ -21,6 +21,7 @@ The Windows host (`dx-app`), Android client and build/release tooling for DroidE
 | `dx-session` | Session state machine and stream server |
 | `dx-update` | In-app update (check, verify, download, install script) |
 | `dx-engine-protocol` | Typed UI↔Engine protocol (envelope, requests/responses/events, DTOs, errors, version and capability negotiation) |
+| `dx-ipc` | Windows Named Pipe transport for UI↔Engine (framing, request matching, event queues, timeouts, peer checks, reconnect) |
 | `dx-shell` | Native window (tao/wry + WebView2), tray, single instance |
 | `dx-app` | Entry point, subcommands and GUI backend |
 | `xtask` | Version, check, build and release entry point |

@@ -499,6 +499,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dx-ipc"
+version = "3.3.2"
+dependencies = [
+ "dx-engine-protocol",
+ "serde_json",
+]
+
+[[package]]
 name = "dx-media"
 version = "3.3.2"
 dependencies = [

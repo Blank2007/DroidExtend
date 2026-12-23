@@ -157,6 +157,7 @@
 
 - 移动端/设备协议 `dx-protocol` 不变；`dx-engine-protocol` 只描述 UI↔Engine。
 - 阶段 2 定稿时把 §7 中的请求/响应/事件名从点号示例细化为扁平 `snake_case`（如 `settings_get`、`task_update`）；wire 名称、字段与错误码以 [ENGINE_PROTOCOL.md](ENGINE_PROTOCOL.md) 为准。
+- 阶段 3 已落地传输层 `rust/dx-ipc`（Named Pipes、分帧、pending、事件队列、超时/取消、对端校验、重连）；实现细节与安全边界见 [STAGE23_IPC.md](STAGE23_IPC.md)。
 
 ## 8. 数据流
 

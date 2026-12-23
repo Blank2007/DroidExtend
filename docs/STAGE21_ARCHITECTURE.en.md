@@ -161,6 +161,7 @@ Resolution (satisfies both):
 
 - The device protocol `dx-protocol` is unchanged; `dx-engine-protocol` only describes UI↔Engine.
 - Stage 2 refined the dotted illustrative request/response/event names in §7 to flat `snake_case` (e.g. `settings_get`, `task_update`); the wire names, fields and error codes are frozen in [ENGINE_PROTOCOL.en.md](ENGINE_PROTOCOL.en.md).
+- Stage 3 delivered the transport layer `rust/dx-ipc` (Named Pipes, framing, pending table, event queue, timeouts/cancellation, peer verification, reconnect); see [STAGE23_IPC.en.md](STAGE23_IPC.en.md) for details and the security boundary.
 
 ## 8. Data flow
 

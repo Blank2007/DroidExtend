@@ -1,0 +1,15 @@
+[package]
+name = "dx-ipc"
+description = "Windows named-pipe transport for the UI <-> Engine split: framing, bounded queues, request/response correlation, events, timeouts, peer verification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+dx-engine-protocol = { path = "../dx-engine-protocol" }
+serde_json = "1"
+
+[lints]
+workspace = true

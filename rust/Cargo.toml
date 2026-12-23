@@ -28,6 +28,7 @@ resolver = "2"
 members = [
     "dx-core",
     "dx-engine-protocol",
+    "dx-ipc",
     "dx-protocol",
     "dx-media",
     "dx-display",
