@@ -1,3 +1,9 @@
+v3.3.2  (2026-12-23)
+  • New: repository announcements. The app reads announcements from announcements.json in the GitHub repository: the home title bar gains an "Announcements" button with an unread red dot, and unseen items pop up automatically like the update offer and also send a Windows system notification.
+  • The announcement dialog has a "Mark all read" button; the red dot clears only after clicking the Announcements button or "View announcements". Settings -> About has "Check for announcements at startup"; Settings -> Notifications has "Send a Windows notification for new announcements" and a shortcut to Windows notification settings.
+  • Announcements are maintained in the repository, so publishing one needs no app update; turning checks off or being offline does not affect streaming.
+  • The 3.3.1 notification fix and doc trims are unchanged; 3.3.1 and earlier can update to 3.3.2 in-app.
+
 v3.3.1  (2026-12-23)
   • Fix: system notifications were not shown. DroidExtend requests administrator rights at startup, and Windows suppresses tray balloons raised by elevated processes; the elevated host now hands each notification to a hidden helper copy of itself (the `notify` subcommand of the same exe) running with the desktop shell's (Explorer's) medium-integrity token, which shows the balloon and exits; a non-elevated host still shows it itself.
   • More notifications: streaming started / failed to start / interrupted (phone disconnected, capture lost, unrecoverable) / resumed / automatic start failed / driver install, removal and shut-down success and failure / phone app install success and failure / update check; the master switch and each category switch under Settings -> Notifications apply, and the same category, title and body are shown at most once per 30 seconds.

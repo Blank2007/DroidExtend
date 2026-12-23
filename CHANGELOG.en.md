@@ -110,6 +110,7 @@
 | [84](#84-stage-18-fix-missing-notifications-and-trim-the-docs-331) | Stage 18: fix missing notifications and trim the docs (3.3.1) | |
 | [85](#85-stage-19-github-repository-announcements) | Stage 19: GitHub repository announcements | |
 | [86](#86-stage-19-follow-up-announcements-read-on-open-auto-popup-and-windows-notification) | Stage 19 follow-up: announcements read on open, auto popup and Windows notification | |
+| [87](#87-stage-19-follow-up-release-332-repository-announcements-stable) | Stage 19 follow-up: release 3.3.2 (repository announcements stable) | |
 
 ---
 
@@ -7069,6 +7070,22 @@ Announcement UX changes (still after 3.3.1, unreleased): clicking the Announceme
 
 - `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` both exit 0; `cargo test --offline --workspace` → **39 suites / 1508 passed / 0 failed / 4 ignored**; `cargo run --offline -q -p xtask -- verify-version` → `PASS (3.3.1, versionCode 85, 24 literals checked)`; `node --check rust/dx-shell/web/app.js` passes.
 - Still unreleased (a preview build after 3.3.1), pushed to `main`.
+
+## 87. Stage 19 follow-up: release 3.3.2 (repository announcements stable)
+
+Releases the repository-announcement work added after 3.3.1 (§85, §86) as stable 3.3.2: the app reads announcements from `announcements.json` at the repository root, the home title bar gains an Announcements button with an unread red dot, unseen items pop up automatically and send a Windows notification; read state, the auto popup, notification settings and "Mark all read" follow §86.
+
+### 87.1 Version and docs
+
+- `cargo xtask set-version 3.3.2`: syncs `Cargo.toml`, `Cargo.lock`, `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml` (versionCode 86 / 3.3.2), `rust/dx-core/src/version.rs` and contract-test literals; `verify-version` -> `PASS (3.3.2, versionCode 86, 24 literals checked)`.
+- `README.md` / `README.en.md` installer filename changed to `DroidExtend-Setup-3.3.2.exe`; `rust/README.md` / `rust/README.en.md` version changed to 3.3.2; `about_zh/en.txt` version changed to v3.3.2; `manual_zh/en.txt` version and installer name changed to 3.3.2; `changelog_zh/en.txt` gain the v3.3.2 entry at the top; `assets/intro-zh.svg` / `intro-en.svg` version labels changed to v3.3.2 and PNGs (1x/2x) re-rendered.
+- `announcements.json` gains a 3.3.2 release announcement (id `2026-12-23-332-release`) linking to `releases/tag/v3.3.2`.
+
+### 87.2 Build and gates
+
+- `cargo xtask build all`: `dist/dx-app-3.3.2.exe` 5,780,992 B `1beb9834396186562e4c9799cf22374b1202e52a9686f00a35b3f78ecc420b07`; `dist/DroidExtend.apk` 162,083 B `846bb34490454f7699cbf4b1212e26894dafa40876d9cbed1e3a6514c4f59da2` (vc86 / 3.3.2); `dist/DroidExtend-Setup-3.3.2.exe` 28,364,474 B `071243ee1f000d6fac8ded4892f4c7fe4826049747938c3de800b526ecfc1fe0`.
+- `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` both exit 0; `cargo test --offline --workspace` -> **39 suites / 1508 passed / 0 failed / 4 ignored** (the first run failed `apk::tests::reads_repository_apk_versions_when_present` because the dist APK was still 3.3.1; it passed after rebuilding the APK); `DX_SYSTEM_LANG=en cargo test -p dx-app --test stage7_cli` -> 28 passed.
+- Release: `cargo xtask release 3.3.2 --branch main --notes dist\notes-3.3.2.release.md --asset dist\dx-app-3.3.2.exe` (stable; assets Setup / APK / dx-app, checksum table auto-appended).
 
 ---
 

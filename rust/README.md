@@ -1,8 +1,8 @@
-# DroidExtend Rust 工作区（v3.3.1）
+# DroidExtend Rust 工作区（v3.3.2）
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
-DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布工具，当前版本 **3.3.1**（2026-12-23）。
+DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布工具，当前版本 **3.3.2**（2026-12-23）。
 
 - 版本源：`Cargo.toml` 的 `[workspace.package].version`；`dx-core::VERSION` 由它编译而来，`cargo xtask verify-version` 校验其余版本字面量。
 - 工具链：Rust 1.100.1（`rust-toolchain.toml`，`x86_64-pc-windows-msvc`）。

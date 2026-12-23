@@ -68,7 +68,7 @@
 
   <g>
     <rect x="72" y="424" width="188" height="40" rx="20" fill="#0E2138" stroke="#256E5C" stroke-width="1"/>
-<text x="90" y="450" fill="#5EEAD4" font-size="19" font-weight="700">v3.3.1</text>
+<text x="90" y="450" fill="#5EEAD4" font-size="19" font-weight="700">v3.3.2</text>
     <text x="162" y="450" fill="#7FB8AE" font-size="13">当前版本</text>
 
     <rect x="272" y="424" width="192" height="40" rx="20" fill="#0E2138" stroke="#256E5C" stroke-width="1"/>
@@ -163,7 +163,7 @@
 
     <rect x="26" y="236" width="108" height="20" rx="6" fill="#0B1B36" stroke="#24507F" stroke-width="1"/>
     <circle cx="40" cy="246" r="4" fill="#34D399"/>
-<text x="62" y="251" fill="#5FB6A0" font-size="12">v3.3.1</text>
+<text x="62" y="251" fill="#5FB6A0" font-size="12">v3.3.2</text>
 
     <rect x="26" y="264" width="108" height="24" rx="6" fill="#0C1C38" stroke="#223C66" stroke-width="1"/>
     <circle cx="44" cy="276" r="6.5" fill="#14294C" stroke="#356099" stroke-width="1.4"/>

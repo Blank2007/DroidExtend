@@ -1,4 +1,4 @@
-DroidExtend 使用说明   v3.3.1
+DroidExtend 使用说明   v3.3.2
 
 DroidExtend 用一根 USB 数据线，把安卓手机变成 Windows 的第二块显示器。
 默认是扩展显示器（多一块屏），也支持镜像（手机显示电脑桌面）。
