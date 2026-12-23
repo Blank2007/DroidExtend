@@ -44,8 +44,9 @@ mod release;
 
 /// Workspace members in declaration order; must match `[workspace].members` in
 /// the root `Cargo.toml` (checked by the `members_match_root_manifest` test).
-pub(crate) const MEMBERS: [&str; 13] = [
+pub(crate) const MEMBERS: [&str; 14] = [
     "dx-core",
+    "dx-engine",
     "dx-engine-protocol",
     "dx-ipc",
     "dx-protocol",
@@ -1748,11 +1749,11 @@ version = "3.0.0-beta.1"
         let root = version_fixture("version-pass", 999);
         let report = check_versions(&root);
         assert!(report.is_ok(), "issues: {:?}", report.issues);
-        assert_eq!(report.checked, 26);
+        assert_eq!(report.checked, 27);
         assert_eq!(report.version_code, Some(999));
         let text = render_version_report(&report);
         assert!(text.starts_with("version check: PASS"));
-        assert!(text.contains("26 literals checked"));
+        assert!(text.contains("27 literals checked"));
     }
 
     #[test]

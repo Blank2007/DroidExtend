@@ -483,6 +483,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "dx-engine"
+version = "3.3.2"
+dependencies = [
+ "dx-core",
+ "dx-device",
+ "dx-display",
+ "dx-engine-protocol",
+ "dx-input",
+ "dx-ipc",
+ "dx-media",
+ "dx-protocol",
+ "dx-session",
+ "dx-update",
+ "serde_json",
+]
+
+[[package]]
 name = "dx-engine-protocol"
 version = "3.3.2"
 dependencies = [

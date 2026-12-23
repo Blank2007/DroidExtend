@@ -50,6 +50,8 @@ cargo xtask check          # run all tests
 
 See [rust/README.en.md](rust/README.en.md) for development notes.
 
+Progress on the dual-process split (Engine process and service layer) is in [docs/STAGE24_ENGINE.en.md](docs/STAGE24_ENGINE.en.md) and [docs/ENGINE_PROTOCOL.en.md](docs/ENGINE_PROTOCOL.en.md).
+
 ## Credits and references
 
 Thanks to these third-party components (full licences and copyright notices are in [第三方组件许可.txt](第三方组件许可.txt); the app also opens it from `≡ → 设置 → 关于 → 第三方组件许可`):

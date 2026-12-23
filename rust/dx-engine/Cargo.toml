@@ -1,0 +1,28 @@
+[package]
+name = "dx-engine"
+description = "DroidExtend Engine process: service layer over the business crates, IPC server and engine entry point"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "dx-engine"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+dx-core = { path = "../dx-core" }
+dx-engine-protocol = { path = "../dx-engine-protocol" }
+dx-ipc = { path = "../dx-ipc" }
+dx-protocol = { path = "../dx-protocol" }
+dx-media = { path = "../dx-media" }
+dx-display = { path = "../dx-display" }
+dx-device = { path = "../dx-device" }
+dx-input = { path = "../dx-input" }
+dx-session = { path = "../dx-session" }
+dx-update = { path = "../dx-update" }
+
+[lints]
+workspace = true

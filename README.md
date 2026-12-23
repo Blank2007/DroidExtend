@@ -50,6 +50,8 @@ cargo xtask check          # 运行全部测试
 
 开发说明见 [rust/README.md](rust/README.md)。
 
+双进程拆分（Engine 进程与服务层）的进展见 [docs/STAGE24_ENGINE.md](docs/STAGE24_ENGINE.md) 与 [docs/ENGINE_PROTOCOL.md](docs/ENGINE_PROTOCOL.md)。
+
 ## 致谢与参考
 
 感谢以下第三方组件（完整许可与版权声明见 [第三方组件许可.txt](第三方组件许可.txt)，应用内 `≡ → 设置 → 关于 → 第三方组件许可` 也可打开）：

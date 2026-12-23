@@ -111,6 +111,7 @@
 | [85](#85-stage-19-github-repository-announcements) | Stage 19: GitHub repository announcements | |
 | [86](#86-stage-19-follow-up-announcements-read-on-open-auto-popup-and-windows-notification) | Stage 19 follow-up: announcements read on open, auto popup and Windows notification | |
 | [87](#87-stage-19-follow-up-release-332-repository-announcements-stable) | Stage 19 follow-up: release 3.3.2 (repository announcements stable) | |
+| [88](#88-stage-4-engine-process-entry-and-service-layer-dx-engine) | Stage 4: Engine process entry and service layer (dx-engine) | |
 
 ---
 
@@ -7086,6 +7087,27 @@ Releases the repository-announcement work added after 3.3.1 (§85, §86) as stab
 - `cargo xtask build all`: `dist/dx-app-3.3.2.exe` 5,780,992 B `1beb9834396186562e4c9799cf22374b1202e52a9686f00a35b3f78ecc420b07`; `dist/DroidExtend.apk` 162,083 B `846bb34490454f7699cbf4b1212e26894dafa40876d9cbed1e3a6514c4f59da2` (vc86 / 3.3.2); `dist/DroidExtend-Setup-3.3.2.exe` 28,364,474 B `071243ee1f000d6fac8ded4892f4c7fe4826049747938c3de800b526ecfc1fe0`.
 - `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` both exit 0; `cargo test --offline --workspace` -> **39 suites / 1508 passed / 0 failed / 4 ignored** (the first run failed `apk::tests::reads_repository_apk_versions_when_present` because the dist APK was still 3.3.1; it passed after rebuilding the APK); `DX_SYSTEM_LANG=en cargo test -p dx-app --test stage7_cli` -> 28 passed.
 - Release: `cargo xtask release 3.3.2 --branch main --notes dist\notes-3.3.2.release.md --asset dist\dx-app-3.3.2.exe` (stable; assets Setup / APK / dx-app, checksum table auto-appended).
+
+## 88. Stage 4: Engine process entry and service layer (dx-engine)
+
+Stage 4 of the dual-process split: the standalone Engine entry, the service layer, IPC Server integration and the Ready/Shutdown lifecycle land in `rust/dx-engine`; the UI process keeps working as before, and switching it to IPC calls is stage 5.
+
+### 88.1 New crate and modules
+
+- `rust/dx-engine` (workspace members 13→14): `src/engine.rs` (`Engine` composes Core with Settings/Device/Display/Projection/Update/Announcement services, `dispatch` covers all 32 protocol requests, `mark_ready`, Draining orchestration for `engine_shutdown`), `src/server.rs` (`EngineServer`: bind/accept, hello must come first, duplicate hello and incompatible versions are rejected and disconnected, new requests get `busy` while Draining, per-connection event writer thread with monotonic seq), `src/main.rs` (the `dx-engine.exe` entry: `--pipe`/`--data-dir`/`--version`/`--help`; startup order logging with `engine pid=` → single-instance mutex → engine and services init → IPC server → Ready; failures write the log and `engine-startup-error.txt` then exit 1), `src/instance.rs`, `src/events.rs`, `src/tasks.rs`, `src/logs.rs`, `src/limits.rs`, `src/services/*` (including `not_migrated(op)`).
+- The dependency tree contains no `dx-shell`/wry/tao/WebView; the workspace binary is named `dx-engine.exe` and is packaged as `DroidExtend.Engine.exe` in stage 5.
+- 25 requests are really handled; 7 flows still orchestrated by the UI (`device_install_apk`, `device_install_usb_driver`, `display_fix`, `session_start`, `session_stop`, `diagnostic_linkspeed`, `diagnostic_cursor_check`) return the structured `ErrorCode::Resource` error `not_migrated(op)` instead of fabricating results.
+
+### 88.2 Documentation and version gate
+
+- Stage 4 report `docs/STAGE24_ENGINE.md` + `.en.md`; `README.md` / `README.en.md` gain one sentence after "Build from source" pointing to the stage 4 report.
+- `xtask/src/main.rs`'s `version_fixture_passes_all_literals` assertion goes 26→27 (the new member adds one version literal); `verify-version` → `PASS (3.3.2, versionCode 86, 27 literals checked)`.
+
+### 88.3 Tests and verification
+
+- 8 real named-pipe integration tests in `tests/pipe.rs` (handshake↔snapshot↔settings round trip, event push with monotonic seq, first request must be hello, duplicate hello rejected, incompatible major rejected and disconnected, Draining replies busy, calls after close return Disconnected, real `dx-engine.exe` child starts→handshakes→`logs_get`→shutdown→exit 0→log check).
+- `cargo test -p dx-engine` green (lib 15 + main 6 + pipe 8 + doctest 1); `cargo fmt --all -- --check` and `cargo clippy -p dx-engine --all-targets --offline -- -D warnings` pass; `cargo test --offline --workspace` green (49 test targets all ok / 1631 passed / 0 failed / 4 ignored).
+- Still unreleased (after 3.3.2), pushed to `main`.
 
 ---
 

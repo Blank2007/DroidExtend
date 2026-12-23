@@ -2717,7 +2717,7 @@ mod tests {
             .iter()
             .filter(|(name, _)| name.starts_with("dx-") || name == "xtask")
             .collect();
-        assert_eq!(workspace.len(), 13, "workspace packages in Cargo.lock");
+        assert_eq!(workspace.len(), 14, "workspace packages in Cargo.lock");
         assert!(
             workspace.iter().all(|(_, version)| version == &target),
             "workspace lock versions: {workspace:?}"
