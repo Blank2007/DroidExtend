@@ -156,6 +156,7 @@
 | `quit` | UI | 本地关闭流程：通知 Engine 安全停止（按 D5），等待退出后退出 UI |
 
 - 移动端/设备协议 `dx-protocol` 不变；`dx-engine-protocol` 只描述 UI↔Engine。
+- 阶段 2 定稿时把 §7 中的请求/响应/事件名从点号示例细化为扁平 `snake_case`（如 `settings_get`、`task_update`）；wire 名称、字段与错误码以 [ENGINE_PROTOCOL.md](ENGINE_PROTOCOL.md) 为准。
 
 ## 8. 数据流
 

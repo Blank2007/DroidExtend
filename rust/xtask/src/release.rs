@@ -658,7 +658,7 @@ pub(crate) fn set_version(root: &Path, raw_target: &str) -> Result<SetVersionOut
         }
     }
 
-    // 2. rust/Cargo.lock: the 11 workspace members
+    // 2. rust/Cargo.lock: the workspace members
     {
         let rel = "rust/Cargo.lock";
         let path = root.join(rel);
@@ -2717,7 +2717,7 @@ mod tests {
             .iter()
             .filter(|(name, _)| name.starts_with("dx-") || name == "xtask")
             .collect();
-        assert_eq!(workspace.len(), 11, "workspace packages in Cargo.lock");
+        assert_eq!(workspace.len(), 12, "workspace packages in Cargo.lock");
         assert!(
             workspace.iter().all(|(_, version)| version == &target),
             "workspace lock versions: {workspace:?}"

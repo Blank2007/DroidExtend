@@ -20,6 +20,7 @@ The Windows host (`dx-app`), Android client and build/release tooling for DroidE
 | `dx-input` | Touch listener and `SendInput` injection |
 | `dx-session` | Session state machine and stream server |
 | `dx-update` | In-app update (check, verify, download, install script) |
+| `dx-engine-protocol` | Typed UI↔Engine protocol (envelope, requests/responses/events, DTOs, errors, version and capability negotiation) |
 | `dx-shell` | Native window (tao/wry + WebView2), tray, single instance |
 | `dx-app` | Entry point, subcommands and GUI backend |
 | `xtask` | Version, check, build and release entry point |

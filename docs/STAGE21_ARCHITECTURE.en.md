@@ -160,6 +160,7 @@ Resolution (satisfies both):
 | `quit` | UI | local close flow: ask Engine to stop safely (D5), wait for exit, then exit UI |
 
 - The device protocol `dx-protocol` is unchanged; `dx-engine-protocol` only describes UI↔Engine.
+- Stage 2 refined the dotted illustrative request/response/event names in §7 to flat `snake_case` (e.g. `settings_get`, `task_update`); the wire names, fields and error codes are frozen in [ENGINE_PROTOCOL.en.md](ENGINE_PROTOCOL.en.md).
 
 ## 8. Data flow
 

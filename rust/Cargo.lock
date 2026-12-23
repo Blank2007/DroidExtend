@@ -483,6 +483,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dx-engine-protocol"
+version = "3.3.2"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dx-input"
 version = "3.3.2"
 dependencies = [

@@ -20,6 +20,7 @@ DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布
 | `dx-input` | 触控监听与 `SendInput` 注入 |
 | `dx-session` | 会话状态机与流服务 |
 | `dx-update` | 程序内更新（查询、校验、下载、安装脚本） |
+| `dx-engine-protocol` | UI↔Engine 强类型协议（信封、请求/响应/事件、DTO、错误、版本与能力协商） |
 | `dx-shell` | 原生窗口（tao/wry + WebView2）、托盘、单实例 |
 | `dx-app` | 入口、子命令与 GUI 后端 |
 | `xtask` | 版本、检查、构建与发布入口 |
