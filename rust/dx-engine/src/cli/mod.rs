@@ -28,10 +28,8 @@ use dx_core::{STAGE, STAGE_NAME, STAGE_SUMMARY, VERSION};
 
 pub mod device;
 pub mod display;
-pub mod gui;
 pub mod input;
 pub mod media;
-pub mod notify;
 pub mod proto;
 pub mod session;
 pub mod tools;
@@ -718,9 +716,6 @@ pub fn run_with(args: &[String], env: Option<PathEnvironment>) -> CliRun {
     if let Some(tokens) = display::dispatch_tokens(args) {
         return display::run_display_cli_real(&tokens);
     }
-    if let Some(tokens) = gui::dispatch_tokens(args) {
-        return gui::run_gui_cli_real(&tokens);
-    }
     let options = match parse_args(args) {
         Ok(options) => options,
         Err(message) => {
@@ -780,9 +775,6 @@ pub fn run(args: &[String]) -> CliRun {
 /// converted before they are resolved); everything else goes through the stage
 /// 1 parser.
 pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
-    if let Some(run) = notify::dispatch_tokens_os(args) {
-        return run;
-    }
     match display::scan_fix_display_os(args) {
         display::FixDisplayScan::NotPresent => {}
         display::FixDisplayScan::Present(options) => {
@@ -802,9 +794,6 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
             return display::fix_display_usage_error(&error);
         }
     }
-    if let Some(tokens) = gui::implicit_gui_tokens_os(args) {
-        return gui::run_gui_entry(&tokens, args);
-    }
     if let Some(tokens) = device::dispatch_tokens_os(args) {
         return device::run_device_cli_real(&tokens);
     }
@@ -823,9 +812,6 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
     if let Some(tokens) = display::dispatch_tokens_os(args) {
         return display::run_display_cli_real(&tokens);
     }
-    if let Some(tokens) = gui::dispatch_tokens_os(args) {
-        return gui::run_gui_entry(&tokens, args);
-    }
     let lossy: Vec<String> = args
         .iter()
         .map(|arg| arg.to_string_lossy().into_owned())
@@ -841,19 +827,21 @@ pub fn run_os(args: &[std::ffi::OsString]) -> CliRun {
 fn elevate_early(args: &[std::ffi::OsString], label: &str) -> Option<CliRun> {
     #[cfg(all(windows, not(debug_assertions)))]
     {
-        match crate::win::ensure_elevated(args) {
-            crate::win::ElevateResult::AlreadyAdmin | crate::win::ElevateResult::Skipped => None,
-            crate::win::ElevateResult::Relaunched => Some(CliRun {
+        match dx_core::win::ensure_elevated(args) {
+            dx_core::win::ElevateResult::AlreadyAdmin | dx_core::win::ElevateResult::Skipped => {
+                None
+            }
+            dx_core::win::ElevateResult::Relaunched => Some(CliRun {
                 code: 0,
                 stdout: String::new(),
                 stderr: String::new(),
             }),
-            crate::win::ElevateResult::Cancelled => Some(CliRun {
+            dx_core::win::ElevateResult::Cancelled => Some(CliRun {
                 code: 1,
                 stdout: String::new(),
                 stderr: format!("{label}: 未获得管理员授权，程序已退出。\n"),
             }),
-            crate::win::ElevateResult::Failed(err) => Some(CliRun {
+            dx_core::win::ElevateResult::Failed(err) => Some(CliRun {
                 code: 1,
                 stdout: String::new(),
                 stderr: format!("{label}: 请求管理员权限失败: {err}\n"),

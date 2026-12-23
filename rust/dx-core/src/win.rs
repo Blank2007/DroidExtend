@@ -1,6 +1,7 @@
-//! Windows integration helpers for dx-app: one-time UAC self-elevation,
-//! console attach for the GUI-subsystem release binary, and shell-open without
-//! spawning cmd.exe.
+//! Windows integration helpers and the process-wide Bridge contract shared by
+//! the UI host and the Engine: one-time UAC self-elevation, the notification
+//! helper launched with Explorer's token, console attach for the GUI-subsystem
+//! release binary, and shell-open without spawning cmd.exe.
 //!
 //! The GUI host is compiled as a Windows GUI-subsystem binary so launching
 //! DroidExtend never opens a black terminal window. Console-bound commands
@@ -274,7 +275,15 @@ pub fn ensure_elevated(args: &[OsString]) -> ElevateResult {
 /// from `GetShellWindow()`, so the notification is displayed normally.
 pub fn spawn_notify_helper(title: &str, body: &str) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
-    let exe_wide = wide(&exe.to_string_lossy());
+    spawn_notify_helper_for(&exe, title, body)
+}
+
+/// Same as [`spawn_notify_helper`], but launches `exe` (the UI host binary)
+/// with `notify --title <title> --body <body>`; the Engine passes the UI
+/// executable it resolved, since its own path is not the notification helper.
+pub fn spawn_notify_helper_for(exe: &Path, title: &str, body: &str) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
     let params = build_params(&[
         OsString::from("notify"),
         OsString::from("--title"),
@@ -282,6 +291,26 @@ pub fn spawn_notify_helper(title: &str, body: &str) -> Result<(), String> {
         OsString::from("--body"),
         OsString::from(body),
     ]);
+    if !is_admin() {
+        // A non-elevated process may start the helper directly; the balloon
+        // it raises is shown normally because it is not elevated either.
+        return Command::new(exe)
+            .args([
+                OsString::from("notify"),
+                OsString::from("--title"),
+                OsString::from(title),
+                OsString::from("--body"),
+                OsString::from(body),
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("notify helper: {e}"));
+    }
+    let exe_wide = wide(&exe.to_string_lossy());
     let mut command_line = wide(&format!("{} {params}", quote_arg(&exe.to_string_lossy())));
     let cwd = std::env::current_dir().ok();
     let cwd_wide = cwd.as_ref().map(|p| wide(&p.to_string_lossy()));

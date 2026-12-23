@@ -116,6 +116,8 @@ impl EngineServer {
             if core.shutdown_requested() {
                 break;
             }
+            // Idle-quit watchdog (D5) and backend-initiated quit requests.
+            self.engine.tick();
             // Reap finished connection threads so long-lived Engines do not
             // accumulate handles.
             handles.retain(|handle| !handle.is_finished());
@@ -199,6 +201,7 @@ pub fn serve_connection(engine: Arc<Engine>, connection: Arc<Connection>) {
 fn serve_requests(engine: &Arc<Engine>, connection: &Arc<Connection>) {
     let core = engine.core();
     let mut handshaken = false;
+    let mut ui_attached = false;
     loop {
         if connection.is_closed() || core.shutdown_requested() {
             break;
@@ -225,6 +228,8 @@ fn serve_requests(engine: &Arc<Engine>, connection: &Arc<Connection>) {
                     if incompatible || sent.is_err() {
                         break;
                     }
+                    engine.ui_connected();
+                    ui_attached = true;
                     continue;
                 }
                 if is_hello {
@@ -268,6 +273,9 @@ fn serve_requests(engine: &Arc<Engine>, connection: &Arc<Connection>) {
                 break;
             }
         }
+    }
+    if ui_attached {
+        engine.ui_disconnected();
     }
 }
 

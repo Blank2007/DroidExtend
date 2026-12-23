@@ -449,14 +449,7 @@ name = "dx-app"
 version = "3.3.2"
 dependencies = [
  "dx-core",
- "dx-device",
- "dx-display",
- "dx-input",
- "dx-media",
- "dx-protocol",
- "dx-session",
  "dx-shell",
- "dx-update",
 ]
 
 [[package]]
@@ -554,8 +547,8 @@ name = "dx-shell"
 version = "3.3.2"
 dependencies = [
  "dx-core",
- "dx-session",
- "dx-update",
+ "dx-engine-protocol",
+ "dx-ipc",
  "serde_json",
  "tao",
  "wry",

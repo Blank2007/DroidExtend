@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use dx_core::serde_json::{self, Value};
 
 /// Path to the binary under test.
-const BIN: &str = env!("CARGO_BIN_EXE_dx-app");
+const BIN: &str = env!("CARGO_BIN_EXE_dx-engine");
 
 /// Minimal VDD settings document with one resolution row and two refresh rates.
 const SETTINGS_FIXTURE: &str = concat!(

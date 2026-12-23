@@ -7,19 +7,27 @@
 //! already lives behind a service return real data. No handler fabricates
 //! results.
 
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use dx_core::bridge::{
+    dispatch_act, HostBackend, ShutdownReason, UiEvent as BridgeUiEvent, WindowGeometry,
+};
 use dx_core::log::{Level, LogOptions, Logger};
 use dx_core::paths::PathResolver;
 use dx_engine_protocol::version::check_peer_version;
 use dx_engine_protocol::{
     AskState, CancelAck, CancelOutcome, CancelTarget, Capabilities, EngineLifecycle, HelloAck,
     LogsGetRequest, ProtocolError, ProtocolVersion, Request, Response, ResponseData,
-    SettingsUpdateRequest, ShutdownRequest, Snapshot, TaskAccepted, UpdateInstallRequest,
+    SettingsUpdateRequest, ShutdownRequest, Snapshot, TaskAccepted, UiBootReply, UiReply,
+    UiShutdownReason, UiShutdownRequest, UpdateInstallRequest,
 };
+use serde_json::{json, Value};
 
+use crate::app::GuiBackend;
 use crate::events::EventHub;
 use crate::logs::LogStore;
 use crate::services::{
@@ -35,6 +43,14 @@ const MAX_SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 /// Default grace period used when a shutdown request passes `grace_ms: 0`.
 const DEFAULT_SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
 
+/// Grace period after the last UI connection closes while a projection session
+/// is active (D5: quit immediately without a session, 30 s with one).
+const UI_OFFLINE_GRACE: Duration = Duration::from_secs(30);
+
+/// Delay before an idle-quit starts, giving a reconnecting UI a chance to
+/// attach before the Engine stops.
+const UI_OFFLINE_SETTLE: Duration = Duration::from_millis(400);
+
 /// The Engine process core: services + request dispatch.
 pub struct Engine {
     core: Arc<Core>,
@@ -45,6 +61,12 @@ pub struct Engine {
     update: Arc<UpdateService>,
     announcements: Arc<AnnouncementService>,
     log_tail: Arc<LogStore>,
+    app: Arc<Mutex<Option<GuiBackend>>>,
+    ui_exe: Mutex<Option<PathBuf>>,
+    ui_clients: AtomicUsize,
+    ui_seen: AtomicBool,
+    ui_offline_since: Mutex<Option<Instant>>,
+    ui_quit_started: AtomicBool,
 }
 
 impl Engine {
@@ -85,6 +107,12 @@ impl Engine {
             update,
             announcements,
             log_tail: logs,
+            app: Arc::new(Mutex::new(None)),
+            ui_exe: Mutex::new(None),
+            ui_clients: AtomicUsize::new(0),
+            ui_seen: AtomicBool::new(false),
+            ui_offline_since: Mutex::new(None),
+            ui_quit_started: AtomicBool::new(false),
         })
     }
 
@@ -138,6 +166,120 @@ impl Engine {
             crate::VERSION,
             std::process::id()
         ));
+    }
+
+    /// Attaches the UI application layer once startup has resolved paths.
+    ///
+    /// The UI compatibility requests (`ui_snapshot`, `ui_act`, ...) are served
+    /// by this backend, so `dx-engine` does not link the windowing stack.
+    pub fn attach_app(&self, app: GuiBackend) {
+        if let Ok(mut guard) = self.app.lock() {
+            *guard = Some(app);
+        }
+    }
+
+    /// Records the UI executable used for Explorer-token notifications.
+    pub fn set_ui_exe(&self, path: PathBuf) {
+        if let Ok(mut guard) = self.ui_exe.lock() {
+            *guard = Some(path);
+        }
+    }
+
+    /// UI executable to notify through; falls back to this executable.
+    #[must_use]
+    pub fn ui_exe(&self) -> PathBuf {
+        if let Ok(guard) = self.ui_exe.lock() {
+            if let Some(path) = guard.as_ref() {
+                return path.clone();
+            }
+        }
+        std::env::current_exe().unwrap_or_else(|_| PathBuf::from("DroidExtend.exe"))
+    }
+
+    /// Registers one more connected UI connection.
+    pub fn ui_connected(&self) {
+        self.ui_clients.fetch_add(1, Ordering::SeqCst);
+        self.ui_seen.store(true, Ordering::SeqCst);
+        if let Ok(mut guard) = self.ui_offline_since.lock() {
+            *guard = None;
+        }
+    }
+
+    /// Registers that a UI connection ended.
+    pub fn ui_disconnected(&self) {
+        let previous = self.ui_clients.fetch_sub(1, Ordering::SeqCst);
+        if previous <= 1 {
+            if let Ok(mut guard) = self.ui_offline_since.lock() {
+                guard.get_or_insert_with(Instant::now);
+            }
+        }
+        self.ui_clients.store(0, Ordering::SeqCst);
+    }
+
+    /// Periodic housekeeping: idle-quit after the last UI is gone (D5).
+    pub fn tick(&self) {
+        if self.core.shutdown_requested() || self.ui_quit_started.load(Ordering::SeqCst) {
+            return;
+        }
+        let wants_quit = self.with_app(|app| app.wants_quit()).unwrap_or(false);
+        if wants_quit {
+            self.begin_ui_quit("ui backend requested quit");
+            return;
+        }
+        if !self.ui_seen.load(Ordering::SeqCst) || self.ui_clients.load(Ordering::SeqCst) > 0 {
+            return;
+        }
+        let elapsed = self
+            .ui_offline_since
+            .lock()
+            .ok()
+            .and_then(|guard| *guard)
+            .map(|since| since.elapsed())
+            .unwrap_or(Duration::ZERO);
+        let active = self
+            .with_app(|app| app.has_active_session())
+            .unwrap_or(false)
+            || self.core.session_running();
+        let limit = if active {
+            UI_OFFLINE_GRACE
+        } else {
+            UI_OFFLINE_SETTLE
+        };
+        if elapsed >= limit {
+            self.begin_ui_quit(if active {
+                "last UI disconnected with an active session; grace elapsed"
+            } else {
+                "last UI disconnected; no active session"
+            });
+        }
+    }
+
+    fn with_app<R>(&self, f: impl FnOnce(&mut GuiBackend) -> R) -> Option<R> {
+        let mut guard = self.app.lock().ok()?;
+        guard.as_mut().map(f)
+    }
+
+    fn begin_ui_quit(&self, reason: &'static str) {
+        if self.ui_quit_started.swap(true, Ordering::SeqCst) || self.core.shutdown_requested() {
+            return;
+        }
+        self.core.logs().info(reason);
+        let core = Arc::clone(&self.core);
+        let app = Arc::clone(&self.app);
+        let _ = thread::Builder::new()
+            .name("dx-engine-idle-quit".into())
+            .spawn(move || {
+                if let Ok(mut guard) = app.lock() {
+                    if let Some(backend) = guard.as_mut() {
+                        backend.shutdown(ShutdownReason::Quit);
+                    }
+                }
+                begin_shutdown(
+                    core,
+                    DEFAULT_SHUTDOWN_GRACE,
+                    "idle shutdown: no UI attached",
+                );
+            });
     }
 
     /// Full state snapshot.
@@ -297,7 +439,140 @@ impl Engine {
             Request::LogsGet(LogsGetRequest { limit, before_ms }) => Ok(ResponseData::Logs(
                 Box::new(self.log_tail.entries(*limit, *before_ms)),
             )),
+            Request::UiSnapshot => {
+                let mut value = self
+                    .with_app(|app| app.snapshot())
+                    .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
+                if let Value::Object(map) = &mut value {
+                    map.insert(
+                        "engine".into(),
+                        json!({ "state": "connected", "detail": "" }),
+                    );
+                }
+                Ok(ResponseData::Ui(UiReply { value }))
+            }
+            Request::UiLogs(request) => {
+                let value = self
+                    .with_app(|app| app.logs(request.since))
+                    .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
+                Ok(ResponseData::Ui(UiReply { value }))
+            }
+            Request::UiAct(request) => self.ui_act(request),
+            Request::UiEvent(request) => {
+                let event = match request.event.as_str() {
+                    "hidden_to_tray" => BridgeUiEvent::HiddenToTray,
+                    "shown" => BridgeUiEvent::Shown,
+                    "theme_changed" => BridgeUiEvent::ThemeChanged(
+                        request
+                            .payload
+                            .get("dark")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    ),
+                    "max_changed" => BridgeUiEvent::MaxChanged(
+                        request
+                            .payload
+                            .get("maximized")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    ),
+                    other => {
+                        return Err(ProtocolError::invalid_argument(format!(
+                            "unknown ui event: {other}"
+                        )));
+                    }
+                };
+                self.with_app(|app| app.ui_event(event))
+                    .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
+                Ok(ResponseData::Done)
+            }
+            Request::UiGeometry(request) => {
+                let geometry = WindowGeometry {
+                    x: request.geometry.x,
+                    y: request.geometry.y,
+                    width: request.geometry.width,
+                    height: request.geometry.height,
+                    maximized: request.geometry.maximized,
+                };
+                self.with_app(|app| app.save_geometry(geometry))
+                    .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
+                Ok(ResponseData::Done)
+            }
+            Request::UiBoot => {
+                let reply = self
+                    .with_app(|app| UiBootReply {
+                        dark: app.appearance().dark,
+                        close_action: app.close_action().as_str().to_owned(),
+                        geometry: app.saved_geometry().map(|geometry| {
+                            dx_engine_protocol::UiGeometry {
+                                x: geometry.x,
+                                y: geometry.y,
+                                width: geometry.width,
+                                height: geometry.height,
+                                maximized: geometry.maximized,
+                            }
+                        }),
+                        lang: app.lang_code().to_owned(),
+                        version: crate::VERSION.to_owned(),
+                        pid: std::process::id(),
+                    })
+                    .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
+                Ok(ResponseData::UiBoot(Box::new(reply)))
+            }
+            Request::UiShutdown(request) => self.ui_shutdown(request),
         }
+    }
+
+    fn ui_act(
+        &self,
+        request: &dx_engine_protocol::UiActRequest,
+    ) -> Result<ResponseData, ProtocolError> {
+        let mut guard = self
+            .app
+            .lock()
+            .map_err(|_| ProtocolError::internal("ui backend lock poisoned"))?;
+        let app = guard
+            .as_mut()
+            .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
+        let outcome = dispatch_act(app, &request.name, &request.payload);
+        let value = json!({
+            "result": outcome.result,
+            "theme_changed": outcome.theme_changed,
+            "quit": outcome.quit,
+            "dark": app.appearance().dark,
+            "close_action": app.close_action().as_str(),
+        });
+        Ok(ResponseData::Ui(UiReply { value }))
+    }
+
+    fn ui_shutdown(&self, request: &UiShutdownRequest) -> Result<ResponseData, ProtocolError> {
+        if self.core.shutdown_requested() {
+            return Ok(ResponseData::Done);
+        }
+        let reason = match request.reason {
+            UiShutdownReason::Quit => ShutdownReason::Quit,
+            UiShutdownReason::PowerOff => ShutdownReason::PowerOff,
+        };
+        self.core.logs().info(&format!(
+            "ui requested application shutdown ({:?})",
+            request.reason
+        ));
+        let core = Arc::clone(&self.core);
+        let app = Arc::clone(&self.app);
+        let _ = thread::Builder::new()
+            .name("dx-engine-ui-shutdown".into())
+            .spawn(move || {
+                thread::sleep(Duration::from_millis(120));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if let Ok(mut guard) = app.lock() {
+                        if let Some(backend) = guard.as_mut() {
+                            backend.shutdown(reason);
+                        }
+                    }
+                }));
+                begin_shutdown(core, DEFAULT_SHUTDOWN_GRACE, "ui shutdown completed");
+            });
+        Ok(ResponseData::Done)
     }
 
     /// Reports a shutdown as soon as possible, then drains in the background.
@@ -311,29 +586,35 @@ impl Engine {
             Duration::from_millis(u64::from(shutdown.grace_ms))
         };
         let grace = requested.min(MAX_SHUTDOWN_GRACE);
-        self.core.set_lifecycle(EngineLifecycle::Draining);
-        self.core
-            .logs()
-            .info(&format!("shutdown requested by UI ({:?})", shutdown.reason));
-        let core = Arc::clone(&self.core);
-        let tasks = Arc::clone(self.core.tasks());
-        let logs = Arc::clone(self.core.logs());
-        let _ = thread::Builder::new()
-            .name("dx-engine-drain".into())
-            .spawn(move || {
-                let drained = tasks.drain(grace);
-                if !drained {
-                    logs.warn("shutdown grace elapsed; cancelling remaining tasks");
-                    tasks.cancel_all();
-                    let _ = tasks.drain(Duration::from_secs(2));
-                }
-                core.set_lifecycle(EngineLifecycle::Stopping);
-                thread::sleep(Duration::from_millis(60));
-                core.set_lifecycle(EngineLifecycle::Stopped);
-                logs.info("engine stopped");
-                thread::sleep(Duration::from_millis(60));
-                core.request_shutdown();
-            });
+        let text = format!("shutdown requested by UI ({:?})", shutdown.reason);
+        begin_shutdown(Arc::clone(&self.core), grace, &text);
         Ok(ResponseData::Done)
     }
+}
+
+/// Starts the shutdown drain on a background thread.
+fn begin_shutdown(core: Arc<Core>, grace: Duration, reason: &str) {
+    if core.shutdown_requested() {
+        return;
+    }
+    core.set_lifecycle(EngineLifecycle::Draining);
+    core.logs().info(reason);
+    let tasks = Arc::clone(core.tasks());
+    let logs = Arc::clone(core.logs());
+    let _ = thread::Builder::new()
+        .name("dx-engine-drain".into())
+        .spawn(move || {
+            let drained = tasks.drain(grace);
+            if !drained {
+                logs.warn("shutdown grace elapsed; cancelling remaining tasks");
+                tasks.cancel_all();
+                let _ = tasks.drain(Duration::from_secs(2));
+            }
+            core.set_lifecycle(EngineLifecycle::Stopping);
+            thread::sleep(Duration::from_millis(60));
+            core.set_lifecycle(EngineLifecycle::Stopped);
+            logs.info("engine stopped");
+            thread::sleep(Duration::from_millis(60));
+            core.request_shutdown();
+        });
 }

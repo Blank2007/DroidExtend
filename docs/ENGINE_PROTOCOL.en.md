@@ -17,9 +17,9 @@
 | `src/version.rs` | `ProtocolVersion`, `SupportWindow`, `VersionCompatibility`, `SUPPORT_WINDOW`, `check_peer_version()` |
 | `src/capabilities.rs` | `Feature`, `Capabilities` (deduplicated ordered set, intersection/union, unknown-value degradation) |
 | `src/error.rs` | `ErrorCode`, `UpgradeGuidance`, `VersionConflict`, `ErrorContext`, `ProtocolError` |
-| `src/requests.rs` | `Request` (32 requests) and parameter structs |
-| `src/responses.rs` | `Response`, `ResponseData` (15 success payloads) |
-| `src/events.rs` | `Event` (10 events), `EventDelivery`, `CoalesceKey` |
+| `src/requests.rs` | `Request` (32 domain requests + 7 stage-5 UI compatibility bridge requests = 39) and parameter structs |
+| `src/responses.rs` | `Response`, `ResponseData` (17 success payloads: 15 domain payloads + `ui`/`ui_boot`) |
+| `src/events.rs` | `Event` (11 events), `EventDelivery`, `CoalesceKey` |
 | `src/dto.rs` | Every DTO visible to the UI (device, display, session, settings, announcements, update, task, logs, diagnostic, prompts, snapshot) |
 | `src/lib.rs` | Re-exports, `CRATE_NAME`/`RESPONSIBILITY`/`VERSION`, doc example |
 | `tests/wire.rs` | Integration tests across the JSON wire format (round trips, unknown fields/enums, version matrix, error codes, envelope validation) |
@@ -94,7 +94,7 @@ When incompatible, `check_peer_version()` returns a `version_incompatible` `Prot
 
 `Feature` wire names: `device_management`, `display_management`, `projection`, `input_control`, `settings`, `announcements`, `updates`, `diagnostics`, `logs`, `task_control`, `prompts`, and `unknown`. `Capabilities` is a transparent wrapper around a `BTreeSet<Feature>`: deduplicated, ordered, and `unknown` is filtered by intersection and union. An unknown capability name deserializes to `Feature::Unknown`, so extra capabilities of a newer peer never fail the older side.
 
-## 5. Request catalog (32)
+## 5. Request catalog (39)
 
 A request `payload` is `{"method": "<wire name>", "params": {...}}` (`params` omitted when empty). Write requests may carry `idempotency_key` in the envelope; `Request::is_write()` marks writes and `is_handshake()` marks `hello`.
 
@@ -132,14 +132,22 @@ A request `payload` is `{"method": "<wire name>", "params": {...}}` (`params` om
 | 30 | `diagnostic_linkspeed` | `{serial?: Option<String>}` | `diagnostic` | Link-speed diagnostic report |
 | 31 | `diagnostic_cursor_check` | — | `diagnostic` | Cursor-check report |
 | 32 | `logs_get` | `{limit?: u32, before_ms?: Option<u64>}` | `logs` | Paged Engine logs |
+| 33 | `ui_snapshot` | — | `ui` | Compatibility bridge `snapshot`: the old bridge snapshot payload, with the `engine` section carrying the connection state |
+| 34 | `ui_logs` | `{since: u64}` | `ui` | Compatibility bridge `logs`: log page starting at `since` |
+| 35 | `ui_act` | `{name: String, payload: Value}` | `ui` | Compatibility bridge `act`: action name and payload handed verbatim to `GuiBackend` in the Engine |
+| 36 | `ui_event` | `{event: String, payload: Value}` | `done` | Window notice: `hidden_to_tray`, `shown`, `theme_changed{data.dark}`, `max_changed{data.maximized}` |
+| 37 | `ui_geometry` | `{geometry: {x, y, width, height, maximized}}` | `done` | Save window geometry (`UiGeometry`) |
+| 38 | `ui_boot` | — | `ui_boot` | Bootstrap data (appearance, close action, geometry, language, version, PID) |
+| 39 | `ui_shutdown` | `{reason: "quit" \| "power_off"}` | `done` | Compatibility bridge quit request: the Engine runs its shutdown flow |
 
 Notes:
 
 - The expected success payload is the contract between the stage 4 Engine implementation and the stage 5 Bridge mapping. Long-running operations return `task_accepted` (`{task_id}`); progress and terminal states arrive via `task_update` events, and failures carry a structured `TaskState.error`.
 - Cancellation: `CancelTarget` is `{"kind":"request","id":<request_id>}` or `{"kind":"task","id":"<task_id>"}`; `CancelAck.outcome` is one of `cancelled`, `not_found`, `already_completed`, `too_late_runs_to_completion`, `unknown`.
 - `ShutdownReason`: `client_exit`, `user_quit`, `update`, `session_end`, `system_end`, `unknown`.
+- 33–39 are the UI compatibility bridge requests added in stage 5: `dx-shell` asks the Engine over IPC to run the former `gui.rs` bridge actions, keeping front-end command names and return structures unchanged. They are not domain interfaces; domain integration uses 1–32.
 
-## 6. Response catalog (15 success payloads + error)
+## 6. Response catalog (17 success payloads + error)
 
 A response `payload` is either `{"data": {...}}` or `{"error": {...}}`; exactly one of `data`/`error` must be present (`Response::validate()`). Success payloads are tagged by `"type"`:
 
@@ -160,8 +168,10 @@ A response `payload` is either `{"data": {...}}` or `{"error": {...}}`; exactly 
 | `task` | `TaskState` | Task state |
 | `logs` | `LogsPage` | Log page |
 | `diagnostic` | `DiagnosticReport` | Diagnostic report |
+| `ui` | `UiReply{value}` | Compatibility bridge payload (`ui_snapshot`/`ui_logs`/`ui_act` return value handed to the front end verbatim) |
+| `ui_boot` | `UiBootReply{dark, close_action, geometry, lang, version, pid}` | Bootstrap data |
 
-## 7. Event catalog (10)
+## 7. Event catalog (11)
 
 An event `payload` is `{"event": "<wire name>", ...}`; the envelope has `request_id = 0` and a non-zero `seq` that is strictly increasing per connection.
 
@@ -177,6 +187,7 @@ An event `payload` is `{"event": "<wire name>", ...}`; the envelope has `request
 | `announcements_changed` | `AnnouncementsState` | `must_deliver` | Announcement state changed |
 | `logs` | `LogBatch{entries, dropped}` | `coalesce(logs)` | Log lines, bounded coalescing with drop count |
 | `ask_changed` | `AskState` | `must_deliver` | Pending ask prompts changed |
+| `ui` | `UiEvent{kind, data}` | `must_deliver` | UI notice: `theme_changed{data.dark}`, `quit`, `hidden_to_tray`, `shown`, `max_changed{data.maximized}` |
 
 `EventDelivery`: `must_deliver` (never dropped; back-pressure when the queue is full), `coalesce(key)` (same key merged, latest value kept), `droppable` (may be dropped). State changes during a disconnect are not replayed: a reconnecting UI recovers them from the snapshot `rev`.
 
@@ -226,6 +237,16 @@ All DTOs ignore unknown fields; new optional fields carry `#[serde(default)]` (o
 | `AskPrompt` | `prompt_id, kind, title, body, options, default_choice?` |
 | `AskState` | `prompts` |
 | `Snapshot` | `rev, engine, settings, devices, display, session, update, announcements, ask` |
+| `UiLogsRequest` | `since` |
+| `UiActRequest` | `name, payload` |
+| `UiEventRequest` | `event, payload` |
+| `UiGeometry` | `x, y, width, height, maximized` |
+| `UiGeometryRequest` | `geometry` |
+| `UiShutdownReason` | `quit, power_off` |
+| `UiShutdownRequest` | `reason` |
+| `UiReply` | `value` |
+| `UiBootReply` | `dark, close_action, geometry, lang, version, pid` |
+| `UiEvent` | `kind, data` |
 
 `?` marks an `Option`. `Snapshot.rev` is the Engine state revision: it increases on every state change, matches `snapshot_rev` in events, and a UI that sees a gap or a discontinuous `rev` fetches a fresh snapshot.
 
@@ -361,3 +382,4 @@ Event:
 3. Announcement DTOs follow the existing `AnnouncementsState`/`AnnouncementItem` fields (`enabled/unseen/last_error/fetched_at_ms`, `pinned/read/title_en/body_en/link_text_en`); the stage 4 UpdateService converts directly.
 4. Error codes add `unknown` (fallback for unknown codes); the task event is `task_update` (terminal states `must_deliver`, non-terminal coalesced as `task_progress`); log events are `logs`, update events are `update_changed`, announcement events are `announcements_changed`.
 5. `engine_shutdown` is a regular request returning `done`; lifecycle progress is visible through `engine_state` events and `EngineState`; there is no separate `shutdown_ack` payload.
+6. Stage 5 adds 7 `ui_*` compatibility bridge requests (`ui_snapshot`/`ui_logs`/`ui_act`/`ui_event`/`ui_geometry`/`ui_boot`/`ui_shutdown`), 2 response payloads (`ui`/`ui_boot`) and 1 event (`ui`); the `ui` request/response/event payloads are the old JS bridge JSON and are not modelled as domain DTOs.

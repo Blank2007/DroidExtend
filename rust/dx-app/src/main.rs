@@ -1,9 +1,13 @@
-//! Binary entry point for the DroidExtend host CLI (`dx-app`).
+//! Binary entry point of the DroidExtend UI process (`DroidExtend.exe`).
+//!
+//! Stage 5 of the dual-process split: the UI entry only runs the GUI launcher
+//! and the hidden `notify` helper itself; every other CLI invocation is
+//! forwarded verbatim to the Engine executable (see `dx_app::cli::forward`).
 //!
 //! `main` collects the OS arguments as `OsString` (so non-UTF-8 paths survive
-//! `--root` and the other path options), calls `dx_app::cli::run_os`, writes
-//! the returned stdout and stderr buffers to the real streams, and returns the
-//! reported exit code unchanged.
+//! `--data-dir` and the other path options), calls `dx_app::cli::run_os`,
+//! writes the returned stdout and stderr buffers to the real streams, and
+//! returns the reported exit code unchanged.
 //!
 //! Release builds use the Windows GUI subsystem so launching the GUI never
 //! opens a console window; console-bound invocations attach to the parent
@@ -31,7 +35,7 @@ fn write_stream(data: &[u8], is_err: bool) {
     #[cfg(all(windows, not(debug_assertions)))]
     {
         if !ok {
-            let _ = dx_app::win::write_console(data, is_err);
+            let _ = dx_core::win::write_console(data, is_err);
         }
     }
     #[cfg(not(all(windows, not(debug_assertions))))]
@@ -40,7 +44,7 @@ fn write_stream(data: &[u8], is_err: bool) {
 
 fn main() -> ExitCode {
     #[cfg(all(windows, not(debug_assertions)))]
-    let _ = dx_app::win::attach_parent_console();
+    let _ = dx_core::win::attach_parent_console();
     let args: Vec<OsString> = env::args_os().skip(1).collect();
     let run = dx_app::cli::run_os(&args);
     write_stream(run.stdout.as_bytes(), false);

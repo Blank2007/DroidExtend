@@ -8,9 +8,9 @@ license-file.workspace = true
 publish.workspace = true
 
 [dependencies]
-dx-session = { path = "../dx-session" }
-dx-update = { path = "../dx-update" }
 dx-core = { path = "../dx-core" }
+dx-ipc = { path = "../dx-ipc" }
+dx-engine-protocol = { path = "../dx-engine-protocol" }
 serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]

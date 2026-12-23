@@ -17,9 +17,9 @@
 | `src/version.rs` | `ProtocolVersion`、`SupportWindow`、`VersionCompatibility`、`SUPPORT_WINDOW`、`check_peer_version()` |
 | `src/capabilities.rs` | `Feature`、`Capabilities`（去重有序集合、交集/并集、未知值降级） |
 | `src/error.rs` | `ErrorCode`、`UpgradeGuidance`、`VersionConflict`、`ErrorContext`、`ProtocolError` |
-| `src/requests.rs` | `Request`（32 个请求）及参数结构 |
-| `src/responses.rs` | `Response`、`ResponseData`（15 种成功载荷） |
-| `src/events.rs` | `Event`（10 个事件）、`EventDelivery`、`CoalesceKey` |
+| `src/requests.rs` | `Request`（32 个业务请求 + 7 个阶段 5 UI 兼容桥请求 = 39 个）及参数结构 |
+| `src/responses.rs` | `Response`、`ResponseData`（17 种成功载荷：15 个业务载荷 + `ui`/`ui_boot`） |
+| `src/events.rs` | `Event`（11 个事件）、`EventDelivery`、`CoalesceKey` |
 | `src/dto.rs` | UI 可见的全部 DTO（设备、显示、会话、设置、公告、更新、任务、日志、诊断、问答、快照） |
 | `src/lib.rs` | 重导出、`CRATE_NAME`/`RESPONSIBILITY`/`VERSION`、文档示例 |
 | `tests/wire.rs` | 跨 JSON 线格式的集成测试（往返、未知字段/枚举、版本矩阵、错误码、信封校验） |
@@ -94,7 +94,7 @@
 
 `Feature` 的 wire 名称：`device_management`、`display_management`、`projection`、`input_control`、`settings`、`announcements`、`updates`、`diagnostics`、`logs`、`task_control`、`prompts`，以及 `unknown`。`Capabilities` 是 `BTreeSet<Feature>` 的透明包装：去重、有序、交集与并集都会过滤 `unknown`；反序列化时未知能力名降级为 `Feature::Unknown`，因此新版本对端多出的能力不会被旧版本误判为失败。
 
-## 5. 请求目录（32）
+## 5. 请求目录（39）
 
 请求 `payload` 形如 `{"method": "<wire 名>", "params": {...}}`（无参数时省略 `params`）。写操作可在信封上带 `idempotency_key`；`Request::is_write()` 标出写操作，`is_handshake()` 标出 `hello`。
 
@@ -132,14 +132,22 @@
 | 30 | `diagnostic_linkspeed` | `{serial?: Option<String>}` | `diagnostic` | 链路速度诊断报告 |
 | 31 | `diagnostic_cursor_check` | — | `diagnostic` | 光标检测报告 |
 | 32 | `logs_get` | `{limit?: u32, before_ms?: Option<u64>}` | `logs` | 分页读取 Engine 日志 |
+| 33 | `ui_snapshot` | — | `ui` | 兼容桥 `snapshot`：旧桥快照载荷，`engine` 节带连接状态 |
+| 34 | `ui_logs` | `{since: u64}` | `ui` | 兼容桥 `logs`：从 `since` 起的日志页 |
+| 35 | `ui_act` | `{name: String, payload: Value}` | `ui` | 兼容桥 `act`：动作名与载荷原样交给 Engine 内 `GuiBackend` |
+| 36 | `ui_event` | `{event: String, payload: Value}` | `done` | 窗口通知：`hidden_to_tray`、`shown`、`theme_changed{data.dark}`、`max_changed{data.maximized}` |
+| 37 | `ui_geometry` | `{geometry: {x, y, width, height, maximized}}` | `done` | 保存窗口几何（`UiGeometry`） |
+| 38 | `ui_boot` | — | `ui_boot` | 首屏引导数据（外观、关闭动作、几何、语言、版本、PID） |
+| 39 | `ui_shutdown` | `{reason: "quit" \| "power_off"}` | `done` | 兼容桥退出请求：Engine 执行关闭流程 |
 
 说明：
 
 - 预期成功载荷是阶段 4 实现与阶段 5 Bridge 映射的约定；耗时操作返回 `task_accepted`（`{task_id}`），进度与终态通过 `task_update` 事件推进，失败时 `TaskState.error` 携带结构化错误。
 - 取消：`CancelTarget` 为 `{"kind":"request","id":<request_id>}` 或 `{"kind":"task","id":"<task_id>"}`；`CancelAck.outcome` 取值 `cancelled`、`not_found`、`already_completed`、`too_late_runs_to_completion`、`unknown`。
 - `ShutdownReason`：`client_exit`、`user_quit`、`update`、`session_end`、`system_end`、`unknown`。
+- 33–39 为阶段 5 引入的 UI 兼容桥请求：`dx-shell` 经 IPC 让 Engine 执行原 `gui.rs` 的桥动作，使前端命令名与返回结构保持不变；它们不属于业务域接口，业务集成使用 1–32。
 
-## 6. 响应目录（15 种成功载荷 + 错误）
+## 6. 响应目录（17 种成功载荷 + 错误）
 
 响应 `payload` 为 `{"data": {...}}` 或 `{"error": {...}}`，`data` 与 `error` 恰有其一（`Response::validate()` 强制）。成功载荷用 `"type"` 区分：
 
@@ -160,8 +168,10 @@
 | `task` | `TaskState` | 任务状态 |
 | `logs` | `LogsPage` | 日志页 |
 | `diagnostic` | `DiagnosticReport` | 诊断报告 |
+| `ui` | `UiReply{value}` | 兼容桥载荷（`ui_snapshot`/`ui_logs`/`ui_act` 的返回值，原样交给前端） |
+| `ui_boot` | `UiBootReply{dark, close_action, geometry, lang, version, pid}` | 首屏引导数据 |
 
-## 7. 事件目录（10）
+## 7. 事件目录（11）
 
 事件 `payload` 形如 `{"event": "<wire 名>", ...}`；信封 `request_id = 0`、`seq` 非零且每连接严格递增。
 
@@ -177,6 +187,7 @@
 | `announcements_changed` | `AnnouncementsState` | `must_deliver` | 公告状态变化 |
 | `logs` | `LogBatch{entries, dropped}` | `coalesce(logs)` | 日志行，有界合并并报告丢弃数 |
 | `ask_changed` | `AskState` | `must_deliver` | 待回答提问变化 |
+| `ui` | `UiEvent{kind, data}` | `must_deliver` | UI 通知：`theme_changed{data.dark}`、`quit`、`hidden_to_tray`、`shown`、`max_changed{data.maximized}` |
 
 `EventDelivery`：`must_deliver`（不得丢弃，队列满时背压）、`coalesce(key)`（同键合并，保留最新值）、`droppable`（允许丢弃）。掉线期间的状态变化不靠事件补发：重连后由带 `rev` 的快照恢复。
 
@@ -226,6 +237,16 @@
 | `AskPrompt` | `prompt_id, kind, title, body, options, default_choice?` |
 | `AskState` | `prompts` |
 | `Snapshot` | `rev, engine, settings, devices, display, session, update, announcements, ask` |
+| `UiLogsRequest` | `since` |
+| `UiActRequest` | `name, payload` |
+| `UiEventRequest` | `event, payload` |
+| `UiGeometry` | `x, y, width, height, maximized` |
+| `UiGeometryRequest` | `geometry` |
+| `UiShutdownReason` | `quit, power_off` |
+| `UiShutdownRequest` | `reason` |
+| `UiReply` | `value` |
+| `UiBootReply` | `dark, close_action, geometry, lang, version, pid` |
+| `UiEvent` | `kind, data` |
 
 `?` 表示 `Option`。`Snapshot.rev` 是 Engine 状态版本号：每次状态变化递增，事件里的 `snapshot_rev` 与之一致；UI 发现序号缺口或 `rev` 不连续时重新拉取快照。
 
@@ -361,3 +382,4 @@
 3. 公告 DTO 以已有 `AnnouncementsState`/`AnnouncementItem` 字段为准（含 `enabled/unseen/last_error/fetched_at_ms`、`pinned/read/title_en/body_en/link_text_en`），阶段 4 的 UpdateService 直接转换。
 4. 错误码新增 `unknown`（未知码降级）；`event` 中任务事件统一为 `task_update`（终态 `must_deliver`，非终态按 `task_progress` 合并）；日志事件名为 `logs`，更新事件名为 `update_changed`，公告事件名为 `announcements_changed`。
 5. `engine_shutdown` 为普通请求返回 `done`，生命周期推进由 `engine_state` 事件与 `EngineState` 体现；没有额外 `shutdown_ack` 载荷。
+6. 阶段 5 新增 7 个 `ui_*` 兼容桥请求（`ui_snapshot`/`ui_logs`/`ui_act`/`ui_event`/`ui_geometry`/`ui_boot`/`ui_shutdown`）、2 个响应载荷（`ui`/`ui_boot`）与 1 个事件（`ui`）；`ui` 请求/响应/事件的载荷是旧 JS 桥的 JSON，不经业务域 DTO 强类型建模。

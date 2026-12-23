@@ -11,6 +11,7 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::mpsc::Receiver;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -29,6 +30,7 @@ use crate::bridge::{
 };
 use crate::close::{CloseDecision, CloseMachine, CloseState, DEFAULT_ASK_TIMEOUT_MS};
 use crate::icon::AppIcons;
+use crate::remote::{EngineLink, RemoteBackend, UiMsg};
 use crate::single::{self, SingleInstance};
 use crate::tray::{Tray, TrayEvent};
 use crate::winhook::{SessionEvent, SessionHook};
@@ -45,6 +47,9 @@ const HIT_TEST_CAPTION: usize = 2;
 /// Interval of the background wake tick that drives channel polling and close
 /// timeouts (see [`ShellUserEvent`]).
 const WAKE_INTERVAL_MS: u64 = 50;
+/// Upper bound the UI thread waits for the IPC worker to hand the shutdown
+/// request to the Engine before the process exits.
+const REMOTE_SHUTDOWN_WAIT_MS: u64 = 2500;
 
 /// tao user event used to wake the main loop while it is idle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,6 +224,7 @@ pub fn apply_dwm_dark(hwnd: isize, dark: bool) -> (i32, i32) {
 struct ShellState {
     webview: Option<WebView>,
     backend: Box<dyn HostBackend>,
+    remote: Option<Arc<EngineLink>>,
     close: CloseMachine,
     hwnd: isize,
     tray: Option<Tray>,
@@ -354,6 +360,12 @@ fn begin_shutdown(state: &mut ShellState, reason: ShutdownReason) {
     // Remove the tray icon before the backend shutdown so no stray clicks arrive.
     state.tray = None;
     state.backend.shutdown(reason);
+    if let Some(link) = &state.remote {
+        // Give the IPC worker a bounded moment to deliver the shutdown request
+        // to the Engine and wait for it to disconnect; the UI thread is about
+        // to leave the message loop and the process would kill the worker.
+        link.join(Duration::from_millis(REMOTE_SHUTDOWN_WAIT_MS));
+    }
     state.exit_requested = true;
     state.close.finish();
 }
@@ -441,6 +453,47 @@ fn handle_ipc(state: &Rc<RefCell<ShellState>>, body: &str) {
         }
     };
     let id = req.id;
+    if let Some(link) = s.remote.clone() {
+        let handled = match req.method.as_str() {
+            "snapshot" => {
+                let env = envelope_ok(id, link.snapshot_json());
+                s.eval(&response_script(id, &env));
+                link.request_refresh();
+                true
+            }
+            "logs" => {
+                let since = match req.args.first() {
+                    None | Some(Value::Null) => 0u64,
+                    Some(value) => match value.as_u64() {
+                        Some(value) => value,
+                        None => {
+                            let env = envelope_err(id, E_BAD_ARGS, "logs 的 seq 必须是非负整数。");
+                            s.eval(&response_script(id, &env));
+                            return;
+                        }
+                    },
+                };
+                link.submit_logs(id, since);
+                true
+            }
+            "act" => {
+                let Some(name) = req.args.first().and_then(Value::as_str).map(str::to_string)
+                else {
+                    s.log("err", "act 缺少名称");
+                    let env = envelope_err(id, E_BAD_ARGS, "act 需要名称。");
+                    s.eval(&response_script(id, &env));
+                    return;
+                };
+                let payload = req.args.get(1).cloned().unwrap_or_else(|| json!({}));
+                link.submit_act(id, name, payload);
+                true
+            }
+            _ => false,
+        };
+        if handled {
+            return;
+        }
+    }
     let result: Result<Value, BridgeError> = match req.method.as_str() {
         "snapshot" => Ok(s.backend.snapshot()),
         "logs" => dispatch_logs(s.backend.as_mut(), &req.args),
@@ -511,6 +564,7 @@ fn poll_channels(
     session_rx: &Receiver<SessionEvent>,
     tray_rx: &Option<Receiver<TrayEvent>>,
 ) {
+    drain_remote(state);
     while let Ok(event) = session_rx.try_recv() {
         match event {
             SessionEvent::QueryEndSession | SessionEvent::EndSession => {
@@ -544,13 +598,53 @@ fn poll_channels(
     }
 }
 
+/// Applies messages queued by the Engine IPC worker thread to the UI.
+fn drain_remote(state: &Rc<RefCell<ShellState>>) {
+    let Some(link) = state.borrow().remote.clone() else {
+        return;
+    };
+    for msg in link.poll() {
+        let Ok(mut s) = state.try_borrow_mut() else {
+            return;
+        };
+        match msg {
+            UiMsg::Eval(script) => s.eval(&script),
+            UiMsg::Theme(_) => apply_theme(&mut s),
+            UiMsg::Quit => {
+                let _ = s.close.on_quit_chosen();
+                begin_shutdown(&mut s, ShutdownReason::Quit);
+            }
+        }
+    }
+}
+
 /// Runs the native shell. See [`crate::run_gui`].
-pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32, ShellError> {
-    let _single = match SingleInstance::acquire(&single::instance_name())? {
-        Some(guard) => guard,
-        None => {
-            let _ = single::activate_existing(WINDOW_TITLE);
-            return Ok(0);
+pub fn run(options: GuiOptions, backend: Box<dyn HostBackend>) -> Result<i32, ShellError> {
+    run_with(options, backend, None)
+}
+
+/// Runs the native shell against a separate Engine process. See [`crate::run_gui_remote`].
+pub fn run_remote(options: GuiOptions, link: Arc<EngineLink>) -> Result<i32, ShellError> {
+    let backend: Box<dyn HostBackend> = Box::new(RemoteBackend::new(Arc::clone(&link)));
+    run_with(options, backend, Some(link))
+}
+
+fn run_with(
+    options: GuiOptions,
+    mut backend: Box<dyn HostBackend>,
+    remote: Option<Arc<EngineLink>>,
+) -> Result<i32, ShellError> {
+    let _single = if remote.is_some() {
+        // The launcher already owns the single-instance gate before it starts
+        // the Engine, so the shell must not race it with a second mutex.
+        None
+    } else {
+        match SingleInstance::acquire(&single::instance_name())? {
+            Some(guard) => Some(guard),
+            None => {
+                let _ = single::activate_existing(WINDOW_TITLE);
+                return Ok(0);
+            }
         }
     };
     let (_session_hook, session_rx) = SessionHook::spawn()?;
@@ -565,6 +659,12 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
     // other threads were never polled. Wake the loop through the tao user-event proxy instead.
     let event_loop = EventLoopBuilder::<ShellUserEvent>::with_user_event().build();
     let wake_proxy = event_loop.create_proxy();
+    if let Some(link) = &remote {
+        let wake_proxy = event_loop.create_proxy();
+        link.set_wake(Box::new(move || {
+            let _ = wake_proxy.send_event(ShellUserEvent::Wake);
+        }));
+    }
     std::thread::Builder::new()
         .name("dx-shell-wake".into())
         .spawn(move || loop {
@@ -634,6 +734,7 @@ pub fn run(options: GuiOptions, mut backend: Box<dyn HostBackend>) -> Result<i32
     let state = Rc::new(RefCell::new(ShellState {
         webview: None,
         backend,
+        remote,
         close: CloseMachine::new(DEFAULT_ASK_TIMEOUT_MS),
         hwnd,
         tray: None,

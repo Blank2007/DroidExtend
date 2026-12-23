@@ -58,16 +58,17 @@ pub use envelope::{
 };
 pub use error::{ErrorCode, ErrorContext, ProtocolError, UpgradeGuidance, VersionConflict};
 pub use events::{
-    CoalesceKey, EngineStateEvent, Event, EventDelivery, MetricsEvent, TaskUpdateEvent,
+    CoalesceKey, EngineStateEvent, Event, EventDelivery, MetricsEvent, TaskUpdateEvent, UiEvent,
 };
 pub use requests::{
     AnnouncementsReadRequest, CancelRequest, ClientProtocolVersion, DeviceDiagnoseRequest,
     DeviceInstallApkRequest, DiagnosticLinkspeedRequest, DisplayAttachRequest,
     DisplayDetachRequest, HelloRequest, LogsGetRequest, Request, SessionStartRequest,
-    SettingsUpdateRequest, ShutdownReason, ShutdownRequest, TaskAnswerRequest,
-    UpdateInstallRequest,
+    SettingsUpdateRequest, ShutdownReason, ShutdownRequest, TaskAnswerRequest, UiActRequest,
+    UiEventRequest, UiGeometry, UiGeometryRequest, UiLogsRequest, UiShutdownReason,
+    UiShutdownRequest, UpdateInstallRequest,
 };
-pub use responses::{Response, ResponseData};
+pub use responses::{Response, ResponseData, UiBootReply, UiReply};
 pub use version::{
     ProtocolVersion, SupportWindow, VersionCompatibility, VersionParseError, PROTOCOL_MAJOR,
     PROTOCOL_MINOR, PROTOCOL_VERSION, SUPPORTED_MAX_MINOR, SUPPORTED_MIN_MINOR, SUPPORT_WINDOW,

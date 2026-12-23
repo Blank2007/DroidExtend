@@ -5,6 +5,7 @@
 //! envelope so a retried request is not applied twice.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::capabilities::Capabilities;
 use crate::dto::{CancelTarget, ClientInfo, SettingsValues};
@@ -177,6 +178,77 @@ pub struct LogsGetRequest {
     pub before_ms: Option<u64>,
 }
 
+/// Compatibility bridge: fetch UI log lines newer than `since`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct UiLogsRequest {
+    /// Last sequence number already known to the UI (`0` = from the start).
+    #[serde(default)]
+    pub since: u64,
+}
+
+/// Compatibility bridge: invoke one UI bridge act by its legacy name.
+///
+/// The act names and payload the page uses (`set`, `start`, `open_url`, ...)
+/// are the same as the pre-split in-process bridge; they are forwarded typed
+/// through the Engine so validation and state stay in one place.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UiActRequest {
+    /// Legacy bridge act name.
+    pub name: String,
+    /// Legacy bridge act payload (JSON object, may be absent).
+    #[serde(default)]
+    pub payload: Value,
+}
+
+/// Compatibility bridge: a window-shell event forwarded to the Engine.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UiEventRequest {
+    /// Shell event name: `hidden_to_tray`, `shown`, `theme_changed`, `max_changed`.
+    pub event: String,
+    /// Event payload (JSON object, may be absent).
+    #[serde(default)]
+    pub payload: Value,
+}
+
+/// Window geometry saved by the UI while the window is open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UiGeometry {
+    /// Outer window position on the virtual screen, X.
+    pub x: i32,
+    /// Outer window position on the virtual screen, Y.
+    pub y: i32,
+    /// Outer window width in logical pixels.
+    pub width: u32,
+    /// Outer window height in logical pixels.
+    pub height: u32,
+    /// Whether the window is maximized.
+    pub maximized: bool,
+}
+
+/// Compatibility bridge: geometry update from the UI host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UiGeometryRequest {
+    /// Latest window geometry.
+    pub geometry: UiGeometry,
+}
+
+/// Why the UI asked the Engine to run the application shutdown flow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UiShutdownReason {
+    /// The user quit the application.
+    Quit,
+    /// The machine is powering off.
+    PowerOff,
+}
+
+/// Compatibility bridge: run the application shutdown flow inside the Engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UiShutdownRequest {
+    /// Shutdown reason.
+    pub reason: UiShutdownReason,
+}
+
 /// Every request the UI may send to the Engine.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "method", content = "params", rename_all = "snake_case")]
@@ -245,6 +317,20 @@ pub enum Request {
     DiagnosticCursorCheck,
     /// Fetch a page of Engine log lines.
     LogsGet(LogsGetRequest),
+    /// Compatibility bridge: fetch the UI state snapshot.
+    UiSnapshot,
+    /// Compatibility bridge: fetch UI log lines newer than `since`.
+    UiLogs(UiLogsRequest),
+    /// Compatibility bridge: invoke a UI bridge act.
+    UiAct(UiActRequest),
+    /// Compatibility bridge: forward a window-shell event.
+    UiEvent(UiEventRequest),
+    /// Compatibility bridge: save the window geometry.
+    UiGeometry(UiGeometryRequest),
+    /// Compatibility bridge: initial UI host data (theme, close action, geometry).
+    UiBoot,
+    /// Compatibility bridge: run the application shutdown flow.
+    UiShutdown(UiShutdownRequest),
 }
 
 impl Request {
@@ -284,6 +370,13 @@ impl Request {
             Self::DiagnosticLinkspeed(_) => "diagnostic_linkspeed",
             Self::DiagnosticCursorCheck => "diagnostic_cursor_check",
             Self::LogsGet(_) => "logs_get",
+            Self::UiSnapshot => "ui_snapshot",
+            Self::UiLogs(_) => "ui_logs",
+            Self::UiAct(_) => "ui_act",
+            Self::UiEvent(_) => "ui_event",
+            Self::UiGeometry(_) => "ui_geometry",
+            Self::UiBoot => "ui_boot",
+            Self::UiShutdown(_) => "ui_shutdown",
         }
     }
 
@@ -302,6 +395,9 @@ impl Request {
                 | Self::AnnouncementsCheck
                 | Self::LogsGet(_)
                 | Self::DiagnosticLinkspeed(_)
+                | Self::UiSnapshot
+                | Self::UiLogs(_)
+                | Self::UiBoot
         )
     }
 
@@ -407,6 +503,29 @@ mod tests {
                 limit: None,
                 before_ms: None,
             }),
+            Request::UiSnapshot,
+            Request::UiLogs(UiLogsRequest { since: 3 }),
+            Request::UiAct(UiActRequest {
+                name: "start".to_string(),
+                payload: serde_json::json!({"serial": null}),
+            }),
+            Request::UiEvent(UiEventRequest {
+                event: "hidden_to_tray".to_string(),
+                payload: Value::Null,
+            }),
+            Request::UiGeometry(UiGeometryRequest {
+                geometry: UiGeometry {
+                    x: 10,
+                    y: 20,
+                    width: 1280,
+                    height: 800,
+                    maximized: false,
+                },
+            }),
+            Request::UiBoot,
+            Request::UiShutdown(UiShutdownRequest {
+                reason: UiShutdownReason::Quit,
+            }),
         ];
         let mut names = std::collections::BTreeSet::new();
         for request in &requests {
@@ -418,7 +537,7 @@ mod tests {
             let back: Request = serde_json::from_value(json).expect("deserialize");
             assert_eq!(&back, request);
         }
-        assert_eq!(requests.len(), 32);
+        assert_eq!(requests.len(), 39);
         assert_eq!(names.len(), requests.len());
     }
 
@@ -472,6 +591,28 @@ mod tests {
         .is_write());
         assert!(Request::DisplayDetach(DisplayDetachRequest { display_id: None }).is_write());
         assert!(Request::DiagnosticCursorCheck.is_write());
+        assert!(!Request::UiSnapshot.is_write());
+        assert!(!Request::UiLogs(UiLogsRequest { since: 0 }).is_write());
+        assert!(!Request::UiBoot.is_write());
+        assert!(Request::UiAct(UiActRequest {
+            name: "set".to_string(),
+            payload: Value::Null,
+        })
+        .is_write());
+        assert!(Request::UiGeometry(UiGeometryRequest {
+            geometry: UiGeometry {
+                x: 0,
+                y: 0,
+                width: 800,
+                height: 600,
+                maximized: false,
+            },
+        })
+        .is_write());
+        assert!(Request::UiShutdown(UiShutdownRequest {
+            reason: UiShutdownReason::PowerOff,
+        })
+        .is_write());
         assert!(handshake().is_handshake());
         assert!(!handshake().is_write());
         assert!(!Request::Snapshot.is_handshake());

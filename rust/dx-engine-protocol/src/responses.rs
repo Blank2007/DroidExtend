@@ -6,6 +6,7 @@
 //! [`ResponseData::TaskAccepted`] and reported through `task_update` events.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::dto::{
     AnnouncementsState, AskState, CancelAck, DeviceList, DiagnosticReport, DisplayState,
@@ -13,6 +14,35 @@ use crate::dto::{
     TaskState, UpdateState,
 };
 use crate::error::ProtocolError;
+use crate::requests::UiGeometry;
+
+/// Compatibility bridge payload (opaque JSON shaped by the bridge contract).
+///
+/// `ui_snapshot` carries the snapshot object, `ui_logs` the log array and
+/// `ui_act` the act outcome object `{result, theme_changed, quit, dark}`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UiReply {
+    /// Bridge payload.
+    pub value: Value,
+}
+
+/// Compatibility bridge: initial host data the UI needs before its first poll.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UiBootReply {
+    /// Whether the resolved appearance is dark.
+    pub dark: bool,
+    /// Close-button action (`ask`, `tray` or `quit`).
+    pub close_action: String,
+    /// Saved window geometry, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<UiGeometry>,
+    /// UI language code (`zh` or `en`).
+    pub lang: String,
+    /// Engine/application version string.
+    pub version: String,
+    /// Engine process id.
+    pub pid: u32,
+}
 
 /// Payload of a successful response.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -48,6 +78,10 @@ pub enum ResponseData {
     Logs(Box<LogsPage>),
     /// Diagnostic report.
     Diagnostic(Box<DiagnosticReport>),
+    /// Compatibility bridge payload.
+    Ui(UiReply),
+    /// Compatibility bridge host bootstrap data.
+    UiBoot(Box<UiBootReply>),
 }
 
 impl ResponseData {
@@ -70,6 +104,8 @@ impl ResponseData {
             Self::Task(_) => "task",
             Self::Logs(_) => "logs",
             Self::Diagnostic(_) => "diagnostic",
+            Self::Ui(_) => "ui",
+            Self::UiBoot(_) => "ui_boot",
         }
     }
 }

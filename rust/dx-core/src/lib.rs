@@ -14,15 +14,21 @@
 //! `Cargo.toml` and is inherited through `version.workspace = true`; every
 //! other crate re-exports [`VERSION`], so there is a single version source.
 
+pub mod bridge;
 pub mod clock;
+pub mod close;
 pub mod error;
 pub mod i18n;
 pub mod log;
 pub mod notify;
 pub mod paths;
 pub mod settings;
+pub mod theme;
 pub mod version;
+#[cfg(windows)]
+pub mod win;
 
+pub use bridge::{GuiOptions, HostBackend};
 pub use error::{DxError, Result};
 
 /// Re-export of `serde_json` so downstream crates can serialize reports without

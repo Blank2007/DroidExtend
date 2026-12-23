@@ -1,24 +1,22 @@
-//! dx-app -- entry point, command-line handling and composition root of the
-//! DroidExtend host rewrite.
+//! dx-app -- UI entry point (`DroidExtend.exe`) of the DroidExtend dual-process
+//! host rewrite.
 //!
-//! Stage 1 provides the minimal executable that exercises the dx-core
-//! foundation: schema v1 settings loading/saving, legacy settings and old
-//! data-directory migration, corruption recovery, logging, clocks and version
-//! reporting. The GUI, single-instance guard, --fix-display mode and full
-//! startup composition arrive in later stages; see the audit report (docs/,
-//! section 9.1).
+//! Stage 5: the UI process owns only the window/WebView2 shell and a thin
+//! launcher. `gui` (and the implicit GUI invocation issued by shortcuts and
+//! autostart entries) runs the window host against a separate Engine process
+//! over `dx-ipc`; the hidden `notify` helper and the `--fix-display` elevation
+//! gate stay local; every other CLI invocation is forwarded verbatim to the
+//! same-directory Engine executable.
 
 #![recursion_limit = "512"]
 
 pub mod cli;
-#[cfg(windows)]
-pub mod win;
 
 /// Cargo package name.
 pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
 
 /// Single-line summary of the crate's responsibilities.
-pub const RESPONSIBILITY: &str = "Application entry point and argument parsing, startup order, composition root, lightweight --fix-display binary, logging and exception fallback.";
+pub const RESPONSIBILITY: &str = "UI entry point (DroidExtend.exe): GUI launcher, hidden notify helper and transparent forwarding of CLI commands to the Engine executable.";
 
 /// Workspace version, inherited from [workspace.package] through dx-core.
 pub const VERSION: &str = dx_core::VERSION;

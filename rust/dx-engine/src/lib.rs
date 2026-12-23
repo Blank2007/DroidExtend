@@ -32,7 +32,10 @@
 //! tree (stage 4 acceptance).
 
 #![allow(unsafe_code)]
+#![recursion_limit = "512"]
 
+pub mod app;
+pub mod cli;
 pub mod engine;
 pub mod events;
 pub mod instance;

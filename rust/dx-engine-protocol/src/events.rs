@@ -6,6 +6,7 @@
 //! which so the transport layer can apply the right policy.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::dto::{
     AnnouncementsState, AskState, DeviceList, DisplayState, EngineLifecycle, LogBatch,
@@ -66,6 +67,19 @@ pub struct MetricsEvent {
     pub timestamp_ms: u64,
 }
 
+/// Compatibility bridge notice pushed to the UI host.
+///
+/// `kind` is `changed` (the page should refresh its snapshot) or
+/// `wants_quit` (the UI should begin its close flow).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UiEvent {
+    /// Notice kind.
+    pub kind: String,
+    /// Optional payload attached to the notice.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub data: Value,
+}
+
 /// Every event the Engine may push to a UI connection.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
@@ -90,6 +104,8 @@ pub enum Event {
     Logs(LogBatch),
     /// Pending ask prompts changed.
     AskChanged(AskState),
+    /// Compatibility bridge notice for the UI host.
+    Ui(UiEvent),
 }
 
 impl Event {
@@ -107,6 +123,7 @@ impl Event {
             Self::AnnouncementsChanged(_) => "announcements_changed",
             Self::Logs(_) => "logs",
             Self::AskChanged(_) => "ask_changed",
+            Self::Ui(_) => "ui",
         }
     }
 
@@ -123,7 +140,8 @@ impl Event {
             | Self::SessionChanged(_)
             | Self::UpdateChanged(_)
             | Self::AnnouncementsChanged(_)
-            | Self::AskChanged(_) => EventDelivery::MustDeliver,
+            | Self::AskChanged(_)
+            | Self::Ui(_) => EventDelivery::MustDeliver,
             Self::TaskUpdate(update) if update.task.phase.is_terminal() => {
                 EventDelivery::MustDeliver
             }
@@ -238,6 +256,10 @@ mod tests {
                     default_choice: None,
                 }],
             }),
+            Event::Ui(UiEvent {
+                kind: "changed".to_string(),
+                data: Value::Null,
+            }),
         ];
         let mut names = std::collections::BTreeSet::new();
         for event in &events {
@@ -248,7 +270,7 @@ mod tests {
             let back: Event = serde_json::from_value(json).expect("deserialize");
             assert_eq!(&back, event);
         }
-        assert_eq!(names.len(), 10);
+        assert_eq!(names.len(), 11);
     }
 
     #[test]

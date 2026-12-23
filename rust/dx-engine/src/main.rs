@@ -1,22 +1,31 @@
 //! DroidExtend Engine executable.
 //!
-//! Startup order (stage 4):
+//! Two modes share this binary (stage 5 of the dual-process split):
 //!
-//! 1. load paths, configuration and the log (prefix carries the process name
-//!    and PID);
-//! 2. take the per-session singleton mutex;
-//! 3. initialise the service layer (`Engine::new`, which loads settings);
-//! 4. bind the IPC server;
-//! 5. mark the Engine Ready and serve connections until shutdown.
+//! * **Engine daemon** (`--pipe <name>` or `--engine`): owned by the UI
+//!   launcher. Startup order:
+//!   1. load paths, configuration and the log (prefix carries the process name
+//!      and PID);
+//!   2. take the per-session singleton mutex;
+//!   3. initialise the service layer (`Engine::new`, which loads settings) and
+//!      attach the UI application layer (`GuiBackend`, headless: no window, no
+//!      WebView, no tray);
+//!   4. bind the IPC server;
+//!   5. mark the Engine Ready and serve connections until shutdown.
+//! * **CLI** (anything else: `--help`, `--version`, `device`, `proto`, ...):
+//!   runs `dx_engine::cli::run_os` and exits with its code.
 //!
 //! Release builds use the Windows GUI subsystem so a background Engine
 //! launched by the UI never flashes a console window; debug builds keep the
 //! console for diagnostics.
 //!
-//! CLI:
+//! Engine CLI:
 //!
 //! - `--pipe <name>`: explicit pipe name (defaults to the per-user pipe);
 //! - `--data-dir <path>`: data directory holding settings, logs and caches;
+//! - `--ui-exe <path>`: UI executable used for tray notifications/autostart;
+//! - `--ui-stream`: auto-start streaming once the UI is ready;
+//! - `--config <path>`: explicit settings file override;
 //! - `--version` / `-V`;
 //! - `--help` / `-h`.
 
@@ -24,6 +33,7 @@
 #![allow(unsafe_code)]
 
 use std::ffi::OsString;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -31,6 +41,8 @@ use std::time::Duration;
 
 use dx_core::log::{Level, LogOptions, Logger};
 use dx_core::paths::{program_dir, PathEnvironment, PathResolver};
+use dx_core::GuiOptions;
+use dx_engine::app::{AutostartSyncReason, GuiBackend};
 use dx_engine::engine::Engine;
 use dx_engine::instance::InstanceGuard;
 use dx_engine::server::{EngineServer, EngineServerConfig};
@@ -43,13 +55,21 @@ const HELP: &str = "\
 DroidExtend Engine
 
 USAGE:
-    dx-engine [OPTIONS]
+    dx-engine --engine [OPTIONS]
+    dx-engine <command> [OPTIONS]
 
 OPTIONS:
+    --engine             Run the Engine daemon
     --pipe <name>        Explicit IPC pipe name (default: per-user default pipe)
     --data-dir <path>    Data directory (settings.json, logs); created if missing
+    --ui-exe <path>      UI executable used for notifications and autostart
+    --ui-stream          Start streaming automatically once ready
+    --config <path>      Settings file path override
     -V, --version        Print the Engine version and exit
     -h, --help           Print this help and exit
+
+CLI commands (device, proto, session, display, media, input, tools) are
+forwarded by the UI launcher and run in this process.
 ";
 
 /// Parsed command line.
@@ -57,12 +77,62 @@ OPTIONS:
 struct Arguments {
     pipe: Option<String>,
     data_dir: Option<PathBuf>,
+    ui_exe: Option<PathBuf>,
+    ui_stream: bool,
+    config: Option<PathBuf>,
     help: bool,
     version: bool,
 }
 
 fn main() -> ExitCode {
-    ExitCode::from(run(std::env::args_os().skip(1)))
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if is_engine_invocation(&args) {
+        ExitCode::from(run(args))
+    } else {
+        run_cli(&args)
+    }
+}
+
+/// True when the arguments ask for the Engine daemon rather than a CLI command.
+///
+/// The UI launcher always passes `--pipe`; `--engine` is an explicit alias for
+/// tests and manual runs.
+fn is_engine_invocation(args: &[OsString]) -> bool {
+    args.iter().any(|arg| {
+        let text = arg.to_string_lossy();
+        text == "--pipe" || text.starts_with("--pipe=") || text == "--engine"
+    })
+}
+
+/// Runs a CLI command in this process and prints its buffered output.
+fn run_cli(args: &[OsString]) -> ExitCode {
+    #[cfg(all(windows, not(debug_assertions)))]
+    let _ = dx_core::win::attach_parent_console();
+    let run = dx_engine::cli::run_os(args);
+    write_stream(run.stdout.as_bytes(), false);
+    write_stream(run.stderr.as_bytes(), true);
+    ExitCode::from(run.code)
+}
+
+fn write_stream(data: &[u8], is_err: bool) {
+    if data.is_empty() {
+        return;
+    }
+    let ok = if is_err {
+        let mut stderr = std::io::stderr().lock();
+        stderr.write_all(data).is_ok() && stderr.flush().is_ok()
+    } else {
+        let mut stdout = std::io::stdout().lock();
+        stdout.write_all(data).is_ok() && stdout.flush().is_ok()
+    };
+    #[cfg(all(windows, not(debug_assertions)))]
+    {
+        if !ok {
+            let _ = dx_core::win::write_console(data, is_err);
+        }
+    }
+    #[cfg(not(all(windows, not(debug_assertions))))]
+    let _ = ok;
 }
 
 fn run<I>(args: I) -> u8
@@ -123,6 +193,30 @@ where
     logs.info(&format!(
         "engine services ready; data dir {}",
         resolver.data_dir().display()
+    ));
+
+    // 3b. Attach the UI application layer. The Engine owns the state; the UI
+    // process only hosts the window and forwards bridge calls over IPC.
+    if let Some(exe) = &args.ui_exe {
+        dx_engine::app::set_ui_exe(exe.clone());
+        engine.set_ui_exe(exe.clone());
+    }
+    let gui_options = GuiOptions {
+        minimized: false,
+        stream: args.ui_stream,
+        data_dir: None,
+        config_path: args.config.clone(),
+    };
+    let mut app = GuiBackend::new(resolver.clone(), &gui_options, false);
+    if let Some(path) = &args.config {
+        app.use_settings_file(path.clone());
+    }
+    app.start_background();
+    app.sync_autostart(AutostartSyncReason::Startup);
+    engine.attach_app(app);
+    logs.info(&format!(
+        "ui backend attached; ui exe {}",
+        engine.ui_exe().display()
     ));
 
     // 4. IPC server.
@@ -230,6 +324,10 @@ where
             parsed.help = true;
         } else if text == "-V" || text == "--version" {
             parsed.version = true;
+        } else if text == "--engine" {
+            // Mode marker only; `--pipe` selects the daemon as well.
+        } else if text == "--ui-stream" {
+            parsed.ui_stream = true;
         } else if text == "--pipe" {
             let value = iter
                 .next()
@@ -257,6 +355,32 @@ where
                 return Err("--data-dir requires a value".to_string());
             }
             parsed.data_dir = Some(PathBuf::from(value));
+        } else if text == "--ui-exe" {
+            let value = iter
+                .next()
+                .ok_or_else(|| "--ui-exe requires a value".to_string())?;
+            if value.is_empty() {
+                return Err("--ui-exe requires a value".to_string());
+            }
+            parsed.ui_exe = Some(PathBuf::from(value));
+        } else if let Some(value) = text.strip_prefix("--ui-exe=") {
+            if value.is_empty() {
+                return Err("--ui-exe requires a value".to_string());
+            }
+            parsed.ui_exe = Some(PathBuf::from(value));
+        } else if text == "--config" {
+            let value = iter
+                .next()
+                .ok_or_else(|| "--config requires a value".to_string())?;
+            if value.is_empty() {
+                return Err("--config requires a value".to_string());
+            }
+            parsed.config = Some(PathBuf::from(value));
+        } else if let Some(value) = text.strip_prefix("--config=") {
+            if value.is_empty() {
+                return Err("--config requires a value".to_string());
+            }
+            parsed.config = Some(PathBuf::from(value));
         } else {
             return Err(format!("unknown argument: {text}"));
         }
@@ -292,6 +416,36 @@ mod tests {
     }
 
     #[test]
+    fn parses_ui_options() {
+        let parsed = parse_args(args(&[
+            "--engine",
+            "--ui-stream",
+            "--ui-exe",
+            "C:\\Apps\\DroidExtend.exe",
+            "--config",
+            "C:\\d\\settings.json",
+        ]))
+        .expect("parse");
+        assert!(parsed.ui_stream);
+        assert_eq!(
+            parsed.ui_exe,
+            Some(PathBuf::from("C:\\Apps\\DroidExtend.exe"))
+        );
+        assert_eq!(parsed.config, Some(PathBuf::from("C:\\d\\settings.json")));
+
+        let parsed = parse_args(args(&[
+            "--ui-exe=C:\\Apps\\DroidExtend.exe",
+            "--config=C:\\d\\settings.json",
+        ]))
+        .expect("parse");
+        assert_eq!(
+            parsed.ui_exe,
+            Some(PathBuf::from("C:\\Apps\\DroidExtend.exe"))
+        );
+        assert_eq!(parsed.config, Some(PathBuf::from("C:\\d\\settings.json")));
+    }
+
+    #[test]
     fn parses_help_and_version() {
         assert!(parse_args(args(&["--help"])).expect("parse").help);
         assert!(parse_args(args(&["-h"])).expect("parse").help);
@@ -306,6 +460,21 @@ mod tests {
         assert!(parse_args(args(&["--pipe="])).is_err());
         assert!(parse_args(args(&["--data-dir"])).is_err());
         assert!(parse_args(args(&["--data-dir="])).is_err());
+        assert!(parse_args(args(&["--ui-exe"])).is_err());
+        assert!(parse_args(args(&["--ui-exe="])).is_err());
+        assert!(parse_args(args(&["--config"])).is_err());
+        assert!(parse_args(args(&["--config="])).is_err());
+    }
+
+    #[test]
+    fn engine_mode_is_selected_by_pipe_or_engine_flag() {
+        assert!(is_engine_invocation(&args(&["--pipe", "x"])));
+        assert!(is_engine_invocation(&args(&["--pipe=x"])));
+        assert!(is_engine_invocation(&args(&["--engine"])));
+        assert!(!is_engine_invocation(&args(&[])));
+        assert!(!is_engine_invocation(&args(&["--help"])));
+        assert!(!is_engine_invocation(&args(&["device", "list"])));
+        assert!(!is_engine_invocation(&args(&["--data-dir", "C:\\d"])));
     }
 
     #[test]

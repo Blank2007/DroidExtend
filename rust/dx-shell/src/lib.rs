@@ -4,21 +4,25 @@
 //! the `dx://localhost` asset protocol, the compatibility shim that maps the
 //! page's `window.pywebview.api` calls onto the IPC bridge, the close/exit
 //! state machine, the tray icon, the single-instance guard and the Windows
-//! session (power-off) hooks. Everything that does not require a real window
-//! lives in pure modules (`bridge`, `close`, `theme`, `assets`) and is covered
-//! by headless contract tests.
+//! session (power-off) hooks. The transport-independent bridge pieces
+//! (`bridge`, `close`, `theme`) live in `dx-core` and are re-exported here so
+//! existing callers keep working. Stage 5 of the dual-process split adds
+//! [`remote`], the Engine-backed host used when the window talks to a separate
+//! Engine process over `dx-ipc` instead of an in-process backend.
 
 #![allow(clippy::too_many_lines)]
 
-pub mod assets;
-pub mod bridge;
-pub mod close;
-pub mod theme;
+pub use dx_core::bridge;
+pub use dx_core::close;
+pub use dx_core::theme;
 
+pub mod assets;
 #[cfg(windows)]
 pub mod gui;
 #[cfg(windows)]
 pub mod icon;
+#[cfg(windows)]
+pub mod remote;
 #[cfg(windows)]
 pub mod single;
 #[cfg(windows)]
@@ -29,15 +33,17 @@ pub mod winhook;
 pub use bridge::{
     ActName, ActOutcome, ActReply, Appearance, BridgeError, CloseAction, HostBackend, OpenDirKind,
     Request, ShutdownReason, ThemePreference, UiEvent, WindowGeometry, ACT_NAMES, E_BAD_ARGS,
-    E_BAD_JSON, E_BUSY, E_CANCELLED, E_FORBIDDEN, E_INTERNAL, E_IO, E_UNIMPLEMENTED, E_UNKNOWN_ACT,
-    E_UNKNOWN_METHOD, MAX_PAYLOAD_BYTES, SET_FIELD_NAMES,
+    E_BAD_JSON, E_BUSY, E_CANCELLED, E_ENGINE, E_FORBIDDEN, E_INTERNAL, E_IO, E_UNIMPLEMENTED,
+    E_UNKNOWN_ACT, E_UNKNOWN_METHOD, MAX_PAYLOAD_BYTES, SET_FIELD_NAMES,
 };
 pub use close::{CloseDecision, CloseMachine, CloseState, DEFAULT_ASK_TIMEOUT_MS};
+pub use dx_core::GuiOptions;
+#[cfg(windows)]
+pub use remote::{EngineLink, EngineState};
 #[cfg(windows)]
 pub use tray::{show_balloon, show_transient_balloon};
 
 use std::fmt;
-use std::path::PathBuf;
 
 /// Stage number owned by this crate.
 pub const STAGE: u32 = 7;
@@ -53,19 +59,6 @@ pub const WINDOW_TITLE: &str = "DroidExtend";
 pub const DEFAULT_WINDOW_SIZE: (f64, f64) = (1000.0, 640.0);
 /// Minimum logical inner size `(width, height)`.
 pub const MIN_WINDOW_SIZE: (f64, f64) = (880.0, 600.0);
-
-/// Options for launching the native shell.
-#[derive(Debug, Clone, Default)]
-pub struct GuiOptions {
-    /// Start hidden in the tray (autostart with stream).
-    pub minimized: bool,
-    /// Start streaming immediately once the session is ready.
-    pub stream: bool,
-    /// WebView2 user-data directory. `None` uses the wry default.
-    pub data_dir: Option<PathBuf>,
-    /// Configuration file path, stored for diagnostics only.
-    pub config_path: Option<PathBuf>,
-}
 
 /// Shell startup / runtime failure.
 #[derive(Debug)]
@@ -110,6 +103,20 @@ impl From<std::io::Error> for ShellError {
 #[cfg(windows)]
 pub fn run_gui(options: GuiOptions, backend: Box<dyn HostBackend>) -> Result<i32, ShellError> {
     gui::run(options, backend)
+}
+
+/// Runs the native shell against a separate Engine process over IPC.
+///
+/// This is the stage 5 entry used by the real `DroidExtend.exe gui` launcher:
+/// the page, the bridge acts and the shutdown flow all travel through
+/// [`EngineLink`]; the shell only keeps the window, tray, theme and close
+/// state machine.
+#[cfg(windows)]
+pub fn run_gui_remote(
+    options: GuiOptions,
+    link: std::sync::Arc<EngineLink>,
+) -> Result<i32, ShellError> {
+    gui::run_remote(options, link)
 }
 
 /// Non-Windows stub: the GUI host requires Win32 and WebView2.

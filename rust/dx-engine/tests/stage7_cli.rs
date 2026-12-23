@@ -1,6 +1,6 @@
 //! Stage 7 CLI and GUI backend contract tests (headless).
 //!
-//! Every case drives dx_app::cli::gui::GuiBackend with headless = true, so no
+//! Every case drives dx_engine::app::GuiBackend with headless = true, so no
 //! window, tray, registry or schtasks operation is ever started; the update and
 //! diagnostic-tool acts only run read-only probes (or fail cleanly) and never
 //! open a browser or Explorer window.
@@ -8,25 +8,20 @@
 //! application backend honours every act, the settings form, the docs, the
 //! guards, the geometry persistence and the shutdown clean-up.
 
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-use dx_app::cli;
-use dx_app::cli::gui::{
-    format_geometry, gui_usage_text, parse_geometry, parse_gui_args, run_gui_cli, GuiBackend,
-    APP_DATE,
+use dx_core::bridge::dispatch_act;
+use dx_core::bridge::{
+    ActName, ActReply, CloseAction, GuiOptions, HostBackend, OpenDirKind, ShutdownReason, UiEvent,
+    WindowGeometry, ACT_NAMES,
 };
 use dx_core::paths::{PathEnvironment, PathResolver};
 use dx_core::serde_json::{json, Value};
 use dx_core::settings::Settings;
-use dx_shell::bridge::dispatch_act;
-use dx_shell::{
-    ActName, ActReply, CloseAction, GuiOptions, HostBackend, OpenDirKind, ShutdownReason, UiEvent,
-    WindowGeometry, ACT_NAMES,
-};
+use dx_engine::app::{format_geometry, parse_geometry, GuiBackend, APP_DATE};
 
 static TEMP_COUNTER: AtomicU32 = AtomicU32::new(0);
 
@@ -119,10 +114,6 @@ fn set_language(backend: &mut GuiBackend, language: &str) {
         ),
         json!(true)
     );
-}
-
-fn os(tokens: &[&str]) -> Vec<OsString> {
-    tokens.iter().map(OsString::from).collect()
 }
 
 /// Polls the log ring until a line contains `needle`; returns all lines.
@@ -1700,80 +1691,5 @@ fn shell_log_is_routed_to_the_log_ring() {
 }
 
 // ----------------------------------------------------------------------------
-// command line parsing
+// GUI launcher CLI parsing lives in dx-app (tests/launcher.rs)
 // ----------------------------------------------------------------------------
-
-#[test]
-fn gui_cli_parses_flags_and_reports_errors() {
-    let parsed = parse_gui_args(&os(&["--minimized", "--stream"])).unwrap();
-    assert!(parsed.minimized && parsed.stream && !parsed.help && !parsed.no_elevate);
-    let parsed = parse_gui_args(&os(&["--no-elevate"])).unwrap();
-    assert!(parsed.no_elevate && !parsed.minimized && !parsed.stream);
-    let parsed = parse_gui_args(&os(&["--help"])).unwrap();
-    assert!(parsed.help);
-    let parsed = parse_gui_args(&os(&["-h"])).unwrap();
-    assert!(parsed.help);
-    let parsed = parse_gui_args(&os(&["--data-dir", "D:\\x", "--config", "c.json"])).unwrap();
-    assert_eq!(parsed.data_dir, Some(PathBuf::from("D:\\x")));
-    assert_eq!(parsed.config, Some(PathBuf::from("c.json")));
-    let parsed = parse_gui_args(&os(&["--data-dir=abc", "--config=def.json"])).unwrap();
-    assert_eq!(parsed.data_dir, Some(PathBuf::from("abc")));
-    assert_eq!(parsed.config, Some(PathBuf::from("def.json")));
-
-    let err = parse_gui_args(&os(&["--bogus"])).unwrap_err();
-    assert!(err.contains("unknown option"), "{err}");
-    let err = parse_gui_args(&os(&["--data-dir"])).unwrap_err();
-    assert!(err.contains("requires a value"), "{err}");
-    let err = parse_gui_args(&os(&["stray"])).unwrap_err();
-    assert!(err.contains("unexpected argument"), "{err}");
-    assert!(parse_gui_args(&[]).unwrap() == Default::default());
-}
-
-#[test]
-fn gui_help_and_dispatch_through_the_cli() {
-    let usage = gui_usage_text();
-    for needle in [
-        "dx-app gui",
-        "--minimized",
-        "--stream",
-        "--no-elevate",
-        "--help",
-        "--data-dir",
-        "--config",
-    ] {
-        assert!(usage.contains(needle), "usage misses {needle}: {usage}");
-    }
-    let run = run_gui_cli(&["gui".into(), "--help".into()]);
-    assert_eq!(run.code, 0);
-    assert_eq!(run.stdout, usage);
-    assert!(run.stderr.is_empty());
-
-    let run = run_gui_cli(&["gui".into(), "--nope".into()]);
-    assert_eq!(run.code, 2);
-    assert!(run.stderr.contains("unknown option"), "{}", run.stderr);
-    assert!(run.stderr.contains("dx-app gui"));
-
-    let run = run_gui_cli(&["gui".into(), "--data-dir".into()]);
-    assert_eq!(run.code, 2);
-    assert!(run.stderr.contains("requires a value"));
-
-    let run = cli::run(&["gui".into(), "--help".into()]);
-    assert_eq!(run.code, 0);
-    assert!(run.stdout.contains("dx-app gui"));
-    let run = cli::run(&["help".into(), "gui".into()]);
-    assert_eq!(run.code, 0);
-    assert_eq!(run.stdout, usage);
-    let run = cli::run(&[
-        "gui".into(),
-        "--data-dir".into(),
-        "D:\\x".into(),
-        "--help".into(),
-    ]);
-    assert_eq!(run.code, 0);
-    assert_eq!(run.stdout, usage);
-
-    assert!(cli::usage_text().contains("dx-app gui"));
-    assert!(
-        cli::usage_text().contains("help device | proto | session | display | media | input | gui")
-    );
-}

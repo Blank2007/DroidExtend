@@ -112,6 +112,7 @@
 | [86](#86-stage-19-follow-up-announcements-read-on-open-auto-popup-and-windows-notification) | Stage 19 follow-up: announcements read on open, auto popup and Windows notification | |
 | [87](#87-stage-19-follow-up-release-332-repository-announcements-stable) | Stage 19 follow-up: release 3.3.2 (repository announcements stable) | |
 | [88](#88-stage-4-engine-process-entry-and-service-layer-dx-engine) | Stage 4: Engine process entry and service layer (dx-engine) | |
+| [89](#89-stage-5-ui-process-and-bridge-rework) | Stage 5: UI process and Bridge rework | |
 
 ---
 
@@ -7107,6 +7108,29 @@ Stage 4 of the dual-process split: the standalone Engine entry, the service laye
 
 - 8 real named-pipe integration tests in `tests/pipe.rs` (handshake↔snapshot↔settings round trip, event push with monotonic seq, first request must be hello, duplicate hello rejected, incompatible major rejected and disconnected, Draining replies busy, calls after close return Disconnected, real `dx-engine.exe` child starts→handshakes→`logs_get`→shutdown→exit 0→log check).
 - `cargo test -p dx-engine` green (lib 15 + main 6 + pipe 8 + doctest 1); `cargo fmt --all -- --check` and `cargo clippy -p dx-engine --all-targets --offline -- -D warnings` pass; `cargo test --offline --workspace` green (49 test targets all ok / 1631 passed / 0 failed / 4 ignored).
+- Still unreleased (after 3.3.2), pushed to `main`.
+
+## 89. Stage 5: UI process and Bridge rework
+
+Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives the Engine over a named-pipe IPC, the business orchestration and command line move into `dx-engine`, and `dx-app` shrinks to the launcher; JS bridge command names and parameter/return structures stay unchanged. After stage 5 we stop at the user's request and do not enter stage 6.
+
+### 89.1 Module moves and dependencies
+
+- `rust/dx-app` is rewritten as the UI launcher: `src/main.rs`, `src/lib.rs`, `src/cli/mod.rs` (`Invocation::{Gui,Notify,FixDisplay,Forward}`, `classify_for_exe`, `run_os`, `fix_display_gate`), `src/cli/gui.rs` (argument parsing, single instance, elevation gate, `EngineLink::start`, `dx_shell::run_gui_remote`), `src/cli/forward.rs` (locate the Engine, forward with inherited stdio, pass the exit code through), `src/cli/notify.rs` (hidden `notify` subcommand kept); its dependencies are only `dx-core` and `dx-shell`.
+- `rust/dx-engine` receives `src/app.rs` (the `GuiBackend` from the former `gui.rs`) and `src/cli/**` (the former `dx-app` command line and `tools`); `main.rs` becomes a two-mode entry: with `--pipe`/`--engine` it runs the daemon (log → single instance → `Engine` → `GuiBackend` → `use_settings_file`/`sync_autostart`/`attach_app` → `EngineServer::bind_with` → `mark_ready` → `server.run`), otherwise `dx_engine::cli::run_os`; `lib.rs` exports `app` and `cli`. `dx-app/tests/{stage3_cli,stage4_cli,stage5_gap03_cli,stage7_cli}.rs` move to `dx-engine/tests/`.
+- `rust/dx-shell` gains `src/remote.rs`: `EngineState` (starting/connected/disconnected/reconnecting/incompatible with labels and dots), `EngineLaunch` (pipe name, Engine path, `build_engine_args` producing `--pipe/--ui-exe/--ui-stream/--data-dir/--config`), `EngineLink` (worker thread, `LinkCache` snapshot cache, submitting `act`/`logs`, event reading, backoff reconnect, taking over a running Engine or spawning a fresh one, waiting for the child process after `ui_shutdown`), `RemoteBackend`; `gui.rs` becomes `run_with(options, backend, remote)` and adds `run_remote`, `drain_remote` (the tao event proxy posts the worker's `__dxResolve`/theme/quit back to the UI thread) and the remote branch of `handle_ipc`; dependencies become `dx-core`, `dx-ipc`, `dx-engine-protocol`, `serde_json` (`dx-session`, `dx-update` removed); the `web/` front end is unchanged and the existing status bar already consumes the injected `statText`/`dot`/`note` (offline it shows "正在启动引擎… / 引擎未启动 / 正在重连引擎… / 引擎版本不兼容").
+- `rust/dx-engine/src/engine.rs` gains `ui_snapshot`/`ui_logs`/`ui_act`/`ui_event`/`ui_geometry`/`ui_boot`/`ui_shutdown` handlers (`ui_act` goes through `dx_core::bridge::dispatch_act` returning `{result, theme_changed, quit, dark, close_action}`), `tick()` checking `wants_quit`, and `ui_connected`/`ui_disconnected` (30 s offline grace); `server.rs` calls `tick()` before accept, `ui_connected()` after a successful hello and `ui_disconnected()` when the connection ends. `dx-core::win` provides `message_box`/`is_admin`/`shell_open`/`spawn_notify_helper_for` etc. for the moved code.
+
+### 89.2 Protocol additions (ENGINE_PROTOCOL 32→39 / 15→17 / 10→11)
+
+- Requests: `ui_snapshot`, `ui_logs{since}`, `ui_act{name, payload}`, `ui_event{event, payload}`, `ui_geometry{geometry}`, `ui_boot`, `ui_shutdown{reason: quit|power_off}`; responses: `ui(UiReply{value})`, `ui_boot(UiBootReply{dark, close_action, geometry, lang, version, pid})`; event: `ui(UiEvent{kind, data})` (`theme_changed`/`quit`/`hidden_to_tray`/`shown`/`max_changed`). `docs/ENGINE_PROTOCOL.md` and `.en.md` sync the catalog counts, UI table rows and DTO rows, and add item 6 to the differences record.
+
+### 89.3 Docs and verification
+
+- New stage report `docs/STAGE25_UI_BRIDGE.md` + `.en.md`; the progress sentence in `README.md` / `README.en.md` gains the stage 5 report link.
+- Tests: `dx-app/tests/launcher.rs` 6 (classification, forwarded arguments, Engine lookup, pipe-name override, GUI arguments, elevation gate), `dx-app/tests/link.rs` 3 (real child process + named pipe: missing Engine → Disconnected and the "引擎未启动" hint; Engine killed with `taskkill /F` → Reconnecting → a fresh Engine completes the handshake within 30 s with a new PID; a running Engine is taken over by the new UI → `engine_pid` equals the old PID, the log bridge returns a `__dxResolve` payload and the old process is gone after shutdown), `dx-engine` unit tests (UI requests and bridge mapping), `dx-shell` remote unit tests.
+- Gates: `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` exit 0; `cargo test --offline --workspace` → **51 suites / 1658 passed / 0 failed / 4 ignored**; `cargo run --offline -p xtask -- check` → PASS; `verify-version` → `PASS (3.3.2, versionCode 86, 27 literals checked)`.
+- Note: under parallel load `dx-update`'s `install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up` timed out once (40 s, it compiles a mock installer); re-run alone 3 times it passed in about 4 s each and the following `xtask check` passed — recorded as a flake under parallel load.
 - Still unreleased (after 3.3.2), pushed to `main`.
 
 ---

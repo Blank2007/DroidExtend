@@ -32,6 +32,25 @@ pub const E_BUSY: &str = "E_BUSY";
 pub const E_CANCELLED: &str = "E_CANCELLED";
 /// Error code: unexpected internal failure.
 pub const E_INTERNAL: &str = "E_INTERNAL";
+/// Error code: the Engine process is unavailable, busy or rejected the call
+/// (used by Engine-backed hosts when the IPC link is down or out of sync).
+pub const E_ENGINE: &str = "E_ENGINE";
+
+/// Options for launching the native window shell.
+///
+/// Shared by the UI launcher and the Engine-side host backend so the window
+/// geometry and start mode come from one type.
+#[derive(Debug, Clone, Default)]
+pub struct GuiOptions {
+    /// Start hidden in the tray (autostart with stream).
+    pub minimized: bool,
+    /// Start streaming immediately once the session is ready.
+    pub stream: bool,
+    /// WebView2 user-data directory. `None` uses the wry default.
+    pub data_dir: Option<PathBuf>,
+    /// Configuration file path, stored for diagnostics only.
+    pub config_path: Option<PathBuf>,
+}
 
 /// The 30 frozen act names (order follows `host/webui/bridge.py`, plus the
 /// two repository-announcement acts appended afterwards).

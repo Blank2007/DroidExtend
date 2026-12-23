@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 use dx_device::adb::Adb;
 use dx_device::transport::CancelToken;
 
+use crate::app::Ctx;
+
 #[cfg(windows)]
 use std::os::windows::io::RawSocket;
 #[cfg(windows)]
@@ -1645,10 +1647,8 @@ pub fn install_usb_driver(root: &Path) -> Result<String, String> {
 // ---------------------------------------------------------------------------
 
 fn open_path(target: &str) {
-    let _ = crate::win::shell_open(target);
+    let _ = dx_core::win::shell_open(target);
 }
-
-use super::gui::Ctx;
 
 /// Cursor drawing diagnostics (`cursorCheck` button).
 ///
