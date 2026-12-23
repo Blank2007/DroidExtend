@@ -23,6 +23,7 @@
 //! when set.  Downloads never follow redirects inside WinHTTP: each `Location` header
 //! is resolved and allowlist-checked in Rust before the next hop is requested.
 
+pub mod announce;
 mod http;
 mod install;
 #[cfg(test)]

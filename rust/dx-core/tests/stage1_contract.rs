@@ -216,7 +216,7 @@ fn crate_metadata_identifies_stage1_version() {
 #[test]
 fn frozen_key_tables_match_contract() {
     assert_eq!(FROZEN_KEYS.len(), 44);
-    assert_eq!(KNOWN_KEYS.len(), 49);
+    assert_eq!(KNOWN_KEYS.len(), 50);
     assert_eq!(SESSION_ONLY_KEYS.len(), 4);
     let frozen: BTreeSet<&str> = FROZEN_KEYS.iter().copied().collect();
     assert_eq!(frozen.len(), 44, "FROZEN_KEYS must not contain duplicates");
@@ -269,7 +269,7 @@ fn frozen_key_tables_match_contract() {
     let frozen_strings: BTreeSet<String> = frozen.iter().map(|key| (*key).to_string()).collect();
     assert_eq!(frozen_strings, expected_frozen);
     let known: BTreeSet<&str> = KNOWN_KEYS.iter().copied().collect();
-    assert_eq!(known.len(), 49, "KNOWN_KEYS must not contain duplicates");
+    assert_eq!(known.len(), 50, "KNOWN_KEYS must not contain duplicates");
     assert!(known.contains("schema_version"));
     assert!(known.contains("theme"));
     assert!(known.contains("auto_extra"));
@@ -293,7 +293,7 @@ fn frozen_key_tables_match_contract() {
     }
     assert_eq!(KNOWN_KEYS[0], "schema_version");
     assert_eq!(FROZEN_KEYS.len(), 44);
-    assert_eq!(KNOWN_KEYS.len(), 49);
+    assert_eq!(KNOWN_KEYS.len(), 50);
     assert_eq!(
         SESSION_ONLY_KEYS,
         ["spatial_aq", "gop", "monitor", "auto_launch"]
@@ -312,7 +312,7 @@ fn defaults_cover_all_known_keys_and_frozen_values() {
     assert!(defaults.extra.is_empty());
     let value = defaults.to_value();
     let map = value.as_object().expect("to_value returns an object");
-    assert_eq!(map.len(), 49);
+    assert_eq!(map.len(), 50);
     for key in KNOWN_KEYS {
         assert!(map.contains_key(key), "missing known key {key}");
     }
@@ -334,6 +334,7 @@ fn defaults_cover_all_known_keys_and_frozen_values() {
         "touch": true,
         "check_updates": true,
         "check_prerelease": false,
+        "check_announcements": true,
         "tray_on_close": true,
         "autostart": false,
         "delete_installer": true,
@@ -440,7 +441,7 @@ fn parse_fixture_legacy_file() {
     let value = parsed.settings.to_value();
     let actual = value.as_object().expect("object");
     let expected_map = expected.as_object().expect("object");
-    assert_eq!(actual.len(), 49);
+    assert_eq!(actual.len(), 50);
     for key in FROZEN_KEYS {
         assert_eq!(actual.get(key), expected_map.get(key), "mismatch for {key}");
     }
@@ -1115,7 +1116,7 @@ fn unknown_keys_are_preserved_verbatim() {
     }
     let value = p.settings.to_value();
     let map = value.as_object().expect("object");
-    assert_eq!(map.len(), 49 + expected_keys.len());
+    assert_eq!(map.len(), 50 + expected_keys.len());
     for key in &expected_keys {
         assert_eq!(map.get(key), source.get(key), "serialized value for {key}");
     }
@@ -1144,7 +1145,7 @@ fn unknown_keys_are_preserved_verbatim() {
     assert_eq!(map.get("width"), Some(&json!(1024)));
     assert_eq!(map.get("theme"), Some(&json!("auto")));
     assert_eq!(map.get("custom"), Some(&json!(5)));
-    assert_eq!(map.len(), 50);
+    assert_eq!(map.len(), 51);
     // Unknown keys survive a save/load round trip on disk.
     let temp = TempDir::new("unknown-roundtrip");
     let path = temp.join("settings.json");

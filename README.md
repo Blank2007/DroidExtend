@@ -35,6 +35,10 @@ Windows 10 / 11（x64）；Android 5.0 及以上。
 
 完整说明见应用内 `≡ → 使用说明`。
 
+## 公告
+
+应用会从本仓库 `main` 分支的 [announcements.json](announcements.json) 拉取公告，在首页「公告」按钮（未读有红点）查看；自动检查可在 `≡ → 设置 → 关于` 关闭。发布公告只需编辑该文件并推送到 `main`，无需发布新版本。
+
 ## 从源码构建
 
 需要 Rust 1.100.1（见 `rust/rust-toolchain.toml`）。在 `rust/` 目录执行：

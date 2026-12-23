@@ -163,7 +163,7 @@ let pumpInFlight = null;
 let pumpAgain = false;
 async function pumpOnce() {
   const snap = await call("snapshot");
-  if (snap && !snap.error) { S.snap = snap; renderMain(snap); offerUpdate(snap.update); offerAsk(snap.ask); pumpUpd(snap); }
+  if (snap && !snap.error) { S.snap = snap; renderMain(snap); offerUpdate(snap.update); offerAsk(snap.ask); pumpUpd(snap); pumpAnn(snap); }
   if (S.snap) {
     const lines = await call("logs", S.seq);
     if (lines && lines.length) {
@@ -609,6 +609,29 @@ function renderManual(box, f) {
   box.appendChild(s2);
 }
 function renderAbout(box, f) {
+  const ann = (S.snap && S.snap.announcements) || null;
+  const annItems = (ann && ann.active) || [];
+  const s0 = section("公告");
+  if (!ann || !ann.enabled) {
+    s0.appendChild(line("", el("div", "note", "公告检查已关闭，可在下方「版本」里重新开启。")));
+  } else if (!annItems.length) {
+    s0.appendChild(line("", el("div", "note", annMeta(ann) + " · 暂无公告。")));
+  } else {
+    const list = el("div", "annabout");
+    for (const it of annItems) {
+      const row = el("div", "annrow" + (it.read ? "" : " unread"));
+      row.appendChild(el("span", "annttl", (it.pinned ? "【置顶】" : "") + (it.title || "")));
+      row.appendChild(el("span", "anndate", it.publishedAt || ""));
+      list.appendChild(row);
+    }
+    s0.appendChild(line("", list));
+  }
+  const b0 = el("div", "btns");
+  const openAnn = el("button", "btn ghost", "查看公告");
+  openAnn.onclick = () => openAnnouncements();
+  b0.appendChild(openAnn);
+  s0.appendChild(line("", b0));
+  box.appendChild(s0);
   const s1 = section("版本");
   s1.appendChild(line("程序", "DroidExtend " + ((S.snap && S.snap.version) || "")));
   s1.appendChild(line("手机端", "随程序一起分发，连接时自动安装"));
@@ -642,6 +665,7 @@ function renderAbout(box, f) {
   s1.appendChild(line("", b1));
   s1.appendChild(line("", check("checkUpdates", f.checkUpdates, "启动时自动检查新版本")));
   s1.appendChild(line("", check("checkPrerelease", f.checkPrerelease, "测试版也算上")));
+  s1.appendChild(line("", check("checkAnnouncements", f.checkAnnouncements, "启动时自动检查公告")));
   box.appendChild(s1);
   const s2 = section("第三方组件");
   s2.appendChild(line("许可", el("div", "note",
@@ -733,6 +757,7 @@ function initApp() {
   $("#btnDone").onclick = () => showView("main");
   $("#btnStart").onclick = () => call("act", "start");
   $("#btnStop").onclick = () => call("act", "stop");
+  $("#btnAnn").onclick = () => openAnnouncements();
   for (const b of $$(".lact")) {
     b.onclick = async () => {
       const a = b.dataset.act;
@@ -1078,6 +1103,167 @@ function offerAsk(a) {
   if (yes.focus) yes.focus();
 }
 
+/* --------------------------------------------------------- announcements */
+/* Repository announcements: the host fetches announcements.json from GitHub
+   and hands the visible entries over in snap.announcements.  The title bar
+   carries a button with a red dot while anything is unseen; opening the
+   reader marks the visible entries read, and "刷新公告" asks the host to fetch
+   again.  The About page shows the same list in its own section. */
+let annModal = null;        // { wrap, meta, list, refresh } while the reader is open
+let annReadSent = "";       // "id@fetchedAt" markers already asked to mark read
+let annPending = false;     // a manual check was started and is being waited on
+let annSig = "";            // last list/status signature for the About page
+
+const ANN_LEVEL = { info: "", important: "重要", warning: "注意" };
+
+function annDate(unix) {
+  if (!unix) return "";
+  try { return new Date(unix * 1000).toLocaleString(); } catch (e) { return ""; }
+}
+
+function annMeta(a) {
+  if (!a) return "";
+  if (a.busy) return "正在检查公告…";
+  if (a.lastError) return "上次检查失败：" + a.lastError;
+  if (!a.lastCheck) return "尚未检查";
+  return "上次检查：" + annDate(a.lastCheck);
+}
+
+function renderAnnDot(a) {
+  const dot = $("#annDot");
+  if (dot) dot.classList.toggle("hidden", !(a && a.unseen > 0));
+}
+
+function annItemEl(it) {
+  const d = el("div", "annitem" + (it.read ? "" : " unread"));
+  const h = el("div", "annhead");
+  if (it.pinned) h.appendChild(el("span", "anntag pin", "置顶"));
+  if (it.level && it.level !== "info") h.appendChild(el("span", "anntag " + it.level, ANN_LEVEL[it.level] || it.level));
+  if (!it.read) h.appendChild(el("span", "anntag new", "未读"));
+  h.appendChild(el("span", "annttl", it.title || ""));
+  d.appendChild(h);
+  if (it.publishedAt) d.appendChild(el("div", "anndate", "发布于 " + it.publishedAt));
+  const body = el("div", "annbody");
+  body.textContent = it.body || "";
+  d.appendChild(body);
+  const acts = el("div", "annacts");
+  if (it.link) {
+    const go = el("button", "btn ghost", it.linkText || "查看详情");
+    go.onclick = () => call("act", "open_url", { url: it.link });
+    acts.appendChild(go);
+  }
+  if (it.dismissible) {
+    const dis = el("button", "btn ghost", "关闭这条");
+    dis.onclick = async () => {
+      if (dis.disabled) return;
+      dis.disabled = true;
+      let r = null;
+      try { r = await call("act", "dismissAnnouncement", { id: it.id }); } catch (e) { r = null; }
+      if (r === true) { await pump(); return; }
+      dis.disabled = false;
+      toast("没能关闭公告：" + failReason(r, "宿主没有接受请求") + "。");
+    };
+    acts.appendChild(dis);
+  }
+  if (acts.children.length) d.appendChild(acts);
+  return d;
+}
+
+function closeAnnouncements() {
+  if (annModal) { annModal.wrap.remove(); annModal = null; }
+}
+
+function renderAnnModal(a) {
+  if (!annModal) return;
+  const { meta, list, refresh } = annModal;
+  meta.textContent = annMeta(a) + (a && !a.enabled ? "（公告检查已在设置中关闭）" : "");
+  meta.classList.toggle("err", !!(a && a.lastError && !a.busy));
+  const busy = !!(a && a.busy);
+  refresh.disabled = busy;
+  refresh.classList.toggle("busy", busy);
+  list.innerHTML = "";
+  const items = (a && a.active) || [];
+  if (!items.length) {
+    list.appendChild(el("div", "annempty", "暂无公告。有新消息时会显示在这里。"));
+    return;
+  }
+  for (const it of items) list.appendChild(annItemEl(it));
+}
+
+async function refreshAnnouncements(btn) {
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.classList.add("busy"); }
+  let r = null;
+  try { r = await call("act", "checkAnnouncements"); } catch (e) { r = null; }
+  if (r === true) { annPending = true; await pump(); return; }
+  if (btn) { btn.disabled = false; btn.classList.remove("busy"); }
+  toast("没能刷新公告：" + failReason(r, "可能正在检查，稍后再试") + "。");
+}
+
+function openAnnouncements() {
+  if (annModal) closeAnnouncements();
+  const wrap = el("div", "modal");
+  const box = el("div", "box big annbox");
+  const head = el("div", "dh");
+  head.appendChild(el("div", "ttl", "公告"));
+  const x = el("button", "wbtn close", "✕");
+  x.onclick = closeAnnouncements;
+  head.appendChild(x);
+  box.appendChild(head);
+  const meta = el("div", "annmeta");
+  box.appendChild(meta);
+  const list = el("div", "annlist");
+  box.appendChild(list);
+  const acts = el("div", "acts");
+  const refresh = el("button", "btn ghost", "刷新公告");
+  refresh.onclick = () => refreshAnnouncements(refresh);
+  acts.appendChild(refresh);
+  const close = el("button", "btn primary", "关闭");
+  close.onclick = closeAnnouncements;
+  acts.appendChild(close);
+  box.appendChild(acts);
+  wrap.appendChild(box);
+  wrap.onmousedown = (e) => { if (e.target === wrap) closeAnnouncements(); };
+  document.body.appendChild(wrap);
+  annModal = { wrap, meta, list, refresh };
+  const a = S.snap && S.snap.announcements;
+  renderAnnModal(a);
+  markAnnouncementsRead(a);
+}
+
+/* Opening the reader is what "reads" an announcement; the red dot disappears
+   on the next snapshot.  The id@fetchedAt marker keeps a poll from asking
+   again while the host is still saving the first request. */
+function markAnnouncementsRead(a) {
+  if (!annModal || !a || !a.active) return;
+  for (const it of a.active) {
+    if (it.read) continue;
+    const key = it.id + "@" + (a.fetchedAt || 0);
+    if (annReadSent.indexOf("|" + key + "|") >= 0) continue;
+    annReadSent = (annReadSent + "|" + key + "|").slice(-4000);
+    call("act", "readAnnouncement", { id: it.id }).catch(() => {});
+  }
+}
+
+function pumpAnn(s) {
+  const a = s && s.announcements;
+  if (!a) return;
+  renderAnnDot(a);
+  if (annModal) {
+    renderAnnModal(a);
+    markAnnouncementsRead(a);
+  }
+  if (annPending && !a.busy) {
+    annPending = false;
+    toast(a.lastError ? ("刷新公告失败：" + a.lastError) : "公告已刷新。");
+  }
+  const sig = JSON.stringify([a.enabled, a.active, a.lastError, a.busy, a.lastCheck]);
+  if (sig !== annSig) {
+    annSig = sig;
+    if (S.view === "settings" && S.page === "about") renderPage();
+  }
+}
+
 /* ---------------------------------------------------------------- updates */
 /* The start-up check lands here as snap.update; the download reports its own
    progress in snap.upd.  Both are plain data, so a poll is all the plumbing. */
@@ -1284,6 +1470,7 @@ async function refreshAfterReset() {
     offerUpdate(snap.update);
     offerAsk(snap.ask);
     pumpUpd(snap);
+    pumpAnn(snap);
   } else {
     toast("设置已重置，但暂时读不到新的状态，稍后会自动重试。");
   }

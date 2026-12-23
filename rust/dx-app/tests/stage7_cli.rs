@@ -204,12 +204,15 @@ fn act_name_table_matches_frozen_contract() {
         "acceptTerms",
         "autoStream",
         "resetSettings",
+        "checkAnnouncements",
+        "readAnnouncement",
+        "dismissAnnouncement",
     ];
     expected.sort_unstable();
     let mut actual: Vec<&str> = ACT_NAMES.to_vec();
     actual.sort_unstable();
     assert_eq!(actual, expected);
-    assert_eq!(ACT_NAMES.len(), 28);
+    assert_eq!(ACT_NAMES.len(), 31);
     for name in ACT_NAMES {
         let parsed =
             ActName::parse(name).unwrap_or_else(|| panic!("ACT_NAMES entry {name} does not parse"));

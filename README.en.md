@@ -35,6 +35,10 @@ Download `DroidExtend-Setup-3.3.1.exe` from [Releases](https://github.com/Blank2
 
 The full manual is in the app under `≡ → 使用说明` (Manual).
 
+## Announcements
+
+The app fetches announcements from [announcements.json](announcements.json) on the `main` branch and shows them behind the Announcements button on the home screen (a red dot marks unread items); automatic checks can be turned off in `≡ → 设置 → 关于` (Settings → About). To publish an announcement, edit that file and push to `main` — no release is needed.
+
 ## Build from source
 
 Rust 1.100.1 is required (see `rust/rust-toolchain.toml`). From the `rust/` directory:

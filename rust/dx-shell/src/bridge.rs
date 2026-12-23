@@ -33,8 +33,9 @@ pub const E_CANCELLED: &str = "E_CANCELLED";
 /// Error code: unexpected internal failure.
 pub const E_INTERNAL: &str = "E_INTERNAL";
 
-/// The 28 frozen act names (order follows `host/webui/bridge.py`).
-pub const ACT_NAMES: [&str; 28] = [
+/// The 31 frozen act names (order follows `host/webui/bridge.py`, plus the
+/// three repository-announcement acts appended afterwards).
+pub const ACT_NAMES: [&str; 31] = [
     "set",
     "start",
     "stop",
@@ -63,12 +64,15 @@ pub const ACT_NAMES: [&str; 28] = [
     "acceptTerms",
     "autoStream",
     "resetSettings",
+    "checkAnnouncements",
+    "readAnnouncement",
+    "dismissAnnouncement",
 ];
 
 /// Fields accepted by `act("set")`: exactly the keys `core.py:335-395 _set_field`
 /// accepts (the form fields the page can write). Unknown keys are rejected
 /// with `E_BAD_ARGS` before reaching the backend.
-pub const SET_FIELD_NAMES: [&str; 31] = [
+pub const SET_FIELD_NAMES: [&str; 32] = [
     "res",
     "w",
     "h",
@@ -100,6 +104,7 @@ pub const SET_FIELD_NAMES: [&str; 31] = [
     "checkUpdates",
     "checkPrerelease",
     "logVerbose",
+    "checkAnnouncements",
 ];
 
 /// Allow-listed URL prefixes for `open_url`.
@@ -132,7 +137,7 @@ impl OpenDirKind {
     }
 }
 
-/// The 28 acts as a typed enum (frozen contract).
+/// The 31 acts as a typed enum (frozen contract).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ActName {
     /// `set`
@@ -191,6 +196,12 @@ pub enum ActName {
     AutoStream,
     /// `resetSettings`
     ResetSettings,
+    /// `checkAnnouncements`
+    CheckAnnouncements,
+    /// `readAnnouncement`
+    ReadAnnouncement,
+    /// `dismissAnnouncement`
+    DismissAnnouncement,
 }
 
 impl ActName {
@@ -226,6 +237,9 @@ impl ActName {
             "acceptTerms" => Self::AcceptTerms,
             "autoStream" => Self::AutoStream,
             "resetSettings" => Self::ResetSettings,
+            "checkAnnouncements" => Self::CheckAnnouncements,
+            "readAnnouncement" => Self::ReadAnnouncement,
+            "dismissAnnouncement" => Self::DismissAnnouncement,
             _ => return None,
         };
         Some(v)
@@ -263,6 +277,9 @@ impl ActName {
             Self::AcceptTerms => "acceptTerms",
             Self::AutoStream => "autoStream",
             Self::ResetSettings => "resetSettings",
+            Self::CheckAnnouncements => "checkAnnouncements",
+            Self::ReadAnnouncement => "readAnnouncement",
+            Self::DismissAnnouncement => "dismissAnnouncement",
         }
     }
 }
@@ -356,7 +373,7 @@ pub trait HostBackend {
     fn snapshot(&mut self) -> Value;
     /// Log lines newer than `since`, as an array of `{n,t,m,tag}`.
     fn logs(&mut self, since: u64) -> Value;
-    /// Executes one of the 28 acts after shell-side validation.
+    /// Executes one of the 31 acts after shell-side validation.
     fn act(&mut self, name: ActName, payload: &Value) -> ActReply;
     /// Stops the session, releases the display per settings and saves state.
     ///
@@ -588,7 +605,7 @@ fn log_error(backend: &mut dyn HostBackend, msg: &str) {
     backend.shell_log("err", msg);
 }
 
-/// Dispatches one of the 28 acts after shell-side validation.
+/// Dispatches one of the 31 acts after shell-side validation.
 ///
 /// Unknown act names return `false` (legacy contract) and are logged. Known
 /// acts rejected by validation or the allow-list return a structured
@@ -707,6 +724,20 @@ pub fn dispatch_act(backend: &mut dyn HostBackend, name: &str, payload: &Value) 
             }
             ActOutcome::value(apply_reply(backend, ActName::Log, payload))
         }
+        ActName::ReadAnnouncement | ActName::DismissAnnouncement => {
+            let obj = payload_object(payload);
+            let Some(id) = obj
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            else {
+                let msg = format!("{} 需要 {{id}}。", act.as_str());
+                log_error(backend, &msg);
+                return ActOutcome::value(bad_args_value(&msg));
+            };
+            let normalized_payload = json!({ "id": id });
+            ActOutcome::value(apply_reply(backend, act, &normalized_payload))
+        }
         _ => ActOutcome::value(apply_reply(backend, act, payload)),
     }
 }
@@ -766,12 +797,12 @@ mod tests {
     }
 
     #[test]
-    fn act_table_has_28_unique_names() {
-        assert_eq!(ACT_NAMES.len(), 28);
+    fn act_table_has_31_unique_names() {
+        assert_eq!(ACT_NAMES.len(), 31);
         let mut set: Vec<&str> = ACT_NAMES.to_vec();
         set.sort_unstable();
         set.dedup();
-        assert_eq!(set.len(), 28);
+        assert_eq!(set.len(), 31);
         for name in ACT_NAMES {
             let parsed = ActName::parse(name).unwrap_or_else(|| panic!("missing {name}"));
             assert_eq!(parsed.as_str(), name);

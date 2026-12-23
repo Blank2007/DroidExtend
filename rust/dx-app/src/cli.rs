@@ -1266,7 +1266,7 @@ mod tests {
         assert_eq!(run.code, 0, "stderr: {}", run.stderr);
         assert_eq!(value["source"], "missing");
         assert_eq!(value["schema_version"], 1);
-        assert_eq!(value["known_keys"], 49);
+        assert_eq!(value["known_keys"], 50);
         assert!(value["saved"]["path"]
             .as_str()
             .unwrap()

@@ -1,7 +1,7 @@
 //! dx-app gui — Stage 7 GUI host backend and command line entry.
 //!
 //! Implements dx_shell::HostBackend for the native shell: snapshot/log
-//! polling, all 28 acts, session orchestration (device, display, capture,
+//! polling, all 31 acts, session orchestration (device, display, capture,
 //! touch), the exit/power-off clean-up and window geometry persistence. Pure
 //! helpers stay free of any window so the backend can be driven headlessly
 //! from tests/stage7_cli.rs.
@@ -451,6 +451,14 @@ struct Inner {
     notify_ok: [bool; 7],
     /// Recently delivered notifications for the 30-second duplicate guard.
     notify_recent: Vec<(Instant, NotifyKind, String, String)>,
+    /// Repository announcement entries from the last successful fetch / cache.
+    ann_items: Vec<dx_update::announce::Item>,
+    /// Unix seconds of the last successful announcement fetch.
+    ann_fetched_at: u64,
+    /// Read / dismissed state plus last check time and error.
+    ann_state: dx_update::announce::State,
+    /// True while the background announcement check is running.
+    ann_busy: bool,
 }
 
 struct Shared {
@@ -510,6 +518,10 @@ impl Shared {
                 bitrate_mbps: 0,
                 notify_ok: [false; 7],
                 notify_recent: Vec::new(),
+                ann_items: Vec::new(),
+                ann_fetched_at: 0,
+                ann_state: dx_update::announce::State::default(),
+                ann_busy: false,
             }),
             cond: Condvar::new(),
             logger: None,
@@ -872,6 +884,7 @@ pub struct GuiBackend {
     stop_probe: Arc<AtomicBool>,
     started_at: Instant,
     auto_update_checked: bool,
+    auto_announce_checked: bool,
     test_quit_at: Option<Instant>,
 }
 
@@ -933,9 +946,16 @@ impl GuiBackend {
         let system_lang = detect_system_language();
         let lang = resolve_code(&settings.language, system_lang);
         let system_dark = detect_system_dark();
+        let ann_cache = dx_update::announce::load_cached_items(&data_dir);
+        let ann_state = dx_update::announce::read_state(&data_dir);
         {
             let mut g = lock_inner(&shared);
             g.bitrate_mbps = settings.bitrate_mbps;
+            if let Some((items, fetched_at)) = ann_cache {
+                g.ann_items = items;
+                g.ann_fetched_at = fetched_at;
+            }
+            g.ann_state = ann_state;
             // Show the saved capture GPU / software fallback immediately; the
             // background probe refreshes the label once adapter names arrive.
             let label = capture_label_from_settings(lang, &settings, &g.gpu_choices);
@@ -960,6 +980,7 @@ impl GuiBackend {
             stop_probe: Arc::new(AtomicBool::new(false)),
             started_at: Instant::now(),
             auto_update_checked: false,
+            auto_announce_checked: false,
             test_quit_at: auto_quit_at(),
         };
         backend.log("info", &format!("DroidExtend v{VERSION} 启动"));
@@ -1222,6 +1243,147 @@ impl GuiBackend {
             return;
         }
         let _ = self.start_check_update(false);
+    }
+
+    /// Starts the automatic announcement check once per run, 8 seconds after
+    /// start-up (staggered behind the 3-second update check), when enabled.
+    fn maybe_auto_check_announcements(&mut self) {
+        if self.headless || self.auto_announce_checked || !self.background_started {
+            return;
+        }
+        if self.started_at.elapsed() < Duration::from_secs(8) {
+            return;
+        }
+        self.auto_announce_checked = true;
+        if !self.settings.check_announcements || self.terms_pending() {
+            return;
+        }
+        let _ = self.start_check_announcements(false);
+    }
+
+    /// Re-checks the announcement document every 6 hours after the first check.
+    fn maybe_periodic_check_announcements(&mut self) {
+        if self.headless
+            || !self.background_started
+            || !self.auto_announce_checked
+            || !self.settings.check_announcements
+            || self.terms_pending()
+        {
+            return;
+        }
+        let now = dx_update::announce::now_unix_secs();
+        let (last_check, busy) = {
+            let g = lock_inner(&self.shared);
+            (g.ann_state.last_check, g.ann_busy)
+        };
+        if busy || last_check == 0 {
+            return;
+        }
+        if now.saturating_sub(last_check) < dx_update::announce::CHECK_INTERVAL_SECS {
+            return;
+        }
+        let _ = self.start_check_announcements(false);
+    }
+
+    /// Starts an announcement check on a detached thread; returns whether it
+    /// started.  `manual` checks log their outcome and surface errors to the
+    /// page; automatic checks only update the state.
+    fn start_check_announcements(&mut self, manual: bool) -> bool {
+        {
+            let mut g = lock_inner(&self.shared);
+            if g.ann_busy {
+                drop(g);
+                if manual {
+                    self.log("info", "上一次公告检查还没结束，稍等一下。");
+                }
+                return false;
+            }
+            g.ann_busy = true;
+        }
+        let ctx = self.ctx();
+        let shared = Arc::clone(&self.shared);
+        let lang = self.lang;
+        let spawned = thread::Builder::new()
+            .name("dx-ann-check".into())
+            .spawn(move || task_check_announcements(ctx, shared, manual, lang));
+        if spawned.is_err() {
+            let mut g = lock_inner(&self.shared);
+            g.ann_busy = false;
+            drop(g);
+            self.log("err", "检查公告失败：无法启动检查线程");
+            return false;
+        }
+        true
+    }
+
+    /// Marks one visible announcement as read or dismissed; returns whether
+    /// the id was found (and dismissible, when dismissing).
+    fn mark_announcement(&mut self, payload: &Value, dismiss: bool) -> bool {
+        let Some(id) = payload
+            .as_object()
+            .and_then(|o| o.get("id"))
+            .and_then(Value::as_str)
+        else {
+            return false;
+        };
+        let today = dx_update::announce::today_utc();
+        let state = {
+            let mut g = lock_inner(&self.shared);
+            let Some(item) = dx_update::announce::visible(&g.ann_items, VERSION, &today)
+                .into_iter()
+                .find(|it| it.id == id)
+                .cloned()
+            else {
+                return false;
+            };
+            if dismiss {
+                if !item.dismissible {
+                    return false;
+                }
+                dx_update::announce::mark_seen(&mut g.ann_state, id, "dismissed");
+            } else {
+                dx_update::announce::mark_seen(&mut g.ann_state, id, "read");
+            }
+            g.ann_state.clone()
+        };
+        dx_update::announce::save_state(&self.data_dir, &state);
+        true
+    }
+
+    /// Builds the `announcements` snapshot object: visible entries localized
+    /// for the current language, the unseen count and check status.
+    fn announcements_value(&self, g: &Inner) -> Value {
+        let today = dx_update::announce::today_utc();
+        let mut active = Vec::new();
+        let mut unseen = 0usize;
+        for it in dx_update::announce::visible(&g.ann_items, VERSION, &today) {
+            let (title, body, link_text) = dx_update::announce::localized(it, self.lang);
+            let read = g.ann_state.seen.contains_key(&it.id);
+            if !read {
+                unseen += 1;
+            }
+            active.push(json!({
+                "id": it.id,
+                "level": it.level.as_str(),
+                "title": title,
+                "body": body,
+                "link": it.link,
+                "linkText": link_text,
+                "publishedAt": it.published_at,
+                "pinned": it.pinned,
+                "dismissible": it.dismissible,
+                "read": read,
+            }));
+        }
+        json!({
+            "enabled": self.settings.check_announcements,
+            "active": active,
+            "unseen": unseen,
+            "busy": g.ann_busy,
+            "lastCheck": g.ann_state.last_check,
+            "lastError": g.ann_state.last_error,
+            "fetchedAt": g.ann_fetched_at,
+        })
     }
 
     /// Shows an automatic update offer, at most once per version per run, and
@@ -1693,6 +1855,7 @@ impl GuiBackend {
             },
             "checkUpdates": s.check_updates,
             "checkPrerelease": s.check_prerelease,
+            "checkAnnouncements": s.check_announcements,
             "logVerbose": s.log_verbose,
         })
     }
@@ -1939,6 +2102,7 @@ impl GuiBackend {
                 "autostart" => set_bool(value, &mut s.autostart),
                 "checkUpdates" => set_bool(value, &mut s.check_updates),
                 "checkPrerelease" => set_bool(value, &mut s.check_prerelease),
+                "checkAnnouncements" => set_bool(value, &mut s.check_announcements),
                 "logVerbose" => set_bool(value, &mut s.log_verbose),
                 _ => false,
             };
@@ -1961,6 +2125,10 @@ impl GuiBackend {
         }
         if !self.save_now() {
             return false;
+        }
+        if field == "checkAnnouncements" && self.settings.check_announcements {
+            self.auto_announce_checked = true;
+            let _ = self.start_check_announcements(false);
         }
         if field == "captureGpu" {
             let text = if self.settings.capture_gpu.is_empty() {
@@ -3510,6 +3678,52 @@ fn report_check_failure(ctx: &Ctx, shared: &Arc<Shared>, manual: bool, error: &s
     }
 }
 
+/// Background announcement check: fetches the repository announcement
+/// document, updates the in-memory list and persists cache + state.
+fn task_check_announcements(ctx: Ctx, shared: Arc<Shared>, manual: bool, lang: &'static str) {
+    let outcome = dx_update::announce::fetch();
+    let now = dx_update::announce::now_unix_secs();
+    let today = dx_update::announce::today_utc();
+    if outcome.ok {
+        let payload = outcome.payload.clone().unwrap_or(Value::Null);
+        let source = outcome.source.clone();
+        let count = outcome.items.len();
+        let state = {
+            let mut g = lock_inner(&shared);
+            g.ann_busy = false;
+            g.ann_items = outcome.items;
+            g.ann_fetched_at = now;
+            g.ann_state.last_check = now;
+            g.ann_state.last_error.clear();
+            let ids: Vec<String> = g.ann_items.iter().map(|it| it.id.clone()).collect();
+            dx_update::announce::prune_seen(&mut g.ann_state, &ids, &today);
+            g.ann_state.clone()
+        };
+        dx_update::announce::save_cache(&ctx.data_dir, &source, &payload, now);
+        dx_update::announce::save_state(&ctx.data_dir, &state);
+        if manual {
+            ctx.log(
+                "ok",
+                &format!(
+                    "{}：{count}",
+                    pick(lang, "公告已更新", "Announcements updated")
+                ),
+            );
+        }
+    } else {
+        let one_line = outcome.error.replace('\n', " ");
+        let state = {
+            let mut g = lock_inner(&shared);
+            g.ann_busy = false;
+            g.ann_state.last_check = now;
+            g.ann_state.last_error = one_line.clone();
+            g.ann_state.clone()
+        };
+        dx_update::announce::save_state(&ctx.data_dir, &state);
+        ctx.log("err", &format!("检查公告失败：{one_line}"));
+    }
+}
+
 /// Downloads the verified installer and hands it off to the hidden apply
 /// script; on success asks the shell to quit (skipping the VDD node disable).
 #[allow(clippy::too_many_arguments)]
@@ -4036,6 +4250,8 @@ pub fn format_geometry(geometry: WindowGeometry) -> String {
 impl HostBackend for GuiBackend {
     fn snapshot(&mut self) -> Value {
         self.maybe_auto_check_update();
+        self.maybe_auto_check_announcements();
+        self.maybe_periodic_check_announcements();
         self.pump_auto_update();
         {
             let mut g = lock_inner(&self.shared);
@@ -4097,6 +4313,7 @@ impl HostBackend for GuiBackend {
         let form = self.form_value();
         let terms = self.terms_pending();
         let mut g = lock_inner(&self.shared);
+        let announcements = self.announcements_value(&g);
         g.metrics = live_metrics;
         if let Some(label) = live_label {
             g.gpu = label;
@@ -4135,6 +4352,7 @@ impl HostBackend for GuiBackend {
             "update": g.update,
             "upd": g.upd,
             "updMsg": g.upd_msg,
+            "announcements": announcements,
             "terms": terms,
             "error": Value::Null,
             "ask": g.ask.as_ref().map(|a| json!({
@@ -4199,6 +4417,9 @@ impl HostBackend for GuiBackend {
             }
             ActName::AutoStream => self.auto_stream(),
             ActName::ResetSettings => ActReply::Bool(self.reset_settings()),
+            ActName::CheckAnnouncements => ActReply::Bool(self.start_check_announcements(true)),
+            ActName::ReadAnnouncement => ActReply::Bool(self.mark_announcement(payload, false)),
+            ActName::DismissAnnouncement => ActReply::Bool(self.mark_announcement(payload, true)),
             ActName::InstallDriver => ActReply::Bool(self.spawn_worker(task_install_driver)),
             ActName::UninstallDriver => ActReply::Bool(self.spawn_worker(task_uninstall_driver)),
             ActName::Diagnose => ActReply::Bool(self.spawn_worker(task_diagnose)),

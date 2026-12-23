@@ -108,6 +108,7 @@
 | [82](#82-stage-16-fix-a-virtual-display-that-cannot-be-enabled-after-a-reboot-and-incomplete-error-messages-322) | Stage 16: fix a virtual display that cannot be enabled after a reboot and incomplete error messages (3.2.2) | |
 | [83](#83-stage-17-live-metrics-and-capture-gpu-switching-touch-off-tap-stutter-fix-and-nvidia-control-panel-explanation-330) | Stage 17: live metrics and capture GPU switching, touch-off tap stutter fix and NVIDIA Control Panel explanation (3.3.0) | |
 | [84](#84-stage-18-fix-missing-notifications-and-trim-the-docs-331) | Stage 18: fix missing notifications and trim the docs (3.3.1) | |
+| [85](#85-stage-19-github-repository-announcements) | Stage 19: GitHub repository announcements | |
 
 ---
 
@@ -7026,6 +7027,27 @@ A patch release after 3.3.0. On 3.3.0 the user reported "the notification featur
 - Build (`cargo xtask build all`): `dist/dx-app-3.3.1.exe` 5,647,360 B `ea29c0636a73d23bcfb04645d775bb17edb30a9dc7ee2423f5f2ab4c09ba2f70`; `dist/DroidExtend.apk` 162,083 B `c648b909a82905654865e14599de1e0129feb4ec9674af99df1c45c44f01b744` (vc85/3.3.1); `dist/DroidExtend-Setup-3.3.1.exe` 28,325,383 B `e6f12362b9e1225735ff039331e07e573bb512f4655cdd70ad344b356a312e82`. Removed the `unused_mut` warning at `rust/dx-app/src/win.rs:345`.
 - Gates: `cargo fmt --all -- --check` exit 0; `cargo clippy --offline --workspace --all-targets -- -D warnings` exit 0; `cargo test --offline --workspace` → **39 suites / 1495 passed / 0 failed / 4 ignored**; `DX_SYSTEM_LANG=en cargo test -p dx-app --test stage7_cli` → 28 passed.
 - Release: `cargo xtask release 3.3.1 --branch main --notes dist\notes-3.3.1.release.md --asset dist\dx-app-3.3.1.exe` (stable, not a prerelease; the Release ships Setup, APK and standalone exe plus the auto-appended checksum table — see the release page).
+
+## 85. Stage 19: GitHub repository announcements
+
+Repository announcements added after 3.3.1: the app fetches announcements from `announcements.json` at the root of the `main` branch and shows them behind the Announcements button on the home screen (with an unread red dot), in a dialog and on the About page — no new release is needed. This section records the implementation and verification; the feature is currently a preview build (version stays 3.3.1, not released).
+
+### 85.1 Protocol and fetching
+
+- `rust/dx-update/src/announce.rs` (new): `fetch()` tries `https://raw.githubusercontent.com/Blank2007/DroidExtend/main/announcements.json` and then `https://cdn.jsdelivr.net/gh/Blank2007/DroidExtend@main/announcements.json` (6 s per source, 15 s total; only `User-Agent: DroidExtend/<version>` and `Accept: application/json`; 64 KiB response cap; host allowlist checked on every hop). `parse()` validates `schema: 1` and item fields (`id` matching `[a-z0-9][a-z0-9._-]{0,63}`, `level` info/important/warning, `title`/`body` length caps, `published_at`/`expires_at` as `YYYY-MM-DD`, `min_version`/`max_version` range `[min, max)`, `link` must pass the bridge URL allowlist or only the link is dropped, `pinned`, `dismissible` default true; at most 20 items, invalid items skipped). `select_for(version, lang, today)` filters by version/date and sorts (pinned first, then date descending); `prune_seen` keeps only ids in the current list and within 90 days.
+- Local data: `announcements_cache.json` (`{fetched_at, source, payload}`) and `announcements_state.json` (`{seen, last_check, last_error}`) in the app data directory; setting `check_announcements` (default true, independent of `check_updates`; no network before the terms are accepted).
+
+### 85.2 App integration and UI
+
+- `rust/dx-core/src/settings.rs` adds `check_announcements` (KNOWN_KEYS 49→50, FROZEN 44 unchanged); `rust/dx-shell/src/bridge.rs` acts 28→31: `checkAnnouncements`, `readAnnouncement {id}`, `dismissAnnouncement {id}`, and `SET_FIELD_NAMES` 31→32 adds `checkAnnouncements`; the expected act list in `rust/dx-app/tests/stage7_cli.rs` is updated.
+- `rust/dx-app/src/cli/gui.rs`: `Inner` stores the announcement list, state and last fetch time; one automatic check about 8 s after start (controlled by `check_announcements`) and every 6 hours while running; manual check failures are logged and toasted, automatic failures only logged; the snapshot adds `announcements` (`active`, `unseen`, `busy`, `lastCheck`, `lastError`, `enabled`, with texts resolved for the current language).
+- UI (`rust/dx-shell/web/`): the home top bar gets an Announcements button with an unread red dot (`#btnAnn` / `#annDot`); the dialog lists announcements (pinned/important/warning/unread tags, date, plain-text body, link button, and a Dismiss button for dismissible items) plus Refresh and Close; opening the dialog marks each item read via `readAnnouncement`, Refresh calls `checkAnnouncements` and toasts the result; the About page gets an Announcements section at the top (last check time, latest 3 items, view all, empty/disabled notes) and a "Check for announcements at startup" toggle. Links open only through `open_url` and the URL allowlist.
+- The repository root gains `announcements.json` (schema 1, with one sample announcement "仓库公告上线了" / "Repository announcements are live"); README.md / README.en.md gain a short Announcements section. Publishing an announcement only needs editing that file and pushing to `main`, no release.
+
+### 85.3 Verification and status
+
+- `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` both exit 0; `cargo test --offline --workspace` → **39 suites / 1508 passed / 0 failed / 4 ignored**; `cargo run --offline -q -p xtask -- verify-version` → `PASS (3.3.1, versionCode 85, 24 literals checked)`; `node --check rust/dx-shell/web/app.js` passes.
+- This feature is a preview build after 3.3.1 (version stays 3.3.1, not released); whether to publish the next version is pending the user's decision.
 
 ---
 
