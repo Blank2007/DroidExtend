@@ -113,6 +113,14 @@ through the API (prerelease flag, the three warning lines, asset sizes/SHA256,
 exist for recovery. Stable releases use `cargo xtask release` directly (no
 three-line warning).
 
+**All future releases are prereleases (user rule, m03986).** Every release from now
+on is published as a GitHub prerelease: use
+`cargo xtask release <version> --prerelease --notes <notes>` (or `auto-release`,
+which already passes `--prerelease`). Do not publish a new non-prerelease release
+unless the user explicitly asks for a stable one. `--prerelease` still prepends the
+three beta-warning lines and keeps `releases/latest` pointing at the last stable
+release.
+
 `xtask release` reads the GitHub token from `$GITHUB_TOKEN`, then
 `%USERPROFILE%\.config\droidextend\github.token`, then
 `%LOCALAPPDATA%\DroidExtend\github.token`. It never writes the token to disk or
