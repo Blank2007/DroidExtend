@@ -4,8 +4,8 @@
 //! schema (ADR-005):
 //!
 //! - The 44 frozen keys keep their names, types, defaults and semantics; theme,
-//!   auto_extra, log_verbose, capture_gpu, check_announcements and schema_version
-//!   are added, giving 50 known keys.
+//!   auto_extra, log_verbose, capture_gpu, check_announcements, announce_notify
+//!   and schema_version are added, giving 51 known keys.
 //! - Schema v1 parsing is strict: booleans accept only JSON true/false,
 //!   integers only JSON integers (no floats, strings or booleans) and strings only
 //!   JSON strings. Wrong types and out-of-range or invalid enum values fall back
@@ -106,9 +106,10 @@ pub const FROZEN_KEYS: [&str; 44] = [
     "update_offered",
 ];
 
-/// All 50 keys known to schema v1: schema_version, the 44 frozen keys, and
-/// the restored theme, auto_extra, log_verbose and capture_gpu keys.
-pub const KNOWN_KEYS: [&str; 50] = [
+/// All 51 keys known to schema v1: schema_version, the 44 frozen keys, and
+/// the restored theme, auto_extra, log_verbose, capture_gpu, check_announcements
+/// and announce_notify keys.
+pub const KNOWN_KEYS: [&str; 51] = [
     "schema_version",
     "width",
     "height",
@@ -156,6 +157,7 @@ pub const KNOWN_KEYS: [&str; 50] = [
     "pointer_default",
     "update_offered",
     "check_announcements",
+    "announce_notify",
     "theme",
     "auto_extra",
     "log_verbose",
@@ -208,6 +210,9 @@ pub struct Settings {
     pub check_prerelease: bool,
     /// Whether to check the repository announcements file (default true).
     pub check_announcements: bool,
+    /// Whether a newly found announcement also raises a Windows notification
+    /// (default true).
+    pub announce_notify: bool,
     /// Legacy close-to-tray flag (default true).
     pub tray_on_close: bool,
     /// Whether DroidExtend starts with Windows (default false).
@@ -301,6 +306,7 @@ impl Settings {
             check_updates: true,
             check_prerelease: false,
             check_announcements: true,
+            announce_notify: true,
             tray_on_close: true,
             autostart: false,
             delete_installer: true,
@@ -337,7 +343,7 @@ impl Settings {
         }
     }
 
-    /// Serialize the settings into a JSON object containing all 50 known keys
+    /// Serialize the settings into a JSON object containing all 51 known keys
     /// plus every unknown key from Settings::extra. Known fields override
     /// same-named entries in extra; object keys are sorted lexicographically.
     #[must_use]
@@ -375,6 +381,10 @@ impl Settings {
         map.insert(
             "check_announcements".to_string(),
             Value::Bool(self.check_announcements),
+        );
+        map.insert(
+            "announce_notify".to_string(),
+            Value::Bool(self.announce_notify),
         );
         map.insert("tray_on_close".to_string(), Value::Bool(self.tray_on_close));
         map.insert("autostart".to_string(), Value::Bool(self.autostart));
@@ -1013,6 +1023,13 @@ pub fn parse_settings_value(value: &Value) -> Result<SettingsParse> {
     settings.check_announcements = parse_bool_field(
         "check_announcements",
         get("check_announcements"),
+        mode,
+        true,
+        &mut issues,
+    );
+    settings.announce_notify = parse_bool_field(
+        "announce_notify",
+        get("announce_notify"),
         mode,
         true,
         &mut issues,
@@ -1770,7 +1787,7 @@ mod tests {
 
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 50);
+        assert_eq!(object.len(), 51);
         let keys: Vec<&str> = object.keys().map(String::as_str).collect();
         let mut expected: Vec<&str> = KNOWN_KEYS.to_vec();
         expected.sort_unstable();
@@ -1781,7 +1798,7 @@ mod tests {
     fn constants_match_contract() {
         assert_eq!(SCHEMA_VERSION, 1);
         assert_eq!(FROZEN_KEYS.len(), 44);
-        assert_eq!(KNOWN_KEYS.len(), 50);
+        assert_eq!(KNOWN_KEYS.len(), 51);
         assert_eq!(
             SESSION_ONLY_KEYS,
             ["spatial_aq", "gop", "monitor", "auto_launch"]
@@ -1797,7 +1814,7 @@ mod tests {
         let mut known_sorted = KNOWN_KEYS.to_vec();
         known_sorted.sort_unstable();
         known_sorted.dedup();
-        assert_eq!(known_sorted.len(), 50);
+        assert_eq!(known_sorted.len(), 51);
         for extra in [
             "schema_version",
             "theme",
@@ -1827,7 +1844,7 @@ mod tests {
             .insert("aaa_future".to_string(), Value::String("保留".to_string()));
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 52);
+        assert_eq!(object.len(), 53);
         assert_eq!(object.get("width"), Some(&Value::from(1280)));
         assert_eq!(
             object.get("aaa_future"),
@@ -1891,7 +1908,7 @@ mod tests {
         assert_eq!(settings.pos_y, 45);
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 50);
+        assert_eq!(object.len(), 51);
         for (key, expected) in fixture_object {
             assert_eq!(object.get(key), Some(expected), "fixture key {key}");
         }
@@ -3031,7 +3048,7 @@ mod tests {
         assert!(object.contains_key("schema_version"));
         assert!(object.contains_key("theme"));
         assert!(object.contains_key("auto_extra"));
-        assert_eq!(object.len(), 50);
+        assert_eq!(object.len(), 51);
     }
 
     #[test]

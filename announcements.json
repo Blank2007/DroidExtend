@@ -6,14 +6,13 @@
       "level": "info",
       "title": "仓库公告上线了",
       "title_en": "Repository announcements are live",
-      "body": "从这一版开始，DroidExtend 会从 GitHub 仓库读取公告，有新消息时在标题栏显示红点，点开就能看到详情。\n\n公告由作者维护在仓库根目录的 announcements.json 里，程序只读取，不会上传任何东西。",
-      "body_en": "Starting with this version, DroidExtend reads announcements from the GitHub repository and shows a red dot in the title bar when something new arrives.\n\nAnnouncements are maintained by the author in announcements.json at the repository root. The app only reads it and uploads nothing.",
+      "body": "从这一版开始，DroidExtend 会从 GitHub 仓库读取公告：有新消息时会自动弹窗，并在标题栏显示红点，打开即视为已读。\n\n公告由作者维护在仓库根目录的 announcements.json 里，程序只读取，不会上传任何东西。",
+      "body_en": "Starting with this version, DroidExtend reads announcements from the GitHub repository: new items pop up automatically and leave a red dot in the title bar until opened.\n\nAnnouncements are maintained by the author in announcements.json at the repository root. The app only reads it and uploads nothing.",
       "published_at": "2026-12-23",
       "link": "https://github.com/Blank2007/DroidExtend",
       "link_text": "打开仓库",
       "link_text_en": "Open the repository",
-      "pinned": false,
-      "dismissible": true
+      "pinned": false
     }
   ]
 }

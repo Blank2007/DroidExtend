@@ -613,7 +613,7 @@ function renderAbout(box, f) {
   const annItems = (ann && ann.active) || [];
   const s0 = section("公告");
   if (!ann || !ann.enabled) {
-    s0.appendChild(line("", el("div", "note", "公告检查已关闭，可在下方「版本」里重新开启。")));
+    s0.appendChild(line("", el("div", "note", "公告检查已关闭，可在下方勾选重新开启。")));
   } else if (!annItems.length) {
     s0.appendChild(line("", el("div", "note", annMeta(ann) + " · 暂无公告。")));
   } else {
@@ -631,6 +631,15 @@ function renderAbout(box, f) {
   openAnn.onclick = () => openAnnouncements();
   b0.appendChild(openAnn);
   s0.appendChild(line("", b0));
+  s0.appendChild(line("", check("checkAnnouncements", f.checkAnnouncements, "启动时自动检查公告")));
+  s0.appendChild(line("", check("announceNotify", f.announceNotify, "新公告时发送 Windows 通知")));
+  const b0b = el("div", "btns");
+  const sysAnn = el("button", "btn ghost", "Windows 通知设置");
+  sysAnn.onclick = () => call("act", "open_url", { url: "ms-settings:notifications" });
+  b0b.appendChild(sysAnn);
+  s0.appendChild(line("", b0b));
+  s0.appendChild(line("系统", el("div", "note",
+    "新公告会在启动后自动弹出，并通过 Windows 通知再提醒一次。如果没看到系统通知，请到 Windows 通知设置里确认 DroidExtend 的通知已开启、勿扰模式已关闭。")));
   box.appendChild(s0);
   const s1 = section("版本");
   s1.appendChild(line("程序", "DroidExtend " + ((S.snap && S.snap.version) || "")));
@@ -665,7 +674,6 @@ function renderAbout(box, f) {
   s1.appendChild(line("", b1));
   s1.appendChild(line("", check("checkUpdates", f.checkUpdates, "启动时自动检查新版本")));
   s1.appendChild(line("", check("checkPrerelease", f.checkPrerelease, "测试版也算上")));
-  s1.appendChild(line("", check("checkAnnouncements", f.checkAnnouncements, "启动时自动检查公告")));
   box.appendChild(s1);
   const s2 = section("第三方组件");
   s2.appendChild(line("许可", el("div", "note",
@@ -1113,6 +1121,7 @@ let annModal = null;        // { wrap, meta, list, refresh } while the reader is
 let annReadSent = "";       // "id@fetchedAt" markers already asked to mark read
 let annPending = false;     // a manual check was started and is being waited on
 let annSig = "";            // last list/status signature for the About page
+let annAutoSeen = "";       // unseen id set already auto-opened in this run
 
 const ANN_LEVEL = { info: "", important: "重要", warning: "注意" };
 
@@ -1151,19 +1160,6 @@ function annItemEl(it) {
     const go = el("button", "btn ghost", it.linkText || "查看详情");
     go.onclick = () => call("act", "open_url", { url: it.link });
     acts.appendChild(go);
-  }
-  if (it.dismissible) {
-    const dis = el("button", "btn ghost", "关闭这条");
-    dis.onclick = async () => {
-      if (dis.disabled) return;
-      dis.disabled = true;
-      let r = null;
-      try { r = await call("act", "dismissAnnouncement", { id: it.id }); } catch (e) { r = null; }
-      if (r === true) { await pump(); return; }
-      dis.disabled = false;
-      toast("没能关闭公告：" + failReason(r, "宿主没有接受请求") + "。");
-    };
-    acts.appendChild(dis);
   }
   if (acts.children.length) d.appendChild(acts);
   return d;
@@ -1256,6 +1252,17 @@ function pumpAnn(s) {
   if (annPending && !a.busy) {
     annPending = false;
     toast(a.lastError ? ("刷新公告失败：" + a.lastError) : "公告已刷新。");
+  }
+  /* New announcements: the host sets a.auto once per unseen id set; open the
+     reader as soon as no other dialog is in front of the user.  Opening it
+     marks the entries read (see markAnnouncementsRead), which clears the dot. */
+  if (a.enabled && a.auto && a.unseen > 0 && !annModal && !document.querySelector(".modal")
+      && document.getElementById("btnStart")) {
+    const key = (a.active || []).filter((it) => !it.read).map((it) => it.id).join(",");
+    if (key && annAutoSeen !== key) {
+      annAutoSeen = key;
+      openAnnouncements();
+    }
   }
   const sig = JSON.stringify([a.enabled, a.active, a.lastError, a.busy, a.lastCheck]);
   if (sig !== annSig) {

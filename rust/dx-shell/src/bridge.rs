@@ -33,9 +33,9 @@ pub const E_CANCELLED: &str = "E_CANCELLED";
 /// Error code: unexpected internal failure.
 pub const E_INTERNAL: &str = "E_INTERNAL";
 
-/// The 31 frozen act names (order follows `host/webui/bridge.py`, plus the
-/// three repository-announcement acts appended afterwards).
-pub const ACT_NAMES: [&str; 31] = [
+/// The 30 frozen act names (order follows `host/webui/bridge.py`, plus the
+/// two repository-announcement acts appended afterwards).
+pub const ACT_NAMES: [&str; 30] = [
     "set",
     "start",
     "stop",
@@ -66,13 +66,12 @@ pub const ACT_NAMES: [&str; 31] = [
     "resetSettings",
     "checkAnnouncements",
     "readAnnouncement",
-    "dismissAnnouncement",
 ];
 
 /// Fields accepted by `act("set")`: exactly the keys `core.py:335-395 _set_field`
 /// accepts (the form fields the page can write). Unknown keys are rejected
 /// with `E_BAD_ARGS` before reaching the backend.
-pub const SET_FIELD_NAMES: [&str; 32] = [
+pub const SET_FIELD_NAMES: [&str; 33] = [
     "res",
     "w",
     "h",
@@ -105,12 +104,16 @@ pub const SET_FIELD_NAMES: [&str; 32] = [
     "checkPrerelease",
     "logVerbose",
     "checkAnnouncements",
+    "announceNotify",
 ];
 
 /// Allow-listed URL prefixes for `open_url`.
-pub const URL_ALLOW_PREFIXES: [&str; 2] = [
+pub const URL_ALLOW_PREFIXES: [&str; 3] = [
     "https://github.com/Blank2007/DroidExtend",
     "https://learn.microsoft.com/microsoft-edge/webview2/",
+    // The Windows "Notifications" settings page, opened by the About view's
+    // shortcut button so the user can check system-side notification state.
+    "ms-settings:notifications",
 ];
 
 /// Doc names accepted by `act("doc")`.
@@ -200,8 +203,6 @@ pub enum ActName {
     CheckAnnouncements,
     /// `readAnnouncement`
     ReadAnnouncement,
-    /// `dismissAnnouncement`
-    DismissAnnouncement,
 }
 
 impl ActName {
@@ -239,7 +240,6 @@ impl ActName {
             "resetSettings" => Self::ResetSettings,
             "checkAnnouncements" => Self::CheckAnnouncements,
             "readAnnouncement" => Self::ReadAnnouncement,
-            "dismissAnnouncement" => Self::DismissAnnouncement,
             _ => return None,
         };
         Some(v)
@@ -279,7 +279,6 @@ impl ActName {
             Self::ResetSettings => "resetSettings",
             Self::CheckAnnouncements => "checkAnnouncements",
             Self::ReadAnnouncement => "readAnnouncement",
-            Self::DismissAnnouncement => "dismissAnnouncement",
         }
     }
 }
@@ -724,7 +723,7 @@ pub fn dispatch_act(backend: &mut dyn HostBackend, name: &str, payload: &Value) 
             }
             ActOutcome::value(apply_reply(backend, ActName::Log, payload))
         }
-        ActName::ReadAnnouncement | ActName::DismissAnnouncement => {
+        ActName::ReadAnnouncement => {
             let obj = payload_object(payload);
             let Some(id) = obj
                 .get("id")
@@ -797,12 +796,12 @@ mod tests {
     }
 
     #[test]
-    fn act_table_has_31_unique_names() {
-        assert_eq!(ACT_NAMES.len(), 31);
+    fn act_table_has_30_unique_names() {
+        assert_eq!(ACT_NAMES.len(), 30);
         let mut set: Vec<&str> = ACT_NAMES.to_vec();
         set.sort_unstable();
         set.dedup();
-        assert_eq!(set.len(), 31);
+        assert_eq!(set.len(), 30);
         for name in ACT_NAMES {
             let parsed = ActName::parse(name).unwrap_or_else(|| panic!("missing {name}"));
             assert_eq!(parsed.as_str(), name);
@@ -901,6 +900,10 @@ mod tests {
         assert!(!url_allowed(
             "https://github.com/Blank2007/DroidExtend /evil"
         ));
+        assert!(url_allowed("ms-settings:notifications"));
+        assert!(!url_allowed("ms-settings:notifications-evil"));
+        assert!(!url_allowed("ms-settings:privacy"));
+        assert!(!url_allowed("ms-settings:"));
         assert!(!url_allowed(""));
     }
 

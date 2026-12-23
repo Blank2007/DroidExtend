@@ -455,10 +455,16 @@ struct Inner {
     ann_items: Vec<dx_update::announce::Item>,
     /// Unix seconds of the last successful announcement fetch.
     ann_fetched_at: u64,
-    /// Read / dismissed state plus last check time and error.
+    /// Read state plus last check time and error.
     ann_state: dx_update::announce::State,
     /// True while the background announcement check is running.
     ann_busy: bool,
+    /// Unseen-announcement id set already offered (auto dialog + Windows
+    /// notification) during this run.
+    ann_offered: String,
+    /// True while the page should open the announcement dialog on its next
+    /// poll; cleared as soon as every visible announcement is read.
+    ann_auto_show: bool,
 }
 
 struct Shared {
@@ -522,6 +528,8 @@ impl Shared {
                 ann_fetched_at: 0,
                 ann_state: dx_update::announce::State::default(),
                 ann_busy: false,
+                ann_offered: String::new(),
+                ann_auto_show: false,
             }),
             cond: Condvar::new(),
             logger: None,
@@ -1316,9 +1324,9 @@ impl GuiBackend {
         true
     }
 
-    /// Marks one visible announcement as read or dismissed; returns whether
-    /// the id was found (and dismissible, when dismissing).
-    fn mark_announcement(&mut self, payload: &Value, dismiss: bool) -> bool {
+    /// Marks one visible announcement as read; returns whether the id was
+    /// found.
+    fn mark_announcement_read(&mut self, payload: &Value) -> bool {
         let Some(id) = payload
             .as_object()
             .and_then(|o| o.get("id"))
@@ -1329,21 +1337,13 @@ impl GuiBackend {
         let today = dx_update::announce::today_utc();
         let state = {
             let mut g = lock_inner(&self.shared);
-            let Some(item) = dx_update::announce::visible(&g.ann_items, VERSION, &today)
+            let found = dx_update::announce::visible(&g.ann_items, VERSION, &today)
                 .into_iter()
-                .find(|it| it.id == id)
-                .cloned()
-            else {
+                .any(|it| it.id == id);
+            if !found {
                 return false;
-            };
-            if dismiss {
-                if !item.dismissible {
-                    return false;
-                }
-                dx_update::announce::mark_seen(&mut g.ann_state, id, "dismissed");
-            } else {
-                dx_update::announce::mark_seen(&mut g.ann_state, id, "read");
             }
+            dx_update::announce::mark_read(&mut g.ann_state, id);
             g.ann_state.clone()
         };
         dx_update::announce::save_state(&self.data_dir, &state);
@@ -1371,19 +1371,89 @@ impl GuiBackend {
                 "linkText": link_text,
                 "publishedAt": it.published_at,
                 "pinned": it.pinned,
-                "dismissible": it.dismissible,
                 "read": read,
             }));
         }
+        let auto = g.ann_auto_show && unseen > 0;
         json!({
             "enabled": self.settings.check_announcements,
             "active": active,
             "unseen": unseen,
+            "auto": auto,
             "busy": g.ann_busy,
             "lastCheck": g.ann_state.last_check,
             "lastError": g.ann_state.last_error,
             "fetchedAt": g.ann_fetched_at,
         })
+    }
+
+    /// Offers unread announcements once per unseen id set per run: sets
+    /// `ann_auto_show` so the page opens the announcement dialog on its next
+    /// poll, and raises one Windows notification when `announce_notify` is on.
+    /// Skips while streaming, while the terms dialog is pending, or while the
+    /// check is still running.
+    fn pump_auto_announce(&mut self) {
+        if self.headless || !self.background_started || !self.auto_announce_checked {
+            return;
+        }
+        if !self.settings.check_announcements {
+            lock_inner(&self.shared).ann_auto_show = false;
+            return;
+        }
+        if self.terms_pending() {
+            return;
+        }
+        let today = dx_update::announce::today_utc();
+        let (key, first, count) = {
+            let mut g = lock_inner(&self.shared);
+            if g.ann_busy {
+                return;
+            }
+            let mut unseen: Vec<dx_update::announce::Item> =
+                dx_update::announce::visible(&g.ann_items, VERSION, &today)
+                    .into_iter()
+                    .filter(|it| !g.ann_state.seen.contains_key(&it.id))
+                    .cloned()
+                    .collect();
+            if unseen.is_empty() {
+                g.ann_auto_show = false;
+                return;
+            }
+            let key = unseen
+                .iter()
+                .map(|it| it.id.as_str())
+                .collect::<Vec<_>>()
+                .join(",");
+            let first = unseen.remove(0);
+            (key, first, unseen.len() + 1)
+        };
+        {
+            let mut g = lock_inner(&self.shared);
+            if g.streaming || g.ann_offered == key {
+                return;
+            }
+            g.ann_offered = key;
+            g.ann_auto_show = true;
+        }
+        if self.settings.announce_notify {
+            let (first_title, _, _) = dx_update::announce::localized(&first, self.lang);
+            let title = pick(self.lang, "DroidExtend 公告", "DroidExtend announcement");
+            let body = if self.lang == "en" {
+                if count > 1 {
+                    format!("{first_title} (+{} more)", count - 1)
+                } else {
+                    first_title
+                }
+            } else if count > 1 {
+                format!("{first_title}（共 {count} 条新公告）")
+            } else {
+                first_title
+            };
+            match toast(title, &body) {
+                Ok(()) => self.log("info", "公告系统通知已发送"),
+                Err(err) => self.log("err", &format!("公告系统通知发送失败: {err}")),
+            }
+        }
     }
 
     /// Shows an automatic update offer, at most once per version per run, and
@@ -1856,6 +1926,7 @@ impl GuiBackend {
             "checkUpdates": s.check_updates,
             "checkPrerelease": s.check_prerelease,
             "checkAnnouncements": s.check_announcements,
+            "announceNotify": s.announce_notify,
             "logVerbose": s.log_verbose,
         })
     }
@@ -2103,6 +2174,7 @@ impl GuiBackend {
                 "checkUpdates" => set_bool(value, &mut s.check_updates),
                 "checkPrerelease" => set_bool(value, &mut s.check_prerelease),
                 "checkAnnouncements" => set_bool(value, &mut s.check_announcements),
+                "announceNotify" => set_bool(value, &mut s.announce_notify),
                 "logVerbose" => set_bool(value, &mut s.log_verbose),
                 _ => false,
             };
@@ -4252,6 +4324,7 @@ impl HostBackend for GuiBackend {
         self.maybe_auto_check_update();
         self.maybe_auto_check_announcements();
         self.maybe_periodic_check_announcements();
+        self.pump_auto_announce();
         self.pump_auto_update();
         {
             let mut g = lock_inner(&self.shared);
@@ -4418,8 +4491,7 @@ impl HostBackend for GuiBackend {
             ActName::AutoStream => self.auto_stream(),
             ActName::ResetSettings => ActReply::Bool(self.reset_settings()),
             ActName::CheckAnnouncements => ActReply::Bool(self.start_check_announcements(true)),
-            ActName::ReadAnnouncement => ActReply::Bool(self.mark_announcement(payload, false)),
-            ActName::DismissAnnouncement => ActReply::Bool(self.mark_announcement(payload, true)),
+            ActName::ReadAnnouncement => ActReply::Bool(self.mark_announcement_read(payload)),
             ActName::InstallDriver => ActReply::Bool(self.spawn_worker(task_install_driver)),
             ActName::UninstallDriver => ActReply::Bool(self.spawn_worker(task_uninstall_driver)),
             ActName::Diagnose => ActReply::Bool(self.spawn_worker(task_diagnose)),

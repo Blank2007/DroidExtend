@@ -109,6 +109,7 @@
 | [83](#83-stage-17-live-metrics-and-capture-gpu-switching-touch-off-tap-stutter-fix-and-nvidia-control-panel-explanation-330) | Stage 17: live metrics and capture GPU switching, touch-off tap stutter fix and NVIDIA Control Panel explanation (3.3.0) | |
 | [84](#84-stage-18-fix-missing-notifications-and-trim-the-docs-331) | Stage 18: fix missing notifications and trim the docs (3.3.1) | |
 | [85](#85-stage-19-github-repository-announcements) | Stage 19: GitHub repository announcements | |
+| [86](#86-stage-19-follow-up-announcements-read-on-open-auto-popup-and-windows-notification) | Stage 19 follow-up: announcements read on open, auto popup and Windows notification | |
 
 ---
 
@@ -7048,6 +7049,26 @@ Repository announcements added after 3.3.1: the app fetches announcements from `
 
 - `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` both exit 0; `cargo test --offline --workspace` → **39 suites / 1508 passed / 0 failed / 4 ignored**; `cargo run --offline -q -p xtask -- verify-version` → `PASS (3.3.1, versionCode 85, 24 literals checked)`; `node --check rust/dx-shell/web/app.js` passes.
 - This feature is a preview build after 3.3.1 (version stays 3.3.1, not released); whether to publish the next version is pending the user's decision.
+
+## 86. Stage 19 follow-up: announcements read on open, auto popup and Windows notification
+
+Announcement UX changes (still after 3.3.1, unreleased): opening the reader marks items read, the per-item Dismiss button and the `dismissAnnouncement` act are gone; unseen announcements pop up automatically like the update offer, and a Windows system notification is sent as well behind its own toggle.
+
+### 86.1 Protocol and state
+
+- `rust/dx-update/src/announce.rs`: the item `dismissible` field and the "dismissed" state are removed; `state.seen` only records reads (an old `"dismissed"` entry reads back as read); `mark_read(state, id)` replaces `mark_seen`.
+- `rust/dx-core/src/settings.rs` adds `announce_notify` (default true, KNOWN_KEYS 50→51, FROZEN 44 unchanged); `rust/dx-shell/src/bridge.rs` acts 31→30 (no `dismissAnnouncement`), `SET_FIELD_NAMES` 32→33 adds `announceNotify`, and `URL_ALLOW_PREFIXES` 2→3 adds the exact URL `ms-settings:notifications`. `rust/dx-app/tests/stage7_cli.rs` is updated.
+
+### 86.2 Auto popup and Windows notification
+
+- `rust/dx-app/src/cli/gui.rs`: the snapshot `announcements` drops `dismissible` and gains `auto`; `pump_auto_announce()` offers each unseen id set once after the startup check: it sets `ann_auto_show` so the page opens the announcement dialog, and when `announce_notify` is on it sends one Windows notification through `toast()` (an Explorer-token `notify` helper when elevated, a tray balloon otherwise); it stays quiet while streaming, and turning announcement checks off clears `auto`.
+- UI (`rust/dx-shell/web/`): the Dismiss button is gone; when polling sees `auto` and no other dialog is open the reader opens by itself (opening marks items read and clears the dot); the About page Announcements section gains "Check for announcements at startup" and "Send a Windows notification for new announcements" toggles plus a "Windows notification settings" button that opens `ms-settings:notifications` through `open_url`.
+- The sample item in `announcements.json` now says new items pop up automatically and count as read when opened; README.md / README.en.md follow.
+
+### 86.3 Verification and status
+
+- `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` both exit 0; `cargo test --offline --workspace` → **39 suites / 1508 passed / 0 failed / 4 ignored**; `cargo run --offline -q -p xtask -- verify-version` → `PASS (3.3.1, versionCode 85, 24 literals checked)`; `node --check rust/dx-shell/web/app.js` passes.
+- Still unreleased (a preview build after 3.3.1), pushed to `main`.
 
 ---
 

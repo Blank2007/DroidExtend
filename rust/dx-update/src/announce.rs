@@ -62,7 +62,7 @@ pub const LINK_ALLOW_PREFIXES: [&str; 1] = ["https://github.com/Blank2007/DroidE
 
 /// Cache file inside the data directory.
 pub const CACHE_FILE: &str = "announcements_cache.json";
-/// Read/dismissed state file inside the data directory.
+/// Read state file inside the data directory.
 pub const STATE_FILE: &str = "announcements_state.json";
 
 /// Severity of one announcement; decides banner accent and sort weight.
@@ -137,8 +137,6 @@ pub struct Item {
     pub link_text_en: String,
     /// Keep in the About list after reading.
     pub pinned: bool,
-    /// Whether the client may dismiss the entry.
-    pub dismissible: bool,
 }
 
 /// Outcome of one fetch attempt across all sources.
@@ -167,10 +165,10 @@ pub struct Cache {
     pub payload: Value,
 }
 
-/// Read / dismissed state on disk.
+/// Read state on disk.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct State {
-    /// `id -> "read" | "dismissed"`.
+    /// `id -> "read"`.
     pub seen: BTreeMap<String, String>,
     /// Unix seconds of the last check attempt (success or failure).
     pub last_check: u64,
@@ -445,10 +443,6 @@ fn parse_item(value: &Value) -> Option<Item> {
         .get("pinned")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let dismissible = value
-        .get("dismissible")
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
     Some(Item {
         id,
         level,
@@ -464,7 +458,6 @@ fn parse_item(value: &Value) -> Option<Item> {
         link_text,
         link_text_en,
         pinned,
-        dismissible,
     })
 }
 
@@ -733,14 +726,9 @@ pub fn read_state(data_dir: &Path) -> State {
             if !valid_id(id) {
                 continue;
             }
-            match how.as_str() {
-                Some("read") => {
-                    seen.insert(id.clone(), "read".to_string());
-                }
-                Some("dismissed") => {
-                    seen.insert(id.clone(), "dismissed".to_string());
-                }
-                _ => {}
+            // Older state files may still say "dismissed"; treat it as read.
+            if let Some("read" | "dismissed") = how.as_str() {
+                seen.insert(id.clone(), "read".to_string());
             }
         }
     }
@@ -766,20 +754,12 @@ pub fn save_state(data_dir: &Path, state: &State) -> bool {
     fs::write(data_dir.join(STATE_FILE), doc.to_string()).is_ok()
 }
 
-/// Marks `id` as `read` or `dismissed`.  A `dismissed` entry is never
-/// downgraded back to `read`.  Returns whether the state changed.
-pub fn mark_seen(state: &mut State, id: &str, how: &str) -> bool {
-    if !valid_id(id) || !matches!(how, "read" | "dismissed") {
+/// Marks `id` as read.  Returns whether the state changed.
+pub fn mark_read(state: &mut State, id: &str) -> bool {
+    if !valid_id(id) || state.seen.get(id).map(String::as_str) == Some("read") {
         return false;
     }
-    let next = match (state.seen.get(id).map(String::as_str), how) {
-        (Some("dismissed"), "read") => "dismissed",
-        (_, other) => other,
-    };
-    if state.seen.get(id).map(String::as_str) == Some(next) {
-        return false;
-    }
-    state.seen.insert(id.to_string(), next.to_string());
+    state.seen.insert(id.to_string(), "read".to_string());
     true
 }
 
@@ -826,8 +806,7 @@ mod tests {
             "link": "https://github.com/Blank2007/DroidExtend/releases/tag/v3.3.1",
             "link_text": "查看",
             "link_text_en": "View",
-            "pinned": false,
-            "dismissible": true
+            "pinned": false
         })
     }
 
@@ -845,7 +824,6 @@ mod tests {
         assert_eq!(it.min_version.as_deref(), Some("3.0.0"));
         assert_eq!(it.max_version.as_deref(), Some("3.4.0"));
         assert!(it.link.is_some());
-        assert!(it.dismissible);
         assert!(!it.pinned);
     }
 
@@ -1048,21 +1026,32 @@ mod tests {
 
         let mut state = read_state(&dir);
         assert!(state.seen.is_empty());
-        assert!(mark_seen(&mut state, "2026-12-23-a", "read"));
-        assert!(!mark_seen(&mut state, "2026-12-23-a", "read"));
-        assert!(mark_seen(&mut state, "2026-12-23-a", "dismissed"));
-        assert!(!mark_seen(&mut state, "2026-12-23-a", "read"));
-        assert!(!mark_seen(&mut state, "Bad ID", "read"));
+        assert!(mark_read(&mut state, "2026-12-23-a"));
+        assert!(!mark_read(&mut state, "2026-12-23-a"));
+        assert!(!mark_read(&mut state, "Bad ID"));
         state.last_check = 99;
         state.last_error = "x".to_string();
         assert!(save_state(&dir, &state));
         let again = read_state(&dir);
         assert_eq!(
             again.seen.get("2026-12-23-a").map(String::as_str),
-            Some("dismissed")
+            Some("read")
         );
         assert_eq!(again.last_check, 99);
         assert_eq!(again.last_error, "x");
+        // Legacy "dismissed" entries read back as plain "read".
+        fs::write(
+            dir.join(STATE_FILE),
+            r#"{"seen":{"2026-12-23-old":"dismissed"},"last_check":0,"last_error":""}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            read_state(&dir)
+                .seen
+                .get("2026-12-23-old")
+                .map(String::as_str),
+            Some("read")
+        );
 
         // A broken state file reads as the default state.
         fs::write(dir.join(STATE_FILE), "{not json").unwrap();
