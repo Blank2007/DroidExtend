@@ -1,0 +1,92 @@
+{
+    "timestamp":  "2026-12-23 21:39:09 +08:00",
+    "scenario":  "idle",
+    "launched":  true,
+    "pid":  20736,
+    "exe":  "dx-app-3.3.2.exe",
+    "startup_ms":  147,
+    "launch_note":  null,
+    "samples":  2,
+    "sample_seconds":  5,
+    "interval_ms":  1000,
+    "process_names_observed":  [
+                                   "msedgewebview2",
+                                   "dx-app-3.3.2"
+                               ],
+    "tree_working_set_mb":  {
+                                "median":  363.1,
+                                "avg":  363.1,
+                                "min":  362.53,
+                                "max":  363.68
+                            },
+    "tree_private_mb":  {
+                            "median":  199.43,
+                            "avg":  199.43,
+                            "min":  199.12,
+                            "max":  199.74
+                        },
+    "working_set_mb_by_process":  {
+                                      "msedgewebview2":  337.22,
+                                      "dx-app-3.3.2":  25.88
+                                  },
+    "cpu_pct_of_total":  {
+                             "median":  0.135,
+                             "avg":  0.164,
+                             "min":  0,
+                             "max":  0.6
+                         },
+    "cpu_pct_share_by_process":  {
+                                     "dx-app-3.3.2":  0.06,
+                                     "msedgewebview2":  0.42
+                                 },
+    "threads":  {
+                    "median":  256,
+                    "avg":  256,
+                    "min":  256,
+                    "max":  256
+                },
+    "handles":  {
+                    "median":  3545,
+                    "avg":  3545,
+                    "min":  3525,
+                    "max":  3565
+                },
+    "artifacts":  [
+                      {
+                          "role":  "dx-app exe",
+                          "path":  "dist/dx-app-3.3.2.exe",
+                          "bytes":  5780992,
+                          "sha256":  "1beb9834396186562e4c9799cf22374b1202e52a9686f00a35b3f78ecc420b07",
+                          "last_write":  "2026-12-23 14:19:18"
+                      },
+                      {
+                          "role":  "installer",
+                          "path":  "dist/DroidExtend-Setup-3.3.2.exe",
+                          "bytes":  28364474,
+                          "sha256":  "071243ee1f000d6fac8ded4892f4c7fe4826049747938c3de800b526ecfc1fe0",
+                          "last_write":  "2026-12-23 14:19:37"
+                      },
+                      {
+                          "role":  "apk",
+                          "path":  "dist/DroidExtend.apk",
+                          "bytes":  162083,
+                          "sha256":  "846bb34490454f7699cbf4b1212e26894dafa40876d9cbed1e3a6514c4f59da2",
+                          "last_write":  "2026-12-23 14:19:02"
+                      },
+                      {
+                          "role":  "capture helper exe",
+                          "path":  "tools/native/DroidCapture.exe",
+                          "bytes":  221696,
+                          "sha256":  "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db",
+                          "last_write":  "2026-12-19 07:05:10"
+                      },
+                      {
+                          "role":  "measured exe",
+                          "path":  "dx-app-3.3.2.exe",
+                          "bytes":  5780992,
+                          "sha256":  "1beb9834396186562e4c9799cf22374b1202e52a9686f00a35b3f78ecc420b07",
+                          "last_write":  "2026-12-23 14:19:18"
+                      }
+                  ],
+    "output_dir":  "idle_20261223_213857"
+}
