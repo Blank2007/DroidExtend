@@ -1,0 +1,67 @@
+﻿{
+    "bench":  "dx-ipc 10 Hz state/metrics traffic (real named pipe, real protocol envelopes)",
+    "cadence_hz":  10,
+    "event_metrics_10hz":  {
+                               "max_us":  517.3000000000001,
+                               "mean_us":  248.77799999999988,
+                               "min_us":  145.5,
+                               "p50_us":  232.3,
+                               "p90_us":  346.40000000000003,
+                               "p99_us":  498.79999999999995,
+                               "samples":  100
+                           },
+    "event_wire_bytes":  285,
+    "ipc_stats":  {
+                      "avg_bytes_per_frame_in":  1730.2388059701493,
+                      "avg_bytes_per_frame_out":  99.83084577114428,
+                      "bytes_in":  695556,
+                      "bytes_out":  20066,
+                      "events_coalesced":  0,
+                      "events_dropped":  0,
+                      "events_enqueued":  201,
+                      "frames_in":  402,
+                      "frames_out":  201,
+                      "requests_sent":  201,
+                      "requests_timed_out":  0,
+                      "responses_matched":  201,
+                      "responses_unmatched":  0
+                  },
+    "mixed_10hz":  {
+                       "event_metrics_latency":  {
+                                                     "max_us":  454.59999999999997,
+                                                     "mean_us":  253.88811881188124,
+                                                     "min_us":  135.0,
+                                                     "p50_us":  246.20000000000002,
+                                                     "p90_us":  355.70000000000005,
+                                                     "p99_us":  449.20000000000005,
+                                                     "samples":  101
+                                                 },
+                       "events_seen":  101,
+                       "request_uisnapshot":  {
+                                                  "max_us":  914.1,
+                                                  "mean_us":  370.8629999999999,
+                                                  "min_us":  204.3,
+                                                  "p50_us":  353.9,
+                                                  "p90_us":  498.1,
+                                                  "p99_us":  638.8000000000001,
+                                                  "samples":  100
+                                              }
+                   },
+    "reply_frame_bytes":  {
+                              "max":  3082,
+                              "min":  3082
+                          },
+    "reply_wire_bytes":  3091,
+    "request_uisnapshot_10hz":  {
+                                    "max_us":  917.5,
+                                    "mean_us":  445.25500000000005,
+                                    "min_us":  273.29999999999995,
+                                    "p50_us":  417.90000000000003,
+                                    "p90_us":  591.8,
+                                    "p99_us":  773.9,
+                                    "samples":  100
+                                },
+    "requested_reply_value_bytes":  3050,
+    "secs_per_phase":  10,
+    "timestamp_ms":  1798100386945
+}

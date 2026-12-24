@@ -113,6 +113,7 @@
 | [87](#87-stage-19-follow-up-release-332-repository-announcements-stable) | Stage 19 follow-up: release 3.3.2 (repository announcements stable) | |
 | [88](#88-stage-4-engine-process-entry-and-service-layer-dx-engine) | Stage 4: Engine process entry and service layer (dx-engine) | |
 | [89](#89-stage-5-ui-process-and-bridge-rework) | Stage 5: UI process and Bridge rework | |
+| [90](#90-stage-6-video-and-high-frequency-data-channel-conclusion) | Stage 6: video and high-frequency data channel conclusion | |
 
 ---
 
@@ -7132,6 +7133,33 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Gates: `cargo fmt --all` and `cargo clippy --offline --workspace --all-targets -- -D warnings` exit 0; `cargo test --offline --workspace` → **51 suites / 1658 passed / 0 failed / 4 ignored**; `cargo run --offline -p xtask -- check` → PASS; `verify-version` → `PASS (3.3.2, versionCode 86, 27 literals checked)`.
 - Note: under parallel load `dx-update`'s `install::tests::run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up` timed out once (40 s, it compiles a mock installer); re-run alone 3 times it passed in about 4 s each and the following `xtask check` passed — recorded as a flake under parallel load.
 - Still unreleased (after 3.3.2), pushed to `main`.
+
+---
+
+## 90. Stage 6: Video and High-Frequency Data Channel Conclusion
+
+> Basis: task v2 §8 (Stage 6); architecture [STAGE21_ARCHITECTURE.en.md](docs/STAGE21_ARCHITECTURE.en.md) §8 / D7; preceding stage [STAGE25_UI_BRIDGE.en.md](docs/STAGE25_UI_BRIDGE.en.md). Date: 2026-12-24.
+
+### 90.1 Conclusion (D7 stands)
+
+- No new video data channel is introduced and the UI shows no live video preview; the video path remains "capture/encode inside the Engine → `StreamServer` (TCP `127.0.0.1:27183`) → `adb reverse` → phone MediaCodec". IPC carries only JSON control/state/metrics/tasks/logs/announcements — no frames, no UI relay, no raw-frame copies.
+- At ~10 Hz state/metrics frequency the IPC overhead is negligible (debug build, an upper bound): over a real named pipe with real protocol envelopes, `Event::Metrics` (285 B) one-way latency p50 232 µs / p99 499 µs; `UiSnapshot` (3091 B envelope) 10 Hz round trip p50 418 µs / p99 774 µs; 10 Hz mixed load request round trip p50 354 µs / p99 639 µs, event latency p50 246 µs / p99 449 µs, with 0 drops/coalescing/timeouts. With the real engine (`Engine` + headless `GuiBackend` + `EngineServer`), the `UiSnapshot` response is 3138 B, 10 Hz round trip p50 1.40 ms / p99 2.18 ms, the UI's actual 300 ms cadence p50 1.29 ms; largest frame 3138 B, 113 frames in/113 out all matching requests (`events_enqueued = 0`). 10 Hz mixed bandwidth is about 34 KB/s (~0.27 Mbit/s).
+- Shared memory / D3D sharing / a dedicated data channel are not needed at this stage: no preview requirement and low state frequency; pushing 8 Mbit/s, 60 fps video through IPC as base64+JSON would cost roughly 1.06 MB/s (~8.5 Mbit/s), about 31× the state traffic and 60 extra messages/s, while the protocol has no binary frame type. Re-evaluation thresholds are in §7 of the report.
+
+### 90.2 Evaluation and proof
+
+- Is a preview needed: no (the phone is the only display; a second host-side decode conflicts with the Stage 9 resource goals). Can the existing output path be reused: no (it produces compressed H.264 Annex-B; the host has no decoder or return path).
+- Buffer ownership: frame ownership stays inside the Engine process (capture backend → `dx-media` bounded queue → `spawn_pump`'s `capture.get_units(PUMP_POLL)` → `StreamServer::put(&units)` → drop); `put` is a no-op without a connection, drops the connection on a slow-client timeout and caches no history frames; no shared memory/handles are introduced.
+- Resource reclamation: a normal UI close goes `ui_shutdown` → `begin_shutdown` (Draining → drain → cancel_all → Stopping → Stopped → `request_shutdown`), and with no UI for 30 s the Engine shuts itself down (D5); on an Engine crash TCP breaks, the capture child is reclaimed by the OS, the `adb reverse` tunnel is restored by `keep_link` on the next session, and the UI enters Reconnecting and re-fetches snapshots; no `KILL_ON_JOB_CLOSE`.
+- Proof that no frame crosses IPC: `cargo tree -e normal` shows `dx-session`, `dx-media`, `dx-input` and `dx-protocol` depend on none of `dx-ipc` / `dx-engine-protocol` / `dx-engine`; the frame path `rust/dx-session/src/session.rs:647-674` (`spawn_pump`) → `server.put(&units)` → TCP; `Request`/`ResponseData`/`Event` have no binary frame field; benchmark pipe statistics show a largest frame of 3138 B all matching requests; the existing TCP loopback tests `dx-session/tests/server_loopback.rs` and `dx-engine/tests/stage3_cli.rs` re-ran and passed.
+
+### 90.3 Benchmarks, data and verification
+
+- New `#[ignore]` benchmarks: `rust/dx-ipc/tests/metrics_bench.rs` (`DX_BENCH_SECS=10 DX_BENCH_REPLY_BYTES=3050 cargo test --offline -p dx-ipc --test metrics_bench -- --ignored --nocapture`), `rust/dx-engine/tests/ipc_traffic_bench.rs` (`cargo test --offline -p dx-engine --test ipc_traffic_bench -- --ignored --nocapture`).
+- Raw data: `docs/bench/stage26/{ipc_metrics,engine_traffic,env}.json` (env: Windows 11 10.0.26100, Ryzen 9 8940HX, 15.2 GB, rustc 1.100.1, git 324cddf, debug profile, offline, 2026-12-24 16:19 +08).
+- Reports: `docs/STAGE26_VIDEO_CHANNEL.md` + `.en.md`; the progress sentence in `README.md` / `README.en.md` gains the Stage 6 link. No runtime code, protocol, frontend or dependency manifest was changed.
+- Gates: `cargo fmt --all` and `cargo clippy --offline -p dx-ipc -p dx-engine --tests` warning-free; `cargo test --offline --workspace` → **53 suites / 1658 passed / 0 failed / 6 ignored**; `cargo run --offline -p xtask -- check` → PASS.
+- Still unreleased (after 3.3.2), pushed to `main`; stops here per the task order, Stage 7 not entered.
 
 ---
 

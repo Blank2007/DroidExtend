@@ -1,0 +1,72 @@
+﻿{
+    "bench":  "dx-engine real UI traffic over the named pipe (headless GuiBackend, real EngineServer)",
+    "engine_status_10hz":  {
+                               "reply_bytes":  {
+                                                   "last":  350,
+                                                   "max":  350,
+                                                   "min":  350
+                                               },
+                               "rtt":  {
+                                           "max_us":  1043.0,
+                                           "mean_us":  429.36600000000016,
+                                           "min_us":  258.7,
+                                           "p50_us":  401.7,
+                                           "p90_us":  539.9,
+                                           "p99_us":  1043.0,
+                                           "samples":  50
+                                       }
+                           },
+    "ipc_stats":  {
+                      "avg_bytes_per_frame_in":  1927.4336283185842,
+                      "bytes_in":  217800,
+                      "bytes_out":  11450,
+                      "events_dropped":  0,
+                      "events_enqueued":  0,
+                      "frames_in":  113,
+                      "frames_out":  113,
+                      "max_frame_bytes":  3138,
+                      "requests_sent":  113,
+                      "requests_timed_out":  0,
+                      "responses_matched":  113
+                  },
+    "secs_per_10hz_phase":  5,
+    "timestamp_ms":  1798100356287,
+    "ui_boot":  {
+                    "ok":  true,
+                    "reply_bytes":  102,
+                    "rtt_us":  151.8
+                },
+    "ui_cadence_ms":  300,
+    "ui_snapshot_10hz":  {
+                             "reply_bytes":  {
+                                                 "last":  3138,
+                                                 "max":  3138,
+                                                 "min":  3138
+                                             },
+                             "rtt":  {
+                                         "max_us":  2182.7000000000003,
+                                         "mean_us":  1403.3959999999997,
+                                         "min_us":  933.1,
+                                         "p50_us":  1397.5,
+                                         "p90_us":  1732.5,
+                                         "p99_us":  2182.7000000000003,
+                                         "samples":  50
+                                     }
+                         },
+    "ui_snapshot_ui_cadence":  {
+                                   "reply_bytes":  {
+                                                       "last":  3138,
+                                                       "max":  3138,
+                                                       "min":  3138
+                                                   },
+                                   "rtt":  {
+                                               "max_us":  1628.2,
+                                               "mean_us":  1359.02,
+                                               "min_us":  1078.3,
+                                               "p50_us":  1290.0,
+                                               "p90_us":  1613.1,
+                                               "p99_us":  1628.2,
+                                               "samples":  10
+                                           }
+                               }
+}

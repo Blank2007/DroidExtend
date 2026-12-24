@@ -50,7 +50,7 @@ cargo xtask check          # run all tests
 
 See [rust/README.en.md](rust/README.en.md) for development notes.
 
-Progress on the dual-process split (Engine process and service layer, UI process and Bridge rework) is in [docs/STAGE24_ENGINE.en.md](docs/STAGE24_ENGINE.en.md), [docs/STAGE25_UI_BRIDGE.en.md](docs/STAGE25_UI_BRIDGE.en.md) and [docs/ENGINE_PROTOCOL.en.md](docs/ENGINE_PROTOCOL.en.md).
+Progress on the dual-process split (Engine process and service layer, UI process and Bridge rework, video and high-frequency channel conclusion) is in [docs/STAGE24_ENGINE.en.md](docs/STAGE24_ENGINE.en.md), [docs/STAGE25_UI_BRIDGE.en.md](docs/STAGE25_UI_BRIDGE.en.md), [docs/STAGE26_VIDEO_CHANNEL.en.md](docs/STAGE26_VIDEO_CHANNEL.en.md) and [docs/ENGINE_PROTOCOL.en.md](docs/ENGINE_PROTOCOL.en.md).
 
 ## Credits and references
 
