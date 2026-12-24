@@ -192,6 +192,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Languages: en
 [Files]
 ; Stage 10 / ADR-009: the Rust GUI entry point (dx-app.exe built with WebView2, no Python runtime).
 Source: "{#P}\dist\dx-app-{#AppVer}.exe"; DestDir: "{app}"; DestName: "DroidExtend.exe"; Flags: ignoreversion
+; 双进程拆分：Engine 可执行文件与 UI 同目录安装；UI 启动时按同目录约定拉起它。
+Source: "{#P}\dist\dx-engine-{#AppVer}.exe"; DestDir: "{app}"; DestName: "DroidExtend.Engine.exe"; Flags: ignoreversion
 Source: "{#P}\DroidExtend.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#P}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; MIT (VDD, nefcon) / Apache-2.0 (adb) / BSD-3 (R8) all require the notice to
@@ -273,6 +275,7 @@ Type: filesandordirs; Name: "{app}\tools\tmp"
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.exe /T"; Flags: runhidden; RunOnceId: "stopapp"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.Engine.exe /T"; Flags: runhidden; RunOnceId: "stopengine"
 ; 程序如果不得不把文件写到 {app} 之外，会把路径逐行记进 uninstall-cleanup.txt；
 ; 这里按行删掉这些文件本身：del 不带 /s，因此不递归、也不会删目录，路径不存在
 ; 就跳过；清单文件随后一并删除，清单不存在时这一条什么也不做。
@@ -428,6 +431,7 @@ var
   SettingsPath: String;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.Engine.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   // Stage 10: New Inno Setup installs do NOT run the old uninstaller on
   // upgrade; UninstallLogMode=overwrite discards the old 2.4.9 undo log (and
   // its catch-all deletes), and [InstallDelete] removes the old _internal

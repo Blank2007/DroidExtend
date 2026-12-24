@@ -19,16 +19,16 @@ pub mod clock;
 pub mod close;
 pub mod error;
 pub mod i18n;
+#[cfg(windows)]
+pub mod job;
 pub mod log;
 pub mod notify;
 pub mod paths;
+#[cfg(windows)]
+pub mod session;
 pub mod settings;
 pub mod theme;
 pub mod version;
-#[cfg(windows)]
-pub mod job;
-#[cfg(windows)]
-pub mod session;
 #[cfg(windows)]
 pub mod win;
 
@@ -47,6 +47,11 @@ pub const RESPONSIBILITY: &str = "Shared foundation: config schema/version/migra
 
 /// Workspace version, inherited from `[workspace.package]`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Git commit the binary was built from (`unknown` when the build had no git
+/// information). Injected by `dx-core/build.rs` from `DX_BUILD_COMMIT` or
+/// `git rev-parse --short=12 HEAD`; printed by both executables' `--version`.
+pub const BUILD_COMMIT: &str = env!("DX_BUILD_COMMIT");
 
 /// Current stage of the Rust rewrite (`7` = GUI and application integration).
 pub const STAGE: u32 = 7;
@@ -80,6 +85,18 @@ mod tests {
         let major = VERSION.split('.').next().unwrap_or("");
         assert!(!major.is_empty());
         assert!(major.chars().all(|ch| ch.is_ascii_digit()));
+    }
+
+    #[test]
+    fn build_commit_is_hex_or_unknown() {
+        assert!(!BUILD_COMMIT.trim().is_empty());
+        if BUILD_COMMIT != "unknown" {
+            assert!(BUILD_COMMIT.len() <= 12, "commit: {BUILD_COMMIT}");
+            assert!(
+                BUILD_COMMIT.chars().all(|ch| ch.is_ascii_hexdigit()),
+                "commit: {BUILD_COMMIT}"
+            );
+        }
     }
 
     #[test]

@@ -7196,6 +7196,37 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Changed files: `rust/dx-core/src/{job.rs,session.rs}` (new), `rust/dx-core/src/lib.rs`, `rust/dx-engine-protocol/src/responses.rs`, `rust/dx-engine/src/{engine.rs,main.rs,server.rs}`, `rust/dx-shell/src/{remote.rs,gui.rs,lib.rs,winhook.rs}`, `rust/dx-shell/web/app.js`, `rust/dx-engine/tests/pipe.rs`, `rust/dx-app/tests/link.rs`.
 - Still unreleased (after 3.3.2), pushed to `main`; stops here after Stage 7 per the user's request, Stage 8 not entered.
 
+## 92. Stage 8: independent builds, versions and updates
+
+2026-12-24. Based on *DroidExtend Dual-Process Split and Interface Design Stage Tasks (Revision v2)* §10; reports `docs/STAGE28_BUILD_UPDATE.md` and `docs/STAGE28_BUILD_UPDATE.en.md`.
+
+### 92.1 Independent builds and installer
+
+- `cargo xtask build` targets: `apk`, `ui` (alias `exe`), `engine`, `installer`, `all` (`apk → ui → engine → installer`). `ui` builds only `dx-app` → `dist/dx-app-<version>.exe` (installed as `DroidExtend.exe`); `engine` builds only `dx-engine` → `dist/dx-engine-<version>.exe` (installed as `DroidExtend.Engine.exe`); `build all` produces the APK, both exes and the installer. `UI_INPUTS` has 8 entries and `ENGINE_INPUTS` 14; `--dry-run` lists program availability, arguments and input existence.
+- `tools/installer/DroidExtend.iss` installs both exes; `PrepareToInstall` and `[UninstallRun]` both run `taskkill /F /IM DroidExtend.Engine.exe /T`, so a running Engine never blocks upgrade/repair/uninstall. APK, ADB, FFmpeg and VDD deployment/repair flows are unchanged.
+
+### 92.2 Versions and build commit
+
+- The application version still comes only from `rust/Cargo.toml`; `cargo xtask set-version` still syncs the APK `versionCode`/`versionName` and both exes' literals. The protocol version lives in `rust/dx-engine-protocol/src/version.rs` (currently 1.0, support window 1.0–1.0) and is decoupled from the app version (D9); `dx-engine`'s `PROTOCOL_VERSION` now references the protocol crate's constants.
+- `cargo xtask verify-version` grows from 27 to **38** literals and adds `check_protocol_versions`: anchored on `PROTOCOL_MAJOR / PROTOCOL_MINOR / SUPPORTED_MIN_MINOR / SUPPORTED_MAX_MINOR`, it checks the assertions in `dx-engine-protocol/src/lib.rs`, the wire assertion in `envelope.rs`, and the constants in `docs/ENGINE_PROTOCOL.md` / `.en.md`; drift or missing constants fail.
+- New `rust/dx-core/build.rs` injects `dx_core::BUILD_COMMIT` in the order `DX_BUILD_COMMIT` → `git rev-parse --short=12 HEAD` → `unknown`, and watches `.git/HEAD`; `xtask build` passes the first 12 commit digits explicitly when invoking cargo (works whenever `GIT_EXE` is usable, no `git` on PATH required).
+- Both exes' `--version` print app version + protocol version + build commit:
+  - `DroidExtend.exe --version` → `DroidExtend 3.3.2 (protocol 1.0, commit 6acad74f665a, stage 7: gui-app-integration)`; `--version --json` gives `ok / version / protocol / commit / stage / stage_name / stage_summary`. `--version` / `-V` is answered by `dx-app` locally without needing the Engine executable; other arguments still forward verbatim.
+  - `DroidExtend.Engine.exe --version` → same wording; `--engine --version` → `DroidExtend Engine 3.3.2 (…)`.
+
+### 92.3 Update and rollback
+
+- The `apply_update.ps1` rendered by `dx-update`: wait for the old UI to exit → back up `DroidExtend.exe` and `DroidExtend.Engine.exe` into `<log dir>/rollback` → run the installer silently (`/SILENT /NORESTART /DIR=<install dir>`) → exit code 0 cleans the backup and installer and starts the new build; any non-zero code restores both exes (`restored …` / `rollback complete`), **does not start the new build**, and keeps the failed installer for diagnosis.
+- `dx-update` still lives entirely inside the Engine process (D6); the UI only forwards `update_check / update_download / update_apply / update_cancel / update_state` and shows state. The startup `hello` negotiation is unchanged; an incompatible peer gets `version_incompatible` and a closed connection, and the UI shows update guidance.
+
+### 92.4 Tests and gates
+
+- New/adjusted tests: `xtask` `protocol_version_drift_is_reported` and `missing_protocol_constants_are_reported`, the version fixture gains the `dx-engine-protocol` files (literal count 27 → 38); `dx-update` adds e2e `failed_installer_rolls_back_and_does_not_restart` (`fail-installer.flag` makes `mock_update` write a broken `DroidExtend.exe`, delete `DroidExtend.Engine.exe` and exit 3; asserts both files are restored, no new build started, backup cleaned, installer kept); the success test still covers backup/restart/self-deleting script; `dx-app` adds `version_is_handled_locally`, `version_output_names_version_protocol_and_commit` and `version_works_without_the_engine_and_names_protocol_and_commit`, `missing_engine_reports_a_clean_error` now uses `device list`; `dx-engine`'s `stage3_cli` / `stage4_cli` assert the new version fields.
+- **Root cause of the flake and environment adaptation**: the occasional timeout of the `dx-update` installer tests noted in the Stage 7 log was reproduced with probes: on some Windows hosts, launching an exe from a monitored source tree through PowerShell `Start-Process` stalls for tens of seconds, while launching from `%TEMP%` or `D:\` outside the repo takes ~0.05 s (calling the exe inside the repo directly is also fast). `xtask check` sets `TMP`/`TEMP` to `target/xtask-tmp` (inside the repo), so both installer e2e tests now use `e2e_root`: when the default `std::env::temp_dir()` lies inside the repo, `%LOCALAPPDATA%\Temp` is used. After the change `cargo test -p dx-update --offline` → 59 passed in 3.6 s.
+- Gates (2026-12-24): `cargo fmt --all` run; `cargo clippy --offline --workspace --all-targets` clean; `cargo xtask verify-version` → PASS (3.3.2, versionCode 86, 38 literals); `cargo xtask check` → **PASS (53 suites; 1673 passed; 0 failed; 6 ignored)**; `cargo xtask build ui` / `build engine` / `build all` exit 0, `dist/DroidExtend-Setup-3.3.2.exe` 28,888,067 B (sha256 `2dd680911b621a6c88c31918daf2a2dcd179bdd5fe990625add830baabb89112`) containing `dx-app-3.3.2.exe` (3,077,632 B) and `dx-engine-3.3.2.exe` (6,121,472 B); `cargo xtask release --dry-run` prints the plan (version 3.3.2, tag `v3.3.2`, assets `dist/DroidExtend-Setup-3.3.2.exe` and `dist/DroidExtend.apk`) with no writes.
+- Not executed: a real visual install/upgrade/rollback drill (needs admin rights and desktop UAC; the success and failure script paths are covered by the `dx-update` e2e tests), deferred to the Stage 9 resource and performance verification walkthrough.
+- Still unreleased (app version stays 3.3.2), pushed to `main`.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

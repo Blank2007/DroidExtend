@@ -110,9 +110,17 @@ fn classification_separates_local_and_forwarded_commands() {
         classify_for_exe("DroidExtend.exe", &os(&["--fix-display", "--json"])),
         Invocation::FixDisplay(os(&["--fix-display", "--json"]))
     );
+    // `--version` is answered locally (the UI prints its own version).
+    assert_eq!(
+        classify_for_exe("DroidExtend.exe", &os(&["--version"])),
+        Invocation::Version(os(&["--version"]))
+    );
+    assert_eq!(
+        classify_for_exe("DroidExtend.exe", &os(&["-V"])),
+        Invocation::Version(os(&["-V"]))
+    );
     // Everything else forwarded verbatim.
     for args in [
-        vec!["--version"],
         vec!["--help"],
         vec!["device", "list"],
         vec!["proto", "status"],
@@ -136,7 +144,7 @@ fn classification_separates_local_and_forwarded_commands() {
 #[test]
 fn missing_engine_reports_a_clean_error() {
     let out = Command::new(DX_APP)
-        .arg("--version")
+        .args(["device", "list"])
         .env(
             "DX_ENGINE_EXE",
             r"C:\definitely-not-here\dx-engine-missing.exe",
@@ -146,6 +154,31 @@ fn missing_engine_reports_a_clean_error() {
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("DX_ENGINE_EXE"), "stderr: {stderr}");
+}
+
+#[test]
+fn version_works_without_the_engine_and_names_protocol_and_commit() {
+    let out = Command::new(DX_APP)
+        .arg("--version")
+        .env(
+            "DX_ENGINE_EXE",
+            r"C:\definitely-not-here\dx-engine-missing.exe",
+        )
+        .output()
+        .expect("run dx-app");
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let expected = format!(
+        "DroidExtend {} (protocol {}.{}, commit {}, stage {}: {})",
+        dx_core::VERSION,
+        dx_engine_protocol::PROTOCOL_MAJOR,
+        dx_engine_protocol::PROTOCOL_MINOR,
+        dx_core::BUILD_COMMIT,
+        dx_core::STAGE,
+        dx_core::STAGE_NAME
+    );
+    assert_eq!(stdout.trim(), expected);
+    assert!(out.stderr.is_empty());
 }
 
 #[test]

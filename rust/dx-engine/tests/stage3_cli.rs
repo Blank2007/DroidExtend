@@ -102,8 +102,11 @@ fn version_reports_stage_three() {
     assert_eq!(exit_code(&output), Some(0));
     let stdout = stdout_text(&output);
     let expected = format!(
-        "DroidExtend {} (stage {}: {})",
+        "DroidExtend {} (protocol {}.{}, commit {}, stage {}: {})",
         dx_core::VERSION,
+        dx_engine_protocol::PROTOCOL_MAJOR,
+        dx_engine_protocol::PROTOCOL_MINOR,
+        dx_core::BUILD_COMMIT,
         dx_core::STAGE,
         dx_core::STAGE_NAME
     );
@@ -121,6 +124,15 @@ fn version_reports_stage_three() {
     assert_eq!(value["stage"], dx_core::STAGE);
     assert_eq!(value["stage_name"], dx_core::STAGE_NAME);
     assert_eq!(value["version"], dx_core::VERSION);
+    assert_eq!(
+        value["protocol"],
+        format!(
+            "{}.{}",
+            dx_engine_protocol::PROTOCOL_MAJOR,
+            dx_engine_protocol::PROTOCOL_MINOR
+        )
+    );
+    assert_eq!(value["commit"], dx_core::BUILD_COMMIT);
 }
 
 #[test]

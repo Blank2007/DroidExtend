@@ -281,7 +281,7 @@ fn pretty_json(value: &Value) -> String {
 }
 
 fn version_line() -> String {
-    format!("DroidExtend {VERSION} (stage {STAGE}: {STAGE_NAME})")
+    crate::cli_version_line()
 }
 
 fn version_run(options: &CliOptions) -> CliRun {
@@ -289,6 +289,8 @@ fn version_run(options: &CliOptions) -> CliRun {
         let value = json!({
             "ok": true,
             "version": VERSION,
+            "protocol": crate::protocol_version_string(),
+            "commit": dx_core::BUILD_COMMIT,
             "stage": STAGE,
             "stage_name": STAGE_NAME,
             "stage_summary": STAGE_SUMMARY,
@@ -980,12 +982,29 @@ mod tests {
         assert!(text.stdout.starts_with("DroidExtend "));
         assert!(text.stdout.contains(VERSION));
         assert!(text.stdout.contains(&format!("stage {STAGE}")));
+        assert!(text.stdout.contains(&format!(
+            "protocol {}.{}",
+            dx_engine_protocol::PROTOCOL_MAJOR,
+            dx_engine_protocol::PROTOCOL_MINOR
+        )));
+        assert!(text
+            .stdout
+            .contains(&format!("commit {}", dx_core::BUILD_COMMIT)));
         let json_run = run_with(&args(&["--version", "--json"]), None);
         assert_eq!(json_run.code, 0);
         let value: Value = serde_json::from_str(&json_run.stdout).unwrap();
         assert_eq!(value["version"], VERSION);
         assert_eq!(value["stage"], STAGE);
         assert_eq!(value["stage_name"], STAGE_NAME);
+        assert_eq!(
+            value["protocol"],
+            format!(
+                "{}.{}",
+                dx_engine_protocol::PROTOCOL_MAJOR,
+                dx_engine_protocol::PROTOCOL_MINOR
+            )
+        );
+        assert_eq!(value["commit"], dx_core::BUILD_COMMIT);
     }
 
     #[test]

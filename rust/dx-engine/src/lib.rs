@@ -61,3 +61,36 @@ pub const PROTOCOL_VERSION: (u16, u16) = (
     dx_engine_protocol::PROTOCOL_MAJOR,
     dx_engine_protocol::PROTOCOL_MINOR,
 );
+
+/// Protocol version as `MAJOR.MINOR` (for example `1.0`), as printed by
+/// `--version` and recorded in diagnostics.
+#[must_use]
+pub fn protocol_version_string() -> String {
+    format!("{}.{}", PROTOCOL_VERSION.0, PROTOCOL_VERSION.1)
+}
+
+/// Application version, protocol version and build commit in one line (the
+/// suffix shared by both executables' `--version` output).
+#[must_use]
+pub fn version_suffix() -> String {
+    format!(
+        "protocol {}, commit {}, stage {}: {}",
+        protocol_version_string(),
+        dx_core::BUILD_COMMIT,
+        dx_core::STAGE,
+        dx_core::STAGE_NAME
+    )
+}
+
+/// `--version` line of the Engine CLI (also printed when the UI executable
+/// forwards `--version` to the Engine).
+#[must_use]
+pub fn cli_version_line() -> String {
+    format!("DroidExtend {} ({})", VERSION, version_suffix())
+}
+
+/// `--version` line of the Engine daemon binary (`DroidExtend.Engine.exe`).
+#[must_use]
+pub fn engine_version_line() -> String {
+    format!("DroidExtend Engine {} ({})", VERSION, version_suffix())
+}

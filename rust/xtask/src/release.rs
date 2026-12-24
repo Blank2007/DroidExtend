@@ -2458,6 +2458,15 @@ mod tests {
         "rust/dx-device/tests/stage2_contract.rs",
         "rust/dx-device/src/apk/tests.rs",
     ];
+    /// Files `verify-version` reads to cross-check the protocol version
+    /// literals; copied verbatim so the fixture stays self-consistent.
+    const CHECK_SUPPORT_FILES: [&str; 5] = [
+        "rust/dx-engine-protocol/src/version.rs",
+        "rust/dx-engine-protocol/src/lib.rs",
+        "rust/dx-engine-protocol/src/envelope.rs",
+        "docs/ENGINE_PROTOCOL.md",
+        "docs/ENGINE_PROTOCOL.en.md",
+    ];
 
     fn make_fixture(name: &str) -> Fixture {
         let source = repo_root();
@@ -2465,7 +2474,7 @@ mod tests {
             .join("rust/target/xtask-fixtures")
             .join(format!("release-{name}"));
         let _ = fs::remove_dir_all(&root);
-        for rel in PINNED_FILES {
+        for rel in PINNED_FILES.into_iter().chain(CHECK_SUPPORT_FILES) {
             let destination = root.join(rel);
             fs::create_dir_all(destination.parent().unwrap()).unwrap();
             fs::copy(source.join(rel), destination).unwrap();

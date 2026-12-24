@@ -31,13 +31,32 @@ const APK_STAGES: [&str; 9] = [
     "apksigner-verify",
 ];
 
-const EXE_INPUTS: [&str; 6] = [
+const UI_INPUTS: [&str; 8] = [
     "rust/xtask/src/build.rs",
     "rust/Cargo.toml",
     "rust/Cargo.lock",
     "rust/dx-app",
     "rust/dx-shell",
+    "rust/dx-core",
+    "rust/dx-engine-protocol",
     "DroidExtend.ico",
+];
+
+const ENGINE_INPUTS: [&str; 14] = [
+    "rust/xtask/src/build.rs",
+    "rust/Cargo.toml",
+    "rust/Cargo.lock",
+    "rust/dx-engine",
+    "rust/dx-engine-protocol",
+    "rust/dx-ipc",
+    "rust/dx-core",
+    "rust/dx-protocol",
+    "rust/dx-device",
+    "rust/dx-display",
+    "rust/dx-media",
+    "rust/dx-input",
+    "rust/dx-session",
+    "rust/dx-update",
 ];
 
 const FIXED_JDK_CANDIDATES: [&str; 6] = [
@@ -66,14 +85,15 @@ pub(crate) fn cmd_build(args: &[String]) -> u8 {
     }
 }
 
-/// Builds the requested targets (apk, exe, installer or all) natively for the
-/// release and auto-release pipelines. Prints progress; returns an error
-/// message on the first failure.
+/// Builds the requested targets (apk, ui, engine, installer or all) natively
+/// for the release and auto-release pipelines. `exe` stays accepted as an
+/// alias for `ui`. Prints progress; returns an error message on the first
+/// failure.
 pub(crate) fn build_targets(root: &Path, targets: &[&str]) -> Result<(), String> {
     let expanded = expand_targets(targets)?;
     for target in expanded {
         let step = build_step(root, target).ok_or_else(|| {
-            format!("unknown build target '{target}' (expected apk, exe, installer or all)")
+            format!("unknown build target '{target}' (expected apk, ui, engine, installer or all)")
         })?;
         validate_step_real(root, &step)?;
         build_one(root, target)?;
@@ -86,16 +106,18 @@ fn expand_targets(targets: &[&str]) -> Result<Vec<&'static str>, String> {
     for target in targets {
         match *target {
             "apk" => expanded.push("apk"),
-            "exe" => expanded.push("exe"),
+            "ui" | "exe" => expanded.push("ui"),
+            "engine" => expanded.push("engine"),
             "installer" => expanded.push("installer"),
             "all" => {
                 expanded.push("apk");
-                expanded.push("exe");
+                expanded.push("ui");
+                expanded.push("engine");
                 expanded.push("installer");
             }
             other => {
                 return Err(format!(
-                    "unknown build target '{other}' (expected apk, exe, installer or all)"
+                    "unknown build target '{other}' (expected apk, ui, engine, installer or all)"
                 ));
             }
         }
@@ -161,6 +183,7 @@ fn installer_inputs(version: &str) -> Vec<String> {
         "assets/donate/alipay.png".to_string(),
         "rust/xtask/src/build.rs".to_string(),
         format!("dist/dx-app-{version}.exe"),
+        format!("dist/dx-engine-{version}.exe"),
     ]
 }
 
@@ -184,15 +207,26 @@ fn build_step(root: &Path, target: &str) -> Option<BuildStep> {
                 note: "native Android build: JVM tests, aapt2 compile/link, javac, D8 (R8 9.5.23 jar or d8.bat fallback), ZIP classes*.dex, zipalign, apksigner -> dist/DroidExtend.apk",
             })
         }
-        "exe" => {
+        "ui" | "exe" => {
             let (program, available) = resolve_cargo();
             Some(BuildStep {
-                target: "exe",
+                target: "ui",
                 program,
                 program_available: available,
                 args: strings(&["build", "-p", "dx-app", "--release", "--offline"]),
-                inputs: strings(&EXE_INPUTS),
+                inputs: strings(&UI_INPUTS),
                 note: "cargo --release build of dx-app in rust/ -> dist/dx-app-<version>.exe (installed as DroidExtend.exe)",
+            })
+        }
+        "engine" => {
+            let (program, available) = resolve_cargo();
+            Some(BuildStep {
+                target: "engine",
+                program,
+                program_available: available,
+                args: strings(&["build", "-p", "dx-engine", "--release", "--offline"]),
+                inputs: strings(&ENGINE_INPUTS),
+                note: "cargo --release build of dx-engine in rust/ -> dist/dx-engine-<version>.exe (installed as DroidExtend.Engine.exe)",
             })
         }
         "installer" => {
@@ -215,7 +249,8 @@ fn build_steps(root: &Path, target: &str) -> Option<Vec<BuildStep>> {
     match target {
         "all" => Some(vec![
             build_step(root, "apk")?,
-            build_step(root, "exe")?,
+            build_step(root, "ui")?,
+            build_step(root, "engine")?,
             build_step(root, "installer")?,
         ]),
         other => build_step(root, other).map(|step| vec![step]),
@@ -225,7 +260,7 @@ fn build_steps(root: &Path, target: &str) -> Option<Vec<BuildStep>> {
 fn program_hint(target: &str) -> &'static str {
     match target {
         "apk" => "install a JDK 17+ or set JAVA_HOME",
-        "exe" => "install the Rust toolchain or set CARGO",
+        "ui" | "exe" | "engine" => "install the Rust toolchain or set CARGO",
         _ => "install Inno Setup 6 or set DX_ISCC",
     }
 }
@@ -398,7 +433,9 @@ fn run_build_args(root: &Path, args: &[String]) -> u8 {
             }
             other => {
                 if target.is_some() {
-                    eprintln!("xtask: build takes exactly one target (apk, exe, installer or all)");
+                    eprintln!(
+                        "xtask: build takes exactly one target (apk, ui, engine, installer or all)"
+                    );
                     return 2;
                 }
                 target = Some(other.to_string());
@@ -406,11 +443,13 @@ fn run_build_args(root: &Path, args: &[String]) -> u8 {
         }
     }
     let Some(target) = target else {
-        eprintln!("xtask: build requires a target: apk, exe, installer or all");
+        eprintln!("xtask: build requires a target: apk, ui, engine, installer or all");
         return 2;
     };
     let Some(steps) = build_steps(root, &target) else {
-        eprintln!("xtask: unknown build target '{target}' (expected apk, exe, installer or all)");
+        eprintln!(
+            "xtask: unknown build target '{target}' (expected apk, ui, engine, installer or all)"
+        );
         return 2;
     };
     if dry_run {
@@ -471,10 +510,11 @@ fn run_build_args(root: &Path, args: &[String]) -> u8 {
 fn build_one(root: &Path, target: &str) -> Result<(), String> {
     match target {
         "apk" => build_apk(root),
-        "exe" => build_exe(root),
+        "ui" | "exe" => build_ui(root),
+        "engine" => build_engine(root),
         "installer" => build_installer(root),
         other => Err(format!(
-            "unknown build target '{other}' (expected apk, exe, installer or all)"
+            "unknown build target '{other}' (expected apk, ui, engine, installer or all)"
         )),
     }
 }
@@ -674,9 +714,14 @@ fn workspace_version(root: &Path) -> String {
     dx_core::VERSION.to_string()
 }
 
-fn exe_output_path(root: &Path) -> PathBuf {
+fn ui_output_path(root: &Path) -> PathBuf {
     root.join("dist")
         .join(format!("dx-app-{}.exe", workspace_version(root)))
+}
+
+fn engine_output_path(root: &Path) -> PathBuf {
+    root.join("dist")
+        .join(format!("dx-engine-{}.exe", workspace_version(root)))
 }
 
 fn installer_output_path(root: &Path) -> PathBuf {
@@ -1421,24 +1466,50 @@ fn build_apk(root: &Path) -> Result<(), String> {
 // EXE build
 // ---------------------------------------------------------------------------
 
-fn build_exe(root: &Path) -> Result<(), String> {
+/// Builds the UI executable (`dx-app` → `dist/dx-app-<version>.exe`).
+fn build_ui(root: &Path) -> Result<(), String> {
+    build_rust_binary(root, "dx-app", "dx-app.exe", &ui_output_path(root))
+}
+
+/// Builds the Engine executable (`dx-engine` → `dist/dx-engine-<version>.exe`).
+fn build_engine(root: &Path) -> Result<(), String> {
+    build_rust_binary(
+        root,
+        "dx-engine",
+        "dx-engine.exe",
+        &engine_output_path(root),
+    )
+}
+
+/// Shared cargo release build + copy into `dist/` for both executables.
+fn build_rust_binary(
+    root: &Path,
+    crate_name: &str,
+    artifact: &str,
+    destination: &Path,
+) -> Result<(), String> {
     let (cargo, available) = resolve_cargo();
     if !available {
         return Err(format!("required program not found: {cargo}"));
     }
     let rust_dir = root.join("rust");
-    println!("  building dx-app.exe (cargo build -p dx-app --release --offline) ...");
-    println!("  $ {cargo} build -p dx-app --release --offline");
+    println!("  building {artifact} (cargo build -p {crate_name} --release --offline) ...");
+    println!("  $ {cargo} build -p {crate_name} --release --offline");
     let mut command = Command::new(&cargo);
     command
-        .args(["build", "-p", "dx-app", "--release", "--offline"])
+        .args(["build", "-p", crate_name, "--release", "--offline"])
         .current_dir(&rust_dir);
+    // Let `dx-core/build.rs` stamp the built binaries with this commit even
+    // when `git` is not on PATH (for example when GIT_EXE points at it).
+    if let Some(commit) = crate::git_commit(root) {
+        command.env("DX_BUILD_COMMIT", &commit[..commit.len().min(12)]);
+    }
     let status = command
         .status()
         .map_err(|err| format!("failed to run {cargo}: {err}"))?;
     if !status.success() {
         return Err(format!(
-            "cargo build -p dx-app --release --offline failed (exit code {})",
+            "cargo build -p {crate_name} --release --offline failed (exit code {})",
             status.code().unwrap_or(1)
         ));
     }
@@ -1453,20 +1524,19 @@ fn build_exe(root: &Path) -> Result<(), String> {
         }
         None => rust_dir.join("target"),
     };
-    let source = target_dir.join("release").join("dx-app.exe");
+    let source = target_dir.join("release").join(artifact);
     if !source.is_file() {
         return Err(format!("missing cargo artifact: {}", source.display()));
     }
     let dist = root.join("dist");
     fs::create_dir_all(&dist).map_err(|err| format!("cannot create {}: {err}", dist.display()))?;
-    let destination = exe_output_path(root);
     let bytes =
         fs::read(&source).map_err(|err| format!("cannot read {}: {err}", source.display()))?;
-    fs::write(&destination, &bytes)
+    fs::write(destination, &bytes)
         .map_err(|err| format!("cannot write {}: {err}", destination.display()))?;
     println!(
         "  -> {} ({} bytes)",
-        crate::path_for_report(root, &destination),
+        crate::path_for_report(root, destination),
         bytes.len()
     );
     println!("     sha256 {}", crate::sha256_hex(&bytes));
@@ -1685,16 +1755,28 @@ mod tests {
         }
         assert!(apk.note.contains("dist/DroidExtend.apk"));
 
-        let exe = build_step(&root, "exe").expect("exe step");
-        assert_eq!(exe.target, "exe");
+        let exe = build_step(&root, "ui").expect("ui step");
+        assert_eq!(exe.target, "ui");
         assert_eq!(
             exe.args,
             strings(&["build", "-p", "dx-app", "--release", "--offline"])
         );
-        for expected in EXE_INPUTS {
+        for expected in UI_INPUTS {
             assert!(
                 exe.inputs.iter().any(|input| input == expected),
                 "exe inputs missing {expected}"
+            );
+        }
+        let engine = build_step(&root, "engine").expect("engine step");
+        assert_eq!(engine.target, "engine");
+        assert_eq!(
+            engine.args,
+            strings(&["build", "-p", "dx-engine", "--release", "--offline"])
+        );
+        for expected in ENGINE_INPUTS {
+            assert!(
+                engine.inputs.iter().any(|input| input == expected),
+                "engine inputs missing {expected}"
             );
         }
 
@@ -1715,11 +1797,13 @@ mod tests {
         }
         let dx_exe = format!("dist/dx-app-{}.exe", dx_core::VERSION);
         assert!(installer.inputs.iter().any(|input| input == &dx_exe));
+        let engine_exe = format!("dist/dx-engine-{}.exe", dx_core::VERSION);
+        assert!(installer.inputs.iter().any(|input| input == &engine_exe));
         assert!(installer.note.contains("DroidExtend-Setup-<version>.exe"));
 
         let all = build_steps(&root, "all").expect("all steps");
         let targets: Vec<&str> = all.iter().map(|step| step.target).collect();
-        assert_eq!(targets, vec!["apk", "exe", "installer"]);
+        assert_eq!(targets, vec!["apk", "ui", "engine", "installer"]);
         assert!(build_steps(&root, "nope").is_none());
 
         for step in &all {
@@ -1798,16 +1882,18 @@ mod tests {
             "rust/Cargo.lock",
             "rust/dx-app/Cargo.toml",
             "rust/dx-shell/Cargo.toml",
+            "rust/dx-core/Cargo.toml",
+            "rust/dx-engine-protocol/Cargo.toml",
             "DroidExtend.ico",
         ] {
             touch(&root, rel);
         }
-        let exe = build_step(&root, "exe").expect("exe step");
+        let exe = build_step(&root, "ui").expect("ui step");
         assert_eq!(workspace_version(&root), "9.9.9");
         let text = render_build_plan_text(&root, std::slice::from_ref(&exe), true);
-        assert!(text.contains("[dry-run] step exe: "));
+        assert!(text.contains("[dry-run] step ui: "));
         assert!(text.contains("args: build -p dx-app --release --offline"));
-        assert!(text.contains("inputs: 6 checked, 0 missing"));
+        assert!(text.contains("inputs: 8 checked, 0 missing"));
         assert!(text.contains("note: "));
         assert!(text.contains("no files were written and no build command was executed"));
 
@@ -1819,7 +1905,7 @@ mod tests {
         let steps = value["steps"].as_array().expect("steps array");
         assert_eq!(steps.len(), 1);
         let step = &steps[0];
-        assert_eq!(step["target"], "exe");
+        assert_eq!(step["target"], "ui");
         assert!(step["program"].is_string());
         assert!(step["program_available"].is_boolean());
         assert_eq!(
@@ -1828,7 +1914,7 @@ mod tests {
         );
         assert!(step["note"].is_string());
         let inputs = step["inputs"].as_array().expect("inputs array");
-        assert_eq!(inputs.len(), 6);
+        assert_eq!(inputs.len(), 8);
         for input in inputs {
             assert!(input["path"].is_string());
             assert_eq!(input["exists"], serde_json::Value::Bool(true));
@@ -1837,11 +1923,15 @@ mod tests {
         let before = snapshot(&root);
         let expected = if resolve_cargo().1 { 0 } else { 1 };
         assert_eq!(
+            run_build_args(&root, &build_args(&["ui", "--dry-run"])),
+            expected
+        );
+        assert_eq!(
             run_build_args(&root, &build_args(&["exe", "--dry-run"])),
             expected
         );
         assert_eq!(
-            run_build_args(&root, &build_args(&["exe", "--dry-run", "--json"])),
+            run_build_args(&root, &build_args(&["ui", "--dry-run", "--json"])),
             expected
         );
         assert_eq!(snapshot(&root), before);
@@ -2020,8 +2110,10 @@ mod tests {
         assert_eq!(expand_targets(&["apk"]).expect("apk"), vec!["apk"]);
         assert_eq!(
             expand_targets(&["all"]).expect("all"),
-            vec!["apk", "exe", "installer"]
+            vec!["apk", "ui", "engine", "installer"]
         );
+        assert_eq!(expand_targets(&["exe"]).expect("exe alias"), vec!["ui"]);
+        assert_eq!(expand_targets(&["engine"]).expect("engine"), vec!["engine"]);
         assert_eq!(
             expand_targets(&["installer", "apk"]).expect("order"),
             vec!["installer", "apk"]
@@ -2040,11 +2132,15 @@ mod tests {
             b"[workspace.package]\nversion = \"4.5.6\"\n",
         );
         assert_eq!(workspace_version(&root), "4.5.6");
-        assert!(exe_output_path(&root).ends_with("dx-app-4.5.6.exe"));
+        assert!(ui_output_path(&root).ends_with("dx-app-4.5.6.exe"));
+        assert!(engine_output_path(&root).ends_with("dx-engine-4.5.6.exe"));
         assert!(installer_output_path(&root).ends_with("DroidExtend-Setup-4.5.6.exe"));
         assert!(installer_inputs("4.5.6")
             .iter()
             .any(|input| input == "dist/dx-app-4.5.6.exe"));
+        assert!(installer_inputs("4.5.6")
+            .iter()
+            .any(|input| input == "dist/dx-engine-4.5.6.exe"));
 
         let empty = fixture_root("targets-empty");
         assert_eq!(workspace_version(&empty), dx_core::VERSION);

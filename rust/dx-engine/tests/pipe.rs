@@ -624,7 +624,9 @@ fn partial_frame_and_abrupt_close_leave_the_engine_serving() {
     thread::sleep(Duration::from_millis(150));
 
     // The UI's own connection is unaffected and a new client can handshake.
-    let snap = first.call(Request::Snapshot).expect("snapshot after abrupt close");
+    let snap = first
+        .call(Request::Snapshot)
+        .expect("snapshot after abrupt close");
     assert!(snap.is_ok(), "existing connection still works: {snap:?}");
     let second = harness.connect_and_handshake();
     let status = second.call(Request::EngineStatus).expect("engine_status");

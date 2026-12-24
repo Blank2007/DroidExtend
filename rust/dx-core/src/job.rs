@@ -255,7 +255,10 @@ mod tests {
         let job = JobAccounting::create().expect("job object");
         assert_ne!(job.handle(), 0);
         let stats = job.query().expect("query empty job");
-        assert!(!stats.kill_on_close, "accounting job must not kill on close");
+        assert!(
+            !stats.kill_on_close,
+            "accounting job must not kill on close"
+        );
         assert_eq!(stats.active_processes, 0);
         assert_eq!(stats.total_processes, 0);
     }

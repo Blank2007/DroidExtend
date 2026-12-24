@@ -72,8 +72,9 @@ COMMANDS:
     hash <path>... [--json]       Print SHA-256 digests for files or directories
     build-info [--out FILE] <path>...
                                   Write a JSON build manifest (version, stage, git commit, digests)
-    build <apk|exe|installer|all> [--dry-run] [--json]
-                                  Build the APK, exe or installer natively; --dry-run writes nothing
+    build <apk|ui|engine|installer|all> [--dry-run] [--json]
+                                  Build the APK, UI exe, Engine exe or installer natively
+                                  (`exe` is accepted as an alias for `ui`); --dry-run writes nothing
     set-version <VERSION>         Rewrite every version literal (versionCode bumps on change)
     bump <major|minor|patch>      Bump the version and rewrite every version literal
     release [VERSION] [--bump major|minor|patch] --notes FILE [--message SUBJECT]
@@ -1039,7 +1040,119 @@ pub(crate) fn check_versions(root: &Path) -> VersionReport {
         }
     }
 
+    check_protocol_versions(root, &mut report);
+
     report
+}
+
+/// Verifies the protocol version literals against the single source of truth
+/// in `rust/dx-engine-protocol/src/version.rs`. The protocol version is
+/// independent of the application version (D9), so `set-version` must not
+/// rewrite it; instead every place that spells it out must agree with the
+/// constants and with the support window.
+fn check_protocol_versions(root: &Path, report: &mut VersionReport) {
+    const SOURCE: &str = "rust/dx-engine-protocol/src/version.rs";
+    let Some(text) = read_repo_file(root, SOURCE, report) else {
+        return;
+    };
+    let parse_const = |report: &mut VersionReport, name: &str| -> Option<u16> {
+        let prefix = format!("pub const {name}: u16 = ");
+        let raw = extract_after(&text, &prefix, ";");
+        let value = raw.and_then(|raw| raw.trim().parse::<u16>().ok());
+        if value.is_none() {
+            report.issues.push(format!(
+                "{SOURCE}: constant {name} literal not found or not a number"
+            ));
+        }
+        value
+    };
+    let major = parse_const(report, "PROTOCOL_MAJOR");
+    let minor = parse_const(report, "PROTOCOL_MINOR");
+    let min_minor = parse_const(report, "SUPPORTED_MIN_MINOR");
+    let max_minor = parse_const(report, "SUPPORTED_MAX_MINOR");
+    let (Some(major), Some(minor), Some(min_minor), Some(max_minor)) =
+        (major, minor, min_minor, max_minor)
+    else {
+        return;
+    };
+    let version = format!("{major}.{minor}");
+    let arguments = format!("{major}, {minor}");
+
+    expect_str(
+        report,
+        SOURCE,
+        "PROTOCOL_VERSION test assertion",
+        &arguments,
+        extract_after(
+            &text,
+            "assert_eq!(PROTOCOL_VERSION, ProtocolVersion::new(",
+            "));",
+        ),
+    );
+
+    if let Some(lib) = read_repo_file(root, "rust/dx-engine-protocol/src/lib.rs", report) {
+        expect_str(
+            report,
+            "rust/dx-engine-protocol/src/lib.rs",
+            "stability test protocol_version",
+            &arguments,
+            extract_after(
+                &lib,
+                "assert_eq!(PROTOCOL_VERSION, ProtocolVersion::new(",
+                "));",
+            ),
+        );
+    }
+
+    if let Some(envelope) = read_repo_file(root, "rust/dx-engine-protocol/src/envelope.rs", report)
+    {
+        expect_str(
+            report,
+            "rust/dx-engine-protocol/src/envelope.rs",
+            "wire protocol_version assertion",
+            &version,
+            extract_after(
+                &envelope,
+                "assert_eq!(raw[\"protocol_version\"], \"",
+                "\");",
+            ),
+        );
+    }
+
+    let window =
+        format!("SupportWindow{{major: {major}, min_minor: {min_minor}, max_minor: {max_minor}}}");
+    for doc in ["docs/ENGINE_PROTOCOL.md", "docs/ENGINE_PROTOCOL.en.md"] {
+        if let Some(text) = read_repo_file(root, doc, report) {
+            expect_str(
+                report,
+                doc,
+                "PROTOCOL_VERSION constant",
+                &version,
+                extract_after(&text, "`PROTOCOL_VERSION = ", "`"),
+            );
+            expect_str(
+                report,
+                doc,
+                "PROTOCOL_MAJOR constant",
+                &major.to_string(),
+                extract_after(&text, "`PROTOCOL_MAJOR = ", "`"),
+            );
+            expect_str(
+                report,
+                doc,
+                "PROTOCOL_MINOR constant",
+                &minor.to_string(),
+                extract_after(&text, "`PROTOCOL_MINOR = ", "`"),
+            );
+            expect_str(
+                report,
+                doc,
+                "SUPPORT_WINDOW constant",
+                &window,
+                extract_after(&text, "`SUPPORT_WINDOW = ", "`"),
+            );
+        }
+    }
 }
 
 pub(crate) fn render_version_report(report: &VersionReport) -> String {
@@ -1721,6 +1834,24 @@ version = "3.0.0-beta.1"
                 "assert_eq!(read_apk_version(&apk), ver(Some({code}), Some(\"{version}\")));\n"
             ),
         );
+        write_fixture_file(
+            &root,
+            "rust/dx-engine-protocol/src/version.rs",
+            "pub const PROTOCOL_MAJOR: u16 = 1;\npub const PROTOCOL_MINOR: u16 = 0;\npub const SUPPORTED_MIN_MINOR: u16 = 0;\npub const SUPPORTED_MAX_MINOR: u16 = 0;\nassert_eq!(PROTOCOL_VERSION, ProtocolVersion::new(1, 0));\n",
+        );
+        write_fixture_file(
+            &root,
+            "rust/dx-engine-protocol/src/lib.rs",
+            "assert_eq!(PROTOCOL_VERSION, ProtocolVersion::new(1, 0));\n",
+        );
+        write_fixture_file(
+            &root,
+            "rust/dx-engine-protocol/src/envelope.rs",
+            "assert_eq!(raw[\"protocol_version\"], \"1.0\");\n",
+        );
+        let constants = "- Constants: `PROTOCOL_VERSION = 1.0`, `PROTOCOL_MAJOR = 1`, `PROTOCOL_MINOR = 0`, `SUPPORT_WINDOW = SupportWindow{major: 1, min_minor: 0, max_minor: 0}`.\n";
+        write_fixture_file(&root, "docs/ENGINE_PROTOCOL.md", constants);
+        write_fixture_file(&root, "docs/ENGINE_PROTOCOL.en.md", constants);
         root
     }
 
@@ -1749,11 +1880,54 @@ version = "3.0.0-beta.1"
         let root = version_fixture("version-pass", 999);
         let report = check_versions(&root);
         assert!(report.is_ok(), "issues: {:?}", report.issues);
-        assert_eq!(report.checked, 27);
+        assert_eq!(report.checked, 38);
         assert_eq!(report.version_code, Some(999));
         let text = render_version_report(&report);
         assert!(text.starts_with("version check: PASS"));
-        assert!(text.contains("27 literals checked"));
+        assert!(text.contains("38 literals checked"));
+    }
+
+    #[test]
+    fn protocol_version_drift_is_reported() {
+        let root = version_fixture("protocol-drift", 999);
+        write_fixture_file(
+            &root,
+            "docs/ENGINE_PROTOCOL.md",
+            "- Constants: `PROTOCOL_VERSION = 1.2`, `PROTOCOL_MAJOR = 1`, `PROTOCOL_MINOR = 0`, `SUPPORT_WINDOW = SupportWindow{major: 1, min_minor: 0, max_minor: 0}`.\n",
+        );
+        write_fixture_file(
+            &root,
+            "rust/dx-engine-protocol/src/envelope.rs",
+            "assert_eq!(raw[\"protocol_version\"], \"2.0\");\n",
+        );
+        let report = check_versions(&root);
+        assert!(!report.is_ok());
+        assert!(report
+            .issues
+            .iter()
+            .any(|i| i.contains("ENGINE_PROTOCOL.md") && i.contains("PROTOCOL_VERSION")));
+        assert!(report
+            .issues
+            .iter()
+            .any(|i| i.contains("envelope.rs") && i.contains("protocol_version")));
+        // The application version is still consistent; only protocol literals drift.
+        assert!(report.issues.iter().all(|i| !i.contains("Cargo.toml")));
+    }
+
+    #[test]
+    fn missing_protocol_constants_are_reported() {
+        let root = version_fixture("protocol-missing", 999);
+        write_fixture_file(
+            &root,
+            "rust/dx-engine-protocol/src/version.rs",
+            "pub const PROTOCOL_MAJOR: u16 = 1;\n",
+        );
+        let report = check_versions(&root);
+        assert!(!report.is_ok());
+        assert!(report
+            .issues
+            .iter()
+            .any(|i| i.contains("PROTOCOL_MINOR") && i.contains("not found")));
     }
 
     #[test]

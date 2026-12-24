@@ -379,11 +379,11 @@ fn run_cargo_step(root: &Path, label: &str, args: &[&str]) -> Result<(), String>
 }
 
 fn build_products(root: &Path) -> Result<(), String> {
-    println!("==> building APK, exe and installer");
+    println!("==> building APK, UI exe, Engine exe and installer");
     crate::build::build_targets(root, &["all"])
 }
 
-/// Checks that the installer, APK and Rust binary for *version* exist.
+/// Checks that the installer, APK and both Rust binaries for *version* exist.
 fn verify_products(root: &Path, version: &str) -> Result<(), String> {
     let setup = root.join(format!("dist/DroidExtend-Setup-{version}.exe"));
     if !setup.is_file() {
@@ -404,6 +404,13 @@ fn verify_products(root: &Path, version: &str) -> Result<(), String> {
         return Err(format!(
             "missing {} (run without --no-build)",
             dxapp.display()
+        ));
+    }
+    let engine = root.join(format!("dist/dx-engine-{version}.exe"));
+    if !engine.is_file() {
+        return Err(format!(
+            "missing {} (run without --no-build)",
+            engine.display()
         ));
     }
     Ok(())
@@ -430,11 +437,12 @@ pub(crate) struct AssetPlan {
     pub(crate) assets: Vec<PathBuf>,
     pub(crate) extra_assets: Vec<PathBuf>,
     pub(crate) included_dxapp: Option<String>,
+    pub(crate) included_engine: Option<String>,
 }
 
-/// Setup exe + APK + extra `--asset` paths + `dist/dx-app-<version>.exe` when
-/// present. The generated Rust binary is appended to `extra_assets` so the
-/// release pipeline uploads it as well.
+/// Setup exe + APK + extra `--asset` paths + `dist/dx-app-<version>.exe` and
+/// `dist/dx-engine-<version>.exe` when present. The generated Rust binaries
+/// are appended to `extra_assets` so the release pipeline uploads them too.
 pub(crate) fn plan_assets(root: &Path, target: &str, raw_assets: &[String]) -> AssetPlan {
     let mut extra_assets: Vec<PathBuf> = raw_assets
         .iter()
@@ -442,19 +450,20 @@ pub(crate) fn plan_assets(root: &Path, target: &str, raw_assets: &[String]) -> A
         .collect();
     let setup = root.join(format!("dist/DroidExtend-Setup-{target}.exe"));
     let apk = root.join("dist/DroidExtend.apk");
-    let dxapp = root.join(format!("dist/dx-app-{target}.exe"));
-    let dxapp_name = dxapp
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or_default()
-        .to_string();
-    let same_name = extra_assets
-        .iter()
-        .any(|path| path.file_name().and_then(|name| name.to_str()) == Some(dxapp_name.as_str()));
     let mut included_dxapp = None;
-    if dxapp.is_file() && !same_name {
-        extra_assets.push(dxapp);
-        included_dxapp = Some(dxapp_name);
+    let mut included_engine = None;
+    for (file_name, slot) in [
+        (format!("dx-app-{target}.exe"), &mut included_dxapp),
+        (format!("dx-engine-{target}.exe"), &mut included_engine),
+    ] {
+        let path = root.join("dist").join(&file_name);
+        let same_name = extra_assets.iter().any(|existing| {
+            existing.file_name().and_then(|name| name.to_str()) == Some(file_name.as_str())
+        });
+        if path.is_file() && !same_name {
+            extra_assets.push(path);
+            *slot = Some(file_name);
+        }
     }
     let mut assets = vec![setup, apk];
     assets.extend(extra_assets.iter().cloned());
@@ -462,6 +471,7 @@ pub(crate) fn plan_assets(root: &Path, target: &str, raw_assets: &[String]) -> A
         assets,
         extra_assets,
         included_dxapp,
+        included_engine,
     }
 }
 
@@ -785,6 +795,9 @@ pub(crate) fn execute_auto_release_at(root: &Path, args: &AutoReleaseArgs) -> Re
     if let Some(name) = &plan.included_dxapp {
         println!("including Rust binary asset: {name}");
     }
+    if let Some(name) = &plan.included_engine {
+        println!("including Engine binary asset: {name}");
+    }
 
     if !args.dry_run {
         for asset in &plan.extra_assets {
@@ -820,22 +833,24 @@ pub(crate) fn execute_auto_release_at(root: &Path, args: &AutoReleaseArgs) -> Re
         run_gates(root, args.no_build, &target).map_err(CliError::Runtime)?;
     }
 
-    // A fresh build may have produced dist/dx-app-<target>.exe after the plan
-    // was made; include it now so it is uploaded and verified.
-    let dxapp = root.join(format!("dist/dx-app-{target}.exe"));
-    let dxapp_name = dxapp
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or_default()
-        .to_string();
-    let already = plan
-        .extra_assets
-        .iter()
-        .any(|path| path.file_name().and_then(|name| name.to_str()) == Some(dxapp_name.as_str()));
-    if dxapp.is_file() && !already {
-        plan.extra_assets.push(dxapp.clone());
-        plan.assets.push(dxapp);
-        println!("including Rust binary asset: {dxapp_name}");
+    // A fresh build may have produced dist/dx-app-<target>.exe or
+    // dist/dx-engine-<target>.exe after the plan was made; include them now
+    // so they are uploaded and verified.
+    for label in ["Rust binary", "Engine binary"] {
+        let file_name = if label == "Rust binary" {
+            format!("dx-app-{target}.exe")
+        } else {
+            format!("dx-engine-{target}.exe")
+        };
+        let binary = root.join("dist").join(&file_name);
+        let already = plan.extra_assets.iter().any(|path| {
+            path.file_name().and_then(|name| name.to_str()) == Some(file_name.as_str())
+        });
+        if binary.is_file() && !already {
+            plan.extra_assets.push(binary.clone());
+            plan.assets.push(binary);
+            println!("including {label} asset: {file_name}");
+        }
     }
 
     let request = release::ReleaseRequest {
@@ -1235,6 +1250,7 @@ mod tests {
         assert_eq!(plan.assets, vec![setup.clone(), apk.clone()]);
         assert!(plan.extra_assets.is_empty());
         assert_eq!(plan.included_dxapp, None);
+        assert_eq!(plan.included_engine, None);
 
         let extra = root.join("custom.bin");
         fs::write(&extra, b"x").unwrap();
@@ -1255,14 +1271,41 @@ mod tests {
             plan.included_dxapp.as_deref(),
             Some("dx-app-3.0.1-beta.2.exe")
         );
+        assert_eq!(plan.included_engine, None);
+
+        let engine = root.join(format!("dist/dx-engine-{version}.exe"));
+        fs::write(&engine, b"bin").unwrap();
+        let plan = plan_assets(root, version, &strings(&["custom.bin"]));
+        assert_eq!(
+            plan.extra_assets,
+            vec![extra.clone(), dxapp.clone(), engine.clone()]
+        );
+        assert_eq!(
+            plan.assets,
+            vec![
+                setup.clone(),
+                apk.clone(),
+                extra.clone(),
+                dxapp.clone(),
+                engine.clone()
+            ]
+        );
+        assert_eq!(
+            plan.included_dxapp.as_deref(),
+            Some("dx-app-3.0.1-beta.2.exe")
+        );
+        assert_eq!(
+            plan.included_engine.as_deref(),
+            Some("dx-engine-3.0.1-beta.2.exe")
+        );
 
         let other_dir = root.join("other");
         fs::create_dir_all(&other_dir).unwrap();
         let other_dx = other_dir.join(format!("dx-app-{version}.exe"));
         fs::write(&other_dx, b"other").unwrap();
         let plan = plan_assets(root, version, &[other_dx.display().to_string()]);
-        assert_eq!(plan.extra_assets, vec![other_dx.clone()]);
-        assert_eq!(plan.assets, vec![setup, apk, other_dx]);
+        assert_eq!(plan.extra_assets, vec![other_dx.clone(), engine.clone()]);
+        assert_eq!(plan.assets, vec![setup, apk, other_dx, engine]);
         assert_eq!(plan.included_dxapp, None);
     }
 
@@ -1290,6 +1333,12 @@ mod tests {
         assert!(err.contains(&format!("dx-app-{version}.exe")), "{err}");
         assert!(err.contains("(run without --no-build)"), "{err}");
         fs::write(root.join(format!("dist/dx-app-{version}.exe")), b"x").unwrap();
+
+        let err = verify_products(root, version).unwrap_err();
+        assert!(err.starts_with("missing "), "{err}");
+        assert!(err.contains(&format!("dx-engine-{version}.exe")), "{err}");
+        assert!(err.contains("(run without --no-build)"), "{err}");
+        fs::write(root.join(format!("dist/dx-engine-{version}.exe")), b"x").unwrap();
 
         assert!(verify_products(root, version).is_ok());
     }

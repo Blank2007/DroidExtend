@@ -1,10 +1,11 @@
 //! Command-line dispatch of the UI entry (`DroidExtend.exe`).
 //!
-//! The UI process keeps only two local paths: the GUI launcher ([`gui`]) and
-//! the hidden `notify` helper ([`notify`]). `--fix-display` runs the existing
-//! elevation gate at the UI entry (automation flags `--json` / `--no-box` stay
-//! in the calling process) and then forwards; everything else is forwarded
-//! verbatim to the Engine executable ([`forward`]).
+//! The UI process keeps three local paths: the GUI launcher ([`gui`]), the
+//! hidden `notify` helper ([`notify`]) and `--version`/`-V` (application
+//! version, protocol version and build commit). `--fix-display` runs the
+//! existing elevation gate at the UI entry (automation flags `--json` /
+//! `--no-box` stay in the calling process) and then forwards; everything else
+//! is forwarded verbatim to the Engine executable ([`forward`]).
 
 pub mod forward;
 pub mod gui;
@@ -30,6 +31,8 @@ pub enum Invocation {
     Gui(Vec<OsString>),
     /// Run the hidden `notify` helper locally (arguments after `notify`).
     Notify(Vec<OsString>),
+    /// Print the UI executable's own version (`--version` / `-V`, optional `--json`).
+    Version(Vec<OsString>),
     /// `--fix-display`: run the UI-entry elevation gate, then forward verbatim.
     FixDisplay(Vec<OsString>),
     /// Everything else: forward verbatim to the Engine executable.
@@ -44,6 +47,8 @@ pub enum Invocation {
 ///   the implicit GUI form, but only when the executable is named
 ///   `DroidExtend.exe` (the installed name); development builds and tests keep
 ///   the explicit CLI behaviour.
+/// * `--version` / `-V` (optionally with `--json`) prints the UI version
+///   locally, so it works even when the Engine executable is missing.
 /// * anything containing `--fix-display` runs the UI-entry elevation gate.
 /// * everything else is forwarded to the Engine executable.
 #[must_use]
@@ -60,6 +65,9 @@ pub fn classify_for_exe(exe_name: &str, args: &[OsString]) -> Invocation {
     }
     if let Some(tokens) = gui::implicit_gui_tokens_for_exe(exe_name, args) {
         return Invocation::Gui(tokens);
+    }
+    if is_version_request(args) {
+        return Invocation::Version(args.to_vec());
     }
     if args
         .iter()
@@ -89,6 +97,7 @@ pub fn run_for(exe_name: &str, args: &[OsString]) -> CliRun {
     match classify_for_exe(exe_name, args) {
         Invocation::Notify(rest) => finish_notify(&rest),
         Invocation::Gui(tokens) => gui::run_gui_entry(&tokens, args),
+        Invocation::Version(version_args) => version_run(&version_args),
         Invocation::FixDisplay(all) => {
             if let Some(run) = fix_display_gate(&all) {
                 return run;
@@ -104,6 +113,7 @@ pub fn run_os(args: &[OsString]) -> CliRun {
     match classify_os(args) {
         Invocation::Notify(rest) => finish_notify(&rest),
         Invocation::Gui(tokens) => gui::run_gui_entry(&tokens, args),
+        Invocation::Version(version_args) => version_run(&version_args),
         Invocation::FixDisplay(all) => {
             if let Some(run) = fix_display_gate(&all) {
                 return run;
@@ -111,6 +121,71 @@ pub fn run_os(args: &[OsString]) -> CliRun {
             forward::forward(&all)
         }
         Invocation::Forward(all) => forward::forward(&all),
+    }
+}
+
+/// True when the arguments ask only for the version: `--version` or `-V`,
+/// optionally combined with `--json`.
+fn is_version_request(args: &[OsString]) -> bool {
+    let mut wants_version = false;
+    let mut all_known = true;
+    for arg in args {
+        match arg.to_string_lossy().as_ref() {
+            "--version" | "-V" => wants_version = true,
+            "--json" => {}
+            _ => all_known = false,
+        }
+    }
+    wants_version && all_known
+}
+
+/// `--version` text of the UI executable: application version, protocol
+/// version and build commit (same wording the Engine CLI prints).
+#[must_use]
+pub fn version_text() -> String {
+    format!(
+        "DroidExtend {} (protocol {}.{}, commit {}, stage {}: {})",
+        dx_core::VERSION,
+        dx_engine_protocol::PROTOCOL_MAJOR,
+        dx_engine_protocol::PROTOCOL_MINOR,
+        dx_core::BUILD_COMMIT,
+        dx_core::STAGE,
+        dx_core::STAGE_NAME
+    )
+}
+
+/// Runs the local `--version` path: text, or pretty JSON with `--json`.
+fn version_run(args: &[OsString]) -> CliRun {
+    let json = args
+        .iter()
+        .any(|arg| arg.to_string_lossy().as_ref() == "--json");
+    if json {
+        let value = dx_core::serde_json::json!({
+            "ok": true,
+            "version": dx_core::VERSION,
+            "protocol": format!(
+                "{}.{}",
+                dx_engine_protocol::PROTOCOL_MAJOR,
+                dx_engine_protocol::PROTOCOL_MINOR
+            ),
+            "commit": dx_core::BUILD_COMMIT,
+            "stage": dx_core::STAGE,
+            "stage_name": dx_core::STAGE_NAME,
+            "stage_summary": dx_core::STAGE_SUMMARY,
+        });
+        let text =
+            dx_core::serde_json::to_string_pretty(&value).unwrap_or_else(|_| value.to_string());
+        CliRun {
+            code: 0,
+            stdout: format!("{text}\n"),
+            stderr: String::new(),
+        }
+    } else {
+        CliRun {
+            code: 0,
+            stdout: format!("{}\n", version_text()),
+            stderr: String::new(),
+        }
     }
 }
 
@@ -238,6 +313,68 @@ mod tests {
     }
 
     #[test]
+    fn version_is_handled_locally() {
+        for args in [
+            vec!["--version"],
+            vec!["-V"],
+            vec!["--version", "--json"],
+            vec!["--json", "-V"],
+        ] {
+            assert_eq!(
+                classify_for_exe("DroidExtend.exe", &os(&args)),
+                Invocation::Version(os(&args)),
+                "args: {args:?}"
+            );
+        }
+        // A real subcommand or an unknown extra token keeps forwarding.
+        for args in [
+            vec!["--version", "extra"],
+            vec!["device", "--version"],
+            vec!["--help"],
+        ] {
+            assert!(
+                !matches!(
+                    classify_for_exe("DroidExtend.exe", &os(&args)),
+                    Invocation::Version(_)
+                ),
+                "args: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn version_output_names_version_protocol_and_commit() {
+        let text = version_run(&os(&["--version"]));
+        assert_eq!(text.code, 0);
+        assert!(text.stderr.is_empty());
+        let expected = format!(
+            "DroidExtend {} (protocol {}.{}, commit {}, stage {}: {})",
+            dx_core::VERSION,
+            dx_engine_protocol::PROTOCOL_MAJOR,
+            dx_engine_protocol::PROTOCOL_MINOR,
+            dx_core::BUILD_COMMIT,
+            dx_core::STAGE,
+            dx_core::STAGE_NAME
+        );
+        assert_eq!(text.stdout.trim(), expected);
+
+        let json = version_run(&os(&["--version", "--json"]));
+        assert_eq!(json.code, 0);
+        let value: dx_core::serde_json::Value =
+            dx_core::serde_json::from_str(&json.stdout).expect("version json");
+        assert_eq!(value["version"], dx_core::VERSION);
+        assert_eq!(
+            value["protocol"],
+            format!(
+                "{}.{}",
+                dx_engine_protocol::PROTOCOL_MAJOR,
+                dx_engine_protocol::PROTOCOL_MINOR
+            )
+        );
+        assert_eq!(value["commit"], dx_core::BUILD_COMMIT);
+    }
+
+    #[test]
     fn business_cli_is_forwarded_verbatim() {
         for args in [
             vec!["device", "list"],
@@ -247,7 +384,6 @@ mod tests {
             vec!["media", "probe"],
             vec!["input", "probe"],
             vec!["--help"],
-            vec!["--version"],
             vec!["--json"],
             vec!["bogus-subcommand"],
         ] {

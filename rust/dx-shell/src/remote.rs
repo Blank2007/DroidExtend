@@ -402,10 +402,7 @@ impl LinkCache {
                 engine["cpu_ms"] = json!(stats.total_user_ms.saturating_add(stats.total_kernel_ms));
                 engine["active_processes"] = json!(stats.active_processes);
             }
-            map.insert(
-                "engine".into(),
-                engine,
-            );
+            map.insert("engine".into(), engine);
             if !connected {
                 map.insert(
                     "statText".into(),
@@ -851,13 +848,8 @@ impl Worker {
                         Ok(child) => {
                             // Account for the Engine process tree (resource
                             // diagnostics only; closing the job never kills).
-                            self.job = JobAccounting::create().and_then(|job| {
-                                if job.assign_pid(child.id()) {
-                                    Some(job)
-                                } else {
-                                    None
-                                }
-                            });
+                            self.job =
+                                JobAccounting::create().filter(|job| job.assign_pid(child.id()));
                             self.child = Some(child);
                             self.failed_connects = 0;
                             if self.had_connection {

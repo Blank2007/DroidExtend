@@ -232,10 +232,7 @@ impl Engine {
     /// Engine exit can be told apart from an orderly one.
     #[must_use]
     pub fn exit_reason(&self) -> Option<String> {
-        self.exit_reason
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone())
+        self.exit_reason.lock().ok().and_then(|guard| guard.clone())
     }
 
     /// Handles a Windows session/power message.

@@ -6,8 +6,8 @@
 //!   launcher. Startup order:
 //!   1. load paths, configuration and the log (prefix carries the process name
 //!      and PID);
-//!   2. take the per-session singleton mutex;
-//!   2b. exit quietly when another Engine is already serving the pipe;
+//!   2. take the per-session singleton mutex, then exit quietly when another
+//!      Engine is already serving the pipe;
 //!   3. initialise the service layer (`Engine::new`, which loads settings) and
 //!      attach the UI application layer (`GuiBackend`, headless: no window, no
 //!      WebView, no tray);
@@ -154,7 +154,7 @@ where
         return EXIT_OK;
     }
     if args.version {
-        println!("DroidExtend Engine {}", dx_engine::VERSION);
+        println!("{}", dx_engine::engine_version_line());
         return EXIT_OK;
     }
     if let Some(dir) = &args.data_dir {
@@ -277,7 +277,8 @@ where
     }
     // Give the drain thread a bounded chance to finish the Stopped transition.
     let _ = engine.core().wait_shutdown(Duration::from_secs(5));
-    let uptime_ms = dx_core::clock::now_unix_ms().saturating_sub(engine.core().info().started_at_ms);
+    let uptime_ms =
+        dx_core::clock::now_unix_ms().saturating_sub(engine.core().info().started_at_ms);
     logs.info(&format!(
         "engine process exiting (pid {}, version {}, uptime_ms {}, exit_reason: {})",
         std::process::id(),

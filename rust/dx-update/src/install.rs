@@ -40,14 +40,25 @@ while ($true) {
     Start-Sleep -Milliseconds 250
 }
 Say 'app is gone; running the installer'
+@BACKUP@
+$exitCode = -1
 try {
     $p = Start-Process -FilePath @INSTALLER@ -ArgumentList @(@ARGS@) -Wait -PassThru
-    Say ('installer exit code ' + $p.ExitCode)
+    $exitCode = $p.ExitCode
+    Say ('installer exit code ' + $exitCode)
 } catch {
     Say ('could not run the installer: ' + $_.Exception.Message)
 }
-@RESTART@
-@CLEANUP@
+if ($exitCode -eq 0) {
+    @RESTART@
+    @CLEANUP@
+} else {
+    Say 'installer did not succeed; rolling back'
+    @ROLLBACK@
+}
+if ($backupDir -ne '') {
+    Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
+}
 Say 'done'
 Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 "#;
@@ -122,13 +133,59 @@ fn render_ps_script(
     } else {
         "Say 'keeping the installer'".to_string()
     };
+    let backup = if install_dir.is_empty() {
+        "$backupDir = ''\n$backupOk = $false\nSay 'no install directory; rollback not prepared'"
+            .to_string()
+    } else {
+        let dir = ps_quote(install_dir);
+        format!(
+            "$backupDir = Join-Path (Split-Path -Parent $log) 'rollback'\n\
+$backupOk = $false\n\
+try {{\n\
+    if (Test-Path -LiteralPath $backupDir) {{ Remove-Item -LiteralPath $backupDir -Recurse -Force }}\n\
+    New-Item -ItemType Directory -Path $backupDir -Force | Out-Null\n\
+    foreach ($name in @('DroidExtend.exe', 'DroidExtend.Engine.exe')) {{\n\
+        $src = Join-Path {dir} $name\n\
+        if (Test-Path -LiteralPath $src) {{ Copy-Item -LiteralPath $src -Destination (Join-Path $backupDir $name) -Force }}\n\
+    }}\n\
+    $backupOk = $true\n\
+    Say 'current executables backed up'\n\
+}} catch {{\n\
+    Say ('backup failed: ' + $_.Exception.Message)\n\
+}}"
+        )
+    };
+    let rollback = if install_dir.is_empty() {
+        "Say 'no backup available; rollback skipped'".to_string()
+    } else {
+        let dir = ps_quote(install_dir);
+        format!(
+            "if ($backupOk) {{\n\
+    foreach ($name in @('DroidExtend.exe', 'DroidExtend.Engine.exe')) {{\n\
+        $bak = Join-Path $backupDir $name\n\
+        $dst = Join-Path {dir} $name\n\
+        if (Test-Path -LiteralPath $bak) {{\n\
+            try {{\n\
+                Copy-Item -LiteralPath $bak -Destination $dst -Force\n\
+                Say ('restored ' + $name)\n\
+            }} catch {{ Say ('restore failed for ' + $name + ': ' + $_.Exception.Message) }}\n\
+        }}\n\
+    }}\n\
+    Say 'rollback complete'\n\
+}} else {{\n\
+    Say 'no backup available; rollback skipped'\n\
+}}"
+        )
+    };
     APPLY_PS1
         .replace("@LOG@", &ps_quote(log_path))
         .replace("@PID@", &pid.to_string())
         .replace("@INSTALLER@", &ps_quote(installer))
         .replace("@ARGS@", &args_ps)
+        .replace("@BACKUP@", &backup)
         .replace("@RESTART@", &restart)
         .replace("@CLEANUP@", &cleanup)
+        .replace("@ROLLBACK@", &rollback)
 }
 
 /// Encode the script as UTF-8 with BOM and CRLF line endings.
@@ -247,6 +304,38 @@ mod tests {
         dir
     }
 
+    /// Root for the end-to-end installer tests, which compile mock executables
+    /// and launch them through `Start-Process`.
+    ///
+    /// `xtask check` points `TMP`/`TEMP` at `target/xtask-tmp`, inside the
+    /// repository.  On some Windows hosts, starting an executable that sits
+    /// under a monitored source tree can stall for tens of seconds, which made
+    /// these tests miss their deadlines.  Keep their files outside the
+    /// checkout whenever the default temp directory is inside it.
+    fn e2e_root(tag: &str) -> PathBuf {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .nth(2)
+            .map(Path::to_path_buf);
+        let default = std::env::temp_dir();
+        let inside_repo = repo
+            .as_deref()
+            .is_some_and(|root| default.starts_with(root));
+        let base = if inside_repo {
+            std::env::var_os("LOCALAPPDATA")
+                .map(|value| PathBuf::from(value).join("Temp"))
+                .filter(|dir| {
+                    dir.is_dir() && !repo.as_deref().is_some_and(|root| dir.starts_with(root))
+                })
+                .unwrap_or(default)
+        } else {
+            default
+        };
+        let root = base.join(format!("dx update apply-{tag} {}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        root
+    }
+
     #[test]
     fn ps_quote_doubles_single_quotes() {
         assert_eq!(ps_quote("plain"), "'plain'");
@@ -307,8 +396,10 @@ mod tests {
             "@PID@",
             "@INSTALLER@",
             "@ARGS@",
+            "@BACKUP@",
             "@RESTART@",
             "@CLEANUP@",
+            "@ROLLBACK@",
         ] {
             assert!(
                 !script.contains(placeholder),
@@ -319,6 +410,28 @@ mod tests {
             script.ends_with("-ErrorAction SilentlyContinue\n"),
             "{script}"
         );
+        assert!(
+            script.contains(r"$backupDir = Join-Path (Split-Path -Parent $log) 'rollback'"),
+            "{script}"
+        );
+        assert!(
+            script.contains(r"$src = Join-Path 'C:\Program Files\DroidExtend''s App' $name"),
+            "{script}"
+        );
+        assert!(
+            script.contains(r"$dst = Join-Path 'C:\Program Files\DroidExtend''s App' $name"),
+            "{script}"
+        );
+        assert!(
+            script.contains("Say 'current executables backed up'"),
+            "{script}"
+        );
+        assert!(script.contains("if ($exitCode -eq 0) {"), "{script}");
+        assert!(
+            script.contains("Say 'installer did not succeed; rolling back'"),
+            "{script}"
+        );
+        assert!(script.contains("Say 'rollback complete'"), "{script}");
     }
 
     #[test]
@@ -349,11 +462,20 @@ mod tests {
             !script.contains("@RESTART@") && !script.contains("@CLEANUP@"),
             "{script}"
         );
+        assert!(script.contains("$backupDir = ''"), "{script}");
+        assert!(
+            script.contains("Say 'no install directory; rollback not prepared'"),
+            "{script}"
+        );
+        assert!(
+            script.contains("Say 'no backup available; rollback skipped'"),
+            "{script}"
+        );
         assert!(script.contains("Say 'done'"), "{script}");
     }
 
     #[test]
-    fn render_ps_script_keeps_the_legacy_template_layout() {
+    fn render_ps_script_checks_exit_code_before_restart() {
         let script = render_ps_script("L", 1, "I", "D", "E", true);
         let lines: Vec<&str> = script.lines().collect();
         assert_eq!(lines[0], "$ErrorActionPreference = 'Continue'");
@@ -378,27 +500,44 @@ mod tests {
         assert_eq!(lines[10], "    Start-Sleep -Milliseconds 250");
         assert_eq!(lines[11], "}");
         assert_eq!(lines[12], "Say 'app is gone; running the installer'");
-        assert_eq!(lines[13], "try {");
-        assert_eq!(lines[14], "    $p = Start-Process -FilePath 'I' -ArgumentList @('/SILENT', '/NORESTART', '/DIR=D') -Wait -PassThru");
-        assert_eq!(lines[15], "    Say ('installer exit code ' + $p.ExitCode)");
-        assert_eq!(lines[16], "} catch {");
         assert_eq!(
-            lines[17],
-            "    Say ('could not run the installer: ' + $_.Exception.Message)"
+            lines[13],
+            "$backupDir = Join-Path (Split-Path -Parent $log) 'rollback'"
         );
-        assert_eq!(lines[18], "}");
-        assert_eq!(
-            lines[19],
-            "if (Test-Path 'E') { Say 'starting the new build'; Start-Process -FilePath 'E' }"
-        );
-        assert_eq!(
-            lines[20],
-            "if (Test-Path 'I') { Remove-Item -LiteralPath 'I' -Force; Say 'installer removed' }"
-        );
-        assert_eq!(lines[21], "Say 'done'");
-        assert_eq!(lines[22], "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue");
-        assert_eq!(lines.len(), 23);
+        assert!(script.contains("New-Item -ItemType Directory -Path $backupDir -Force | Out-Null"));
+        assert!(script.contains("$src = Join-Path 'D' $name"));
+        assert!(script.contains("$dst = Join-Path 'D' $name"));
+        assert!(script.contains("$backupOk = $true"));
+        assert!(script.contains("$exitCode = -1"));
+        assert!(script
+            .contains("    $p = Start-Process -FilePath 'I' -ArgumentList @('/SILENT', '/NORESTART', '/DIR=D') -Wait -PassThru"));
+        assert!(script.contains("    $exitCode = $p.ExitCode"));
+        assert!(script.contains("    Say ('installer exit code ' + $exitCode)"));
+        assert!(script.contains("if ($exitCode -eq 0) {"));
+        assert!(script.contains(
+            "    if (Test-Path 'E') { Say 'starting the new build'; Start-Process -FilePath 'E' }"
+        ));
+        assert!(script.contains(
+            "    if (Test-Path 'I') { Remove-Item -LiteralPath 'I' -Force; Say 'installer removed' }"
+        ));
+        assert!(script.contains("} else {"));
+        assert!(script.contains("    Say 'installer did not succeed; rolling back'"));
+        assert!(script.contains("Copy-Item -LiteralPath $bak -Destination $dst -Force"));
+        assert!(script.contains("Say ('restored ' + $name)"));
+        assert!(script.contains("Say 'done'"));
+        assert!(script.ends_with(
+            "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\n"
+        ));
         assert!(script.ends_with('\n'));
+        // The restart must live inside the success branch, never outside it.
+        let success_at = script
+            .find("if ($exitCode -eq 0) {")
+            .expect("success branch");
+        let restart_at = script
+            .find("Say 'starting the new build'")
+            .expect("restart");
+        let else_at = script.find("} else {").expect("failure branch");
+        assert!(success_at < restart_at && restart_at < else_at, "{script}");
     }
 
     #[test]
@@ -445,7 +584,7 @@ mod tests {
     fn run_installer_waits_for_pid_runs_installer_with_args_restarts_and_cleans_up() {
         use std::time::{Duration, Instant};
 
-        let root = std::env::temp_dir().join(format!("dx update apply {}", std::process::id()));
+        let root = e2e_root("apply");
         let work = root.join("work dir");
         let install = root.join("new app");
         fs::create_dir_all(&work).expect("create work dir");
@@ -541,6 +680,96 @@ mod tests {
         }
         assert!(!script.exists(), "script should delete itself");
         assert!(exe.exists(), "new build must survive cleanup");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn failed_installer_rolls_back_and_does_not_restart() {
+        use std::time::{Duration, Instant};
+
+        let root = e2e_root("apply-fail");
+        let work = root.join("work dir");
+        let install = root.join("new app");
+        fs::create_dir_all(&work).expect("create work dir");
+        fs::create_dir_all(&install).expect("create install dir");
+
+        let source = work.join("mock_update.rs");
+        fs::write(&source, include_str!("../tests/fixtures/mock_update.rs"))
+            .expect("write fixture");
+        let installer = root.join("DroidExtend-Setup-mock.exe");
+        let compiled = Command::new("rustc")
+            .arg("--edition")
+            .arg("2021")
+            .arg("-O")
+            .arg("-o")
+            .arg(&installer)
+            .arg(&source)
+            .output();
+        let Ok(output) = compiled else {
+            eprintln!("skipping: rustc not available to build the mock installer");
+            let _ = fs::remove_dir_all(&root);
+            return;
+        };
+        assert!(
+            output.status.success(),
+            "rustc failed: {}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+
+        let exe = install.join("DroidExtend.exe");
+        let engine = install.join("DroidExtend.Engine.exe");
+        fs::write(&exe, b"old ui").expect("write old ui exe");
+        fs::write(&engine, b"old engine").expect("write old engine exe");
+        fs::write(work.join("fail-installer.flag"), b"1").expect("write failure flag");
+
+        let mut sleeper = Command::new("cmd")
+            .args(["/C", "ping", "-n", "3", "127.0.0.1"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn sleeper");
+        let app_pid = sleeper.id();
+
+        let script =
+            run_installer(&installer, &exe, app_pid, &install, &work).expect("run_installer");
+        assert_eq!(script, work.join("apply_update.ps1"));
+
+        let deadline = Instant::now() + Duration::from_secs(40);
+        let log_path = work.join("apply_update.log");
+        let mut log = String::new();
+        while Instant::now() < deadline {
+            if let Ok(text) = fs::read_to_string(&log_path) {
+                if text.contains("done") {
+                    log = text;
+                    break;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        let _ = sleeper.wait();
+        assert!(log.contains("installer exit code 3"), "{log}");
+        assert!(
+            log.contains("installer did not succeed; rolling back"),
+            "{log}"
+        );
+        assert!(log.contains("restored DroidExtend.exe"), "{log}");
+        assert!(log.contains("restored DroidExtend.Engine.exe"), "{log}");
+        assert!(log.contains("rollback complete"), "{log}");
+        assert!(!log.contains("starting the new build"), "{log}");
+        assert!(log.trim_end().ends_with("done"), "{log}");
+
+        assert_eq!(fs::read(&exe).expect("ui exe"), b"old ui");
+        assert_eq!(fs::read(&engine).expect("engine exe"), b"old engine");
+        assert!(!work.join("mock-restart-marker.txt").exists());
+        assert!(
+            !work.join("rollback").exists(),
+            "backup directory is cleaned"
+        );
+        assert!(installer.exists(), "failed installer is kept for diagnosis");
 
         let _ = fs::remove_dir_all(&root);
     }

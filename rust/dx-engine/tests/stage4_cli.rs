@@ -818,8 +818,11 @@ fn version_and_usage_follow_stage_constants() {
     assert_eq!(exit_code(&version), Some(0));
     assert!(stderr_text(&version).is_empty());
     let expected = format!(
-        "DroidExtend {} (stage {}: {})",
+        "DroidExtend {} (protocol {}.{}, commit {}, stage {}: {})",
         dx_core::VERSION,
+        dx_engine_protocol::PROTOCOL_MAJOR,
+        dx_engine_protocol::PROTOCOL_MINOR,
+        dx_core::BUILD_COMMIT,
         dx_core::STAGE,
         dx_core::STAGE_NAME
     );
@@ -831,6 +834,7 @@ fn version_and_usage_follow_stage_constants() {
     assert_eq!(value["stage"], dx_core::STAGE);
     assert_eq!(value["stage_name"], dx_core::STAGE_NAME);
     assert_eq!(value["version"], dx_core::VERSION);
+    assert_eq!(value["commit"], dx_core::BUILD_COMMIT);
 
     let help = run_app(&["--help"]);
     assert_eq!(exit_code(&help), Some(0));

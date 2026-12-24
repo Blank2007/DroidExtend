@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 dx-core = { path = "../dx-core" }
+dx-engine-protocol = { path = "../dx-engine-protocol" }
 dx-shell = { path = "../dx-shell" }
 
 [lints]

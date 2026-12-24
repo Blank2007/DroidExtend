@@ -107,12 +107,7 @@ struct Msg {
 
 #[link(name = "user32")]
 extern "system" {
-    fn FindWindowExW(
-        parent: isize,
-        after: isize,
-        class: *const u16,
-        title: *const u16,
-    ) -> isize;
+    fn FindWindowExW(parent: isize, after: isize, class: *const u16, title: *const u16) -> isize;
     fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
     fn RegisterClassW(class: *const WndClassW) -> u16;
     fn UnregisterClassW(name: *const u16, instance: isize) -> i32;
