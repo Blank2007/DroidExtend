@@ -1,0 +1,297 @@
+[
+    {
+        "ts":  "2026-12-25 01:48:01.002",
+        "root_pid":  21412,
+        "working_set_bytes":  427917312,
+        "private_bytes":  236306432,
+        "cpu_total_ms":  8250,
+        "threads":  296,
+        "handles":  4233,
+        "processes":  [
+                          {
+                              "pid":  21412,
+                              "role":  "root",
+                              "name":  "dx-app-3.3.2",
+                              "working_set_bytes":  26177536,
+                              "private_bytes":  4689920,
+                              "cpu_total_ms":  1328.125,
+                              "threads":  14,
+                              "handles":  339
+                          },
+                          {
+                              "pid":  29124,
+                              "role":  "child",
+                              "name":  "DroidExtend.Engine",
+                              "working_set_bytes":  18534400,
+                              "private_bytes":  4743168,
+                              "cpu_total_ms":  1750,
+                              "threads":  13,
+                              "handles":  244
+                          },
+                          {
+                              "pid":  25492,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  111718400,
+                              "private_bytes":  30773248,
+                              "cpu_total_ms":  1109.375,
+                              "threads":  55,
+                              "handles":  1253
+                          },
+                          {
+                              "pid":  42160,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  15659008,
+                              "private_bytes":  3538944,
+                              "cpu_total_ms":  140.625,
+                              "threads":  11,
+                              "handles":  214
+                          },
+                          {
+                              "pid":  32300,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  91725824,
+                              "private_bytes":  131293184,
+                              "cpu_total_ms":  2906.25,
+                              "threads":  127,
+                              "handles":  910
+                          },
+                          {
+                              "pid":  35340,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  43057152,
+                              "private_bytes":  12247040,
+                              "cpu_total_ms":  187.5,
+                              "threads":  25,
+                              "handles":  415
+                          },
+                          {
+                              "pid":  47640,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  20389888,
+                              "private_bytes":  7303168,
+                              "cpu_total_ms":  15.625,
+                              "threads":  11,
+                              "handles":  190
+                          },
+                          {
+                              "pid":  43448,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  80031744,
+                              "private_bytes":  38137856,
+                              "cpu_total_ms":  781.25,
+                              "threads":  33,
+                              "handles":  372
+                          },
+                          {
+                              "pid":  39188,
+                              "role":  "child",
+                              "name":  "adb",
+                              "working_set_bytes":  12746752,
+                              "private_bytes":  2412544,
+                              "cpu_total_ms":  15.625,
+                              "threads":  4,
+                              "handles":  198
+                          },
+                          {
+                              "pid":  13184,
+                              "role":  "child",
+                              "name":  "conhost",
+                              "working_set_bytes":  7876608,
+                              "private_bytes":  1167360,
+                              "cpu_total_ms":  15.625,
+                              "threads":  3,
+                              "handles":  98
+                          }
+                      ]
+    },
+    {
+        "ts":  "2026-12-25 01:48:02.304",
+        "root_pid":  21412,
+        "working_set_bytes":  407158784,
+        "private_bytes":  231211008,
+        "cpu_total_ms":  8281.25,
+        "threads":  289,
+        "handles":  3935,
+        "processes":  [
+                          {
+                              "pid":  21412,
+                              "role":  "root",
+                              "name":  "dx-app-3.3.2",
+                              "working_set_bytes":  26177536,
+                              "private_bytes":  4689920,
+                              "cpu_total_ms":  1343.75,
+                              "threads":  14,
+                              "handles":  339
+                          },
+                          {
+                              "pid":  29124,
+                              "role":  "child",
+                              "name":  "DroidExtend.Engine",
+                              "working_set_bytes":  18468864,
+                              "private_bytes":  4677632,
+                              "cpu_total_ms":  1765.625,
+                              "threads":  13,
+                              "handles":  242
+                          },
+                          {
+                              "pid":  25492,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  111718400,
+                              "private_bytes":  30773248,
+                              "cpu_total_ms":  1109.375,
+                              "threads":  55,
+                              "handles":  1253
+                          },
+                          {
+                              "pid":  42160,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  15663104,
+                              "private_bytes":  3543040,
+                              "cpu_total_ms":  156.25,
+                              "threads":  11,
+                              "handles":  214
+                          },
+                          {
+                              "pid":  32300,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  91648000,
+                              "private_bytes":  129839104,
+                              "cpu_total_ms":  2906.25,
+                              "threads":  127,
+                              "handles":  910
+                          },
+                          {
+                              "pid":  35340,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  43057152,
+                              "private_bytes":  12247040,
+                              "cpu_total_ms":  187.5,
+                              "threads":  25,
+                              "handles":  415
+                          },
+                          {
+                              "pid":  47640,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  20389888,
+                              "private_bytes":  7303168,
+                              "cpu_total_ms":  15.625,
+                              "threads":  11,
+                              "handles":  190
+                          },
+                          {
+                              "pid":  43448,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  80035840,
+                              "private_bytes":  38137856,
+                              "cpu_total_ms":  796.875,
+                              "threads":  33,
+                              "handles":  372
+                          }
+                      ],
+        "cpu_pct_of_total":  0.08
+    },
+    {
+        "ts":  "2026-12-25 01:48:03.546",
+        "root_pid":  21412,
+        "working_set_bytes":  407179264,
+        "private_bytes":  231157760,
+        "cpu_total_ms":  8296.875,
+        "threads":  289,
+        "handles":  3935,
+        "processes":  [
+                          {
+                              "pid":  21412,
+                              "role":  "root",
+                              "name":  "dx-app-3.3.2",
+                              "working_set_bytes":  26198016,
+                              "private_bytes":  4640768,
+                              "cpu_total_ms":  1359.375,
+                              "threads":  14,
+                              "handles":  339
+                          },
+                          {
+                              "pid":  29124,
+                              "role":  "child",
+                              "name":  "DroidExtend.Engine",
+                              "working_set_bytes":  18468864,
+                              "private_bytes":  4677632,
+                              "cpu_total_ms":  1765.625,
+                              "threads":  13,
+                              "handles":  242
+                          },
+                          {
+                              "pid":  25492,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  111726592,
+                              "private_bytes":  30781440,
+                              "cpu_total_ms":  1109.375,
+                              "threads":  55,
+                              "handles":  1253
+                          },
+                          {
+                              "pid":  42160,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  15659008,
+                              "private_bytes":  3538944,
+                              "cpu_total_ms":  156.25,
+                              "threads":  11,
+                              "handles":  214
+                          },
+                          {
+                              "pid":  32300,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  91639808,
+                              "private_bytes":  129830912,
+                              "cpu_total_ms":  2906.25,
+                              "threads":  127,
+                              "handles":  910
+                          },
+                          {
+                              "pid":  35340,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  43057152,
+                              "private_bytes":  12247040,
+                              "cpu_total_ms":  187.5,
+                              "threads":  25,
+                              "handles":  415
+                          },
+                          {
+                              "pid":  47640,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  20389888,
+                              "private_bytes":  7303168,
+                              "cpu_total_ms":  15.625,
+                              "threads":  11,
+                              "handles":  190
+                          },
+                          {
+                              "pid":  43448,
+                              "role":  "child",
+                              "name":  "msedgewebview2",
+                              "working_set_bytes":  80039936,
+                              "private_bytes":  38137856,
+                              "cpu_total_ms":  796.875,
+                              "threads":  33,
+                              "handles":  372
+                          }
+                      ],
+        "cpu_pct_of_total":  0.04
+    }
+]

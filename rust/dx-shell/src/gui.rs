@@ -198,6 +198,30 @@ pub fn plan_startup(minimized: bool, tray_ok: bool, stream: bool) -> StartupPlan
     }
 }
 
+/// Where the shell's startup `autoStream` act is dispatched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StartupActRoute {
+    /// In-process backend: run the legacy bridge dispatch on the UI thread.
+    Local,
+    /// Dual-process mode: forward the act to the Engine over IPC (no page id).
+    Engine,
+}
+
+/// Pure routing decision for the startup `autoStream` act.
+///
+/// `RemoteBackend::act` is the deferred page path and answers `false` without
+/// forwarding, so in dual-process mode the shell has to send the act through
+/// the Engine link instead of the local dispatch (regression: `--stream` /
+/// autostart silently stopped starting projection after the split).
+#[must_use]
+pub fn startup_act_route(remote: bool) -> StartupActRoute {
+    if remote {
+        StartupActRoute::Engine
+    } else {
+        StartupActRoute::Local
+    }
+}
+
 /// Whether a saved geometry is sane enough to restore.
 #[must_use]
 pub fn geometry_usable(g: &WindowGeometry) -> bool {
@@ -824,8 +848,18 @@ fn run_with(
     }
     if plan.auto_stream {
         let mut s = state.borrow_mut();
-        let outcome = dispatch_act(s.backend.as_mut(), STREAM_START_ACT, &json!({}));
-        s.log("debug", &format!("autoStream result: {}", outcome.result));
+        match startup_act_route(s.remote.is_some()) {
+            StartupActRoute::Engine => {
+                if let Some(link) = s.remote.clone() {
+                    link.submit_act_ignore(STREAM_START_ACT, json!({}));
+                    s.log("debug", "autoStream forwarded to the Engine");
+                }
+            }
+            StartupActRoute::Local => {
+                let outcome = dispatch_act(s.backend.as_mut(), STREAM_START_ACT, &json!({}));
+                s.log("debug", &format!("autoStream result: {}", outcome.result));
+            }
+        }
     }
 
     let state_ev = Rc::clone(&state);
@@ -957,6 +991,12 @@ mod tests {
         assert!(plan_startup(false, true, true).auto_stream);
         assert_eq!(STREAM_START_ACT, "autoStream");
         assert!(crate::bridge::ACT_NAMES.contains(&STREAM_START_ACT));
+    }
+
+    #[test]
+    fn startup_act_uses_the_engine_link_in_dual_process_mode() {
+        assert_eq!(startup_act_route(false), StartupActRoute::Local);
+        assert_eq!(startup_act_route(true), StartupActRoute::Engine);
     }
 
     #[test]

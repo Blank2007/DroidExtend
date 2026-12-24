@@ -274,6 +274,9 @@ enum WorkerCmd {
         name: String,
         payload: Value,
     },
+    /// Fire-and-forget act from the shell itself (no page correlation id);
+    /// the Engine's reply is dropped. Used by the startup `autoStream` dispatch.
+    ActIgnore { name: String, payload: Value },
     /// `logs(since)` request.
     Logs { id: u64, since: u64 },
     /// Refresh the cached snapshot as soon as possible.
@@ -558,6 +561,15 @@ impl EngineLink {
     /// Submits one `act(name, payload)` bridge request.
     pub fn submit_act(&self, id: u64, name: String, payload: Value) {
         self.send(WorkerCmd::Act { id, name, payload });
+    }
+
+    /// Forwards a shell-originated act to the Engine without waiting for or
+    /// evaluating its reply (no page correlation id).
+    pub fn submit_act_ignore(&self, name: &str, payload: Value) {
+        self.send(WorkerCmd::ActIgnore {
+            name: name.to_string(),
+            payload,
+        });
     }
 
     /// Submits one `logs(since)` bridge request.
@@ -1198,6 +1210,9 @@ impl Worker {
                 }
                 self.refresh_due = true;
             }
+            WorkerCmd::ActIgnore { name, payload } => {
+                self.call_ignore(Request::UiAct(UiActRequest { name, payload }));
+            }
             WorkerCmd::Logs { id, since } => {
                 let outcome = match self.client.as_ref() {
                     Some(client) => {
@@ -1282,7 +1297,8 @@ impl Worker {
             WorkerCmd::Refresh
             | WorkerCmd::UiEvent { .. }
             | WorkerCmd::Geometry(_)
-            | WorkerCmd::LogLine { .. } => {}
+            | WorkerCmd::LogLine { .. }
+            | WorkerCmd::ActIgnore { .. } => {}
         }
     }
 

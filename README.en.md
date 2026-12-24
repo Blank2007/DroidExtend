@@ -50,7 +50,7 @@ cargo xtask check          # run all tests
 
 See [rust/README.en.md](rust/README.en.md) for development notes.
 
-Progress on the dual-process split (Engine process and service layer, UI process and Bridge rework, video and high-frequency channel conclusion, process lifecycle and stability, independent builds and updates) is in [docs/STAGE24_ENGINE.en.md](docs/STAGE24_ENGINE.en.md), [docs/STAGE25_UI_BRIDGE.en.md](docs/STAGE25_UI_BRIDGE.en.md), [docs/STAGE26_VIDEO_CHANNEL.en.md](docs/STAGE26_VIDEO_CHANNEL.en.md), [docs/STAGE27_LIFECYCLE.en.md](docs/STAGE27_LIFECYCLE.en.md), [docs/STAGE28_BUILD_UPDATE.en.md](docs/STAGE28_BUILD_UPDATE.en.md) and [docs/ENGINE_PROTOCOL.en.md](docs/ENGINE_PROTOCOL.en.md).
+Progress on the dual-process split (Engine process and service layer, UI process and Bridge rework, video and high-frequency channel conclusion, process lifecycle and stability, independent builds and updates, resource usage and performance re-measurement) is in [docs/STAGE24_ENGINE.en.md](docs/STAGE24_ENGINE.en.md), [docs/STAGE25_UI_BRIDGE.en.md](docs/STAGE25_UI_BRIDGE.en.md), [docs/STAGE26_VIDEO_CHANNEL.en.md](docs/STAGE26_VIDEO_CHANNEL.en.md), [docs/STAGE27_LIFECYCLE.en.md](docs/STAGE27_LIFECYCLE.en.md), [docs/STAGE28_BUILD_UPDATE.en.md](docs/STAGE28_BUILD_UPDATE.en.md), [docs/STAGE29_PERFORMANCE.en.md](docs/STAGE29_PERFORMANCE.en.md) and [docs/ENGINE_PROTOCOL.en.md](docs/ENGINE_PROTOCOL.en.md).
 
 ## Credits and references
 

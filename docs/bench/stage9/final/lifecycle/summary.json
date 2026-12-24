@@ -1,0 +1,112 @@
+{
+    "timestamp":  "2026-12-25 01:49:06 +08:00",
+    "scenario":  "lifecycle",
+    "launch":  {
+                   "ui_pid":  44708,
+                   "startup_ms":  1436,
+                   "stream_ms":  5482
+               },
+    "result":  {
+                   "initial":  {
+                                   "ui_pid":  44708,
+                                   "engine_pid":  44896,
+                                   "lifecycle":  "ready",
+                                   "session_running":  true,
+                                   "streaming":  true,
+                                   "started_at_ms":  1798134488152
+                               },
+                   "engine_crash":  {
+                                        "killed_pid":  44896,
+                                        "new_pid":  27848,
+                                        "restart_ms":  1889,
+                                        "lifecycle":  "ready",
+                                        "session_running":  false,
+                                        "new_started_at_ms":  1798134499149,
+                                        "resume_started":  true,
+                                        "resume_ms":  4550
+                                    },
+                   "ui_restart":  {
+                                      "old_ui_pid":  44708,
+                                      "new_ui_pid":  42856,
+                                      "engine_pid":  27848,
+                                      "engine_survived_ui_kill":  true,
+                                      "takeover":  true,
+                                      "ui_restart_ms":  637,
+                                      "window_ms":  632,
+                                      "log_connect_before":  1,
+                                      "log_connect_after":  2,
+                                      "streaming":  true,
+                                      "engine_pid_after":  27848,
+                                      "session_running_after":  true
+                                  },
+                   "ipc_disconnect":  {
+                                          "method":  "second client writes a 2-byte partial frame then closes",
+                                          "recovered_ms":  331,
+                                          "engine_pid":  27848,
+                                          "streaming":  true,
+                                          "ok":  true
+                                      },
+                   "stop":  {
+                                "stop_ms":  397,
+                                "stop_act_result":  true
+                            },
+                   "helper_disconnect":  {
+                                             "waited_s":  38,
+                                             "engine_alive":  true
+                                         },
+                   "idle_exit":  {
+                                     "ui_pid":  42856,
+                                     "engine_pid":  27848,
+                                     "exited":  true,
+                                     "exit_ms":  798
+                                 }
+               },
+    "failure":  null,
+    "alive_after":  [
+
+                    ],
+    "artifacts":  [
+                      {
+                          "role":  "dx-app exe",
+                          "path":  "dist/dx-app-3.3.2.exe",
+                          "bytes":  3077632,
+                          "sha256":  "7755176c436898e1fa2d67923cce928153e4a5592fa234047e3b005dbc6ecdda",
+                          "last_write":  "2026-12-25 01:19:12"
+                      },
+                      {
+                          "role":  "dx-engine exe",
+                          "path":  "dist/dx-engine-3.3.2.exe",
+                          "bytes":  6123520,
+                          "sha256":  "750ad2162b2114b1a2f9224a560d8d0b2bd92c5213a9ef4721c3d3d26f3851af",
+                          "last_write":  "2026-12-25 01:19:23"
+                      },
+                      {
+                          "role":  "installer",
+                          "path":  "dist/DroidExtend-Setup-3.3.2.exe",
+                          "bytes":  28883893,
+                          "sha256":  "51aac1f37c0b20e31606f122a4bf7d547dbf9061ff7e0e470101afe6cdd1ae44",
+                          "last_write":  "2026-12-25 00:21:03"
+                      },
+                      {
+                          "role":  "apk",
+                          "path":  "dist/DroidExtend.apk",
+                          "bytes":  162083,
+                          "sha256":  "e1caf7d63e3209ff2147c38431c29188460e419034f5ce70bad858b2fb431dce",
+                          "last_write":  "2026-12-25 00:20:30"
+                      },
+                      {
+                          "role":  "capture helper exe",
+                          "path":  "tools/native/DroidCapture.exe",
+                          "bytes":  221696,
+                          "sha256":  "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db",
+                          "last_write":  "2026-12-19 07:05:10"
+                      },
+                      {
+                          "role":  "measured exe",
+                          "path":  "dx-app-3.3.2.exe",
+                          "bytes":  3077632,
+                          "sha256":  "7755176c436898e1fa2d67923cce928153e4a5592fa234047e3b005dbc6ecdda",
+                          "last_write":  "2026-12-25 01:19:12"
+                      }
+                  ]
+}

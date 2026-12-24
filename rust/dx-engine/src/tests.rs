@@ -321,3 +321,30 @@ fn shutdown_drains_then_requests_process_exit() {
     }));
     assert!(second.is_ok());
 }
+
+#[test]
+fn ui_disconnect_keeps_remaining_connections_counted() {
+    let dir = TempDir::new("ui-clients");
+    let engine = engine_in(&dir);
+    engine.mark_ready();
+    engine.ui_connected(); // the real UI connection
+    engine.ui_connected(); // a short-lived second connection (e.g. diagnostic helper)
+    engine.ui_disconnected(); // the helper goes away
+    // The real UI is still attached: the Engine must not consider itself UI-less.
+    engine.tick();
+    std::thread::sleep(Duration::from_millis(500));
+    engine.tick();
+    assert!(!engine.core().shutdown_requested());
+    assert_eq!(
+        engine.core().lifecycle(),
+        dx_engine_protocol::EngineLifecycle::Ready
+    );
+    // Once the last connection is gone the idle-quit watchdog takes over.
+    engine.ui_disconnected();
+    std::thread::sleep(Duration::from_millis(500));
+    engine.tick();
+    assert!(
+        engine.core().wait_shutdown(Duration::from_secs(5)),
+        "idle engine with no UI attached requests shutdown"
+    );
+}

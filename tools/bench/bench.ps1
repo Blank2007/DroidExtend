@@ -5,7 +5,10 @@ samples (working set, private bytes, CPU share, threads, handles) for the
 current DroidExtend.exe process tree: DroidExtend.exe, its DroidCapture.exe
 capture helper and the msedgewebview2.exe renderer children.
 The same script is used again in phase 9 after the UI/Engine split; keep its
-output format stable.
+output format stable. In the split layout the process tree also contains
+DroidExtend.Engine.exe (a child of the UI), so -Launch copies the Engine and
+the capture helper next to the UI copy, can wait until streaming has started,
+and cleans up the whole process tree afterwards.
 
 Usage examples (run from anywhere, PowerShell 5.1+):
   # Sample a running app while you stream at 2560x1700@120 (attach mode):
@@ -33,6 +36,12 @@ param(
     [int]$SampleSeconds = 10,
     [int]$IntervalMs = 1000,
     [int]$LaunchTimeoutSeconds = 30,
+    [int]$SettleSeconds = 2,
+    [switch]$WaitStreaming,
+    [int]$StreamTimeoutSeconds = 40,
+    [switch]$WaitConnected,
+    [int]$ConnectedTimeoutSeconds = 30,
+    [switch]$KeepRunning,
     [switch]$Launch
 )
 
@@ -63,6 +72,7 @@ function Get-Artifacts([string]$Version, [string]$MeasuredExe) {
     $list = @()
     $candidates = @(
         @{ name = 'dx-app exe'; path = (Join-Path $Root ("dist\dx-app-{0}.exe" -f $Version)) },
+        @{ name = 'dx-engine exe'; path = (Join-Path $Root ("dist\dx-engine-{0}.exe" -f $Version)) },
         @{ name = 'installer'; path = (Join-Path $Root ("dist\DroidExtend-Setup-{0}.exe" -f $Version)) },
         @{ name = 'apk'; path = (Join-Path $Root 'dist\DroidExtend.apk') },
         @{ name = 'capture helper exe'; path = (Join-Path $Root 'tools\native\DroidCapture.exe') }
@@ -198,6 +208,11 @@ $Started = $null
 $ExeMeasured = $Exe
 $startupMs = $null
 $launchNote = $null
+$streamMs = $null
+$streamNote = $null
+$connectedMs = $null
+$connectedNote = $null
+$EngineCopy = $null
 
 if ($Launch) {
     if ($Exe -eq '') { $Exe = Join-Path $Root ("dist\dx-app-{0}.exe" -f $Version) }
@@ -207,6 +222,28 @@ if ($Launch) {
     $copy = Join-Path $RunDir (Split-Path $Exe -Leaf)
     Copy-Item -LiteralPath $Exe -Destination $copy -Force
     $ExeMeasured = $copy
+    # The UI finds the Engine next to itself (DroidExtend.Engine.exe) and the capture helper at
+    # tools\native\DroidCapture.exe relative to its own directory.
+    $engineSrc = Join-Path $Root ("dist\dx-engine-{0}.exe" -f $Version)
+    if (-not (Test-Path -LiteralPath $engineSrc)) { throw "Engine exe not found: $engineSrc" }
+    $EngineCopy = Join-Path $RunDir 'DroidExtend.Engine.exe'
+    Copy-Item -LiteralPath $engineSrc -Destination $EngineCopy -Force
+    $helperSrc = Join-Path $Root 'tools\native\DroidCapture.exe'
+    if (-not (Test-Path -LiteralPath $helperSrc)) { throw "Capture helper not found: $helperSrc" }
+    $helperDst = Join-Path $RunDir 'tools\native\DroidCapture.exe'
+    New-Item -ItemType Directory -Path (Split-Path $helperDst -Parent) -Force | Out-Null
+    Copy-Item -LiteralPath $helperSrc -Destination $helperDst -Force
+    # adb (device detection, port reverse) and ffmpeg (ddagrab probing / software fallback) are
+    # read-only tool bundles in the repository: expose them to the copied layout with directory
+    # junctions instead of copying 90+ MB per launch.
+    foreach ($toolDir in 'platform-tools', 'ffmpeg') {
+        $srcDir = Join-Path $Root ("tools\{0}" -f $toolDir)
+        if (-not (Test-Path -LiteralPath $srcDir)) { throw "Tool directory not found: $srcDir" }
+        $dstDir = Join-Path $RunDir ("tools\{0}" -f $toolDir)
+        if (-not (Test-Path -LiteralPath $dstDir)) {
+            New-Item -ItemType Junction -Path $dstDir -Target $srcDir | Out-Null
+        }
+    }
     if ($DataDir -eq '') { $DataDir = Join-Path $RunDir 'data' }
     New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
     if ($SeedSettings -ne '') {
@@ -236,6 +273,69 @@ if ($Launch) {
         if ($Started.HasExited) { throw "Launched process exited before showing a window (exit $($Started.ExitCode))" }
         $launchNote = 'window handle not observed within timeout'
     }
+    if ($WaitStreaming) {
+        $logPath = Join-Path $DataDir 'DroidExtend.log'
+        $streamDeadline = (Get-Date).AddSeconds($StreamTimeoutSeconds)
+        while ((Get-Date) -lt $streamDeadline) {
+            if ($Started.HasExited) { break }
+            if (Test-Path -LiteralPath $logPath) {
+                try {
+                    $fs = [System.IO.File]::Open($logPath, 'Open', 'Read', 'ReadWrite')
+                    try {
+                        $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)
+                        $text = $sr.ReadToEnd()
+                    } finally { $fs.Dispose() }
+                } catch { $text = '' }
+                # ASCII-only source (PowerShell 5.1 reads BOM-less files as ANSI): the regex escape
+                # below matches the Engine log marker for a started projection.
+                if ($text -match '\u6295\u5c4f\u5df2\u5f00\u59cb') { $streamMs = $sw.ElapsedMilliseconds; break }
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        if ($streamMs -eq $null) {
+            if ($Started.HasExited) { throw "Launched process exited before streaming started (exit $($Started.ExitCode))" }
+            # Do not fall through with a misleading "streaming" sample: the caller asked
+            # for the streaming state to be reached, so a timeout is a failed run.
+            throw "streaming marker not observed within ${StreamTimeoutSeconds}s"
+        }
+    }
+    if ($WaitConnected) {
+        # The `connected` scenario means: the Engine's background device probe has
+        # reported a ready (authorized, online) phone, and no projection is running.
+        # The probe text is only exposed through the Engine's `ui_snapshot` bridge
+        # value, so drive the real Engine pipe with the helper next to this script.
+        . (Join-Path $PSScriptRoot 'engine-ctl.ps1')
+        $connectedDeadline = (Get-Date).AddSeconds($ConnectedTimeoutSeconds)
+        $lastDevice = ''
+        while ((Get-Date) -lt $connectedDeadline) {
+            if ($Started.HasExited) { break }
+            $conn = $null
+            try {
+                $conn = Connect-EnginePipe -Suffix $InstanceSuffix -TimeoutMs 1500
+                $reply = Invoke-EngineRpc -Conn $conn -Method 'ui_snapshot' -TimeoutMs 3000
+                $snap = $reply.data.value
+                if ($snap) {
+                    $lastDevice = [string]$snap.device
+                    # Ready device: non-empty text that is not one of the "no device",
+                    # "adb unavailable" or "unauthorized" messages (Chinese literals in
+                    # probe_device_text; \uXXXX escapes keep this source ASCII-only).
+                    $ready = ($lastDevice -ne '') -and ($lastDevice -notmatch '^(adb |\u6ca1\u6709|\u5df2\u8fde\u63a5\u4f46\u672a\u6388\u6743)')
+                    if ($ready -and (-not [bool]$snap.streaming)) {
+                        $connectedMs = $sw.ElapsedMilliseconds
+                        break
+                    }
+                }
+            } catch {
+            } finally {
+                Close-EnginePipe $conn
+            }
+            Start-Sleep -Milliseconds 250
+        }
+        if ($connectedMs -eq $null) {
+            if ($Started.HasExited) { throw "Launched process exited before a device was detected (exit $($Started.ExitCode))" }
+            throw "ready device not observed within ${ConnectedTimeoutSeconds}s (last device text: $lastDevice)"
+        }
+    }
     $TargetPid = $Started.Id
 }
 
@@ -247,7 +347,7 @@ if (-not $ExeMeasured) {
 }
 
 # Let a freshly launched window settle before sampling.
-if ($Launch) { Start-Sleep -Seconds 2 }
+if ($Launch -and $SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
 
 $rawRows = New-Object System.Collections.ArrayList
 $agg = @{
@@ -325,8 +425,14 @@ $summary = [ordered]@{
     launched = [bool]$Launch
     pid = $TargetPid
     exe = Get-DisplayPath $ExeMeasured
+    engine_exe = if ($EngineCopy) { Get-DisplayPath $EngineCopy } else { $null }
     startup_ms = $startupMs
     launch_note = $launchNote
+    stream_ms = $streamMs
+    stream_note = $streamNote
+    connected_ms = $connectedMs
+    connected_note = $connectedNote
+    settle_seconds = $SettleSeconds
     samples = $Samples
     sample_seconds = $SampleSeconds
     interval_ms = $IntervalMs
@@ -348,10 +454,20 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText((Join-Path $OutFull 'samples.json'), (ConvertTo-Json -InputObject @($rawRows) -Depth 8), $utf8)
 [System.IO.File]::WriteAllText((Join-Path $OutFull 'summary.json'), ($summary | ConvertTo-Json -Depth 8), $utf8)
 
-if ($Started -and -not $Started.HasExited) {
-    Stop-Process -Id $Started.Id -Force -ErrorAction SilentlyContinue
+if ($Started -and -not $KeepRunning) {
+    # Stop the whole tree (UI, Engine, capture helper, WebView children) so no child outlives the run.
+    $treePids = @(Get-TreePids $Started.Id)
+    [array]::Reverse($treePids)
+    foreach ($one in $treePids) { Stop-Process -Id $one -Force -ErrorAction SilentlyContinue }
+    $wait = (Get-Date).AddSeconds(5)
+    while ((Get-Date) -lt $wait) {
+        $alive = @($treePids | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+        if ($alive.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 100
+    }
 }
 
 Write-Output ("scenario={0} pid={1} startup_ms={2} tree_ws_mb_med={3} tree_private_mb_med={4} cpu_pct_med={5}" -f `
     $summary.scenario, $summary.pid, $summary.startup_ms, $summary.tree_working_set_mb.median, $summary.tree_private_mb.median, $summary.cpu_pct_of_total.median)
+Write-Output ("connected_ms={0} stream_ms={1} connected_note={2} stream_note={3}" -f $connectedMs, $streamMs, $connectedNote, $streamNote)
 Write-Output ("output={0}" -f $OutFull)

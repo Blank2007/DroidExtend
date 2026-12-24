@@ -1,0 +1,114 @@
+{
+    "timestamp":  "2026-12-25 00:52:42 +08:00",
+    "scenario":  "connectloop",
+    "launched":  false,
+    "pid":  45312,
+    "exe":  "dx-app-3.3.2.exe",
+    "engine_exe":  null,
+    "startup_ms":  null,
+    "launch_note":  null,
+    "stream_ms":  null,
+    "stream_note":  null,
+    "connected_ms":  null,
+    "connected_note":  null,
+    "settle_seconds":  2,
+    "samples":  1,
+    "sample_seconds":  3,
+    "interval_ms":  1000,
+    "process_names_observed":  [
+                                   "DroidCapture",
+                                   "dx-app-3.3.2",
+                                   "conhost",
+                                   "msedgewebview2",
+                                   "DroidExtend.Engine"
+                               ],
+    "tree_working_set_mb":  {
+                                "median":  454.73,
+                                "avg":  454.73,
+                                "min":  454.73,
+                                "max":  454.73
+                            },
+    "tree_private_mb":  {
+                            "median":  338.43,
+                            "avg":  338.43,
+                            "min":  338.43,
+                            "max":  338.43
+                        },
+    "working_set_mb_by_process":  {
+                                      "DroidCapture":  52.3,
+                                      "dx-app-3.3.2":  27.27,
+                                      "conhost":  7.29,
+                                      "msedgewebview2":  350.06,
+                                      "DroidExtend.Engine":  17.81
+                                  },
+    "cpu_pct_of_total":  {
+                             "median":  0.34,
+                             "avg":  0.34,
+                             "min":  0.3,
+                             "max":  0.38
+                         },
+    "cpu_pct_share_by_process":  {
+                                     "dx-app-3.3.2":  0,
+                                     "conhost":  0,
+                                     "DroidCapture":  0.13,
+                                     "msedgewebview2":  0.1,
+                                     "DroidExtend.Engine":  0.2
+                                 },
+    "threads":  {
+                    "median":  357,
+                    "avg":  357,
+                    "min":  357,
+                    "max":  357
+                },
+    "handles":  {
+                    "median":  4541,
+                    "avg":  4541,
+                    "min":  4541,
+                    "max":  4541
+                },
+    "artifacts":  [
+                      {
+                          "role":  "dx-app exe",
+                          "path":  "dist/dx-app-3.3.2.exe",
+                          "bytes":  3077632,
+                          "sha256":  "a4e4d41570c8a7411be47860c55911ef48073ce79e7aec4affe6b122196d2325",
+                          "last_write":  "2026-12-25 00:20:36"
+                      },
+                      {
+                          "role":  "dx-engine exe",
+                          "path":  "dist/dx-engine-3.3.2.exe",
+                          "bytes":  6122496,
+                          "sha256":  "f8a094a7d924bdbe0adcb7c98d6d8a42ce32bec38ec4717ed11f2a76394b1270",
+                          "last_write":  "2026-12-25 00:20:47"
+                      },
+                      {
+                          "role":  "installer",
+                          "path":  "dist/DroidExtend-Setup-3.3.2.exe",
+                          "bytes":  28883893,
+                          "sha256":  "51aac1f37c0b20e31606f122a4bf7d547dbf9061ff7e0e470101afe6cdd1ae44",
+                          "last_write":  "2026-12-25 00:21:03"
+                      },
+                      {
+                          "role":  "apk",
+                          "path":  "dist/DroidExtend.apk",
+                          "bytes":  162083,
+                          "sha256":  "e1caf7d63e3209ff2147c38431c29188460e419034f5ce70bad858b2fb431dce",
+                          "last_write":  "2026-12-25 00:20:30"
+                      },
+                      {
+                          "role":  "capture helper exe",
+                          "path":  "tools/native/DroidCapture.exe",
+                          "bytes":  221696,
+                          "sha256":  "4febc77854bd6406e453a1ae11e3c15b55119a834a7e3f4d3beca97ad4ba95db",
+                          "last_write":  "2026-12-19 07:05:10"
+                      },
+                      {
+                          "role":  "measured exe",
+                          "path":  "dx-app-3.3.2.exe",
+                          "bytes":  3077632,
+                          "sha256":  "a4e4d41570c8a7411be47860c55911ef48073ce79e7aec4affe6b122196d2325",
+                          "last_write":  "2026-12-25 00:20:36"
+                      }
+                  ],
+    "output_dir":  "cycle4-streaming"
+}

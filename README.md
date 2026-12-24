@@ -50,7 +50,7 @@ cargo xtask check          # 运行全部测试
 
 开发说明见 [rust/README.md](rust/README.md)。
 
-双进程拆分（Engine 进程与服务层、UI 进程与 Bridge 改造、视频与高频通道结论、进程生命周期与稳定性、独立构建与更新）的进展见 [docs/STAGE24_ENGINE.md](docs/STAGE24_ENGINE.md)、[docs/STAGE25_UI_BRIDGE.md](docs/STAGE25_UI_BRIDGE.md)、[docs/STAGE26_VIDEO_CHANNEL.md](docs/STAGE26_VIDEO_CHANNEL.md)、[docs/STAGE27_LIFECYCLE.md](docs/STAGE27_LIFECYCLE.md)、[docs/STAGE28_BUILD_UPDATE.md](docs/STAGE28_BUILD_UPDATE.md) 与 [docs/ENGINE_PROTOCOL.md](docs/ENGINE_PROTOCOL.md)。
+双进程拆分（Engine 进程与服务层、UI 进程与 Bridge 改造、视频与高频通道结论、进程生命周期与稳定性、独立构建与更新、资源占用与性能复测）的进展见 [docs/STAGE24_ENGINE.md](docs/STAGE24_ENGINE.md)、[docs/STAGE25_UI_BRIDGE.md](docs/STAGE25_UI_BRIDGE.md)、[docs/STAGE26_VIDEO_CHANNEL.md](docs/STAGE26_VIDEO_CHANNEL.md)、[docs/STAGE27_LIFECYCLE.md](docs/STAGE27_LIFECYCLE.md)、[docs/STAGE28_BUILD_UPDATE.md](docs/STAGE28_BUILD_UPDATE.md)、[docs/STAGE29_PERFORMANCE.md](docs/STAGE29_PERFORMANCE.md) 与 [docs/ENGINE_PROTOCOL.md](docs/ENGINE_PROTOCOL.md)。
 
 ## 致谢与参考
 

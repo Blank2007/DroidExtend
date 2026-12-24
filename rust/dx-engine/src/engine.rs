@@ -216,14 +216,21 @@ impl Engine {
     }
 
     /// Registers that a UI connection ended.
+    ///
+    /// The client count is only cleared when the last connection went away:
+    /// a short-lived second connection (for example a diagnostic helper) must
+    /// not zero the counter while the real UI is still attached, otherwise
+    /// `tick()` would treat the Engine as having no UI and shut it down.
     pub fn ui_disconnected(&self) {
         let previous = self.ui_clients.fetch_sub(1, Ordering::SeqCst);
         if previous <= 1 {
+            // Saturating: a stray disconnect without a matching connect must
+            // not leave the counter at `usize::MAX`.
+            self.ui_clients.store(0, Ordering::SeqCst);
             if let Ok(mut guard) = self.ui_offline_since.lock() {
                 guard.get_or_insert_with(Instant::now);
             }
         }
-        self.ui_clients.store(0, Ordering::SeqCst);
     }
 
     /// Reason recorded when the shutdown drain started, if any.
@@ -311,8 +318,7 @@ impl Engine {
             .unwrap_or(Duration::ZERO);
         let active = self
             .with_app(|app| app.has_active_session())
-            .unwrap_or(false)
-            || self.core.session_running();
+            .unwrap_or(false);
         let limit = if active {
             UI_OFFLINE_GRACE
         } else {
@@ -428,7 +434,16 @@ impl Engine {
                 })))
             }
             Request::Snapshot => Ok(ResponseData::Snapshot(Box::new(self.snapshot()))),
-            Request::EngineStatus => Ok(ResponseData::EngineStatus(Box::new(self.core.status()))),
+            Request::EngineStatus => {
+                // `session_running` reflects the live backend state: a projection
+                // session, stream or other backend work in progress (the same
+                // predicate the idle-quit watchdog uses).
+                let mut status = self.core.status();
+                status.session_running = self
+                    .with_app(|app| app.has_active_session())
+                    .unwrap_or(false);
+                Ok(ResponseData::EngineStatus(Box::new(status)))
+            }
             Request::EngineShutdown(shutdown) => self.shutdown(shutdown),
             Request::Cancel(cancel) => {
                 let outcome = match &cancel.target {

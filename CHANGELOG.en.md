@@ -115,6 +115,8 @@
 | [89](#89-stage-5-ui-process-and-bridge-rework) | Stage 5: UI process and Bridge rework | |
 | [90](#90-stage-6-video-and-high-frequency-data-channel-conclusion) | Stage 6: video and high-frequency data channel conclusion | |
 | [91](#91-stage-7-process-lifecycle-recovery-and-stability) | Stage 7: process lifecycle, recovery and stability | |
+| [92](#92-stage-8-independent-builds-versions-and-updates) | Stage 8: independent builds, versions and updates | |
+| [93](#93-stage-9-resource-usage-and-performance-re-measurement) | Stage 9: resource usage and performance re-measurement | |
 
 ---
 
@@ -7226,6 +7228,42 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Gates (2026-12-24): `cargo fmt --all` run; `cargo clippy --offline --workspace --all-targets` clean; `cargo xtask verify-version` → PASS (3.3.2, versionCode 86, 38 literals); `cargo xtask check` → **PASS (53 suites; 1673 passed; 0 failed; 6 ignored)**; `cargo xtask build ui` / `build engine` / `build all` exit 0, `dist/DroidExtend-Setup-3.3.2.exe` 28,888,067 B (sha256 `2dd680911b621a6c88c31918daf2a2dcd179bdd5fe990625add830baabb89112`) containing `dx-app-3.3.2.exe` (3,077,632 B) and `dx-engine-3.3.2.exe` (6,121,472 B); `cargo xtask release --dry-run` prints the plan (version 3.3.2, tag `v3.3.2`, assets `dist/DroidExtend-Setup-3.3.2.exe` and `dist/DroidExtend.apk`) with no writes.
 - Not executed: a real visual install/upgrade/rollback drill (needs admin rights and desktop UAC; the success and failure script paths are covered by the `dx-update` e2e tests), deferred to the Stage 9 resource and performance verification walkthrough.
 - Still unreleased (app version stays 3.3.2), pushed to `main`.
+
+## 93. Stage 9: resource usage and performance re-measurement
+
+2026-12-25. Basis: *DroidExtend Dual-Process Split and Interface Design Stage Tasks (Revision v2)* §11; baseline requirements in STAGE20 §9 and D8; reports `docs/STAGE29_PERFORMANCE.md` and `docs/STAGE29_PERFORMANCE.en.md`; raw data `docs/bench/stage9/`.
+
+### 93.1 Tooling and scenarios
+
+- `tools/bench/bench.ps1` adapted to the split layout: `-Launch` also copies the Engine and the capture helper and junctions adb/ffmpeg; new `-SettleSeconds`, `-WaitStreaming`/`-StreamTimeoutSeconds`, `-WaitConnected`/`-ConnectedTimeoutSeconds`, `-KeepRunning`; `-WaitStreaming` / `-WaitConnected` throw on timeout instead of recording an idle sample as a streaming one; `artifacts` gains `dx-engine exe`.
+- New `tools/bench/engine-ctl.ps1` (real Engine named-pipe client: `start/stop/status/snapshot/ui_snapshot/logs/shutdown`) and `tools/bench/stage9-run.ps1` (runs `idle`, `connected`, `streaming`, `highfps`, `highfps-warm`, `connectloop`, `lifecycle` and writes `compare.json`, which also embeds the stage 0 baseline).
+- Five seed settings (`docs/bench/stage9/seed-*.json`): streaming 1920×1080@60 h264_nvenc p4 40 Mbps; highfps 2560×1700@120 hevc_nvenc p1 50 Mbps, native backend, RTX 5070.
+- Environment trap: on this host `adb start-server` fails because it cannot create `%TEMP%\adb.log` (Permission denied), so the script starts `adb nodaemon server` via WMI and waits for a ready device before entering the scenarios; the app calls `adb kill-server` in `shutdown`, so the server is restarted each run. An earlier final run had no adb device and therefore measured `connected`/`streaming`/`highfps` as idle — hence the wait timeouts now throw and the adb preflight was added; the rerun is clean.
+
+### 93.2 Results (final, 2026-12-25 01:45–01:49, 2×5 s, 1000 ms interval)
+
+- Measured build: `dx-app` 3,077,632 B (`7755176c…`, 01:19:12), `dx-engine` 6,123,520 B (`750ad216…`, 01:19:23).
+- idle: working set 364.19 MB, private commit 205.00 MB, CPU average 0.126%, threads 272, handles 3832, window 1413 ms (stage 0 single-process baseline: 363.10 / 199.43 / 0.164% / 256 / 3545 / 147 ms). Same-condition (fresh process) working set +0.3%, the delta being the Engine process at 14.97 MB; the slower window is the existing design where the UI starts the Engine and completes the handshake before creating the window (since stage 5).
+- connected: 366.14 / 203.32 MB, 0.175%, 273 threads, 3833 handles, device ready in 1532 ms.
+- streaming: 434.04 / 323.72 MB, 0.301%, 333.5 threads, 4475 handles, streaming started in 5667 ms; CPU/threads/handles match the stage 0 attached baseline (0.303% / 329 / 4568); memory is not comparable because the baseline attached to a long-running instance (WebView2 trimmed to 115.44 MB).
+- highfps: 442.36 / 363.20 MB, 0.42%, 330.5 threads, 4477 handles, streaming started in 5641 ms; highfps-warm (stop then restart on the same instance): 443.00 / 365.67 MB, 0.30% — no warm-profile benefit.
+- connectloop 5 cycles: start 2105–3885 ms, stop 351–410 ms; cycle 1→5 streaming working set +22.43 MB (426.18→448.61), stopped working set −1.18 MB, threads +6, handles −214 — no sustained leak; round1/round2 show the same trend (+19.64 / +21.25 MB).
+- Three-round repeatability (round1/round2 on the 00:20 build): idle 362.64/362.12/364.19 MB, streaming 435.17/435.13/434.04 MB, highfps 446.31/444.45/442.36 MB.
+
+### 93.3 Lifecycle drill and defect fixes
+
+- `lifecycle`: kill Engine → UI respawns it within 1.89 s and resumes projection in 4.55 s; kill UI → Engine survives, new UI takes over in 0.64 s (window 632 ms); a second client writes a 2-byte partial frame and closes → Engine recovers within 0.33 s, projection continues; stop 397 ms; after a short-lived helper disconnects the Engine stays alive for 38 s with no session; last UI exits with no session → Engine exits on its own in 0.80 s. `failure: null`, `alive_after: []`.
+- Fix 1 (`engine.rs` `ui_disconnected`): it used to clear the UI client count unconditionally — a short-lived helper disconnecting made the Engine believe "no UI" and quit on the 30 s grace with no session; now the count is cleared and the offline time recorded only when the last connection goes away; new test `ui_disconnect_keeps_remaining_connections_counted`.
+- Fix 2 (`engine.rs` `EngineStatus`): `session_running` is now derived live from `app.has_active_session()` (it was always false); the `tick()` active check drops the always-false `core.session_running()` term.
+- Fix 3 (`gui.rs` / `remote.rs`): in dual-process mode the startup `autoStream` act is forwarded over the Engine link (`StartupActRoute`, `EngineLink::submit_act_ignore`, `WorkerCmd::ActIgnore`), fixing the regression where `--stream` and autostart silently stopped projecting; new test `startup_act_uses_the_engine_link_in_dual_process_mode`.
+
+### 93.4 Gates and remaining work
+
+- Gates (2026-12-25): `cargo xtask check` → **PASS (53 suites; 1675 passed; 0 failed; 6 ignored)**; `cargo xtask build ui` and `cargo xtask build engine` succeed.
+- Not executed: a real visual install/upgrade/rollback drill (this session is at Medium integrity and cannot elevate; `schtasks /RL HIGHEST` is denied); the installer in `dist/` is still the 00:21 artifact and was not rebuilt after the 01:19 exe changes (this stage did not touch the installer or build scripts).
+- Still unreleased (app version stays 3.3.2), pushed to `main`; stage 10 (final acceptance and delivery report) awaits user direction.
+- Docs: new `docs/STAGE29_PERFORMANCE.md` + `.en.md`; progress sentences in `README.md` / `README.en.md` gain the stage 9 link.
+- Files changed: `rust/dx-engine/src/{engine.rs,tests.rs}`, `rust/dx-shell/src/{gui.rs,remote.rs}`, `tools/bench/{bench.ps1,engine-ctl.ps1,stage9-run.ps1}`, `docs/bench/stage9/`.
 
 ---
 
