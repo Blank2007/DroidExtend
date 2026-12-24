@@ -169,7 +169,7 @@
 | `logs` | `LogsPage` | 日志页 |
 | `diagnostic` | `DiagnosticReport` | 诊断报告 |
 | `ui` | `UiReply{value}` | 兼容桥载荷（`ui_snapshot`/`ui_logs`/`ui_act` 的返回值，原样交给前端） |
-| `ui_boot` | `UiBootReply{dark, close_action, geometry, lang, version, pid}` | 首屏引导数据 |
+| `ui_boot` | `UiBootReply{dark, close_action, geometry, lang, version, pid, started_at_ms}` | 首屏引导数据 |
 
 ## 7. 事件目录（11）
 
@@ -245,7 +245,7 @@
 | `UiShutdownReason` | `quit, power_off` |
 | `UiShutdownRequest` | `reason` |
 | `UiReply` | `value` |
-| `UiBootReply` | `dark, close_action, geometry, lang, version, pid` |
+| `UiBootReply` | `dark, close_action, geometry, lang, version, pid, started_at_ms` |
 | `UiEvent` | `kind, data` |
 
 `?` 表示 `Option`。`Snapshot.rev` 是 Engine 状态版本号：每次状态变化递增，事件里的 `snapshot_rev` 与之一致；UI 发现序号缺口或 `rev` 不连续时重新拉取快照。
@@ -383,3 +383,4 @@
 4. 错误码新增 `unknown`（未知码降级）；`event` 中任务事件统一为 `task_update`（终态 `must_deliver`，非终态按 `task_progress` 合并）；日志事件名为 `logs`，更新事件名为 `update_changed`，公告事件名为 `announcements_changed`。
 5. `engine_shutdown` 为普通请求返回 `done`，生命周期推进由 `engine_state` 事件与 `EngineState` 体现；没有额外 `shutdown_ack` 载荷。
 6. 阶段 5 新增 7 个 `ui_*` 兼容桥请求（`ui_snapshot`/`ui_logs`/`ui_act`/`ui_event`/`ui_geometry`/`ui_boot`/`ui_shutdown`）、2 个响应载荷（`ui`/`ui_boot`）与 1 个事件（`ui`）；`ui` 请求/响应/事件的载荷是旧 JS 桥的 JSON，不经业务域 DTO 强类型建模。
+7. 阶段 7：`UiBootReply` 增加带默认值的 `started_at_ms`（Engine 进程启动时间，Unix 毫秒）；协议版本仍为 1.0，旧对端缺省为 0。

@@ -567,10 +567,25 @@ fn poll_channels(
     drain_remote(state);
     while let Ok(event) = session_rx.try_recv() {
         match event {
-            SessionEvent::QueryEndSession | SessionEvent::EndSession => {
+            SessionEvent::QueryEndSession => {
+                state
+                    .borrow_mut()
+                    .log("info", "windows is querying whether the session can end");
+            }
+            SessionEvent::EndSession => {
+                state
+                    .borrow_mut()
+                    .log("warn", "windows session is ending; closing the UI");
                 begin_shutdown(&mut state.borrow_mut(), ShutdownReason::PowerOff);
             }
-            SessionEvent::PowerSuspend | SessionEvent::PowerResume => {}
+            SessionEvent::PowerSuspend => {
+                state.borrow_mut().log("info", "system is about to suspend");
+            }
+            SessionEvent::PowerResume => {
+                state
+                    .borrow_mut()
+                    .log("info", "system resumed from suspend");
+            }
         }
     }
     if let Some(rx) = tray_rx {

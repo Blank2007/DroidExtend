@@ -31,6 +31,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use dx_core::job::{JobAccounting, JobStats};
 use dx_engine_protocol::{
     Capabilities, ClientInfo, ClientProtocolVersion, ErrorCode, Event as EngineEvent, HelloRequest,
     ProtocolError, Request, ResponseData, UiActRequest, UiBootReply, UiEventRequest, UiGeometry,
@@ -71,6 +72,8 @@ const MAX_SPAWN_EXITS: u32 = 3;
 const EXIT_WAIT: Duration = Duration::from_secs(5);
 /// Event polling slice while connected (keeps command latency low).
 const EVENT_WAIT_MS: u64 = 15;
+/// Interval between Engine process accounting refreshes while connected.
+const STATS_INTERVAL: Duration = Duration::from_secs(2);
 
 /// Environment variable naming an explicit Engine executable (tests / portable).
 const ENV_ENGINE_EXE: &str = "DX_ENGINE_EXE";
@@ -318,6 +321,20 @@ struct LinkCache {
     snapshot: Option<Value>,
     /// PID of the Engine process the link is talking to (from `ui_boot`).
     pid: Option<u32>,
+    /// Engine/application version reported by `ui_boot`.
+    version: String,
+    /// Unix epoch milliseconds when the Engine process started (`ui_boot`).
+    started_at_ms: u64,
+    /// Negotiated protocol version rendered as `major.minor`.
+    protocol: String,
+    /// Exit status text of the last Engine process that ended, if any.
+    last_exit: Option<String>,
+    /// Engine process restarts after a previous connection existed.
+    restarts: u32,
+    /// Restarts caused by an unsuccessful Engine exit status.
+    crashes: u32,
+    /// Job accounting of the current Engine process (peak memory, CPU time).
+    stats: Option<JobStats>,
 }
 
 impl LinkCache {
@@ -332,6 +349,13 @@ impl LinkCache {
             lang: "zh".to_string(),
             snapshot: None,
             pid: None,
+            version: String::new(),
+            started_at_ms: 0,
+            protocol: String::new(),
+            last_exit: None,
+            restarts: 0,
+            crashes: 0,
+            stats: None,
         }
     }
 
@@ -358,14 +382,29 @@ impl LinkCache {
             }),
         };
         if let Value::Object(map) = &mut snap {
+            let mut engine = json!({
+                "state": self.state.as_str(),
+                "detail": self.detail,
+                "epoch": self.epoch,
+                "lang": self.lang,
+                "pid": self.pid,
+                "version": self.version,
+                "started_at_ms": self.started_at_ms,
+                "protocol": self.protocol,
+                "crashes": self.crashes,
+                "restarts": self.restarts,
+            });
+            if let Some(exit) = &self.last_exit {
+                engine["last_exit"] = Value::String(exit.clone());
+            }
+            if let Some(stats) = &self.stats {
+                engine["mem_bytes"] = json!(stats.peak_memory_bytes);
+                engine["cpu_ms"] = json!(stats.total_user_ms.saturating_add(stats.total_kernel_ms));
+                engine["active_processes"] = json!(stats.active_processes);
+            }
             map.insert(
                 "engine".into(),
-                json!({
-                    "state": self.state.as_str(),
-                    "detail": self.detail,
-                    "epoch": self.epoch,
-                    "lang": self.lang,
-                }),
+                engine,
             );
             if !connected {
                 map.insert(
@@ -439,6 +478,8 @@ impl EngineLink {
             refresh_due: false,
             quit: false,
             shutdown_sent: false,
+            job: None,
+            next_stats: Instant::now(),
         };
         let join = std::thread::Builder::new()
             .name("dx-shell-engine-link".into())
@@ -673,6 +714,10 @@ struct Worker {
     refresh_due: bool,
     quit: bool,
     shutdown_sent: bool,
+    /// Job accounting for the current Engine child (never kills on close).
+    job: Option<JobAccounting>,
+    /// Next time the accounting is refreshed into the cache.
+    next_stats: Instant,
 }
 
 impl Worker {
@@ -715,6 +760,7 @@ impl Worker {
             self.poll_events();
             if self.client.is_some() {
                 self.refresh_snapshot_if_due();
+                self.refresh_stats_if_due();
             }
         }
         self.wait_for_exit();
@@ -759,14 +805,34 @@ impl Worker {
             match child.try_wait() {
                 Ok(Some(status)) => {
                     self.child = None;
+                    self.job = None;
+                    let text = status.to_string();
+                    let crashed = self.had_connection && !status.success();
+                    if let Ok(mut cache) = self.shared.cache.lock() {
+                        cache.last_exit = Some(text.clone());
+                        cache.stats = None;
+                        cache.pid = None;
+                        if crashed {
+                            cache.crashes = cache.crashes.saturating_add(1);
+                        }
+                    }
                     if self.had_connection {
-                        self.log_store("warn", &format!("引擎进程已退出（{status}），准备重启"));
+                        self.log_store(
+                            "warn",
+                            &format!(
+                                "引擎进程已退出（{text}）{}，准备重启",
+                                if crashed { "，异常退出" } else { "" }
+                            ),
+                        );
                     } else {
                         self.spawn_exits = self.spawn_exits.saturating_add(1);
                     }
                 }
                 Ok(None) => {}
-                Err(_) => self.child = None,
+                Err(_) => {
+                    self.child = None;
+                    self.job = None;
+                }
             }
         }
         let limits = IpcLimits {
@@ -783,9 +849,22 @@ impl Worker {
                 if self.child.is_none() && self.spawn_exits < MAX_SPAWN_EXITS {
                     match self.launch.spawn() {
                         Ok(child) => {
+                            // Account for the Engine process tree (resource
+                            // diagnostics only; closing the job never kills).
+                            self.job = JobAccounting::create().and_then(|job| {
+                                if job.assign_pid(child.id()) {
+                                    Some(job)
+                                } else {
+                                    None
+                                }
+                            });
                             self.child = Some(child);
                             self.failed_connects = 0;
                             if self.had_connection {
+                                if let Ok(mut cache) = self.shared.cache.lock() {
+                                    cache.restarts = cache.restarts.saturating_add(1);
+                                    cache.stats = None;
+                                }
                                 self.set_state(EngineState::Reconnecting, "正在重启引擎…");
                             } else {
                                 self.set_state(EngineState::Starting, "正在启动引擎…");
@@ -882,6 +961,10 @@ impl Worker {
             cache.state = EngineState::Connected;
             cache.detail.clear();
             cache.pid = Some(boot.pid);
+            cache.version = boot.version.clone();
+            cache.started_at_ms = boot.started_at_ms;
+            cache.protocol = format!("{}.{}", PROTOCOL_VERSION.major, PROTOCOL_VERSION.minor);
+            cache.stats = None;
         }
         self.client = Some(client);
         self.had_connection = true;
@@ -890,7 +973,9 @@ impl Worker {
         self.shutdown_sent = false;
         self.backoff = RECONNECT_MIN;
         self.next_snapshot = Instant::now() + SNAPSHOT_INTERVAL;
+        self.next_stats = Instant::now();
         self.refresh_due = false;
+        self.refresh_stats_if_due();
         if let Some(tx) = self.boot_tx.take() {
             let _ = tx.send(());
         }
@@ -965,6 +1050,7 @@ impl Worker {
         }
         if let Ok(mut cache) = self.shared.cache.lock() {
             cache.pid = None;
+            cache.stats = None;
         }
         if self.shutdown_sent {
             self.quit = true;
@@ -1031,6 +1117,21 @@ impl Worker {
             }
             Err(error) if error.is_disconnected() => self.on_disconnect(&error),
             Err(_) => {}
+        }
+    }
+
+    /// Refreshes the Engine process accounting (peak memory / CPU time) into
+    /// the cache every [`STATS_INTERVAL`]. The job is created without
+    /// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so closing it never terminates the
+    /// Engine or any child it spawned.
+    fn refresh_stats_if_due(&mut self) {
+        if Instant::now() < self.next_stats {
+            return;
+        }
+        self.next_stats = Instant::now() + STATS_INTERVAL;
+        let stats = self.job.as_ref().and_then(JobAccounting::query);
+        if let Ok(mut cache) = self.shared.cache.lock() {
+            cache.stats = stats;
         }
     }
 

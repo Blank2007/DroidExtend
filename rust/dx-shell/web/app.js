@@ -675,6 +675,31 @@ function renderAbout(box, f) {
   s1.appendChild(line("", check("checkUpdates", f.checkUpdates, "启动时自动检查新版本")));
   s1.appendChild(line("", check("checkPrerelease", f.checkPrerelease, "测试版也算上")));
   box.appendChild(s1);
+  // Engine process diagnostics (stage 7): state, pid/version/protocol, start
+  // time, peak memory/CPU accounting and restart history.
+  const eng = S.snap && S.snap.engine;
+  const sEng = section("引擎进程");
+  if (eng && eng.state) {
+    const stateNames = {
+      connected: "已连接", starting: "正在启动…", disconnected: "未运行",
+      reconnecting: "正在重连…", incompatible: "版本不兼容",
+    };
+    sEng.appendChild(line("状态", (stateNames[eng.state] || eng.state) + (eng.detail ? "（" + eng.detail + "）" : "")));
+    if (eng.pid) {
+      sEng.appendChild(line("进程", "PID " + eng.pid + (eng.version ? "，v" + eng.version : "") + (eng.protocol ? "，协议 " + eng.protocol : "")));
+    }
+    if (eng.started_at_ms) {
+      const started = new Date(eng.started_at_ms);
+      if (!isNaN(started.getTime())) sEng.appendChild(line("启动时间", started.toLocaleString()));
+    }
+    if (eng.mem_bytes) sEng.appendChild(line("内存（峰值）", (eng.mem_bytes / 1048576).toFixed(1) + " MB"));
+    if (eng.cpu_ms) sEng.appendChild(line("CPU 时间", (eng.cpu_ms / 1000).toFixed(1) + " 秒"));
+    if (eng.crashes || eng.restarts) sEng.appendChild(line("重启", "异常退出 " + (eng.crashes || 0) + " 次，重启 " + (eng.restarts || 0) + " 次"));
+    if (eng.last_exit) sEng.appendChild(line("上次退出", String(eng.last_exit)));
+  } else {
+    sEng.appendChild(line("状态", "未连接"));
+  }
+  box.appendChild(sEng);
   const s2 = section("第三方组件");
   s2.appendChild(line("许可", el("div", "note",
     "本项目代码以 MITNC-1.0（MIT + NO CLAUDE）发布；虚拟显示器驱动（MIT）、FFmpeg（GPL）、adb（Apache）等第三方组件保留各自许可，许可原文随程序一起分发。")));

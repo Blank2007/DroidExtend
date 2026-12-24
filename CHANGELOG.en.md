@@ -114,6 +114,7 @@
 | [88](#88-stage-4-engine-process-entry-and-service-layer-dx-engine) | Stage 4: Engine process entry and service layer (dx-engine) | |
 | [89](#89-stage-5-ui-process-and-bridge-rework) | Stage 5: UI process and Bridge rework | |
 | [90](#90-stage-6-video-and-high-frequency-data-channel-conclusion) | Stage 6: video and high-frequency data channel conclusion | |
+| [91](#91-stage-7-process-lifecycle-recovery-and-stability) | Stage 7: process lifecycle, recovery and stability | |
 
 ---
 
@@ -7160,6 +7161,40 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Reports: `docs/STAGE26_VIDEO_CHANNEL.md` + `.en.md`; the progress sentence in `README.md` / `README.en.md` gains the Stage 6 link. No runtime code, protocol, frontend or dependency manifest was changed.
 - Gates: `cargo fmt --all` and `cargo clippy --offline -p dx-ipc -p dx-engine --tests` warning-free; `cargo test --offline --workspace` → **53 suites / 1658 passed / 0 failed / 6 ignored**; `cargo run --offline -p xtask -- check` → PASS.
 - Still unreleased (after 3.3.2), pushed to `main`; stops here per the task order, Stage 7 not entered.
+
+---
+
+## 91. Stage 7: process lifecycle, recovery and stability
+
+2026-12-24. Based on §9 of the revised v2 stage task file; reports: `docs/STAGE27_LIFECYCLE.md` and `docs/STAGE27_LIFECYCLE.en.md`.
+
+### 91.1 State machine and shutdown paths
+
+- Engine lifecycle: `Starting → Ready → Draining → Stopping → Stopped` (protocol `EngineLifecycle`, unknown values become `Unknown`); UI connection states: `starting / connected / disconnected / reconnecting / incompatible` (`dx-shell::EngineState`). New requests during shutdown return `busy`; when the grace elapses `cancel_all()` cancels remaining tasks and the engine exits after the last `EngineState` event.
+- Shutdown grace: `ui_shutdown { quit }` 3 s; `ui_shutdown { power_off }` 1.2 s (`POWER_OFF_SHUTDOWN_GRACE`); `engine_shutdown.grace_ms` is clamped to 0–30 s (0 means 3 s); idle exit with no UI and no projection session after 30 s (D5, timer paused while a session is active); `WM_ENDSESSION` closes with `PowerOff` and 1.2 s.
+- Exit reason is always recorded: `Engine::exit_reason()` keeps the first shutdown cause (`ui shutdown completed` / `shutdown requested by UI ({reason:?})` / `idle shutdown: no UI attached` / `windows session ending`); exit log: `engine process exiting (pid …, version …, uptime_ms …, exit_reason: …)`.
+
+### 91.2 Crash recovery, single Engine and pipe
+
+- The UI link worker checks for child exit via `Child::try_wait` before each connect: a non-zero exit after a previous connection counts as a crash (`crashes`), a relaunch after any connection history counts as a restart (`restarts`), and the exit status text goes into `last_exit` with a log line. Backoff 250 ms → 2 s. A child spawned by the UI that fails to connect 6 times is killed and restarted; after 3 consecutive spawn-exits the worker stops respawning (`disconnected` / "waiting for an existing engine instance to respond…").
+- Takeover: the UI first connects to an existing pipe; on success it runs `hello → ui_boot → ui_snapshot` and reuses the engine without spawning another one.
+- Single Engine: per-session `InstanceGuard` mutex plus a pre-bind pipe probe `engine_alive_on_pipe` (connect then close, no `hello`, not counted as a UI connection); if a live instance answers, the new process exits 0 without binding the pipe. The named pipe object is reclaimed by the OS when the engine exits; stale leftovers need no (and allow no) explicit cleanup.
+- Session/power: the hidden-window hook `dx-shell/src/winhook.rs` moved to `dx-core/src/session.rs` (`SessionHook` / `SessionEvent` / `session_event_from_message` / `post_message` / `find_hook_window_for_pid`); `dx-shell` keeps a thin wrapper. The engine's `dx-engine-session` thread handles `WM_QUERYENDSESSION` (log), `WM_ENDSESSION` (`PowerOff` shutdown) and suspend/resume (log); the UI logs the same and requests shutdown.
+- Abrupt disconnects: a partial frame, truncated frame or killed client only tears down that connection while the server keeps serving; calls made on a closed client return a disconnected error.
+
+### 91.3 Logging and UI diagnostics (Job Object accounting)
+
+- `UiBootReply` gains `started_at_ms` with a default (protocol version stays 1.0; old peers default it to 0); `ui_snapshot.engine` gains `pid / version / protocol / started_at_ms / crashes / restarts / last_exit / mem_bytes / cpu_ms / active_processes`; the settings page gains an "Engine process" card (state, process, started at, memory peak, CPU time, restart count, last exit).
+- Job Object is used for accounting only: new `dx-core::job::JobAccounting` (`create` / `assign_pid` / `query`) created without `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`; only the Engine child spawned by the UI gets a Job; stats refresh every 2 s; closing the handle kills nothing. A taken-over engine has no child handle, so memory/CPU stay hidden.
+
+### 91.4 Tests and gates
+
+- New tests: `dx-core` 6 (Job 3: no KILL_ON_JOB_CLOSE, accounting ownership, unknown PID fails; session hook 3: message mapping, thread start/stop, `WM_ENDSESSION` delivery); `dx-engine/tests/pipe.rs` gains 5 real-binary/pipe scenarios (idle exit, `WM_ENDSESSION` shutdown, second engine exits quietly, partial frame + abrupt close keep serving, grace exhaustion cancels tasks and records the exit reason); `dx-app/tests/link.rs` extends its 3 tests with diagnostics assertions (including real engine kill → `crashes/restarts/last_exit/mem_bytes`).
+- Manual GUI walkthrough was not executed (no real desktop clicks/UAC available); equivalent paths are covered by integration tests over the real engine binary, real named pipe, `taskkill` and `WM_ENDSESSION`, see report §7.2.
+- Gates (2026-12-24): `cargo test --offline --workspace` → exit 0; `cargo xtask check` → **PASS (53 suites; 1666 passed; 0 failed; 6 ignored)**. On the first `xtask check` run one `dx_update` installer test failed flakily, passed when rerun alone, and the full suite passed on rerun (unrelated to this stage's changes).
+- Docs: new `docs/STAGE27_LIFECYCLE.md` + `.en.md`; `docs/ENGINE_PROTOCOL.md` / `.en.md` synced for `UiBootReply.started_at_ms` and change-log item 7; `README.md` / `README.en.md` progress sentence gains the Stage 7 link.
+- Changed files: `rust/dx-core/src/{job.rs,session.rs}` (new), `rust/dx-core/src/lib.rs`, `rust/dx-engine-protocol/src/responses.rs`, `rust/dx-engine/src/{engine.rs,main.rs,server.rs}`, `rust/dx-shell/src/{remote.rs,gui.rs,lib.rs,winhook.rs}`, `rust/dx-shell/web/app.js`, `rust/dx-engine/tests/pipe.rs`, `rust/dx-app/tests/link.rs`.
+- Still unreleased (after 3.3.2), pushed to `main`; stops here after Stage 7 per the user's request, Stage 8 not entered.
 
 ---
 

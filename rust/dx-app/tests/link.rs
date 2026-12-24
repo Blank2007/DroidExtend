@@ -227,6 +227,37 @@ fn link_restarts_the_engine_after_it_dies() {
     );
     let snapshot = link.snapshot_json();
     assert_eq!(snapshot["engine"]["state"], "connected");
+    assert_eq!(snapshot["engine"]["protocol"], "1.0");
+    assert!(
+        snapshot["engine"]["started_at_ms"]
+            .as_u64()
+            .is_some_and(|ms| ms > 0),
+        "engine start time is reported: {snapshot}"
+    );
+    assert!(
+        snapshot["engine"]["version"]
+            .as_str()
+            .is_some_and(|version| !version.is_empty()),
+        "engine version is reported: {snapshot}"
+    );
+    assert!(
+        snapshot["engine"]["crashes"].as_u64().unwrap_or(0) >= 1,
+        "the killed engine is counted as a crash: {snapshot}"
+    );
+    assert!(
+        snapshot["engine"]["restarts"].as_u64().unwrap_or(0) >= 1,
+        "the respawn is counted as a restart: {snapshot}"
+    );
+    assert!(
+        snapshot["engine"]["last_exit"].as_str().is_some(),
+        "the last exit status is recorded: {snapshot}"
+    );
+    assert!(
+        snapshot["engine"]["mem_bytes"]
+            .as_u64()
+            .is_some_and(|bytes| bytes > 0),
+        "job accounting reports peak memory: {snapshot}"
+    );
 
     let second_pid = link.engine_pid().expect("new engine pid");
     link.shutdown(ShutdownReason::Quit);
@@ -259,6 +290,15 @@ fn link_takes_over_an_engine_that_is_already_running() {
         link.engine_pid(),
         Some(existing_pid),
         "the link should talk to the already running engine"
+    );
+    let takeover = link.snapshot_json();
+    assert_eq!(takeover["engine"]["pid"], existing_pid);
+    assert_eq!(takeover["engine"]["protocol"], "1.0");
+    assert!(
+        takeover["engine"]["started_at_ms"]
+            .as_u64()
+            .is_some_and(|ms| ms > 0),
+        "the taken-over engine reports its start time: {takeover}"
     );
     assert!(
         matches!(engine.try_wait(), Ok(None)),

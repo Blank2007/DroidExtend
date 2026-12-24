@@ -26,6 +26,10 @@ pub mod settings;
 pub mod theme;
 pub mod version;
 #[cfg(windows)]
+pub mod job;
+#[cfg(windows)]
+pub mod session;
+#[cfg(windows)]
 pub mod win;
 
 pub use bridge::{GuiOptions, HostBackend};

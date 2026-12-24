@@ -95,6 +95,12 @@ impl From<std::io::Error> for ShellError {
     }
 }
 
+impl From<dx_core::DxError> for ShellError {
+    fn from(value: dx_core::DxError) -> Self {
+        Self::System(value.to_string())
+    }
+}
+
 /// Runs the native shell until the user exits (or the session ends).
 ///
 /// Must be called on the main thread. Returns the process exit code (`0` on a

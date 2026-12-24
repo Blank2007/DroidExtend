@@ -7,11 +7,14 @@
 //!   1. load paths, configuration and the log (prefix carries the process name
 //!      and PID);
 //!   2. take the per-session singleton mutex;
+//!   2b. exit quietly when another Engine is already serving the pipe;
 //!   3. initialise the service layer (`Engine::new`, which loads settings) and
 //!      attach the UI application layer (`GuiBackend`, headless: no window, no
 //!      WebView, no tray);
 //!   4. bind the IPC server;
-//!   5. mark the Engine Ready and serve connections until shutdown.
+//!   5. mark the Engine Ready and serve connections until shutdown; a session
+//!      watcher (`WM_ENDSESSION`, suspend/resume) and the UI's `ui_shutdown`
+//!      request both drive the orderly shutdown, and the exit reason is logged.
 //! * **CLI** (anything else: `--help`, `--version`, `device`, `proto`, ...):
 //!   runs `dx_engine::cli::run_os` and exits with its code.
 //!
@@ -186,13 +189,37 @@ where
     };
     boot.info(&format!("singleton mutex acquired: {}", guard.name()));
 
+    // 2b. Resolve the pipe name and make sure no live Engine already serves it.
+    let pipe_name = match args.pipe.clone() {
+        Some(pipe) => pipe,
+        None => match dx_ipc::default_pipe_name() {
+            Ok(name) => name,
+            Err(err) => {
+                let message = format!("cannot resolve the default pipe name: {err}");
+                boot.error(&message);
+                write_startup_error(&resolver, &message);
+                return EXIT_FAILURE;
+            }
+        },
+    };
+    if dx_engine::server::engine_alive_on_pipe(&pipe_name) {
+        boot.info(&format!(
+            "another Engine instance is already serving {pipe_name}; exiting without binding"
+        ));
+        drop(guard);
+        return EXIT_OK;
+    }
+
     // 3. Initialise the service layer (also loads settings.json).
     let engine = Engine::new(resolver.clone());
     install_panic_hook(&engine);
     let logs = Arc::clone(engine.core().logs());
     logs.info(&format!(
-        "engine services ready; data dir {}",
-        resolver.data_dir().display()
+        "engine services ready (pid {}, version {}, started_at_ms {}); data dir {}",
+        std::process::id(),
+        dx_engine::VERSION,
+        engine.core().info().started_at_ms,
+        resolver.data_dir().display(),
     ));
 
     // 3b. Attach the UI application layer. The Engine owns the state; the UI
@@ -220,10 +247,7 @@ where
     ));
 
     // 4. IPC server.
-    let config = match args.pipe.clone() {
-        Some(pipe) => EngineServerConfig::at(pipe),
-        None => EngineServerConfig::new(),
-    };
+    let config = EngineServerConfig::at(pipe_name);
     let server = match EngineServer::bind_with(Arc::clone(&engine), config) {
         Ok(server) => server,
         Err(err) => {
@@ -238,6 +262,13 @@ where
         server.pipe_name()
     ));
 
+    // 4b. Watch Windows session/power messages so log-off and shutdown stop
+    // running tasks and terminate the Engine within the log-off grace period.
+    match engine.spawn_session_watch() {
+        Ok(()) => logs.info("session watcher started (WM_ENDSESSION / power events)"),
+        Err(err) => logs.warn(&format!("session watcher unavailable: {err}")),
+    }
+
     // 5. Ready, then serve until shutdown is requested.
     engine.mark_ready();
     let result = server.run();
@@ -246,7 +277,16 @@ where
     }
     // Give the drain thread a bounded chance to finish the Stopped transition.
     let _ = engine.core().wait_shutdown(Duration::from_secs(5));
-    logs.info("engine process exiting");
+    let uptime_ms = dx_core::clock::now_unix_ms().saturating_sub(engine.core().info().started_at_ms);
+    logs.info(&format!(
+        "engine process exiting (pid {}, version {}, uptime_ms {}, exit_reason: {})",
+        std::process::id(),
+        dx_engine::VERSION,
+        uptime_ms,
+        engine
+            .exit_reason()
+            .unwrap_or_else(|| "none recorded".to_string()),
+    ));
     drop(guard);
     match result {
         Ok(()) => EXIT_OK,

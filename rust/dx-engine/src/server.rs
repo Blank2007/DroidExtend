@@ -21,6 +21,28 @@ use crate::engine::Engine;
 /// Poll interval for the accept loop and per-connection request loops.
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
+/// Returns `true` when another process is already accepting connections on
+/// `pipe`.
+///
+/// Used by the Engine at startup to detect a live instance (for example one
+/// serving the pipe under a different mutex) before binding. The probe only
+/// opens the pipe and closes it again: it never sends `hello`, so it does not
+/// register as a UI connection on the other Engine.
+#[must_use]
+pub fn engine_alive_on_pipe(pipe: &str) -> bool {
+    let limits = dx_ipc::IpcLimits {
+        connect_timeout: Duration::from_millis(400),
+        ..dx_ipc::IpcLimits::default()
+    };
+    match dx_ipc::IpcClient::connect(dx_ipc::ClientConfig::at(pipe).with_limits(limits)) {
+        Ok(client) => {
+            client.close();
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 /// Configuration for [`EngineServer::bind`].
 #[derive(Debug, Clone, Default)]
 pub struct EngineServerConfig {

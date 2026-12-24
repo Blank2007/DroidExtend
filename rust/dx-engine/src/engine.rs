@@ -18,6 +18,7 @@ use dx_core::bridge::{
 };
 use dx_core::log::{Level, LogOptions, Logger};
 use dx_core::paths::PathResolver;
+use dx_core::session::SessionEvent;
 use dx_engine_protocol::version::check_peer_version;
 use dx_engine_protocol::{
     AskState, CancelAck, CancelOutcome, CancelTarget, Capabilities, EngineLifecycle, HelloAck,
@@ -51,6 +52,13 @@ const UI_OFFLINE_GRACE: Duration = Duration::from_secs(30);
 /// attach before the Engine stops.
 const UI_OFFLINE_SETTLE: Duration = Duration::from_millis(400);
 
+/// Grace period when Windows is ending the session (log-off / shutdown).
+///
+/// Windows only gives a process a few seconds after `WM_ENDSESSION` before it
+/// is terminated, so the Engine stops an active projection, cancels whatever
+/// is still running after this short drain window, and exits.
+const POWER_OFF_SHUTDOWN_GRACE: Duration = Duration::from_millis(1200);
+
 /// The Engine process core: services + request dispatch.
 pub struct Engine {
     core: Arc<Core>,
@@ -67,6 +75,7 @@ pub struct Engine {
     ui_seen: AtomicBool,
     ui_offline_since: Mutex<Option<Instant>>,
     ui_quit_started: AtomicBool,
+    exit_reason: Arc<Mutex<Option<String>>>,
 }
 
 impl Engine {
@@ -113,6 +122,7 @@ impl Engine {
             ui_seen: AtomicBool::new(false),
             ui_offline_since: Mutex::new(None),
             ui_quit_started: AtomicBool::new(false),
+            exit_reason: Arc::new(Mutex::new(None)),
         })
     }
 
@@ -216,6 +226,72 @@ impl Engine {
         self.ui_clients.store(0, Ordering::SeqCst);
     }
 
+    /// Reason recorded when the shutdown drain started, if any.
+    ///
+    /// Logged at process exit and exported in diagnostics so an unexpected
+    /// Engine exit can be told apart from an orderly one.
+    #[must_use]
+    pub fn exit_reason(&self) -> Option<String> {
+        self.exit_reason
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+    }
+
+    /// Handles a Windows session/power message.
+    ///
+    /// `QueryEndSession` only logs; `EndSession` starts the orderly shutdown
+    /// with the short log-off grace period; suspend/resume are logged so the
+    /// log shows when the machine slept.
+    pub fn handle_session_event(&self, event: SessionEvent) {
+        match event {
+            SessionEvent::QueryEndSession => {
+                self.core
+                    .logs()
+                    .info("windows is querying whether the session can end");
+            }
+            SessionEvent::EndSession => {
+                self.core
+                    .logs()
+                    .warn("windows session is ending; stopping the engine");
+                self.begin_session_end();
+            }
+            SessionEvent::PowerSuspend => {
+                self.core.logs().info("system is about to suspend");
+            }
+            SessionEvent::PowerResume => {
+                self.core.logs().info("system resumed from suspend");
+            }
+        }
+    }
+
+    /// Starts watching Windows session/power messages on this process.
+    ///
+    /// The returned watcher thread creates its own hidden top-level window
+    /// (`dx_core::session::SessionHook`) and stops once the Engine has
+    /// requested shutdown (or the hook channel closes).
+    pub fn spawn_session_watch(self: &Arc<Self>) -> Result<(), String> {
+        let (hook, rx) = dx_core::session::SessionHook::spawn().map_err(|e| e.to_string())?;
+        let engine = Arc::clone(self);
+        thread::Builder::new()
+            .name("dx-engine-session".into())
+            .spawn(move || {
+                let _hook = hook;
+                loop {
+                    if engine.core.shutdown_requested() {
+                        break;
+                    }
+                    match rx.recv_timeout(Duration::from_millis(250)) {
+                        Ok(event) => engine.handle_session_event(event),
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                    }
+                }
+            })
+            .map(|_| ())
+            .map_err(|e| format!("spawn session watcher thread: {e}"))
+    }
+
     /// Periodic housekeeping: idle-quit after the last UI is gone (D5).
     pub fn tick(&self) {
         if self.core.shutdown_requested() || self.ui_quit_started.load(Ordering::SeqCst) {
@@ -266,6 +342,7 @@ impl Engine {
         self.core.logs().info(reason);
         let core = Arc::clone(&self.core);
         let app = Arc::clone(&self.app);
+        let exit_reason = Arc::clone(&self.exit_reason);
         let _ = thread::Builder::new()
             .name("dx-engine-idle-quit".into())
             .spawn(move || {
@@ -276,8 +353,36 @@ impl Engine {
                 }
                 begin_shutdown(
                     core,
+                    exit_reason,
                     DEFAULT_SHUTDOWN_GRACE,
                     "idle shutdown: no UI attached",
+                );
+            });
+    }
+
+    /// Starts the orderly shutdown when Windows is ending the session.
+    fn begin_session_end(&self) {
+        if self.ui_quit_started.swap(true, Ordering::SeqCst) || self.core.shutdown_requested() {
+            return;
+        }
+        let core = Arc::clone(&self.core);
+        let app = Arc::clone(&self.app);
+        let exit_reason = Arc::clone(&self.exit_reason);
+        let _ = thread::Builder::new()
+            .name("dx-engine-session-end".into())
+            .spawn(move || {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if let Ok(mut guard) = app.lock() {
+                        if let Some(backend) = guard.as_mut() {
+                            backend.shutdown(ShutdownReason::PowerOff);
+                        }
+                    }
+                }));
+                begin_shutdown(
+                    core,
+                    exit_reason,
+                    POWER_OFF_SHUTDOWN_GRACE,
+                    "windows session ending",
                 );
             });
     }
@@ -515,6 +620,7 @@ impl Engine {
                         lang: app.lang_code().to_owned(),
                         version: crate::VERSION.to_owned(),
                         pid: std::process::id(),
+                        started_at_ms: self.core.info().started_at_ms,
                     })
                     .ok_or_else(|| ProtocolError::resource("ui backend is not attached"))?;
                 Ok(ResponseData::UiBoot(Box::new(reply)))
@@ -557,8 +663,15 @@ impl Engine {
             "ui requested application shutdown ({:?})",
             request.reason
         ));
+        self.ui_quit_started.store(true, Ordering::SeqCst);
+        let grace = if request.reason == UiShutdownReason::PowerOff {
+            POWER_OFF_SHUTDOWN_GRACE
+        } else {
+            DEFAULT_SHUTDOWN_GRACE
+        };
         let core = Arc::clone(&self.core);
         let app = Arc::clone(&self.app);
+        let exit_reason = Arc::clone(&self.exit_reason);
         let _ = thread::Builder::new()
             .name("dx-engine-ui-shutdown".into())
             .spawn(move || {
@@ -570,7 +683,7 @@ impl Engine {
                         }
                     }
                 }));
-                begin_shutdown(core, DEFAULT_SHUTDOWN_GRACE, "ui shutdown completed");
+                begin_shutdown(core, exit_reason, grace, "ui shutdown completed");
             });
         Ok(ResponseData::Done)
     }
@@ -587,15 +700,29 @@ impl Engine {
         };
         let grace = requested.min(MAX_SHUTDOWN_GRACE);
         let text = format!("shutdown requested by UI ({:?})", shutdown.reason);
-        begin_shutdown(Arc::clone(&self.core), grace, &text);
+        self.ui_quit_started.store(true, Ordering::SeqCst);
+        begin_shutdown(
+            Arc::clone(&self.core),
+            Arc::clone(&self.exit_reason),
+            grace,
+            &text,
+        );
         Ok(ResponseData::Done)
     }
 }
 
 /// Starts the shutdown drain on a background thread.
-fn begin_shutdown(core: Arc<Core>, grace: Duration, reason: &str) {
+fn begin_shutdown(
+    core: Arc<Core>,
+    exit_reason: Arc<Mutex<Option<String>>>,
+    grace: Duration,
+    reason: &str,
+) {
     if core.shutdown_requested() {
         return;
+    }
+    if let Ok(mut guard) = exit_reason.lock() {
+        guard.get_or_insert_with(|| reason.to_owned());
     }
     core.set_lifecycle(EngineLifecycle::Draining);
     core.logs().info(reason);

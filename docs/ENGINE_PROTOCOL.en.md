@@ -169,7 +169,7 @@ A response `payload` is either `{"data": {...}}` or `{"error": {...}}`; exactly 
 | `logs` | `LogsPage` | Log page |
 | `diagnostic` | `DiagnosticReport` | Diagnostic report |
 | `ui` | `UiReply{value}` | Compatibility bridge payload (`ui_snapshot`/`ui_logs`/`ui_act` return value handed to the front end verbatim) |
-| `ui_boot` | `UiBootReply{dark, close_action, geometry, lang, version, pid}` | Bootstrap data |
+| `ui_boot` | `UiBootReply{dark, close_action, geometry, lang, version, pid, started_at_ms}` | Bootstrap data |
 
 ## 7. Event catalog (11)
 
@@ -245,7 +245,7 @@ All DTOs ignore unknown fields; new optional fields carry `#[serde(default)]` (o
 | `UiShutdownReason` | `quit, power_off` |
 | `UiShutdownRequest` | `reason` |
 | `UiReply` | `value` |
-| `UiBootReply` | `dark, close_action, geometry, lang, version, pid` |
+| `UiBootReply` | `dark, close_action, geometry, lang, version, pid, started_at_ms` |
 | `UiEvent` | `kind, data` |
 
 `?` marks an `Option`. `Snapshot.rev` is the Engine state revision: it increases on every state change, matches `snapshot_rev` in events, and a UI that sees a gap or a discontinuous `rev` fetches a fresh snapshot.
@@ -383,3 +383,4 @@ Event:
 4. Error codes add `unknown` (fallback for unknown codes); the task event is `task_update` (terminal states `must_deliver`, non-terminal coalesced as `task_progress`); log events are `logs`, update events are `update_changed`, announcement events are `announcements_changed`.
 5. `engine_shutdown` is a regular request returning `done`; lifecycle progress is visible through `engine_state` events and `EngineState`; there is no separate `shutdown_ack` payload.
 6. Stage 5 adds 7 `ui_*` compatibility bridge requests (`ui_snapshot`/`ui_logs`/`ui_act`/`ui_event`/`ui_geometry`/`ui_boot`/`ui_shutdown`), 2 response payloads (`ui`/`ui_boot`) and 1 event (`ui`); the `ui` request/response/event payloads are the old JS bridge JSON and are not modelled as domain DTOs.
+7. Stage 7: `UiBootReply` gains `started_at_ms` with a default (Engine process start time, Unix ms); the protocol version stays 1.0 and old peers default it to 0.

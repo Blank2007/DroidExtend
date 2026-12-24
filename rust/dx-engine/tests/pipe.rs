@@ -462,3 +462,216 @@ fn engine_binary_starts_handshakes_and_exits_on_shutdown() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+fn read_log(dir: &std::path::Path) -> String {
+    std::fs::read_dir(dir)
+        .expect("list data dir")
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("log"))
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn last_ui_disconnect_shuts_down_idle_engine_without_session() {
+    let harness = Harness::start("idlequit");
+    let client = harness.connect_and_handshake();
+    // The UI goes away without `ui_shutdown`: closing the pipe connection is
+    // all the Engine sees.
+    client.close();
+    assert!(
+        wait_until(
+            || harness.engine.core().shutdown_requested(),
+            Duration::from_secs(6)
+        ),
+        "engine requests shutdown after the last UI disconnected"
+    );
+    assert_eq!(
+        harness.engine.exit_reason().as_deref(),
+        Some("idle shutdown: no UI attached")
+    );
+}
+
+#[test]
+fn session_end_message_requests_engine_shutdown() {
+    let harness = Harness::start("sessionend");
+    harness
+        .engine
+        .spawn_session_watch()
+        .expect("session watcher starts");
+    let pid = std::process::id();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let hwnd = loop {
+        if let Some(hwnd) = dx_core::session::find_hook_window_for_pid(pid) {
+            break hwnd;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "session hook window was not created"
+        );
+        thread::sleep(Duration::from_millis(20));
+    };
+    // Simulated log-off: WM_ENDSESSION with wParam = 1.
+    assert!(
+        dx_core::session::post_message(hwnd, dx_core::session::WM_ENDSESSION, 1, 0),
+        "WM_ENDSESSION posted to the hook window"
+    );
+    assert!(
+        wait_until(
+            || harness.engine.core().shutdown_requested(),
+            Duration::from_secs(5)
+        ),
+        "engine requests shutdown on WM_ENDSESSION"
+    );
+    assert_eq!(
+        harness.engine.exit_reason().as_deref(),
+        Some("windows session ending")
+    );
+}
+
+#[test]
+fn second_engine_binary_exits_quietly_when_another_serves_the_pipe() {
+    let dir = temp_dir("dupengine");
+    let pipe = unique_pipe("dupengine");
+    let spawn_binary = |suffix: String| {
+        Command::new(env!("CARGO_BIN_EXE_dx-engine"))
+            .args(["--pipe", &pipe, "--data-dir"])
+            .arg(&dir)
+            .env("DX_INSTANCE_SUFFIX", suffix)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn dx-engine binary")
+    };
+    let mut first = spawn_binary(format!("first{}", serial()));
+    let Some(probe) = wait_for_pipe(&pipe, Duration::from_secs(15)) else {
+        let _ = first.kill();
+        let _ = first.wait();
+        panic!("first dx-engine did not start listening on {pipe}");
+    };
+    probe.close();
+
+    // A second Engine aimed at the same pipe (different singleton suffix) must
+    // notice the live instance and exit cleanly without binding.
+    let mut second = spawn_binary(format!("second{}", serial()));
+    let status = wait_child(&mut second, Duration::from_secs(15));
+    if status.is_none() {
+        let _ = second.kill();
+        let _ = second.wait();
+    }
+    let status = status.expect("second dx-engine should exit");
+    assert!(
+        status.success(),
+        "second engine exits cleanly, got {status}"
+    );
+
+    // The first Engine is still the one serving the pipe.
+    let client = IpcClient::connect(ClientConfig::at(pipe.clone()).with_limits(fast_limits()))
+        .expect("first engine still serves the pipe");
+    let ack = client
+        .call(hello_request((1, 0)))
+        .expect("hello response")
+        .into_result()
+        .expect("hello succeeds");
+    match ack {
+        ResponseData::Hello(ack) => assert_eq!(ack.engine.pid, first.id()),
+        other => panic!("unexpected response: {other:?}"),
+    }
+    let _ = client.call(Request::EngineShutdown(ShutdownRequest {
+        reason: ShutdownReason::UserQuit,
+        grace_ms: 200,
+    }));
+    client.close();
+    let status = wait_child(&mut first, Duration::from_secs(15));
+    if status.is_none() {
+        let _ = first.kill();
+        let _ = first.wait();
+    }
+    assert!(
+        status.expect("first engine exit").success(),
+        "first engine exits cleanly after shutdown"
+    );
+    let log_text = read_log(&dir);
+    assert!(
+        log_text.contains("already serving"),
+        "second engine logged the live instance: {log_text}"
+    );
+    assert!(
+        log_text.contains("exit_reason:"),
+        "engine logs its exit reason: {log_text}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn partial_frame_and_abrupt_close_leave_the_engine_serving() {
+    use std::io::Write;
+    let harness = Harness::start("partialframe");
+    let first = harness.connect_and_handshake();
+    {
+        // A client that writes half a frame header and vanishes.
+        let mut raw = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&harness.pipe)
+            .expect("open raw pipe");
+        raw.write_all(&[0x20, 0x00, 0x00, 0x00, b'{', b'"'])
+            .expect("write partial frame");
+    }
+    thread::sleep(Duration::from_millis(150));
+
+    // The UI's own connection is unaffected and a new client can handshake.
+    let snap = first.call(Request::Snapshot).expect("snapshot after abrupt close");
+    assert!(snap.is_ok(), "existing connection still works: {snap:?}");
+    let second = harness.connect_and_handshake();
+    let status = second.call(Request::EngineStatus).expect("engine_status");
+    assert!(status.is_ok(), "engine_status succeeds: {status:?}");
+    second.close();
+    first.close();
+}
+
+#[test]
+fn shutdown_grace_cancels_stuck_tasks_and_records_exit_reason() {
+    let harness = Harness::start("grace");
+    let client = harness.connect_and_handshake();
+    let tasks = Arc::clone(harness.engine.core().tasks());
+    let _stuck = tasks.spawn("test_stuck", |task| {
+        // Cooperative task: it only stops once cancellation is requested.
+        while !task.is_cancelled() {
+            thread::sleep(Duration::from_millis(15));
+        }
+        Err(dx_engine_protocol::ProtocolError::cancelled(
+            "cancelled by shutdown",
+        ))
+    });
+    assert_eq!(tasks.active_count(), 1, "the stuck task is running");
+
+    let begun = Instant::now();
+    let response = client
+        .call(Request::EngineShutdown(ShutdownRequest {
+            reason: ShutdownReason::UserQuit,
+            grace_ms: 150,
+        }))
+        .expect("shutdown response");
+    assert!(response.is_ok(), "shutdown acknowledged: {response:?}");
+    assert!(
+        wait_until(
+            || harness.engine.core().shutdown_requested(),
+            Duration::from_secs(4)
+        ),
+        "engine completes shutdown after the grace period"
+    );
+    assert!(
+        begun.elapsed() < Duration::from_secs(4),
+        "grace elapsed, the stuck task was cancelled and shutdown finished"
+    );
+    assert_eq!(
+        harness.engine.exit_reason().as_deref(),
+        Some("shutdown requested by UI (UserQuit)")
+    );
+    assert_eq!(tasks.active_count(), 0, "cancelled tasks are gone");
+    client.close();
+}

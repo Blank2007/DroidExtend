@@ -42,6 +42,9 @@ pub struct UiBootReply {
     pub version: String,
     /// Engine process id.
     pub pid: u32,
+    /// Unix epoch milliseconds when the Engine process started (diagnostics).
+    #[serde(default)]
+    pub started_at_ms: u64,
 }
 
 /// Payload of a successful response.
