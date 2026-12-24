@@ -90,7 +90,7 @@
     <text x="342" y="506" fill="#A9BEE0" font-size="14">触摸反控 · 拔线即摘屏</text>
   </g>
 
-  <text x="72" y="574" fill="#5B7099" font-size="14">Windows 宿主（Rust） · Android 客户端 · MITNC-1.0 · 代码由 AI 编写</text>
+  <text x="72" y="574" fill="#5B7099" font-size="14">Windows 宿主（Rust） · Android 客户端 · MITNC-1.1 · 代码由 AI 编写</text>
 
   <circle cx="806" cy="300" r="184" fill="url(#glowG)" filter="url(#soft)"/>
 

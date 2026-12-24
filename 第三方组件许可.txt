@@ -3,14 +3,17 @@ DroidExtend third-party components and licence notices
 ================================================================
 
 DroidExtend 本身（rust/ 下的 Rust 代码、android/src/ 下的 Java 代码、
-tools/ 下的脚本、图标与文档）由 AI 编码代理编写，以 MITNC-1.0
-（MIT + NO CLAUDE）许可发布：源码可用，但 Anthropic, PBC 及其关联方
-不在授权范围内（非 OSI 开源许可）；见同目录的 LICENSE。
+tools/ 下的脚本、图标与文档）由 AI 编码代理编写，以 MITNC-1.1
+（MIT + No Capture）许可发布：源码可用，非 OSI 开源许可；以公开作品
+训练模型、却对公众施加不对称研究限制或只向少数 VIP 提供前沿能力的
+AI 实验室等被排除主体不在授权范围内；见同目录的 LICENSE。
 DroidExtend itself (the Rust code under rust/, the Java code under android/src/,
 the scripts under tools/, the icons and the documentation) was written by an AI
-coding agent and is released under the MITNC-1.0 (MIT + NO CLAUDE) licence:
-source-available, with Anthropic, PBC and its affiliates excluded (not an OSI
-open-source licence); see the LICENSE file in the same directory.
+coding agent and is released under the MITNC-1.1 (MIT + No Capture) licence:
+source-available, not an OSI open-source licence; Excluded Parties such as AI
+labs that train on publicly available works yet impose asymmetric research
+restrictions on the public or gate frontier capabilities to a select VIP group
+are outside the grant; see the LICENSE file in the same directory.
 
 下面列出这个软件“用到的别人的东西”。其中 MIT / BSD 许可要求在分发时
 附带版权声明和许可全文，因此本文把原文一并列出。如果你是本项目的作者

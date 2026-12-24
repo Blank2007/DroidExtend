@@ -8,7 +8,7 @@ Code author: AI coding agent (DeepSeek Harness)
 Project owner: Void_Blank (Blank2007)
 Repository: https://github.com/Blank2007/DroidExtend
 Issues: https://github.com/Blank2007/DroidExtend/issues
-License: MITNC-1.0 (source-available, not OSI open source)
+License: MITNC-1.1 (MIT + No Capture; source-available, not OSI open source)
 
 -- Third-party components --
 - Virtual Display Driver (VDD) (MIT)  github.com/VirtualDrivers/Virtual-Display-Driver

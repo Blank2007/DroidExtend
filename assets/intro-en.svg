@@ -92,7 +92,7 @@
     <text x="322" y="521" fill="#A9BEE0" font-size="14">Touch control · unplug to remove</text>
   </g>
 
-  <text x="72" y="578" fill="#5B7099" font-size="14">Rust host · Android client · MITNC-1.0 · written by AI</text>
+  <text x="72" y="578" fill="#5B7099" font-size="14">Rust host · Android client · MITNC-1.1 · written by AI</text>
 
   <circle cx="806" cy="300" r="184" fill="url(#glowG)" filter="url(#soft)"/>
 

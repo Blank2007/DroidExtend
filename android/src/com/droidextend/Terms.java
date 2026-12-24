@@ -99,12 +99,15 @@ public final class Terms {
                    + "Controlling someone else's device without permission is illegal."),
 
             Lang.t("五、许可", "5. Licence"),
-            Lang.t("本程序以 MITNC-1.0（MIT + NO CLAUDE）许可发布：源码可用，非 OSI 开源；"
-                   + "Anthropic, PBC 及其关联方不在授权范围内，全文见电脑端程序目录下的 LICENSE。"
+            Lang.t("本程序以 MITNC-1.1（MIT + No Capture）许可发布：源码可用，非 OSI 开源；"
+                   + "以公开作品训练模型、却对公众施加不对称研究限制或只向少数 VIP 提供前沿能力的"
+                   + "AI 实验室等被排除主体不在授权范围内，全文见电脑端程序目录下的 LICENSE。"
                    + "第三方组件许可见「第三方组件许可.txt」。",
-                   "This app is released under the MITNC-1.0 (MIT + NO CLAUDE) licence: "
-                   + "source-available, not OSI-approved open source; Anthropic, PBC and its "
-                   + "affiliates are excluded from the grant. The full text is in LICENSE in the "
+                   "This app is released under the MITNC-1.1 (MIT + No Capture) licence: "
+                   + "source-available, not OSI-approved open source; Excluded Parties (AI labs "
+                   + "that train on publicly available works yet impose asymmetric research "
+                   + "restrictions on the public or gate frontier capabilities to a select VIP "
+                   + "group) are outside the grant. The full text is in LICENSE in the "
                    + "PC program's folder; third-party notices are in 第三方组件许可.txt."),
 
             Lang.t("点「同意并继续」表示你已阅读、理解并接受以上全部内容。",

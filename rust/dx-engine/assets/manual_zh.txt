@@ -32,5 +32,5 @@ DroidExtend 用一根 USB 数据线，把安卓手机变成 Windows 的第二块
 - 驱动安装失败：重新打开程序，在「设置 → 设备」点「安装 / 修复驱动」再试一次。
 
 六、许可
-DroidExtend 以 MITNC-1.0 许可发布，源码可用，非 OSI 开源。
+DroidExtend 以 MITNC-1.1（MIT + No Capture）许可发布，源码可用，非 OSI 开源。
 第三方组件许可见「第三方组件许可」。

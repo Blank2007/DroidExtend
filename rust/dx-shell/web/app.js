@@ -702,7 +702,7 @@ function renderAbout(box, f) {
   box.appendChild(sEng);
   const s2 = section("第三方组件");
   s2.appendChild(line("许可", el("div", "note",
-    "本项目代码以 MITNC-1.0（MIT + NO CLAUDE）发布；虚拟显示器驱动（MIT）、FFmpeg（GPL）、adb（Apache）等第三方组件保留各自许可，许可原文随程序一起分发。")));
+    "本项目代码以 MITNC-1.1（MIT + No Capture）发布；虚拟显示器驱动（MIT）、FFmpeg（GPL）、adb（Apache）等第三方组件保留各自许可，许可原文随程序一起分发。")));
   const b2 = el("div", "btns");
   const lic = el("button", "btn ghost", "第三方组件许可");
   lic.onclick = () => openDoc("license");

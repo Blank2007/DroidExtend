@@ -32,5 +32,5 @@ The default is extended display (an extra screen); mirror mode (the phone shows 
 - Driver installation failed: reopen the app and click "安装 / 修复驱动" under "设置 → 设备" again.
 
 6. License
-DroidExtend is released under MITNC-1.0 (source-available, not OSI open source).
+DroidExtend is released under MITNC-1.1 (MIT + No Capture; source-available, not OSI open source).
 Third-party components are listed under "第三方组件许可" (Third-party licenses).

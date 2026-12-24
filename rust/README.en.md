@@ -6,7 +6,7 @@ The Windows host (`dx-app`), Android client and build/release tooling for DroidE
 
 - Version source: `[workspace.package].version` in `Cargo.toml`; `dx-core::VERSION` is compiled from it and `cargo xtask verify-version` checks every other version literal.
 - Toolchain: Rust 1.100.1 (`rust-toolchain.toml`, `x86_64-pc-windows-msvc`).
-- License: MITNC-1.0 (see `LICENSE` at the repository root).
+- License: MITNC-1.1 (MIT + No Capture, see `LICENSE` at the repository root).
 
 ## Members
 

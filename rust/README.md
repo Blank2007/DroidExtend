@@ -6,7 +6,7 @@ DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布
 
 - 版本源：`Cargo.toml` 的 `[workspace.package].version`；`dx-core::VERSION` 由它编译而来，`cargo xtask verify-version` 校验其余版本字面量。
 - 工具链：Rust 1.100.1（`rust-toolchain.toml`，`x86_64-pc-windows-msvc`）。
-- 许可：MITNC-1.0（见仓库根目录 `LICENSE`）。
+- 许可：MITNC-1.1（MIT + No Capture，见仓库根目录 `LICENSE`）。
 
 ## 成员
 

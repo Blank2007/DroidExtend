@@ -8,7 +8,7 @@ DroidExtend — 安卓拓展屏
 项目所有者：Void_Blank (Blank2007)
 仓库：https://github.com/Blank2007/DroidExtend
 反馈：https://github.com/Blank2007/DroidExtend/issues
-许可：MITNC-1.0（源码可用，非 OSI 开源）
+许可：MITNC-1.1（MIT + No Capture；源码可用，非 OSI 开源）
 
 —— 用到的第三方组件 ——
 · Virtual Display Driver (VDD)（MIT）  github.com/VirtualDrivers/Virtual-Display-Driver
