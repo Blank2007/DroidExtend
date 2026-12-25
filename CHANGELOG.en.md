@@ -7281,8 +7281,16 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - New `docs/STAGE210_FINAL_ACCEPTANCE.md` + `.en.md`: summary, pre-split problems, architecture diagram and responsibility boundary, crate ownership and dependencies, full `dx-engine-protocol` interface directory (39 requests / 17 response payloads / 11 events / 11 error codes), `dx-ipc` notes, version compatibility strategy, Engine lifecycle, video and high-frequency channel conclusion, independent build and update, changed-file inventory, new dependencies, build/test regression, size and resource comparison, IPC metrics, open items and risks, ADR D1–D10 conclusions, benchmark raw data and re-run scripts, permission model verification record, next steps, rollback commits and acceptance verdict.
 - The progress sentence in `README.md` / `README.en.md` gains the Stage 10 report link; the remaining-work line in `docs/STAGE29_PERFORMANCE.md` / `.en.md` now points to the Stage 10 report.
 - Change overview (`git diff --name-status v3.3.2..HEAD`): 316 files, 71,630 insertions(+), 6,204 deletions(−); 256 added (181 under `docs/bench/`, 18 `docs/STAGE2*.md`, 57 other), 36 modified, 0 deleted. `Cargo.lock` only adds the three workspace packages `dx-engine-protocol`, `dx-ipc`, `dx-engine`; no new third-party dependency; no `tokio`/`async-std`/`futures`/`smol` in any tree.
-- Files changed in this stage: `docs/STAGE210_FINAL_ACCEPTANCE.md`, `docs/STAGE210_FINAL_ACCEPTANCE.en.md`, `docs/STAGE29_PERFORMANCE.md`, `docs/STAGE29_PERFORMANCE.en.md`, `README.md`, `README.en.md`, `开发日志.md`, `CHANGELOG.en.md`, `rust/dx-engine/src/tests.rs` (`cargo fmt` comment indentation only; no functional code changed).
+- Files changed in this stage: `docs/STAGE210_FINAL_ACCEPTANCE.md`, `docs/STAGE210_FINAL_ACCEPTANCE.en.md`, `docs/STAGE29_PERFORMANCE.md`, `docs/STAGE29_PERFORMANCE.en.md`, `README.md`, `README.en.md`, `开发日志.md`, `CHANGELOG.en.md`, `rust/dx-engine/src/tests.rs` (`cargo fmt` comment indentation only; no functional code changed), `docs/bench/stage10/`.
 - Not released (app version stays 3.3.2), pushed to `main`.
+
+### 94.3 Real-device addendum (evening of 2026-12-25)
+
+- Phone connected (`d1de99c4`, Xiaomi 24091RPADC, Android 17 / API 37); tested with the 21:55 final build (`dx-app` `4f5ab682…`, `dx-engine` `e9062847…`, code `8a321c4`) on the real phone; the session is at Medium integrity (`--no-elevate`), seed `mode=mirror`, `close_action=quit`, `auto_stream=true`, driven through the real Engine named pipe `ui_act`.
+- Results: auto-start streamed in 3,133 ms (`h264_nvenc · VBR · mirror 2560x1600@60`) → stop 272 ms → `linkspeed` 174.8 Mbps (USB 2.0 High-Speed, suggested cap 131 Mbps) → `diagnose` 2,306 ms → `cursorCheck` 255 ms produced a 155,706 B report zip → second `start` resumed in 4,307 ms → window-close exit (`close_action=quit`) exited both UI and Engine in 786 ms; `session_running` was truthful throughout.
+- Note: in a non-elevated session with the VDD node disabled, extend mode asks for an administrator start (D2 design), so this real-device test used mirror mode; extend-mode projection was already covered by Stage 9's `streaming`/`highfps` on the same build and phone (with the VDD active).
+- Archived: `docs/bench/stage10/{seed-mirror.json,real-device-test.ps1,real-device-result.json,real-device-engine.txt}`; report §8.6 and §0/§10/§12/§15.2 updated (zh + en).
+- Still not released (app version stays 3.3.2).
 
 ---
 

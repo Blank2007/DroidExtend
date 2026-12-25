@@ -2,13 +2,14 @@
 
 > Basis: *DroidExtend Dual-Process Split and Interface Design Stage Tasks (Revision v2)* §12 (Stage 10 final acceptance), §13 (per-stage delivery and acceptance template), §15 (final delivery report, 20 items); Chinese version [STAGE210_FINAL_ACCEPTANCE.md](STAGE210_FINAL_ACCEPTANCE.md).
 > Process reports: [Stage 0 audit](STAGE20_DUAL_PROCESS_AUDIT.en.md), [Stage 1 architecture](STAGE21_ARCHITECTURE.en.md), [Stage 3 IPC](STAGE23_IPC.en.md), [Stage 4 Engine](STAGE24_ENGINE.en.md), [Stage 5 UI bridge](STAGE25_UI_BRIDGE.en.md), [Stage 6 video channel](STAGE26_VIDEO_CHANNEL.en.md), [Stage 7 lifecycle](STAGE27_LIFECYCLE.en.md), [Stage 8 build & update](STAGE28_BUILD_UPDATE.en.md), [Stage 9 performance](STAGE29_PERFORMANCE.en.md); protocol document [ENGINE_PROTOCOL.en.md](ENGINE_PROTOCOL.en.md).
-> Acceptance commit: the Stage 10 documentation commit on `main` (code baseline is Stage 9's `098e488`; this stage only commits documents and a comment-indentation fix in `dx-engine/src/tests.rs`, and rebuilds the untracked `dist/`). The app version stays **3.3.2**; nothing was released (user instruction: do not publish when done).
+> Acceptance commit: the Stage 10 documentation commit on `main` (code baseline is Stage 9's `098e488`; this stage only commits documents and a comment-indentation fix in `dx-engine/src/tests.rs`, and rebuilds the untracked `dist/`). The app version stays **3.3.2**; nothing was released (user instruction: do not publish when done). Real-device addendum (evening of 2026-12-25, connected phone, same `dist/` build `8a321c4`) is in §8.6; data archived under `docs/bench/stage10/`.
 
 ## 0. Summary
 
 - **Verdict: pass (with 2 known gaps).** All four categories of task v2 §12 — architecture, functionality, stability, engineering — were checked item by item and pass; the only item not executed in this session is the visual install/upgrade/rollback drill that needs administrator UAC (script paths are covered by `dx-update` e2e and `xtask` packaging tests, see §10), which is not a code defect. Two dedicated diagnostic requests at the protocol layer (`diagnostic_linkspeed`, `diagnostic_cursor_check`) still return `not_migrated` in the Engine (`rust/dx-engine/src/engine.rs:554-555`), but the same UI features (bridge acts `linkspeed`/`cursorCheck`) are implemented in `app.rs` and work; see §4.3 and §10.
 - **Architecture**: the UI (`DroidExtend.exe`) and Engine (`DroidExtend.Engine.exe`) are separate processes; `cargo tree` proves the `dx-shell`/`dx-app` dependency trees contain no `dx-session`/`dx-update`/`dx-device`/`dx-display`/`dx-media`/`dx-input`/`dx-protocol`/`dx-engine`, and the `dx-engine` tree contains no `dx-shell`/`tao`/`wry`/`webview2`; `dx-engine-protocol` is the single shared business protocol (39 requests / 17 response payloads / 11 events / 11 error codes, protocol 1.0), `dx-protocol` carries no UI↔Engine messages, and `dx-ipc` depends only on the protocol crate.
 - **Functionality**: device management, virtual display, capture/encode/transport, input, Session, logs, settings, update repair, announcements, tray/notifications, autostart, single instance and the two-exe installer are all preserved; the Stage 9 lifecycle drill measured: kill Engine → UI respawns a new Engine in 1.89 s and resumes projection in 4.55 s; kill UI → Engine survives, new UI takes over in 0.64 s; partial-frame disconnect recovers in 0.33 s; `connectloop` 5/5; idle exit 0.80 s.
+- **Real-device test (evening of 2026-12-25, phone `24091RPADC · d1de99c4`, mirror mode, non-admin)**: driven through the real Engine pipe `ui_act`; auto-start streamed in 3,133 ms (`h264_nvenc · VBR · mirror 2560x1600@60`), stop 272 ms, `linkspeed` 174.8 Mbps (USB 2.0 High-Speed, suggested cap 131 Mbps), `diagnose` 2,306 ms, `cursorCheck` 255 ms produced a report zip, a second `start` resumed projection in 4,307 ms, and closing the window (`close_action=quit`) exited both UI and Engine in 786 ms; `session_running` was truthful throughout; data under `docs/bench/stage10/` (§8.6).
 - **Stability**: Engine single-instance mutex + per-session `InstanceGuard`; UI disconnect without a session exits after 400 ms, with a session after a 30 s grace, and only the last UI connection starts the clock (Stage 9 fix); requests fail or reconnect on link loss; IPC event queues are bounded (256/2048), pending 64, connections 2 — nothing grows without bound; no resource leak (5 connect/disconnect cycles: stopped working set −1.18 MB, threads +6, handles −214).
 - **Engineering**: `cargo fmt --all -- --check`, `cargo clippy --offline --workspace --all-targets -- -D warnings`, `cargo test --offline --workspace` (**53 suites; 1675 passed; 0 failed; 6 ignored**), `cargo xtask verify-version` (PASS, 3.3.2, versionCode 86, **38 literals**), `cargo xtask check` (PASS), `cargo xtask build all` (exit 0, APK/UI/Engine/installer) all pass; no new third-party dependencies (`Cargo.lock` only adds the three workspace packages `dx-engine`, `dx-engine-protocol`, `dx-ipc`); no async runtime, no full `windows` crate; no video frames over IPC.
 - **Size and resources**: single process 5,780,992 B → dual process 3,077,632 + 6,123,520 = **9,201,152 B** (+59.2%); installer 28,364,474 → **28,885,449 B** (+1.84%); APK unchanged at 162,083 B. Same-condition `idle`: working set 363.10 → **364.19 MB** (+0.3%), CPU 0.164% → **0.126%**, startup 147 → 1413 ms (the UI starts the Engine and completes the `hello` handshake before creating the window — the design since Stage 5). Same-condition `streaming`: CPU 0.303% → **0.301%**, threads 329 → 333.5, handles 4568 → 4475.
@@ -323,6 +324,22 @@ None (constraint 3: no removal of existing business functionality).
 
 - The **real visual install/upgrade/rollback desktop drill** requiring administrator UAC: this session runs at Medium integrity (`elevated=False`), `schtasks /Create /RL HIGHEST` was denied (Access denied), there is no installed copy (`%LOCALAPPDATA%\Programs\DroidExtend` does not exist) and UAC cannot be driven non-interactively; Stage 9 attempted and recorded this as well. Script paths (installer ships two exes, `taskkill`, `apply_update.ps1` backup/rollback) are covered by `dx-update` e2e and `xtask` packaging tests; one manual check on a real desktop is recommended (see §14).
 
+### 8.6 Real-device test (evening of 2026-12-25, phone `24091RPADC · d1de99c4`, mirror mode)
+
+The same final build (the 2026-12-25 21:55 `cargo xtask build all` artifacts: `dx-app-3.3.2.exe` 3,077,632 B sha256 `4f5ab682…`, `dx-engine-3.3.2.exe` 6,123,520 B sha256 `e9062847…`, code `8a321c4`) tested on the connected Android phone (USB serial `d1de99c4`, Xiaomi 24091RPADC, Android 17 / API 37); the session runs at Medium integrity (`elevated=False`, `gui --no-elevate --stream`), seed `docs/bench/stage10/seed-mirror.json` (`mode=mirror`, `close_action=quit`, `auto_stream=true`), driven entirely through the real Engine named pipe `ui_act`; raw result `docs/bench/stage10/real-device-result.json`, Engine/shared log `real-device-engine.txt`, script `docs/bench/stage10/real-device-test.ps1`.
+
+| Step | Result |
+| --- | --- |
+| Auto-start stream (`--stream` → `autoStream`) | streamed in 3,133 ms: `=== 投屏已开始：mirror 2560x1600@60 \\.\DISPLAY1 ===`, `h264_nvenc · VBR · mirror 2560x1600@60`; `ui_snapshot` `device=24091RPADC  ·  d1de99c4`, `stat=streaming`, `session_running=true` |
+| Stop (`ui_act stop`) | 272 ms; `streaming=false`, `stat=stopped`, `session_running=false` |
+| Link speed (`linkspeed`) | 10,262 ms: `链路实测: 21.85 MB/s = 174.8 Mbps（手机收到 175.1 MB / 8.0s）` → suggested bitrate cap 131 Mbps; current bitrate 40 Mbps was below the cap, settings unchanged |
+| Connection diagnosis (`diagnose`) | 2,306 ms: `adb 1.0.41`, phone `24091RPADC  [device]  d1de99c4`, `Xiaomi 24091RPADC · Android 17 (API 37)`, ports 27183/27184 free |
+| Cursor rendering check (`cursorCheck`) | 255 ms: produced `cursor-report-20261225-223916.zip` (155,706 B under `run\data\diagnostics\`) |
+| Second start (`start`) | projection resumed in 4,307 ms, `session_running=true` |
+| Window-close exit (`close_action=quit` → `CloseMainWindow`) | both UI and Engine exited within 786 ms; log `ui requested application shutdown (Quit)` → `ui shutdown completed` → `engine process exiting` |
+
+Note: this run used mirror mode (captures the primary display and does not depend on the virtual display). In a non-elevated session where the VDD device node is not enabled, extend mode reports that administrator rights are required to switch the virtual display device (D2 Option B: the UI elevates itself and the Engine inherits); Stage 9's `streaming`/`highfps` already covered extend-mode projection on the same real device and build while the VDD was active (§9.2), so that part is covered by Stage 9 data. Two real-device runs (22:36 / 22:39) agreed; the first completed every step up to `restart_stream`, and only the final `ui_act quit` sent directly from the helper did not close the UI (a normal exit is triggered by the UI's own act reply or by closing the window), so the final step was switched to `close_action=quit` + window close and passed.
+
 ## 9. Size and Resource Comparison Before/After the Split (item 15)
 
 ### 9.1 Size
@@ -376,6 +393,7 @@ None (constraint 3: no removal of existing business functionality).
 | --- | --- | --- |
 | Real UAC visual install/upgrade/rollback desktop drill | Not executed (attempted in Stage 9 and denied; Stage 10 cannot elevate either) | Needs manual run on an administrator desktop: install `DroidExtend-Setup-3.3.2.exe`, upgrade in place, make `apply_update.ps1` fail with a non-zero exit to see rollback; script paths are covered by `dx-update` e2e and `xtask` packaging tests; does not affect code acceptance |
 | Protocol diagnostic requests not migrated | `diagnostic_linkspeed`, `diagnostic_cursor_check` still return `not_migrated` at `rust/dx-engine/src/engine.rs:554-555`; the matching UI features go through `ui_act` (`linkspeed`/`cursorCheck`, `app.rs:4576-4577`) and work | Stage 5 bridged the bridge acts but did not wire these two dedicated protocol requests; this stage only ran acceptance and docs; later they can forward to the same `tools::task_linkspeed`/`task_cursor_check` |
+| Real-device test scope | Passed on 2026-12-25 evening (§8.6, mirror mode, non-admin) | In a non-elevated session with the VDD node disabled, extend mode asks for an administrator start (by D2 design); extend-mode real-device data comes from the same build in Stage 9 (§9.2) |
 | `highfps-warm` warm profile | No warm-profile benefit measured (443.00 MB vs cold 442.36 MB) | Noted in the report; not a defect |
 | `streaming` vs Stage 0 baseline | Different conditions (attached long-running instance vs fresh process) | Noted in §9.2; only same-condition `idle` and CPU/threads/handles are compared |
 | Session recovery after UI crash | Engine keeps running; after an Engine crash a `start` is needed to resume projection (`resume_started=true`, 4.55 s) | By design (session lives in the Engine; a restarted Engine does not auto-replay the last session, avoiding uncontrolled auto-reconnect); the user/frontend can click start again |
@@ -402,6 +420,7 @@ None (constraint 3: no removal of existing business functionality).
 
 - **Stage 0 baseline**: `docs/bench/stage20/{idle,streaming}/{env,samples,summary}.json` + `seed-settings.json`; script `tools/bench/bench.ps1` (Stage 0 commit); key numbers in §9.2.
 - **Stage 9 re-measurement**: `docs/bench/stage9/final/` (58 files: per-scenario `env.json`/`samples.json`/`summary.json`, `highfps-warm/{launch,warm,summary}`, `connectloop/{launch,cycle1..5-{streaming,stopped},summary}`, `lifecycle/{launch,summary}`, `compare.json` 85,223 B); repeatability data in `docs/bench/stage9/round1/`, `round2/` (54 files each); seeds `docs/bench/stage9/seed-{idle,connected,streaming,highfps,connectloop}.json`.
+- **Real-device test**: `docs/bench/stage10/{seed-mirror.json,real-device-test.ps1,real-device-result.json,real-device-engine.txt}` (connected phone `d1de99c4`, mirror mode, non-admin; steps and numbers in §8.6).
 - **Scripts**: `tools/bench/bench.ps1` (process-tree sampling once per second, 2×5 s, 1000 ms; `-Launch` copies the UI/Engine/helper, junctions adb/ffmpeg, `-WaitStreaming`/`-WaitConnected` throw on timeout); `tools/bench/stage9-run.ps1` (one-shot idle/connected/streaming/highfps/highfps-warm/connectloop/lifecycle and `compare.json`; WMI adb daemon preflight; `-OutDir` must be inside the repo, `-WorkDir` outside); `tools/bench/engine-ctl.ps1` (real named-pipe client + CLI).
 - **Reproduce**:
 
@@ -414,6 +433,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\bench\stage9-run.ps1 `
 ```
 
 (The script starts the adb daemon, builds/waits/samples each scenario and writes the raw data to `docs/bench/stage9/recheck/`; `compare.json` embeds the Stage 20 baseline.)
+
+Real-device test (needs a connected Android phone with USB debugging authorized; a non-elevated session uses mirror mode and does not need the virtual display):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File docs\bench\stage10\real-device-test.ps1 `
+  -WorkDir D:\dx_bench_runs\real11
+```
+
+(The script defaults to `seed-mirror.json` in the same folder (`mode=mirror`, `close_action=quit`, `auto_stream=true`); the result is `<WorkDir>\real-device-result.json`; the archived `real-device-engine.txt` is a copy of that run's `run\data\DroidExtend.log`.)
 
 ## 13. Permission Model Verification Record (item 19)
 
@@ -459,7 +487,7 @@ Each stage is one revertible commit or small commits, never mixed (`7636a99` ann
 ### 15.2 Acceptance verdict
 
 - **Architecture**: pass (separate processes, single shared protocol, `dx-ipc` separated from business, `dx-shell` no longer depends on business crates, Engine has no UI/WebView dependency).
-- **Functionality**: pass (device/display/capture/encode/transport/input/Session/logs/settings/update repair/announcements/tray notifications/autostart/single instance/installer with two exes preserved; the visual desktop install drill was not executed, see §8.5; the two protocol-level diagnostic requests remain `not_migrated`, the UI features work, see §10).
+- **Functionality**: pass (device/display/capture/encode/transport/input/Session/logs/settings/update repair/announcements/tray notifications/autostart/single instance/installer with two exes preserved; real-device mirror-mode test passed, see §8.6; the visual desktop install drill was not executed, see §8.5; the two protocol-level diagnostic requests remain `not_migrated`, the UI features work, see §10).
 - **Stability**: pass (Engine crash does not take down the UI, UI crash leaves the Engine alive and a new UI takes it over, no duplicate Engine, IPC disconnect fails or recovers correctly, queues/threads bounded, no obvious leak).
 - **Engineering**: pass (independent build, unified build, protocol and lifecycle tests, regression 1675 passed, installer deploys two exes; D2 Option B implemented with verification record; no unreviewed async runtime/new dependencies; no frames over IPC).
 - **Next**: tasks 0–10 all complete; release only when the user asks (following the pre-release rule); real UAC install drill and UI redesign are separate follow-up items.

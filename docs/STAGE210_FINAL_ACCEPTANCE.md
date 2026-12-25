@@ -2,13 +2,14 @@
 
 > 依据：《DroidExtend 双进程拆分与接口设计阶段任务（修订版 v2）》§12（阶段 10 最终验收）、§13（每阶段交付与验收模板）、§15（最终交付报告 20 项）；英文版 [STAGE210_FINAL_ACCEPTANCE.en.md](STAGE210_FINAL_ACCEPTANCE.en.md)。
 > 过程报告：[阶段 0 审计](STAGE20_DUAL_PROCESS_AUDIT.md)、[阶段 1 架构](STAGE21_ARCHITECTURE.md)、[阶段 3 IPC](STAGE23_IPC.md)、[阶段 4 Engine](STAGE24_ENGINE.md)、[阶段 5 UI Bridge](STAGE25_UI_BRIDGE.md)、[阶段 6 视频通道](STAGE26_VIDEO_CHANNEL.md)、[阶段 7 生命周期](STAGE27_LIFECYCLE.md)、[阶段 8 构建更新](STAGE28_BUILD_UPDATE.md)、[阶段 9 性能复测](STAGE29_PERFORMANCE.md)；协议文档 [ENGINE_PROTOCOL.md](ENGINE_PROTOCOL.md)。
-> 验收提交：`main` 上的阶段 10 文档提交（代码基线为阶段 9 的 `098e488`；本阶段只提交文档与 `dx-engine/src/tests.rs` 的注释缩进，并重新构建不入库的 `dist/`）。应用版本保持 **3.3.2**，未发版（用户指示：做完不发布）。
+> 验收提交：`main` 上的阶段 10 文档提交（代码基线为阶段 9 的 `098e488`；本阶段只提交文档与 `dx-engine/src/tests.rs` 的注释缩进，并重新构建不入库的 `dist/`）。应用版本保持 **3.3.2**，未发版（用户指示：做完不发布）。真机实测补记（2026-12-25 晚，手机已连接，同一 `dist/` 构建 `8a321c4`）见 §8.6，数据存档 `docs/bench/stage10/`。
 
 ## 0. 结论摘要
 
 - **验收结论：通过（附 2 项已知缺口）。** 任务 v2 §12 的架构、功能、稳定性、工程四类条目逐条核对通过；唯一未在本会话执行的是需要管理员 UAC 的可视安装/升级/回滚桌面演练（脚本路径由 `dx-update` e2e 与 `xtask` 打包测试覆盖，见 §10），不属于代码缺陷。协议层有两个专用诊断请求（`diagnostic_linkspeed`、`diagnostic_cursor_check`）在 Engine 侧仍返回 `not_migrated`（`rust/dx-engine/src/engine.rs:554-555`），但对应的 UI 功能（桥接动作 `linkspeed`/`cursorCheck`）在 `app.rs` 内实现并可用，见 §4.3 与 §10。
 - **架构**：UI（`DroidExtend.exe`）与 Engine（`DroidExtend.Engine.exe`）是独立进程；`cargo tree` 证明 `dx-shell`/`dx-app` 的依赖树里没有 `dx-session`/`dx-update`/`dx-device`/`dx-display`/`dx-media`/`dx-input`/`dx-protocol`/`dx-engine`，`dx-engine` 的依赖树里没有 `dx-shell`/`tao`/`wry`/`webview2`；`dx-engine-protocol` 是双方唯一公共业务协议（39 请求 / 17 响应载荷 / 11 事件 / 11 错误码，协议 1.0），`dx-protocol` 未承载 UI↔Engine 消息，`dx-ipc` 只依赖协议 crate。
 - **功能**：设备管理、虚拟显示器、采集/编码/传输、输入、Session、日志、设置、更新修复、公告、托盘/通知、自启动、单实例、安装包部署两个 exe 全部保留；阶段 9 生命周期演练实测：杀 Engine → UI 1.89 s 拉起新 Engine、4.55 s 恢复投屏；杀 UI → Engine 存活、新 UI 0.64 s 接管；残帧断连 0.33 s 恢复；`connectloop` 5/5 通过；空闲退出 0.80 s。
+- **真机实测（2026-12-25 晚，手机 `24091RPADC · d1de99c4`，镜像模式，非管理员）**：经真实 Engine 管道 `ui_act` 驱动，自动投屏 3,133 ms 出流（`h264_nvenc · VBR · 镜像 2560x1600@60`）→ 停止 272 ms → `linkspeed` 174.8 Mbps（USB 2.0 高速，建议上限 131 Mbps）→ `diagnose` 2,306 ms → `cursorCheck` 255 ms 生成报告 zip → 再次 `start` 4,307 ms 恢复投屏 → 窗口关闭（`close_action=quit`）786 ms 后 UI 与 Engine 均退出；`session_running` 全程正确；数据 `docs/bench/stage10/`（§8.6）。
 - **稳定性**：Engine 单实例互斥 + 每会话 `InstanceGuard`；UI 断开无会话 400 ms 退出、有会话 30 s 宽限，且只在最后一个 UI 连接断开时开始计时（阶段 9 修复）；断线请求失败/重连；IPC 事件队列有界（256/2048）、pending 64、连接 2，无无限增长；无资源泄漏（5 轮连断停止态工作集 −1.18 MB、线程 +6、句柄 −214）。
 - **工程**：`cargo fmt --all -- --check`、`cargo clippy --offline --workspace --all-targets -- -D warnings`、`cargo test --offline --workspace`（**53 suites；1675 passed；0 failed；6 ignored**）、`cargo xtask verify-version`（PASS，3.3.2，versionCode 86，**38 处**字面量）、`cargo xtask check`（PASS）、`cargo xtask build all`（exit 0，APK/UI/Engine/安装包）全部通过；无新增第三方依赖（`Cargo.lock` 仅新增 `dx-engine`、`dx-engine-protocol`、`dx-ipc` 三个 workspace 包）；无异步运行时、无 `windows` crate 全家桶；无视频帧过 IPC。
 - **体积与资源**：单进程 5,780,992 B → 双进程 3,077,632 + 6,123,520 = **9,201,152 B**（+59.2%）；安装包 28,364,474 → **28,885,449 B**（+1.84%）；APK 162,083 B 不变。同条件 `idle`：工作集 363.10 → **364.19 MB**（+0.3%），CPU 0.164% → **0.126%**，启动 147 → 1413 ms（UI 先启动 Engine 并 `hello` 握手再建窗口，阶段 5 起的既有设计）。同条件 `streaming`：CPU 0.303% → **0.301%**，线程 329 → 333.5，句柄 4568 → 4475。
@@ -323,6 +324,22 @@
 
 - 需要管理员 UAC 的**真实可视安装/升级/回滚桌面演练**：本会话为 Medium 完整性（`elevated=False`），`schtasks /Create /RL HIGHEST` 被拒绝（Access denied），无已安装副本（`%LOCALAPPDATA%\Programs\DroidExtend` 不存在），无法非交互走 UAC；阶段 9 已尝试并记录。脚本路径（安装器两 exe、`taskkill`、`apply_update.ps1` 备份/回滚）由 `dx-update` e2e 与 `xtask` 打包测试覆盖；建议在真实桌面环境手工复核一次（见 §14）。
 
+### 8.6 真机实测（2026-12-25 晚，手机 `24091RPADC · d1de99c4`，镜像模式）
+
+同一次最终构建（2026-12-25 21:55 的 `cargo xtask build all` 产物：`dx-app-3.3.2.exe` 3,077,632 B sha256 `4f5ab682…`、`dx-engine-3.3.2.exe` 6,123,520 B sha256 `e9062847…`，代码 `8a321c4`）在已连接的安卓手机（USB 序列号 `d1de99c4`，Xiaomi 24091RPADC，Android 17 / API 37）上实测；会话为 Medium 完整性（`elevated=False`，`gui --no-elevate --stream`），种子 `docs/bench/stage10/seed-mirror.json`（`mode=mirror`、`close_action=quit`、`auto_stream=true`），全部经真实 Engine 命名管道 `ui_act` 驱动；原始结果 `docs/bench/stage10/real-device-result.json`、引擎/共享日志 `real-device-engine.txt`、脚本 `docs/bench/stage10/real-device-test.ps1`。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 自动投屏（`--stream` → `autoStream`） | 3,133 ms 出流：`=== 投屏已开始：mirror 2560x1600@60 \\.\DISPLAY1 ===`，`h264_nvenc · VBR · 镜像 2560x1600@60`；`ui_snapshot` `device=24091RPADC  ·  d1de99c4`、`stat=streaming`、`session_running=true` |
+| 停止（`ui_act stop`） | 272 ms，`streaming=false`、`stat=stopped`、`session_running=false` |
+| 链路测速（`linkspeed`） | 10,262 ms：`链路实测: 21.85 MB/s = 174.8 Mbps（手机收到 175.1 MB / 8.0s）` → `建议码率上限不超过 131 Mbps`；当前码率 40 Mbps < 上限，设置未改 |
+| 连接诊断（`diagnose`） | 2,306 ms：`adb 1.0.41`、手机 `24091RPADC  [device]  d1de99c4`、`Xiaomi 24091RPADC · Android 17 (API 37)`、端口 27183/27184 空闲 |
+| 光标绘制检测（`cursorCheck`） | 255 ms：生成 `cursor-report-20261225-223916.zip`（155,706 B，位于 `run\data\diagnostics\`） |
+| 再次开始（`start`） | 4,307 ms 恢复投屏，`session_running=true` |
+| 窗口关闭退出（`close_action=quit` → `CloseMainWindow`） | 786 ms 内 UI 与 Engine 均退出；日志 `ui requested application shutdown (Quit)` → `ui shutdown completed` → `engine process exiting` |
+
+说明：本轮用镜像模式（采集主屏，不依赖虚拟显示器）。非管理员会话下 VDD 设备节点未启用时，扩展屏会提示“需要管理员权限才能切换虚拟显示器设备，请以管理员身份启动 DroidExtend”（D2 方案 B 的设计：UI 自提权、Engine 继承）；阶段 9 的 `streaming`/`highfps` 已在 VDD 激活状态下用同一构建在真机上完成扩展屏投屏（§9.2），故本轮的扩展屏真机口径由阶段 9 数据覆盖。两轮真机运行（22:36 / 22:39）结果一致：首轮完成了到 `restart_stream` 的全部步骤，末步用辅助连接直接发 `ui_act quit` 不会关闭 UI（正常退出由 UI 自己的动作回复或窗口关闭触发），改为 `close_action=quit` + 关闭窗口后通过。
+
 ## 9. 拆分前后体积与资源占用对比（第 15 项）
 
 ### 9.1 体积
@@ -382,6 +399,7 @@
 | 安装包中的引擎与 UI 版本一致性 | `build all` 已按最终代码重建（21:55） | 安装包 28,885,449 B，sha 见 §8.2；阶段 9 报告的 00:21 安装包已被本次重建取代 |
 | Engine 崩溃后 UI 自动重连投屏 | 不做自动重投（需用户/前端 `start`） | 与 D5/D7 一致；若未来需要，应作为独立功能评审 |
 | 协议层诊断请求未迁移 | `diagnostic_linkspeed`、`diagnostic_cursor_check` 在 `rust/dx-engine/src/engine.rs:554-555` 仍返回 `not_migrated`；对应 UI 功能走 `ui_act`（`linkspeed`/`cursorCheck`，`app.rs:4576-4577`）正常 | 阶段 5 迁移 Bridge 动作时未把这两个专用协议请求接上；本阶段只做验收与文档，未改行为；后续可在 `engine.rs` 接线到同一 `tools::task_linkspeed`/`task_cursor_check` |
+| 真机实测口径 | 2026-12-25 晚通过（§8.6，镜像模式，非管理员） | 非管理员会话下 VDD 设备节点未启用时扩展屏提示需管理员启动（D2 设计）；扩展屏真机由阶段 9 同构建数据覆盖（§9.2） |
 
 ## 11. ADR 与决策记录（第 17 项，D1–D10 最终结论）
 
@@ -402,6 +420,7 @@
 
 - **阶段 0 基线**：`docs/bench/stage20/{idle,streaming}/{env,samples,summary}.json` + `seed-settings.json`；脚本 `tools/bench/bench.ps1`（阶段 0 提交）；关键数字见 §9.2。
 - **阶段 9 复测**：`docs/bench/stage9/final/`（58 文件：各场景 `env.json`/`samples.json`/`summary.json`，`highfps-warm/{launch,warm,summary}`，`connectloop/{launch,cycle1..5-{streaming,stopped},summary}`，`lifecycle/{launch,summary}`，`compare.json` 85,223 B）；重复性数据 `docs/bench/stage9/round1/`、`round2/`（各 54 文件）；种子 `docs/bench/stage9/seed-{idle,connected,streaming,highfps,connectloop}.json`。
+- **真机实测**：`docs/bench/stage10/{seed-mirror.json,real-device-test.ps1,real-device-result.json,real-device-engine.txt}`（连接手机 `d1de99c4`，镜像模式，非管理员；步骤与数字见 §8.6）。
 - **脚本**：`tools/bench/bench.ps1`（进程树逐秒采样、2×5 s、1000 ms；`-Launch` 复制 UI/Engine/助手、建 adb/ffmpeg 联接、`-WaitStreaming`/`-WaitConnected` 超时抛错）；`tools/bench/stage9-run.ps1`（一键跑 idle/connected/streaming/highfps/highfps-warm/connectloop/lifecycle 并生成 `compare.json`；WMI 起 adb daemon 预检；`-OutDir` 须在仓库内、`-WorkDir` 须在仓库外）；`tools/bench/engine-ctl.ps1`（真实命名管道客户端 + CLI）。
 - **复现**：
 
@@ -414,6 +433,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\bench\stage9-run.ps1 `
 ```
 
 （脚本会自动启动 adb daemon、逐场景构建/等待/采样并把原始数据写回 `docs/bench/stage9/recheck/`；`compare.json` 内嵌阶段 20 基线。）
+
+真机实测（需连接安卓手机且 USB 调试已授权；非管理员会话走镜像模式，无需虚拟显示器）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File docs\bench\stage10\real-device-test.ps1 `
+  -WorkDir D:\dx_bench_runs\real11
+```
+
+（脚本默认使用同目录的 `seed-mirror.json`（`mode=mirror`、`close_action=quit`、`auto_stream=true`），结果为 `<WorkDir>\real-device-result.json`；归档的 `real-device-engine.txt` 是该次运行的 `run\data\DroidExtend.log` 副本。）
 
 ## 13. 权限模型验证记录（第 19 项）
 
@@ -459,7 +487,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\bench\stage9-run.ps1 `
 ### 15.2 验收结论
 
 - **架构**：通过（独立进程、唯一公共协议、`dx-ipc` 与业务分离、`dx-shell` 不再依赖业务 crate、Engine 不依赖 UI/WebView）。
-- **功能**：通过（设备/显示/采集/编码/传输/输入/Session/日志/设置/更新修复/公告/托盘通知/自启动/单实例/安装包双 exe 保留；桌面可视安装演练未执行，见 §8.5；协议层两个专用诊断请求仍 `not_migrated`，UI 侧同功能可用，见 §10）。
+- **功能**：通过（设备/显示/采集/编码/传输/输入/Session/日志/设置/更新修复/公告/托盘通知/自启动/单实例/安装包双 exe 保留；真机实测镜像模式通过，见 §8.6；桌面可视安装演练未执行，见 §8.5；协议层两个专用诊断请求仍 `not_migrated`，UI 侧同功能可用，见 §10）。
 - **稳定性**：通过（Engine 崩溃不拖垮 UI、UI 崩溃 Engine 存活并被新 UI 接管、不产生重复 Engine、IPC 断开正确失败或恢复、队列/线程有界、无明显泄漏）。
 - **工程**：通过（独立编译、统一构建、协议与生命周期测试、回归 1675 passed、安装包部署两个 exe；权限模型按 D2 方案 B 落地并有验证记录；无未评审异步运行时/新依赖；无帧过 IPC）。
 - **下一步**：任务 0–10 全部完成；在用户请求时再发版（按 pre-release 规则）；真实 UAC 安装演练与 UI 重设计作为后续独立事项。

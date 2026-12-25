@@ -1,0 +1,97 @@
+
+=== 2026-12-25 22:39:01 engine pid=21976 ===
+22:39:01 [INFO] engine bootstrap (version 3.3.2, pid 21976)
+22:39:01 [INFO] singleton mutex acquired: Local\DroidExtend.Engine.S-1-5-21-813949824-561951594-999766528-1001.real10.Mutex
+
+=== 2026-12-25 22:39:01 engine pid=21976 ===
+22:39:01 [WARN] [engine] settings warning (document): settings document without schema_version (or with version 0) was migrated to schema v1 in memory
+22:39:01 [WARN] [engine] settings warning (pointer_default): legacy pointer_default migration: draw_mouse was forced to true and pointer_default was set to true
+22:39:01 [INFO] [engine] engine services ready (pid 21976, version 3.3.2, started_at_ms 1798209541841); data dir D:\dx_bench_runs\real10\run\data
+
+=== 2026-12-25 22:39:01 gui ===
+22:39:01 DroidExtend v3.3.2 启动
+22:39:01 检测到其它副本的开机自动启动项（"D:\DroidExtend\DroidExtend.exe" gui --minimized --stream），已保留未改动。
+22:39:01 [INFO] [engine] ui backend attached; ui exe D:\dx_bench_runs\real10\run\dx-app-3.3.2.exe
+22:39:01 [INFO] [engine] engine ipc server listening on \\.\pipe\DroidExtend.Engine.S-1-5-21-813949824-561951594-999766528-1001.real10
+22:39:01 [INFO] [engine] session watcher started (WM_ENDSESSION / power events)
+22:39:01 [INFO] [engine] engine ready (version 3.3.2, pid 21976)
+22:39:01 [info] 已连接引擎 v3.3.2 (pid 21976)，协议 1.0
+22:39:02 [debug] dx-shell stage 7 starting
+22:39:02 [debug] window created hwnd=0x30830 dark=true dwm20=0 dwm19=0
+22:39:02 [debug] webview built
+22:39:02 [debug] tray icon ready
+22:39:02 [debug] autoStream forwarded to the Engine
+22:39:02 开机自动投屏：开始等手机（最多等 30 秒）。
+22:39:02 开机自动投屏：手机到了（24091RPADC  [device]  d1de99c4），开始投屏。
+22:39:02 连接手机…
+22:39:02 准备拓展屏…
+22:39:02 镜像模式：采集 \\.\DISPLAY1 (NVIDIA GeForce RTX 5070 Laptop GPU) 2560x1600
+22:39:02 镜像模式：按被镜像显示器原始分辨率 2560x1600 输出，平板自适应显示
+22:39:02 准备手机端 App…
+22:39:02 adb reverse tcp:27183 -> tcp:27183  (rc=0)
+22:39:03 adb reverse tcp:27184 -> tcp:27184  (rc=0)
+22:39:03 找不到随程序附带的 APK（DroidExtend.apk），这次不改手机端
+22:39:03 已停止手机端 App (rc=0)
+22:39:03 已启动手机端 App (rc=0)
+22:39:03 启动编码…
+22:39:03 监听 127.0.0.1:27183，等待手机连接…
+22:39:03 触摸通道监听 127.0.0.1:27184
+22:39:03 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）
+22:39:03 === 投屏已开始：mirror 2560x1600@60 \\.\DISPLAY1 ===
+22:39:03 触摸通道已停止
+22:39:03 会话已停止
+22:39:03 已停止：虚拟屏从桌面摘下，驱动保持就绪
+22:39:05 正在测量 d1de99c4 的 USB 链路（约 6 秒）…
+22:39:14 链路实测: 21.85 MB/s = 174.8 Mbps（手机收到 175.1 MB / 8.0s）
+22:39:14 链路 174.8 Mbps（USB 2.0 高速）→ 建议码率上限不超过 131 Mbps
+22:39:14 —— 连接诊断 ——
+22:39:16 —— 连接诊断 ——
+22:39:16   adb 1.0.41
+22:39:16   手机：24091RPADC  [device]  d1de99c4
+22:39:16     Xiaomi 24091RPADC · Android 17 (API 37)
+22:39:16   端口 27183：空闲
+22:39:16   端口 27184：空闲
+22:39:16 —— 诊断结束 ——
+22:39:16 —— 诊断结束 ——
+22:39:16 —— 光标绘制检测 ——
+22:39:16   正在读取这台机器上的系统光标（不会换掉你正在用的光标）…
+22:39:16   光标绘制报告已生成：D:\dx_bench_runs\real10\run\data\diagnostics\cursor-report-20261225-223916.zip
+22:39:16   把这个 zip 发给开发者，就能看出光标为什么显示异常。
+22:39:16 —— 检测结束 ——
+22:39:16 连接手机…
+22:39:17 准备拓展屏…
+22:39:17 镜像模式：采集 \\.\DISPLAY1 (NVIDIA GeForce RTX 5070 Laptop GPU) 2560x1600
+22:39:17 镜像模式：按被镜像显示器原始分辨率 2560x1600 输出，平板自适应显示
+22:39:17 准备手机端 App…
+22:39:17 adb reverse tcp:27183 -> tcp:27183  (rc=0)
+22:39:17 adb reverse tcp:27184 -> tcp:27184  (rc=0)
+22:39:17 找不到随程序附带的 APK（DroidExtend.apk），这次不改手机端
+22:39:19 已停止手机端 App (rc=0)
+22:39:19 已启动手机端 App (rc=0)
+22:39:19 启动编码…
+22:39:19 监听 127.0.0.1:27183，等待手机连接…
+22:39:19 触摸通道监听 127.0.0.1:27184
+22:39:19 触摸控制已开启（点按/拖动/双指滚动/双指轻点=右键）
+22:39:19 === 投屏已开始：mirror 2560x1600@60 \\.\DISPLAY1 ===
+22:39:20 触摸通道已连接: 127.0.0.1:50008
+22:39:20 手机面板刷新率 120Hz
+22:39:20 手机已连接: 127.0.0.1:50009
+22:39:20 已发送握手 2560x1600@60  NVENC VBR Q20 · 40Mbps
+22:39:20 手机方向: 横屏
+22:39:20 手机重新连上了，画面继续
+22:39:20   原生采集输出: 显卡0 "NVIDIA GeForce RTX 5070 Laptop GPU" #0=2560x1600@0,0
+22:39:21   native 采集已开始 2560x1600@60
+22:39:21 编码器 h264_nvenc / 采集 native
+22:39:21 采集显卡: NVIDIA GeForce RTX 5070 Laptop GPU
+22:39:21 触摸通道已断开
+22:39:21 触摸通道已停止
+22:39:21   native 采集已停止: 帧 4，字节 241887，dropped 0
+22:39:21 会话已停止
+22:39:21 已停止：虚拟屏从桌面摘下，驱动保持就绪
+22:39:21 [debug] shutdown requested: Quit
+22:39:21 [INFO] [engine] ui requested application shutdown (Quit)
+22:39:21 已撤掉 adb 端口转发并关掉 adb 服务。
+22:39:21 收尾完成，退出。
+22:39:21 [INFO] [engine] ui shutdown completed
+22:39:21 [INFO] [engine] engine stopped
+22:39:22 [INFO] [engine] engine process exiting (pid 21976, version 3.3.2, uptime_ms 20275, exit_reason: ui shutdown completed)

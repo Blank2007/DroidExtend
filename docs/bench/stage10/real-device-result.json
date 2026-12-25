@@ -1,0 +1,472 @@
+{
+    "timestamp":  "2026-12-25T22:39:00",
+    "scenario":  "real-device",
+    "steps":  {
+                  "preflight":  {
+                                    "elevated":  false,
+                                    "repo_head":  "8a321c4 docs(stage210): 鏈€缁堥獙鏀朵笌浜や粯鎶ュ憡",
+                                    "adb":  "List of devices attached\r\nd1de99c4               device product:muyu model:24091RPADC device:muyu transport_id:1"
+                                },
+                  "initial_stream":  {
+                                         "log_started_line":  "22:39:03 === 投屏已开始：mirror 2560x1600@60 \\\\.\\DISPLAY1 ===",
+                                         "engine_block":  {
+                                                              "detail":  "",
+                                                              "state":  "connected"
+                                                          },
+                                         "streaming":  true,
+                                         "lifecycle":  "ready",
+                                         "metrics":  {
+                                                         "cap":  "0",
+                                                         "lat":  "-",
+                                                         "phone":  "-",
+                                                         "send":  "0.0"
+                                                     },
+                                         "display":  "\\\\.\\DISPLAY1",
+                                         "mouse":  null,
+                                         "dot":  "idle",
+                                         "gpu":  "",
+                                         "engine_pid":  21976,
+                                         "stat":  "streaming",
+                                         "ui_pid":  19036,
+                                         "summary":  "h264_nvenc · VBR · 镜像 2560x1600@60",
+                                         "device":  "24091RPADC  ·  d1de99c4",
+                                         "engine_version":  "3.3.2",
+                                         "form":  {
+                                                      "announceNotify":  true,
+                                                      "autoStream":  true,
+                                                      "autoStreamWait":  30,
+                                                      "autostart":  false,
+                                                      "backend":  "auto",
+                                                      "backendList":  [
+                                                                          {
+                                                                              "en":  "Auto",
+                                                                              "v":  "auto",
+                                                                              "zh":  "自动"
+                                                                          },
+                                                                          {
+                                                                              "en":  "Native",
+                                                                              "v":  "native",
+                                                                              "zh":  "原生采集"
+                                                                          },
+                                                                          {
+                                                                              "en":  "ffmpeg",
+                                                                              "v":  "ffmpeg",
+                                                                              "zh":  "ffmpeg"
+                                                                          }
+                                                                      ],
+                                                      "bitrate":  40,
+                                                      "bitrateList":  [
+                                                                          "4",
+                                                                          "6",
+                                                                          "8",
+                                                                          "10",
+                                                                          "12",
+                                                                          "16",
+                                                                          "20",
+                                                                          "25",
+                                                                          "30",
+                                                                          "40",
+                                                                          "50",
+                                                                          "80",
+                                                                          "120"
+                                                                      ],
+                                                      "captureGpu":  "",
+                                                      "checkAnnouncements":  false,
+                                                      "checkPrerelease":  false,
+                                                      "checkUpdates":  false,
+                                                      "closeAction":  "quit",
+                                                      "custom":  true,
+                                                      "drawMouse":  true,
+                                                      "encList":  [
+                                                                      {
+                                                                          "label":  "NVIDIA NVENC · H.264",
+                                                                          "v":  "h264_nvenc"
+                                                                      },
+                                                                      {
+                                                                          "label":  "NVIDIA NVENC · HEVC",
+                                                                          "v":  "hevc_nvenc"
+                                                                      },
+                                                                      {
+                                                                          "label":  "NVIDIA NVENC · AV1",
+                                                                          "v":  "av1_nvenc"
+                                                                      },
+                                                                      {
+                                                                          "label":  "AMD AMF · H.264",
+                                                                          "v":  "h264_amf"
+                                                                      },
+                                                                      {
+                                                                          "label":  "AMD AMF · HEVC",
+                                                                          "v":  "hevc_amf"
+                                                                      },
+                                                                      {
+                                                                          "label":  "AMD AMF · AV1",
+                                                                          "v":  "av1_amf"
+                                                                      },
+                                                                      {
+                                                                          "label":  "Intel QSV · H.264",
+                                                                          "v":  "h264_qsv"
+                                                                      },
+                                                                      {
+                                                                          "label":  "Intel QSV · HEVC",
+                                                                          "v":  "hevc_qsv"
+                                                                      },
+                                                                      {
+                                                                          "label":  "Intel QSV · AV1",
+                                                                          "v":  "av1_qsv"
+                                                                      },
+                                                                      {
+                                                                          "label":  "CPU x264（兼容性最好）",
+                                                                          "v":  "libx264"
+                                                                      },
+                                                                      {
+                                                                          "label":  "CPU x265",
+                                                                          "v":  "libx265"
+                                                                      },
+                                                                      {
+                                                                          "label":  "CPU SVT-AV1",
+                                                                          "v":  "libsvtav1"
+                                                                      }
+                                                                  ],
+                                                      "encoder":  "h264_nvenc",
+                                                      "fps":  60,
+                                                      "fpsList":  [
+                                                                      "24",
+                                                                      "30",
+                                                                      "40",
+                                                                      "48",
+                                                                      "50",
+                                                                      "60",
+                                                                      "75",
+                                                                      "90",
+                                                                      "120",
+                                                                      "144"
+                                                                  ],
+                                                      "gpuList":  [
+                                                                      {
+                                                                          "label":  "自动（推荐）",
+                                                                          "v":  ""
+                                                                      }
+                                                                  ],
+                                                      "h":  1080,
+                                                      "hz":  60,
+                                                      "hzList":  [
+                                                                     "30",
+                                                                     "60",
+                                                                     "75",
+                                                                     "90",
+                                                                     "120",
+                                                                     "144",
+                                                                     "165",
+                                                                     "240"
+                                                                 ],
+                                                      "language":  "auto",
+                                                      "logVerbose":  false,
+                                                      "matchPhone":  false,
+                                                      "mode":  "mirror",
+                                                      "notify":  {
+                                                                     "apk":  true,
+                                                                     "driver":  true,
+                                                                     "fail":  true,
+                                                                     "manual":  false,
+                                                                     "master":  true,
+                                                                     "misc":  true,
+                                                                     "stream":  true,
+                                                                     "update":  true
+                                                                 },
+                                                      "posX":  0,
+                                                      "posY":  0,
+                                                      "position":  "right",
+                                                      "positionList":  [
+                                                                           {
+                                                                               "en":  "Right",
+                                                                               "v":  "right",
+                                                                               "zh":  "右侧"
+                                                                           },
+                                                                           {
+                                                                               "en":  "Left",
+                                                                               "v":  "left",
+                                                                               "zh":  "左侧"
+                                                                           },
+                                                                           {
+                                                                               "en":  "Custom",
+                                                                               "v":  "custom",
+                                                                               "zh":  "自定义"
+                                                                           }
+                                                                       ],
+                                                      "preset":  "p4",
+                                                      "presetList":  [
+                                                                         "p1",
+                                                                         "p2",
+                                                                         "p3",
+                                                                         "p4",
+                                                                         "p5",
+                                                                         "p6",
+                                                                         "p7"
+                                                                     ],
+                                                      "quality":  20,
+                                                      "qualityList":  [
+                                                                          "14",
+                                                                          "16",
+                                                                          "17",
+                                                                          "18",
+                                                                          "20",
+                                                                          "22",
+                                                                          "23",
+                                                                          "24",
+                                                                          "26",
+                                                                          "28",
+                                                                          "32",
+                                                                          "36"
+                                                                      ],
+                                                      "rc":  "vbr",
+                                                      "rcList":  [
+                                                                     {
+                                                                         "en":  "VBR",
+                                                                         "v":  "vbr",
+                                                                         "zh":  "VBR 平均码率"
+                                                                     },
+                                                                     {
+                                                                         "en":  "CBR",
+                                                                         "v":  "cbr",
+                                                                         "zh":  "CBR 固定码率"
+                                                                     }
+                                                                 ],
+                                                      "reinstallApk":  false,
+                                                      "res":  "1920x1080",
+                                                      "resCustom":  "自定义",
+                                                      "resList":  [
+                                                                      "1280x720",
+                                                                      "1600x720",
+                                                                      "1600x900",
+                                                                      "1920x864",
+                                                                      "1920x1080",
+                                                                      "1920x1200",
+                                                                      "2000x1200",
+                                                                      "2160x1080",
+                                                                      "2280x1080",
+                                                                      "2340x1080",
+                                                                      "2400x1080",
+                                                                      "2412x1080",
+                                                                      "2560x1440",
+                                                                      "2560x1600",
+                                                                      "2700x1224",
+                                                                      "2712x1220",
+                                                                      "2800x1260",
+                                                                      "3040x1440",
+                                                                      "3120x1440",
+                                                                      "3200x1440",
+                                                                      "3200x2136",
+                                                                      "3840x2160",
+                                                                      "自定义"
+                                                                  ],
+                                                      "theme":  "auto",
+                                                      "touch":  true,
+                                                      "vddOffMode":  "deep",
+                                                      "vddOffModeList":  [
+                                                                             {
+                                                                                 "en":  "Turn the device itself off",
+                                                                                 "v":  "deep",
+                                                                                 "zh":  "开机时连设备一起关掉"
+                                                                             },
+                                                                             {
+                                                                                 "en":  "Keep the device, just keep it off the desktop",
+                                                                                 "v":  "desk",
+                                                                                 "zh":  "设备留着，但不放到桌面上"
+                                                                             }
+                                                                         ],
+                                                      "w":  1920
+                                                  },
+                                         "stream_ms":  3133,
+                                         "session_running":  true
+                                     },
+                  "stop":  {
+                               "session_running":  false,
+                               "act":  {
+                                           "data":  {
+                                                        "type":  "ui",
+                                                        "value":  {
+                                                                      "close_action":  "quit",
+                                                                      "dark":  true,
+                                                                      "quit":  false,
+                                                                      "result":  true,
+                                                                      "theme_changed":  false
+                                                                  }
+                                                    }
+                                       },
+                               "stat":  "stopped",
+                               "stop_ms":  272,
+                               "streaming":  false,
+                               "dot":  "idle"
+                           },
+                  "linkspeed":  {
+                                    "lines":  [
+                                                  "22:39:05 正在测量 d1de99c4 的 USB 链路（约 6 秒）…",
+                                                  "22:39:14 链路实测: 21.85 MB/s = 174.8 Mbps（手机收到 175.1 MB / 8.0s）",
+                                                  "22:39:14 链路 174.8 Mbps（USB 2.0 高速）→ 建议码率上限不超过 131 Mbps"
+                                              ],
+                                    "settings_after":  {
+                                                           "revision":  1,
+                                                           "type":  "settings",
+                                                           "values":  {
+                                                                          "animations":  true,
+                                                                          "announce_notify":  true,
+                                                                          "auto_extra":  "",
+                                                                          "auto_stream":  true,
+                                                                          "auto_stream_wait":  30,
+                                                                          "autostart":  false,
+                                                                          "backend":  "auto",
+                                                                          "bitrate_mbps":  40,
+                                                                          "capture_gpu":  "",
+                                                                          "check_announcements":  false,
+                                                                          "check_prerelease":  false,
+                                                                          "check_updates":  false,
+                                                                          "close_action":  "quit",
+                                                                          "custom_res":  "1",
+                                                                          "delete_installer":  true,
+                                                                          "draw_mouse":  true,
+                                                                          "encoder":  "h264_nvenc",
+                                                                          "fps":  60,
+                                                                          "height":  1080,
+                                                                          "hz":  60,
+                                                                          "install_apk":  true,
+                                                                          "language":  "auto",
+                                                                          "log_verbose":  false,
+                                                                          "match_phone":  false,
+                                                                          "mode":  "mirror",
+                                                                          "notify":  true,
+                                                                          "notify_apk":  true,
+                                                                          "notify_driver":  true,
+                                                                          "notify_fail":  true,
+                                                                          "notify_manual":  false,
+                                                                          "notify_misc":  true,
+                                                                          "notify_stream":  true,
+                                                                          "notify_update":  true,
+                                                                          "pointer_default":  true,
+                                                                          "pos_x":  0,
+                                                                          "pos_y":  0,
+                                                                          "position":  "right",
+                                                                          "preset":  "p4",
+                                                                          "privacy_accepted":  "1",
+                                                                          "quality":  20,
+                                                                          "rate_control":  "vbr",
+                                                                          "reinstall_apk":  false,
+                                                                          "schema_version":  1,
+                                                                          "theme":  "auto",
+                                                                          "touch":  true,
+                                                                          "tray_on_close":  true,
+                                                                          "update_dir":  "",
+                                                                          "update_offered":  "",
+                                                                          "vdd_off_mode":  "deep",
+                                                                          "width":  1920,
+                                                                          "window":  ""
+                                                                      }
+                                                       },
+                                    "act":  {
+                                                "data":  {
+                                                             "type":  "ui",
+                                                             "value":  {
+                                                                           "close_action":  "quit",
+                                                                           "dark":  true,
+                                                                           "quit":  false,
+                                                                           "result":  true,
+                                                                           "theme_changed":  false
+                                                                       }
+                                                         }
+                                            },
+                                    "elapsed_ms":  10262
+                                },
+                  "diagnose":  {
+                                   "lines":  [
+                                                 "22:39:14 —— 连接诊断 ——",
+                                                 "22:39:16 —— 连接诊断 ——",
+                                                 "22:39:16   adb 1.0.41",
+                                                 "22:39:16   手机：24091RPADC  [device]  d1de99c4",
+                                                 "22:39:16     Xiaomi 24091RPADC · Android 17 (API 37)",
+                                                 "22:39:16   端口 27183：空闲",
+                                                 "22:39:16   端口 27184：空闲",
+                                                 "22:39:16 —— 诊断结束 ——",
+                                                 "22:39:16 —— 诊断结束 ——"
+                                             ],
+                                   "act":  {
+                                               "data":  {
+                                                            "type":  "ui",
+                                                            "value":  {
+                                                                          "close_action":  "quit",
+                                                                          "dark":  true,
+                                                                          "quit":  false,
+                                                                          "result":  true,
+                                                                          "theme_changed":  false
+                                                                      }
+                                                        }
+                                           },
+                                   "elapsed_ms":  2306
+                               },
+                  "cursor_check":  {
+                                       "reports":  [
+                                                       {
+                                                           "FullName":  "D:\\dx_bench_runs\\real10\\run\\data\\diagnostics\\cursor-report-20261225-223916.zip",
+                                                           "Length":  155706,
+                                                           "LastWriteTime":  "\/Date(1798209556702)\/"
+                                                       }
+                                                   ],
+                                       "lines":  [
+                                                     "22:39:16 —— 光标绘制检测 ——",
+                                                     "22:39:16   正在读取这台机器上的系统光标（不会换掉你正在用的光标）…",
+                                                     "22:39:16   光标绘制报告已生成：D:\\dx_bench_runs\\real10\\run\\data\\diagnostics\\cursor-report-20261225-223916.zip",
+                                                     "22:39:16   把这个 zip 发给开发者，就能看出光标为什么显示异常。",
+                                                     "22:39:16 —— 检测结束 ——"
+                                                 ],
+                                       "act":  {
+                                                   "data":  {
+                                                                "type":  "ui",
+                                                                "value":  {
+                                                                              "close_action":  "quit",
+                                                                              "dark":  true,
+                                                                              "quit":  false,
+                                                                              "result":  true,
+                                                                              "theme_changed":  false
+                                                                          }
+                                                            }
+                                               },
+                                       "elapsed_ms":  255
+                                   },
+                  "restart_stream":  {
+                                         "session_running":  true,
+                                         "device":  "24091RPADC  ·  d1de99c4",
+                                         "log_started":  [
+                                                             "22:39:19 === 投屏已开始：mirror 2560x1600@60 \\\\.\\DISPLAY1 ==="
+                                                         ],
+                                         "act":  {
+                                                     "data":  {
+                                                                  "type":  "ui",
+                                                                  "value":  {
+                                                                                "close_action":  "quit",
+                                                                                "dark":  true,
+                                                                                "quit":  false,
+                                                                                "result":  true,
+                                                                                "theme_changed":  false
+                                                                            }
+                                                              }
+                                                 },
+                                         "streaming":  true,
+                                         "metrics":  {
+                                                         "cap":  "0",
+                                                         "lat":  "-",
+                                                         "phone":  "-",
+                                                         "send":  "0.0"
+                                                     },
+                                         "restart_ms":  4307
+                                     },
+                  "quit":  {
+                               "close_requested":  true,
+                               "quit_ms":  786,
+                               "engine_exited":  true,
+                               "ui_exited":  true
+                           }
+              },
+    "ok":  true,
+    "failure":  null,
+    "alive_after":  [
+
+                    ]
+}
