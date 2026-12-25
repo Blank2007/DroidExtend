@@ -7314,7 +7314,8 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 ### 95.3 Release
 
 - Release notes `dist/notes-3.4.0.release.md` (Chinese + English; explains the two-exe usage: `dx-app-3.4.0.exe` needs `DroidExtend.Engine.exe` next to it or `DX_ENGINE_EXE`); 4 assets: Setup, APK, `dx-app-3.4.0.exe`, `dx-engine-3.4.0.exe`.
-- Release command: `cargo xtask release 3.4.0 --branch main --notes dist\notes-3.4.0.release.md --asset dist\dx-app-3.4.0.exe --asset dist\dx-engine-3.4.0.exe` (stable, no `--prerelease`). Release result: see the repository Releases page.
+- Release command: `cargo xtask release 3.4.0 --branch main --notes dist\notes-3.4.0.release.md --asset dist\dx-app-3.4.0.exe --asset dist\dx-engine-3.4.0.exe` (stable, no `--prerelease`).
+- Result: commit `9e0fdba`, tag `v3.4.0`, <https://github.com/Blank2007/DroidExtend/releases/tag/v3.4.0>; `prerelease=false`, `draft=false`, `releases/latest` points at `v3.4.0`; the API digests of the 4 assets match the local SHA256 values, the body ends with the `### 校验` table appended by xtask, and both `CI` and `Rust CI` (9e0fdba) succeeded after the push.
 
 ---
 
