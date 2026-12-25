@@ -468,10 +468,10 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
 .wmsg { font-size: 11px; line-height: 1.55; }
 .wmsg.hint { color: var(--faint); }
 .wmsg.err { color: var(--err); }
-.wmanual { display: flex; gap: 6px; padding: 6px 6px 2px; }
-.wmanual .wip { flex: 1; height: 28px; min-width: 0; }
-.wmanual .btn + .btn { margin-left: 0; }
 .wfoot { display: flex; align-items: center; gap: 8px; padding: 6px 6px 2px; margin-top: 2px;
   border-top: 1px solid var(--line); }
+.wfoot .wlocal { font-size: 11.5px; color: var(--dim); flex: none; }
+.wfoot .waddr { font-size: 11.5px; color: var(--fg); font-family: Consolas, monospace;
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wfoot .lact { font-size: 11.5px; }
-.wfoot .wproto { margin-left: auto; font-size: 10.5px; color: var(--faint); flex: none; }
+.wproto { padding: 2px 6px 4px; font-size: 10.5px; color: var(--faint); }

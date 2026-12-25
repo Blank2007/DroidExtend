@@ -464,15 +464,17 @@ const DEVICE_PREVIEW = {
     { id: "wifi:192.168.1.52", name: "OPPO Find X8", ip: "192.168.1.52", meta: "192.168.1.52 · Wi-Fi", state: "offline", paired: false, online: false, connected: false },
   ],
 };
+/* Address this computer would advertise for the phone's manual fallback; the
+   real value comes from dx-lan once the backend exists. */
+const WIFI_PREVIEW_HOST = "192.168.1.10:27185";
 /* Wireless prototype state (front-end only): the wireless device list, the
-   inline pairing box and the manual-IP box live here so every interaction can
-   be reviewed before the Engine side exists. */
+   inline pairing box live here so every interaction can be reviewed before the
+   Engine side exists. */
 function wifiPreviewState() {
   return {
     devices: DEVICE_PREVIEW.wifi.map((d) => Object.assign({}, d)),
     scanning: false, scanNote: "",
     pairId: null, pairCode: "", pairErr: "",
-    manualOpen: false, manualIp: "", manualErr: "",
   };
 }
 function deviceList(link) {
@@ -605,7 +607,6 @@ function renderWifiPop(pop, anchor) {
       pair.onclick = (e) => {
         e.stopPropagation();
         st.pairId = d.id; st.pairCode = ""; st.pairErr = "";
-        st.manualOpen = false; st.manualErr = "";
         renderWifiPop(pop, anchor);
       };
       acts.appendChild(pair);
@@ -656,34 +657,21 @@ function renderWifiPop(pop, anchor) {
   }
   pop.appendChild(list);
 
-  if (st.manualOpen) {
-    const box = el("div", "wmanual");
-    const ip = el("input", "inp wip");
-    ip.placeholder = "电脑 IP，如 192.168.1.10"; ip.value = st.manualIp;
-    ip.spellcheck = false;
-    ip.oninput = () => { st.manualIp = ip.value; };
-    ip.onkeydown = (e) => {
-      if (e.key === "Enter") { e.preventDefault(); wifiManualConnect(st, pop, anchor); }
-    };
-    box.appendChild(ip);
-    const go = el("button", "btn primary sm", "连接");
-    go.onclick = (e) => { e.stopPropagation(); wifiManualConnect(st, pop, anchor); };
-    box.appendChild(go);
-    pop.appendChild(box);
-    if (st.manualErr) pop.appendChild(el("div", "wmsg err", st.manualErr));
-    setTimeout(() => ip.focus(), 0);
-  }
-
+  // The computer already knows its own address: show it for the phone's manual
+  // fallback (Tailscale or a network that blocks broadcast) instead of asking
+  // the user to type it here.
   const foot = el("div", "wfoot");
-  const man = el("button", "lact", st.manualOpen ? "收起手动输入" : "手动输入 IP…");
-  man.onclick = (e) => {
+  foot.appendChild(el("span", "wlocal", "本机地址"));
+  foot.appendChild(el("span", "waddr", WIFI_PREVIEW_HOST));
+  const cp = el("button", "lact", "复制");
+  cp.onclick = (e) => {
     e.stopPropagation();
-    st.manualOpen = !st.manualOpen; st.manualErr = "";
-    renderWifiPop(pop, anchor);
+    wifiCopy(WIFI_PREVIEW_HOST);
   };
-  foot.appendChild(man);
-  foot.appendChild(el("span", "wproto", "原型演示：无线功能尚未接入"));
+  foot.appendChild(cp);
   pop.appendChild(foot);
+  pop.appendChild(el("div", "wproto",
+    "手机跨网（如 Tailscale）时在「无线连接」页输入此地址；原型演示：无线功能尚未接入"));
 
   pop.classList.remove("hidden");
   const r = anchor.getBoundingClientRect();
@@ -741,17 +729,14 @@ function wifiPairSubmit(d, st, pop, anchor) {
   renderMain(S.snap);
   renderWifiPop(pop, anchor);
 }
-function wifiManualConnect(st, pop, anchor) {
-  const v = (st.manualIp || "").trim();
-  if (!/^(\d{1,3}\.){3}\d{1,3}(:\d{1,5})?$/.test(v)) {
-    st.manualErr = "请输入正确的 IP，例如 192.168.1.10。";
-    renderWifiPop(pop, anchor);
+function wifiCopy(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => wifiToast("已复制本机地址：" + text),
+      () => wifiToast("已复制本机地址：" + text));
     return;
   }
-  st.manualErr = "";
-  st.manualOpen = false;
-  wifiToast("已向 " + v + " 发送连接请求");
-  renderWifiPop(pop, anchor);
+  wifiToast("已复制本机地址：" + text);
 }
 function bindLinkSwitch() {
   const seg = $("#segLink");

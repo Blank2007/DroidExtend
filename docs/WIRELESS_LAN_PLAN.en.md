@@ -40,8 +40,8 @@ Phone app (new "Wireless connection" page)         PC Engine
 
 - Default UDP port 27185 (configurable, see §6). While the phone's "Wireless connection" page is open, the app sends an announce packet (JSON) to `255.255.255.255:<discovery port>` and the subnet broadcast address every 1.5 s, carrying the device name, app version, discovery port and whether it accepts pairing.
 - The PC Engine listens on `0.0.0.0:<discovery port>`, records the source IP + packet and caches it for 5 s TTL; devices are deduplicated by source IP.
-- Multiple NICs (Wi-Fi / Ethernet / virtual / Tailscale): the NIC of the received source IP wins; networks where broadcasts do not travel (Tailscale) use "Enter IP manually" in the drop-down.
-- No mDNS dependency (the Rust standard library `UdpSocket` is enough). If a router's client isolation blocks broadcasts, fall back to manual IP and suggest a hotspot or Tailscale.
+- Multiple NICs (Wi-Fi / Ethernet / virtual / Tailscale): the NIC of the received source IP wins; networks where broadcasts do not travel (Tailscale) enter the PC address on the phone's Wireless connection page (the PC drop-down shows the local address, copyable).
+- No mDNS dependency (the Rust standard library `UdpSocket` is enough). If a router's client isolation blocks broadcasts, fall back to entering the PC address on the phone (the PC drop-down shows the local address) and suggest a hotspot or Tailscale.
 
 ## 3. Pairing
 
@@ -66,7 +66,7 @@ Phone app (new "Wireless connection" page)         PC Engine
   - each row: icon, device name, IP, state tag (Unpaired / Paired / Online / Offline), action buttons (Pair / Connect / Disconnect, plus Forget for paired devices);
   - tapping Pair expands an inline 6-digit code input + Cancel / Pair + the hint "See the 6-digit code on the phone's DroidExtend → Wireless connection page";
   - inline red errors: wrong code / expired / no response;
-  - bottom: "Enter IP manually..." and Refresh; empty state reminds the user to use the same Wi-Fi and open DroidExtend → Wireless connection on the phone.
+  - bottom: shows this computer's own address (LAN/Tailscale IP + discovery port, copyable) for the phone's manual fallback when broadcast does not work; the PC never asks the user to type its own IP. Empty state reminds the user to use the same Wi-Fi and open DroidExtend → Wireless connection on the phone.
 - Status-bar dot (green when the Engine link is connected, red otherwise), the Wired/Wireless switch and the device-code display stay as they are.
 
 ## 6. Custom ports (advanced option)
@@ -127,11 +127,11 @@ Phone app (new "Wireless connection" page)         PC Engine
 
 | Risk | Mitigation |
 | --- | --- |
-| Router client isolation / blocked broadcasts | "Enter IP manually" in the drop-down; suggest hotspot or Tailscale |
+| Router client isolation / blocked broadcasts | Enter the PC address on the phone's Wireless connection page (the PC drop-down shows the local address); suggest hotspot or Tailscale |
 | Windows firewall | Installer inbound rules (TCP video/touch, UDP discovery, private profile) + first-run hint; diagnostics check |
 | Phone battery optimisation kills the app | Foreground service + keep-awake (extend the existing KeepAlive mechanism) |
 | Other LAN users connecting/sniffing | Time-limited pairing code + HMAC challenge-response + token auth + failure rate limit |
-| Wrong NIC/IP selected | Use the broadcast source IP; manual IP fallback |
+| Wrong NIC/IP selected | Use the broadcast source IP; manual IP fallback on the phone |
 | Port in use / conflicts | Settings validation + diagnostics showing the occupying process; custom ports |
 | GitHub unreachable / download fails | Update check fails silently; download failure is retryable and never blocks casting |
 | System install permission denied | Guide to "Install unknown apps"; fall back to opening the GitHub Release in a browser |
@@ -144,4 +144,5 @@ Phone app (new "Wireless connection" page)         PC Engine
 - Ports: defaults unchanged; Settings → Devices gains an "Advanced: listening ports" custom option.
 - Update check: in-app download and install; installer deleted after the update.
 - UI first (Phase 1), backend after review; the user downloads the APK from GitHub.
+- The PC never asks for its own IP: on the same LAN discovery supplies the address automatically; the PC drop-down only displays the local address (copyable) for the phone's cross-network fallback, and manual IP input lives solely on the phone's Wireless connection page.
 - Everything else as recommended: UDP broadcast discovery (no new deps); default ports 27183/27184/27185; wireless "Start casting" starts listeners and waits for the phone; protocol stays 1.0 + capability bits.
