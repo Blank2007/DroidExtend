@@ -66,6 +66,7 @@
             android:name="com.droidextend.CastPanelActivity"
             android:exported="true"
             android:label="@string/panel_title"
+            android:theme="@style/Theme.DroidExtend.Panel"
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
     </application>

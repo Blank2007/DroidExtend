@@ -202,7 +202,12 @@ async function pump() {
 }
 
 /* ------------------------------------------------------------------ popups */
-function closePop() { $("#pop").classList.add("hidden"); S.pop = null; }
+/* The device-code chevron flips while its list is the one on screen. */
+function syncDevChevron() {
+  const c = $("#devChev");
+  if (c) c.classList.toggle("open", !!S.pop && S.pop.id === "devPick");
+}
+function closePop() { $("#pop").classList.add("hidden"); S.pop = null; syncDevChevron(); }
 function openPop(anchor, items, onPick) {
   const pop = $("#pop");
   pop.className = "pop";
@@ -220,6 +225,7 @@ function openPop(anchor, items, onPick) {
   pop.style.top = Math.round(r.bottom + 4) + "px";
   pop.style.minWidth = Math.round(r.width) + "px";
   S.pop = anchor;
+  syncDevChevron();
 }
 const LISTS = {
   res: (f) => f.resList, hz: (f) => f.hzList, fps: (f) => f.fpsList,
@@ -549,6 +555,7 @@ function openDevicePop(anchor) {
   pop.style.top = Math.round(r.bottom + 4) + "px";
   pop.style.minWidth = Math.max(Math.round(r.width), 320) + "px";
   S.pop = anchor;
+  syncDevChevron();
 }
 
 /* ------------------------------------------------- wireless device popup */
@@ -679,6 +686,7 @@ function renderWifiPop(pop, anchor) {
   pop.style.top = Math.round(r.bottom + 4) + "px";
   pop.style.minWidth = "440px";
   S.pop = anchor;
+  syncDevChevron();
 }
 function wifiPairBox(d, st, pop, anchor) {
   const box = el("div", "wpair");
@@ -752,11 +760,11 @@ function bindLinkSwitch() {
     closePop();
     renderMain(S.snap);
   });
-  const dev = $("#dev");
-  dev.addEventListener("mousedown", (e) => {
+  const pick = $("#devPick");
+  pick.addEventListener("mousedown", (e) => {
     e.stopPropagation();
-    if (S.pop === dev) { closePop(); return; }
-    openDevicePop(dev);
+    if (S.pop === pick) { closePop(); return; }
+    openDevicePop(pick);
   });
 }
 function renderDevice(box, f) {

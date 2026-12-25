@@ -66,7 +66,9 @@ button:focus-visible { outline: 1px solid var(--line2); outline-offset: 1px; }
 .wbtn .ico { width: 12px; height: 12px; display: block; fill: none;
   stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; }
 .wbtn.close .ico { stroke-width: 1.15; }
-#btnMenu .ico { stroke-width: 1.25; }
+/* The settings gear follows the DSH settings-outline glyph: a 16px outline
+   drawn with a hairline stroke, so it stays crisp in the title bar. */
+#btnMenu .ico { width: 16px; height: 16px; stroke-width: 1; stroke-linecap: butt; }
 /* Chrome's own tooltip is a light grey rectangle from another decade;
    draw the hint instead, half a second after the pointer settles. */
 .wbtn { position: relative; }
@@ -415,11 +417,25 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
 .seg.sm[data-link="wifi"] .thumb { transform: translateX(54px); }
 .seg.sm button { width: 52px; height: 24px; border-radius: 6px; font-size: 12px; }
 .status .seg.sm { margin-left: 2px; }
-.dev { cursor: pointer; }
-.dev:hover { color: var(--fg); }
-.dev:not(:empty)::after {
-  content: "▾"; margin-left: 5px; font-size: 9px; color: var(--faint); vertical-align: 1px;
+/* The device code is a quiet text button whose expand mark is the same
+   outline chevron the DSH background-task rows use: 14px, hairline, tertiary
+   colour, flipped once the list is down.  No text glyph, no box. */
+.devpick {
+  display: inline-flex; align-items: center; gap: 3px; flex: none;
+  height: 26px; padding: 0 4px 0 3px; margin-left: -3px;
+  border: 0; border-radius: 7px; background: none; color: var(--dim);
+  font: inherit; font-size: 12.5px; line-height: 1; cursor: pointer;
 }
+.devpick:hover { color: var(--fg); background: var(--hover); }
+.devpick .dev { pointer-events: none; }
+.devpick .chev {
+  width: 14px; height: 14px; flex: none; display: block; color: var(--faint);
+  fill: none; stroke: currentColor; stroke-width: 1.15;
+  transition: transform .16s ease;
+}
+.devpick .chev.open { transform: rotate(180deg); }
+.devpick:hover .chev { color: var(--dim); }
+.dev:empty + .chev { display: none; }
 .pop .pi.devpi { height: auto; padding: 8px 9px; gap: 10px; align-items: center; }
 .pop .pi.devpi .devtxt { flex: 1; }
 .pop .pi.empty { color: var(--faint); cursor: default; }

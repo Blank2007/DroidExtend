@@ -14,18 +14,29 @@
         <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
     </style>
 
-    <!-- The detailed settings page is a normal window (status bar visible), not
-         the full-screen video surface: same charcoal palette, no action bar. -->
-    <style name="Theme.DroidExtend.Settings" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0E0F12</item>
-        <item name="android:colorBackground">#0E0F12</item>
-        <item name="android:statusBarColor">#0E0F12</item>
-        <item name="android:navigationBarColor">#0E0F12</item>
-        <item name="android:colorAccent">#ECECEC</item>
-        <item name="android:textColorPrimary">#ECECEC</item>
-        <item name="android:textColorSecondary">#9EA1AA</item>
+    <!-- Material Design (dark) theme shared by the phone-side interface shells:
+         the detailed settings page and the in-casting settings panel.  The
+         platform Theme.Material supplies the native widgets (check boxes, radio
+         buttons, text fields, ripples); the colours put its teal accent onto the
+         dark #121212 surface. -->
+    <style name="Theme.DroidExtend.Material" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/md_bg</item>
+        <item name="android:colorBackground">@color/md_bg</item>
+        <item name="android:colorPrimary">@color/md_primary</item>
+        <item name="android:colorPrimaryDark">@color/md_bg</item>
+        <item name="android:colorAccent">@color/md_primary</item>
+        <item name="android:colorControlActivated">@color/md_primary</item>
+        <item name="android:colorControlNormal">@color/md_on_surface_variant</item>
+        <item name="android:textColorPrimary">@color/md_on_surface</item>
+        <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
+        <item name="android:statusBarColor">@color/md_bg</item>
+        <item name="android:navigationBarColor">@color/md_bg</item>
         <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
     </style>
+
+    <style name="Theme.DroidExtend.Settings" parent="Theme.DroidExtend.Material" />
+
+    <style name="Theme.DroidExtend.Panel" parent="Theme.DroidExtend.Material" />
 
     <style name="Theme.DroidExtend.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:colorBackground">#17181B</item>

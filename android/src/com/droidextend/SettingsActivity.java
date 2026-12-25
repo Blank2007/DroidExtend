@@ -8,7 +8,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -20,16 +22,30 @@ import android.widget.TextView;
  * control paints its own state and nothing else.  No preference is written, no
  * service is called, and the casting sheet in MainActivity does not know about
  * it yet.  Wiring it up is a later stage.
+ *
+ * <p>The screen uses the platform Material Design look (dark surface, teal
+ * accent, native check boxes and radio buttons).  The one interactive piece is
+ * the HUD block: its check boxes edit the in-memory selection in
+ * {@link ShellState}, which the casting panel previews.
  */
 public final class SettingsActivity extends Activity {
 
     private ShellUi ui;
+    private TextView hudPreview;
+    private CheckBox hudMaster;
+    private final CheckBox[] hudItems = new CheckBox[ShellState.HUD_ITEMS];
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         AppLog.init(this);
         ui = new ShellUi(this);
         setContentView(build());
+        refreshHudEditor();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        refreshHudEditor();
     }
 
     private View build() {
@@ -65,11 +81,9 @@ public final class SettingsActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(ui.dp(12), ui.dp(14), ui.dp(20), ui.dp(10));
+        bar.setPadding(ui.dp(8), ui.dp(10), ui.dp(20), ui.dp(8));
 
-        TextView back = ui.text("‹", 30f, ShellUi.TEXT, false);
-        back.setGravity(Gravity.CENTER);
-        back.setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(2));
+        ImageButton back = ui.iconButton(R.drawable.ic_arrow_back, ShellUi.TEXT, "返回");
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 finish();
@@ -77,15 +91,15 @@ public final class SettingsActivity extends Activity {
         });
         bar.addView(back);
 
-        TextView title = ui.text("详细设置", 19f, ShellUi.TEXT, true);
+        TextView title = ui.text("详细设置", 22f, ShellUi.TEXT, true);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tl.leftMargin = ui.dp(4);
         bar.addView(title, tl);
 
         TextView tag = ui.text("界面空壳", 11f, ShellUi.DIM, false);
-        tag.setBackground(ui.round(ShellUi.CHIP, 20f, 0));
-        tag.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(4));
+        tag.setBackground(ui.round(ShellUi.SURFACE_HI, 16f, 0));
+        tag.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
         bar.addView(tag);
         return bar;
     }
@@ -97,6 +111,7 @@ public final class SettingsActivity extends Activity {
 
         buildGeneral(body);
         buildPicture(body);
+        buildHud(body);
         buildTouch(body);
         buildWireless(body);
         buildLog(body);
@@ -112,25 +127,86 @@ public final class SettingsActivity extends Activity {
 
     private void buildGeneral(LinearLayout body) {
         LinearLayout g = group(body, "通用");
-        g.addView(ui.valueRow("语言", "简体中文  ›", stub("语言切换")));
+        g.addView(ui.valueRow("语言", "简体中文", stub("语言切换")));
         add(g, ui.checkRow("界面动画", true), 0);
         add(g, ui.checkRow("断开连接后 5 秒自动退出", true), 2);
     }
 
     private void buildPicture(LinearLayout body) {
         LinearLayout g = group(body, "画面");
-        add(g, ui.checkRow("状态浮窗（码率 / 帧率 / 延迟）", true), 0);
         add(g, ui.checkRow("让画面铺满屏幕（裁掉多余边缘）", false), 2);
 
         add(g, ui.segTitle("屏幕方向"), 0);
-        add(g, ui.segment(new String[]{"跟随系统", "一直横屏", "一直竖屏"}, 0, pickStub()), 4);
+        add(g, ui.radioRow(new String[]{"跟随系统", "一直横屏", "一直竖屏"}, 0, pickStub()), 4);
+    }
 
-        add(g, ui.segTitle("设置按钮大小"), 0);
-        add(g, ui.segment(new String[]{"小", "中", "大", "特大"}, 1, pickStub()), 10);
+    /**
+     * The HUD editor: which read-outs the floating status strip may show.  The
+     * selection feeds the live preview right here and the small strip on the
+     * casting panel; both are in-memory shell state for now.
+     */
+    private void buildHud(LinearLayout body) {
+        LinearLayout g = group(body, "状态浮窗");
 
-        Button reset = ui.button("把按钮放回右上角");
-        reset.setOnClickListener(stub("按钮归位"));
-        add(g, reset, 2);
+        hudPreview = ui.text("", 12f, ShellUi.HUD_FG, false);
+        hudPreview.setTypeface(Typeface.MONOSPACE);
+        hudPreview.setBackground(ui.round(ShellUi.HUD_BG, 10f, 0));
+        hudPreview.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        hudPreview.setLineSpacing(0, 1.2f);
+        add(g, hudPreview, 4);
+
+        add(g, ui.hint("显示在投屏画面上的实时读数。勾选想保留的项目，小窗会实时预览。"), 6);
+
+        hudMaster = ui.checkRow("显示状态浮窗", ShellState.hudOn);
+        hudMaster.setOnClickListener(hudEditor);
+        add(g, hudMaster, 0);
+
+        TextView sub = ui.text("在浮窗里显示", 12f, ShellUi.DIM, false);
+        sub.setPadding(0, ui.dp(4), 0, 0);
+        add(g, sub, 0);
+
+        for (int i = 0; i < ShellState.HUD_ITEMS; i++) {
+            CheckBox cb = ui.checkRow(ShellState.HUD_NAMES[i], ShellState.hudItems[i]);
+            cb.setOnClickListener(hudEditor);
+            hudItems[i] = cb;
+            add(g, cb, 0);
+        }
+        add(g, ui.hint("视图为界面空壳；读数为示例数值，不来自投屏。"), 4);
+    }
+
+    private final View.OnClickListener hudEditor = new View.OnClickListener() {
+        @Override public void onClick(View v) {
+            ShellState.hudOn = hudMaster.isChecked();
+            for (int i = 0; i < ShellState.HUD_ITEMS; i++) {
+                ShellState.hudItems[i] = hudItems[i].isChecked();
+            }
+            refreshHudEditor();
+        }
+    };
+
+    /** Paints the preview and enables the per-item rows only while the HUD is on. */
+    private void refreshHudEditor() {
+        if (hudPreview == null) {
+            return;
+        }
+        String text = ShellState.hudText();
+        boolean empty = text.isEmpty();
+        hudPreview.setText(empty
+                ? (ShellState.hudOn ? "未选择要显示的项目" : "状态浮窗已关闭")
+                : text);
+        hudPreview.setTextColor(empty ? ShellUi.FAINT : ShellUi.HUD_FG);
+        if (hudMaster != null) {
+            hudMaster.setChecked(ShellState.hudOn);
+        }
+        boolean on = ShellState.hudOn;
+        for (int i = 0; i < ShellState.HUD_ITEMS; i++) {
+            if (hudItems[i] == null) {
+                continue;
+            }
+            hudItems[i].setChecked(ShellState.hudItems[i]);
+            hudItems[i].setEnabled(on);
+            hudItems[i].setAlpha(on ? 1f : 0.38f);
+        }
     }
 
     private void buildTouch(LinearLayout body) {
@@ -142,7 +218,7 @@ public final class SettingsActivity extends Activity {
                 + "单指长按半秒　单击右键\n"
                 + "双指上下滑动　滚轮\n"
                 + "双指快速轻点　单击右键");
-        add(g, help, 2);
+        add(g, help, 6);
 
         add(g, ui.segTitle("触摸认证（可选）"), 0);
         add(g, ui.hint("填入与电脑端相同的 64 位十六进制密钥后，触摸输入会要求先通过认证。"), 8);
@@ -161,7 +237,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout g = group(body, "无线连接");
         g.addView(ui.valueRow("本机名称", "Xiaomi 24091RPADC（演示）", null));
         g.addView(ui.valueRow("配对码", "482 913", null));
-        add(g, ui.hint("在电脑端的「无线」设备列表里输入这 6 位配对码，120 秒内有效。演示数据。"), 2);
+        add(g, ui.hint("在电脑端的「无线」设备列表里输入这 6 位配对码，120 秒内有效。演示数据。"), 6);
 
         add(g, ui.segTitle("手动输入电脑地址"), 0);
         EditText ip = ui.input("192.168.1.10:27185",
@@ -172,10 +248,10 @@ public final class SettingsActivity extends Activity {
         connect.setOnClickListener(stub("手动连接"));
         add(g, connect, 6);
 
-        g.addView(ui.valueRow("已配对电脑", "未配对  ›", stub("已配对电脑")));
+        g.addView(ui.valueRow("已配对电脑", "未配对", stub("已配对电脑")));
         Button page = ui.button("打开无线连接页（重新配对 / 切换电脑）");
         page.setOnClickListener(stub("无线连接页"));
-        add(g, page, 2);
+        add(g, page, 6);
     }
 
     private void buildLog(LinearLayout body) {
@@ -200,7 +276,7 @@ public final class SettingsActivity extends Activity {
 
         Button clear = ui.button("清空日志");
         clear.setOnClickListener(stub("清空日志"));
-        add(g, clear, 2);
+        add(g, clear, 6);
     }
 
     private void buildAbout(LinearLayout body) {
@@ -213,14 +289,14 @@ public final class SettingsActivity extends Activity {
             }
         });
         add(g, update, 6);
-        g.addView(ui.valueRow("开源许可与致谢", "查看  ›", stub("开源许可")));
+        g.addView(ui.valueRow("开源许可与致谢", "查看", stub("开源许可")));
     }
 
     // ------------------------------------------------------------------ helpers
 
     private LinearLayout group(LinearLayout body, String title) {
-        TextView t = ui.text(title, 12.5f, ShellUi.DIM, true);
-        t.setPadding(0, ui.dp(20), 0, ui.dp(6));
+        TextView t = ui.text(title, 12.5f, ShellUi.ACCENT, true);
+        t.setPadding(0, ui.dp(20), ui.dp(4), ui.dp(6));
         body.addView(t);
         LinearLayout c = ui.card();
         body.addView(c);
