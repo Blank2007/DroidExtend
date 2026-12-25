@@ -1,8 +1,8 @@
-# DroidExtend Rust 工作区（v3.3.2）
+# DroidExtend Rust 工作区（v3.4.0）
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
-DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布工具，当前版本 **3.3.2**（2026-12-23）。
+DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布工具，当前版本 **3.4.0**（2026-12-25）。
 
 - 版本源：`Cargo.toml` 的 `[workspace.package].version`；`dx-core::VERSION` 由它编译而来，`cargo xtask verify-version` 校验其余版本字面量。
 - 工具链：Rust 1.100.1（`rust-toolchain.toml`，`x86_64-pc-windows-msvc`）。
@@ -22,6 +22,7 @@ DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布
 | `dx-update` | 程序内更新（查询、校验、下载、安装脚本） |
 | `dx-engine-protocol` | UI↔Engine 强类型协议（信封、请求/响应/事件、DTO、错误、版本与能力协商） |
 | `dx-ipc` | UI↔Engine 的 Windows Named Pipes 传输（分帧、请求匹配、事件队列、超时、对端校验、重连） |
+| `dx-engine` | Engine 进程入口（`DroidExtend.Engine.exe`）、服务层与 UI 命令分发 |
 | `dx-shell` | 原生窗口（tao/wry + WebView2）、托盘、单实例 |
 | `dx-app` | 入口、子命令与 GUI 后端 |
 | `xtask` | 版本、检查、构建与发布入口 |

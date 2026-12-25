@@ -118,6 +118,7 @@
 | [92](#92-stage-8-independent-builds-versions-and-updates) | Stage 8: independent builds, versions and updates | |
 | [93](#93-stage-9-resource-usage-and-performance-re-measurement) | Stage 9: resource usage and performance re-measurement | |
 | [94](#94-stage-10-final-acceptance-and-delivery-report) | Stage 10: final acceptance and delivery report | |
+| [95](#95-release-340-dual-process-split-stable) | Release 3.4.0 (dual-process split stable) | |
 
 ---
 
@@ -7291,6 +7292,29 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Note: in a non-elevated session with the VDD node disabled, extend mode asks for an administrator start (D2 design), so this real-device test used mirror mode; extend-mode projection was already covered by Stage 9's `streaming`/`highfps` on the same build and phone (with the VDD active).
 - Archived: `docs/bench/stage10/{seed-mirror.json,real-device-test.ps1,real-device-result.json,real-device-engine.txt}`; report §8.6 and §0/§10/§12/§15.2 updated (zh + en).
 - Still not released (app version stays 3.3.2).
+
+## 95. Release 3.4.0 (dual-process split stable)
+
+2026-12-25. Publishes the Stage 0–10 dual-process split as a stable release; the user explicitly asked for a stable release (m12594), so `cargo xtask release` is run without `--prerelease`.
+
+### 95.1 Version and gates
+
+- `cargo xtask set-version 3.4.0`: `from 3.3.2, versionCode 87`; 8 files changed (`rust/Cargo.toml`, `rust/Cargo.lock`, `tools/installer/DroidExtend.iss`, `android/AndroidManifest.xml`, `rust/dx-core/src/version.rs`, `rust/dx-core/tests/stage1_contract.rs`, `rust/dx-device/tests/stage2_contract.rs`, `rust/dx-device/src/apk/tests.rs`).
+- Gates (2026-12-25, `GIT_EXE=D:\dsh projects\.tools\git\cmd\git.exe`): `cargo fmt --all -- --check` exit 0; `cargo clippy --offline --workspace --all-targets -- -D warnings` exit 0; `cargo xtask check` → **PASS (53 suites; 1675 passed; 0 failed; 6 ignored)**; `cargo xtask verify-version` → PASS (3.4.0, versionCode 87, 38 literals); `cargo xtask build all` exit 0.
+- Artifacts (2026-12-25 23:05): `dist/DroidExtend.apk` 162,083 B (`db49dfa5…`); `dist/dx-app-3.4.0.exe` 3,077,632 B (`f0c19b87…`); `dist/dx-engine-3.4.0.exe` 6,126,080 B (`96828639…`); `dist/DroidExtend-Setup-3.4.0.exe` 28,888,490 B (`d3456d93…`).
+
+### 95.2 Docs and resources
+
+- `README.md` / `README.en.md`: installer name becomes `DroidExtend-Setup-3.4.0.exe`.
+- `rust/README.md` / `rust/README.en.md`: version v3.4.0 (2026-12-25), member table gains the `dx-engine` row.
+- `rust/dx-engine/assets/{about,manual,changelog}_{zh,en}.txt`: version lines and 3.4.0 changelog entry; `rust/dx-engine/src/app.rs` `APP_DATE="2026-12-25"`.
+- `assets/intro-{zh,en}.svg` version numbers to v3.4.0 and 4 PNGs re-rendered (1200×630 and 2400×1260).
+- `announcements.json` gains the 3.4.0 release announcement; `开发日志.md` / `CHANGELOG.en.md` gain §95.
+
+### 95.3 Release
+
+- Release notes `dist/notes-3.4.0.release.md` (Chinese + English; explains the two-exe usage: `dx-app-3.4.0.exe` needs `DroidExtend.Engine.exe` next to it or `DX_ENGINE_EXE`); 4 assets: Setup, APK, `dx-app-3.4.0.exe`, `dx-engine-3.4.0.exe`.
+- Release command: `cargo xtask release 3.4.0 --branch main --notes dist\notes-3.4.0.release.md --asset dist\dx-app-3.4.0.exe --asset dist\dx-engine-3.4.0.exe` (stable, no `--prerelease`). Release result: see the repository Releases page.
 
 ---
 

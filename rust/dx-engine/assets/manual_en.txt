@@ -1,4 +1,4 @@
-DroidExtend manual   v3.3.2
+DroidExtend manual   v3.4.0
 
 DroidExtend turns an Android phone into a second display for Windows over a single USB cable.
 The default is extended display (an extra screen); mirror mode (the phone shows the PC desktop) is also supported.

@@ -1,8 +1,8 @@
-# DroidExtend Rust workspace (v3.3.2)
+# DroidExtend Rust workspace (v3.4.0)
 
 <p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
-The Windows host (`dx-app`), Android client and build/release tooling for DroidExtend, currently **3.3.2** (2026-12-23).
+The Windows host (`dx-app`), Android client and build/release tooling for DroidExtend, currently **3.4.0** (2026-12-25).
 
 - Version source: `[workspace.package].version` in `Cargo.toml`; `dx-core::VERSION` is compiled from it and `cargo xtask verify-version` checks every other version literal.
 - Toolchain: Rust 1.100.1 (`rust-toolchain.toml`, `x86_64-pc-windows-msvc`).
@@ -22,6 +22,7 @@ The Windows host (`dx-app`), Android client and build/release tooling for DroidE
 | `dx-update` | In-app update (check, verify, download, install script) |
 | `dx-engine-protocol` | Typed UI↔Engine protocol (envelope, requests/responses/events, DTOs, errors, version and capability negotiation) |
 | `dx-ipc` | Windows Named Pipe transport for UI↔Engine (framing, request matching, event queues, timeouts, peer checks, reconnect) |
+| `dx-engine` | Engine process entry (`DroidExtend.Engine.exe`), service layer and UI command dispatch |
 | `dx-shell` | Native window (tao/wry + WebView2), tray, single instance |
 | `dx-app` | Entry point, subcommands and GUI backend |
 | `xtask` | Version, check, build and release entry point |

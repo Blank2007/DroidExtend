@@ -67,7 +67,7 @@ use crate::cli::tools;
 /// patched at runtime with the real workspace version ([VERSION]) and this
 /// date. Update this constant together with the workspace version when
 /// cutting a release.
-pub const APP_DATE: &str = "2026-12-23";
+pub const APP_DATE: &str = "2026-12-25";
 /// Version of the privacy policy / terms document (persisted in settings).
 pub const PRIVACY_VERSION: &str = "1";
 /// Maximum number of log lines kept in memory.

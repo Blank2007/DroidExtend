@@ -24,6 +24,19 @@
                       "link_text":  "参与讨论",
                       "link_text_en":  "Talking",
                       "pinned":  false
+                  },
+                  {
+                      "id":  "2026-12-25-340-release",
+                      "level":  "important",
+                      "title":  "DroidExtend 3.4.0 发布",
+                      "title_en":  "DroidExtend 3.4.0 released",
+                      "body":  "3.4.0 是双进程架构的正式版：Windows 端拆成 UI（DroidExtend.exe）与 Engine（DroidExtend.Engine.exe）两个进程，Engine 负责设备、显示、采集编码、会话、设置与更新，UI 负责窗口与托盘；原有投屏、扩展/镜像、触摸、公告与更新功能保持不变。许可证更新为 MITNC-1.1（MIT + No Capture）。",
+                      "body_en":  "3.4.0 is the stable release of the dual-process architecture: the Windows host is split into UI (DroidExtend.exe) and Engine (DroidExtend.Engine.exe); the Engine owns devices, display, capture/encoding, sessions, settings and updates, while the UI owns the window and tray. Casting, extend/mirror, touch, announcements and updates are unchanged. The licence moves to MITNC-1.1 (MIT + No Capture).",
+                      "published_at":  "2026-12-25",
+                      "link":  "https://github.com/Blank2007/DroidExtend/releases/tag/v3.4.0",
+                      "link_text":  "查看 3.4.0 发布说明",
+                      "link_text_en":  "View the 3.4.0 release notes",
+                      "pinned":  false
                   }
               ]
 }

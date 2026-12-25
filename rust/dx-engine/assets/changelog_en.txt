@@ -1,3 +1,11 @@
+v3.4.0  (2026-12-25)
+  • Architecture: the Windows host is split into two processes — UI (DroidExtend.exe) and Engine (DroidExtend.Engine.exe) — talking over a named pipe with a versioned protocol (dx-engine-protocol / dx-ipc). The Engine owns devices, display, capture/encoding, sessions, settings and updates; the UI owns the window, pages and tray.
+  • Behaviour is unchanged: start/stop casting, extend and mirror, the virtual display driver, touch, live metrics, announcements, updates/repair, and the existing settings, logs and command line (including the notify helper).
+  • Stability: closing or crashing the UI does not stop an Engine that is streaming (it exits after a short grace with no active session and stays alive with one); reopening the UI takes over the running Engine; if the Engine exits unexpectedly, the UI restarts and reconnects to it automatically.
+  • Fixes: `--stream` / auto-start casting was not forwarded to the Engine in dual-process mode; a diagnostic connection closing could make the Engine think no UI was attached; `engine_status` always reported session_running as false.
+  • Licence: the project licence moves from MITNC-1.0 to MITNC-1.1 (MIT + No Capture); see LICENSE.
+  • 3.3.2's repository announcements and other features are unchanged; 3.3.2 and earlier can update to 3.4.0 in-app.
+
 v3.3.2  (2026-12-23)
   • New: repository announcements. The app reads announcements from announcements.json in the GitHub repository: the home title bar gains an "Announcements" button with an unread red dot, and unseen items pop up automatically like the update offer and also send a Windows system notification.
   • The announcement dialog has a "Mark all read" button; the red dot clears only after clicking the Announcements button or "View announcements". Settings -> About has "Check for announcements at startup"; Settings -> Notifications has "Send a Windows notification for new announcements" and a shortcut to Windows notification settings.

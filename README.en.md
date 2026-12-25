@@ -24,7 +24,7 @@ Windows 10 / 11 (x64); Android 5.0 or later.
 
 ## Download and install
 
-Download `DroidExtend-Setup-3.3.2.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases/latest) and run it. It installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default and reuses the previous install location when an older version is found.
+Download `DroidExtend-Setup-3.4.0.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases/latest) and run it. It installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default and reuses the previous install location when an older version is found.
 
 ## Usage
 
