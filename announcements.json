@@ -29,10 +29,13 @@
                       "id":  "2026-12-26-0250-d909",
                       "level":  "info",
                       "title":  "先祝大家圣诞快乐 无线连接在做了",
+                      "title_en":  "Merry Christmas everyone! Wireless connection is under construction.",
                       "body":  "感谢我的朋友 【GitHub：@E1021】提供的思路 想要了解的话可以前往下方issue链接查看 后续可能会先发布beta版 还是不建议更新 正式版发布后再更新 如果各位还有好建议请提交到issue 谢谢你们的认可与支持 但是我还是希望各位给我点个star 好用的话推荐给身边朋友 祝各位天天开心",
+                      "body_en":  "Thanks to my friend [GitHub: @E1021] for the ideas; you can check out the issue link below for more details. I might release a beta version soon, but I’d recommend waiting for the official release before updating. If you have any good suggestions, please submit them via the issue tracker. Thank you all for your recognition and support—I’d really appreciate it if you could give the project a star! If you find it useful, please recommend it to your friends. Wishing you all a wonderful day!",
                       "published_at":  "2026-12-26",
                       "link":  "https://github.com/Blank2007/DroidExtend/issues/7",
                       "link_text":  "查看详情",
+                      "link_text_en":  "check details",
                       "pinned":  false
                   }
               ]
