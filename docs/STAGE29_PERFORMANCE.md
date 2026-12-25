@@ -204,7 +204,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\bench\engine-ctl.p
 
 ## 8. 遗留与后续
 
-- 阶段 10（最终验收与交付报告）尚未开始。
+- 阶段 10（最终验收与交付报告）见 [STAGE210_FINAL_ACCEPTANCE.md](STAGE210_FINAL_ACCEPTANCE.md)（本报告完成后已进行）。
 - 真实可视安装/升级/回滚演练：本会话（Medium 完整性、无交互桌面）无法执行 UAC 提权；`schtasks /RL HIGHEST` 被拒绝。步骤见 STAGE28 §7.3 与开发日志 §92，建议用户在桌面环境手工走查一次。
 - `dist/DroidExtend-Setup-3.3.2.exe` 仍是 00:21 产物，不含 01:19 的 exe 改动；下次完整构建（`cargo xtask build all`）会刷新。
 - 未发版：应用版本仍为 3.3.2，本阶段提交到 `main`。

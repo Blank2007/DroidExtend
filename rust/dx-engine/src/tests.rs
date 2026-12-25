@@ -330,7 +330,7 @@ fn ui_disconnect_keeps_remaining_connections_counted() {
     engine.ui_connected(); // the real UI connection
     engine.ui_connected(); // a short-lived second connection (e.g. diagnostic helper)
     engine.ui_disconnected(); // the helper goes away
-    // The real UI is still attached: the Engine must not consider itself UI-less.
+                              // The real UI is still attached: the Engine must not consider itself UI-less.
     engine.tick();
     std::thread::sleep(Duration::from_millis(500));
     engine.tick();

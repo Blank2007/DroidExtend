@@ -117,6 +117,7 @@
 | [91](#91-stage-7-process-lifecycle-recovery-and-stability) | Stage 7: process lifecycle, recovery and stability | |
 | [92](#92-stage-8-independent-builds-versions-and-updates) | Stage 8: independent builds, versions and updates | |
 | [93](#93-stage-9-resource-usage-and-performance-re-measurement) | Stage 9: resource usage and performance re-measurement | |
+| [94](#94-stage-10-final-acceptance-and-delivery-report) | Stage 10: final acceptance and delivery report | |
 
 ---
 
@@ -7264,6 +7265,24 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Still unreleased (app version stays 3.3.2), pushed to `main`; stage 10 (final acceptance and delivery report) awaits user direction.
 - Docs: new `docs/STAGE29_PERFORMANCE.md` + `.en.md`; progress sentences in `README.md` / `README.en.md` gain the stage 9 link.
 - Files changed: `rust/dx-engine/src/{engine.rs,tests.rs}`, `rust/dx-shell/src/{gui.rs,remote.rs}`, `tools/bench/{bench.ps1,engine-ctl.ps1,stage9-run.ps1}`, `docs/bench/stage9/`.
+
+## 94. Stage 10: Final Acceptance and Delivery Report
+
+2026-12-25. Basis: *DroidExtend Dual-Process Split and Interface Design Stage Tasks (Revision v2)* §12 (final acceptance), §13 (delivery template), §15 (final delivery report, 20 items); reports `docs/STAGE210_FINAL_ACCEPTANCE.md` and `docs/STAGE210_FINAL_ACCEPTANCE.en.md`.
+
+### 94.1 Acceptance and gates
+
+- Gates (code baseline `098e488` + this stage's comment-indent fix in `tests.rs`): `cargo fmt --all -- --check` PASS (the comment indent at `rust/dx-engine/src/tests.rs:330` was fixed with `cargo fmt --all` first); `cargo clippy --offline --workspace --all-targets -- -D warnings` PASS; `cargo test --offline --workspace` → **PASS (53 suites; 1675 passed; 0 failed; 6 ignored)**; `cargo xtask verify-version` → PASS (3.3.2, versionCode 86, 38 literals); `cargo xtask check` → PASS; `cargo xtask build all` → exit 0.
+- Final artifacts (2026-12-25 21:55, `GIT_EXE=D:\dsh projects\.tools\git\cmd\git.exe`): `dist/DroidExtend.apk` 162,083 B (`e1caf7d6…`); `dist/dx-app-3.3.2.exe` 3,077,632 B (`4f5ab682…`); `dist/dx-engine-3.3.2.exe` 6,123,520 B (`e9062847…`); `dist/DroidExtend-Setup-3.3.2.exe` 28,885,449 B (`6b8bc5e6…`). `dist/` is not committed; the 00:21 installer in the Stage 9 report is superseded by this rebuild.
+- Verdict: **pass (with 2 known gaps)** — the architecture, functionality, stability and engineering items were checked one by one and pass (`docs/STAGE210_FINAL_ACCEPTANCE.en.md` §15.2). Not executed: the real UAC visual install/upgrade/rollback desktop drill (needs an administrator interactive desktop; script paths are covered by `dx-update` e2e and `xtask` packaging tests); at the protocol layer `diagnostic_linkspeed` / `diagnostic_cursor_check` still return `not_migrated` at `rust/dx-engine/src/engine.rs:554-555` (the matching UI features go through `ui_act` acts `linkspeed`/`cursorCheck`, `app.rs:4576-4577`, and work); not implemented in this stage to avoid an unreviewed behaviour change.
+
+### 94.2 Report, docs and change inventory
+
+- New `docs/STAGE210_FINAL_ACCEPTANCE.md` + `.en.md`: summary, pre-split problems, architecture diagram and responsibility boundary, crate ownership and dependencies, full `dx-engine-protocol` interface directory (39 requests / 17 response payloads / 11 events / 11 error codes), `dx-ipc` notes, version compatibility strategy, Engine lifecycle, video and high-frequency channel conclusion, independent build and update, changed-file inventory, new dependencies, build/test regression, size and resource comparison, IPC metrics, open items and risks, ADR D1–D10 conclusions, benchmark raw data and re-run scripts, permission model verification record, next steps, rollback commits and acceptance verdict.
+- The progress sentence in `README.md` / `README.en.md` gains the Stage 10 report link; the remaining-work line in `docs/STAGE29_PERFORMANCE.md` / `.en.md` now points to the Stage 10 report.
+- Change overview (`git diff --name-status v3.3.2..HEAD`): 316 files, 71,630 insertions(+), 6,204 deletions(−); 256 added (181 under `docs/bench/`, 18 `docs/STAGE2*.md`, 57 other), 36 modified, 0 deleted. `Cargo.lock` only adds the three workspace packages `dx-engine-protocol`, `dx-ipc`, `dx-engine`; no new third-party dependency; no `tokio`/`async-std`/`futures`/`smol` in any tree.
+- Files changed in this stage: `docs/STAGE210_FINAL_ACCEPTANCE.md`, `docs/STAGE210_FINAL_ACCEPTANCE.en.md`, `docs/STAGE29_PERFORMANCE.md`, `docs/STAGE29_PERFORMANCE.en.md`, `README.md`, `README.en.md`, `开发日志.md`, `CHANGELOG.en.md`, `rust/dx-engine/src/tests.rs` (`cargo fmt` comment indentation only; no functional code changed).
+- Not released (app version stays 3.3.2), pushed to `main`.
 
 ---
 

@@ -204,7 +204,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\bench\engine-ctl.p
 
 ## 8. Remaining Work
 
-- Stage 10 (final acceptance and delivery report) has not started.
+- Stage 10 (final acceptance and delivery report) is in [STAGE210_FINAL_ACCEPTANCE.en.md](STAGE210_FINAL_ACCEPTANCE.en.md) (done after this report).
 - Real visual install/upgrade/rollback drill: this session (Medium integrity, no interactive desktop) cannot elevate; `schtasks /RL HIGHEST` is denied. Steps are in STAGE28 §7.3 and dev log §92; recommended to be walked through once by the user on a desktop.
 - `dist/DroidExtend-Setup-3.3.2.exe` is still the 00:21 artifact and does not include the 01:19 exe changes; the next full build (`cargo xtask build all`) refreshes it.
 - Not released: the app version stays 3.3.2; this stage commits to `main`.
