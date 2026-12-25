@@ -205,6 +205,7 @@ async function pump() {
 function closePop() { $("#pop").classList.add("hidden"); S.pop = null; }
 function openPop(anchor, items, onPick) {
   const pop = $("#pop");
+  pop.className = "pop";
   pop.innerHTML = "";
   for (const it of items) {
     const d = document.createElement("div");
@@ -457,15 +458,32 @@ const DEVICE_PREVIEW = {
     { id: "usb:8a3f21d0", name: "Redmi 23117RK66C", meta: "USB · 8a3f21d0", state: "ready" },
   ],
   wifi: [
-    { id: "wifi:192.168.1.23:41235", name: "Xiaomi 24091RPADC", meta: "192.168.1.23:41235 · Wi-Fi", state: "ready" },
-    { id: "wifi:192.168.1.31:37501", name: "Pixel 9", meta: "192.168.1.31:37501 · Wi-Fi", state: "offline" },
+    { id: "wifi:192.168.1.23", name: "Xiaomi 24091RPADC", ip: "192.168.1.23", meta: "192.168.1.23 · Wi-Fi", state: "ready", paired: true, online: true, connected: true },
+    { id: "wifi:192.168.1.31", name: "Pixel 9", ip: "192.168.1.31", meta: "192.168.1.31 · Wi-Fi", state: "ready", paired: false, online: true, connected: false },
+    { id: "wifi:192.168.1.45", name: "Redmi 23117RK66C", ip: "192.168.1.45", meta: "192.168.1.45 · Wi-Fi", state: "ready", paired: true, online: true, connected: false },
+    { id: "wifi:192.168.1.52", name: "OPPO Find X8", ip: "192.168.1.52", meta: "192.168.1.52 · Wi-Fi", state: "offline", paired: false, online: false, connected: false },
   ],
 };
+/* Wireless prototype state (front-end only): the wireless device list, the
+   inline pairing box and the manual-IP box live here so every interaction can
+   be reviewed before the Engine side exists. */
+function wifiPreviewState() {
+  return {
+    devices: DEVICE_PREVIEW.wifi.map((d) => Object.assign({}, d)),
+    scanning: false, scanNote: "",
+    pairId: null, pairCode: "", pairErr: "",
+    manualOpen: false, manualIp: "", manualErr: "",
+  };
+}
 function deviceList(link) {
   const fromSnap = S.snap && Array.isArray(S.snap.devices) ? S.snap.devices : null;
   if (fromSnap) {
     const items = fromSnap.filter((d) => !d.link || d.link === link);
     if (items.length) return items;
+  }
+  if (link === "wifi") {
+    if (!S.wifi) S.wifi = wifiPreviewState();
+    return S.wifi.devices;
   }
   return DEVICE_PREVIEW[link] || [];
 }
@@ -494,11 +512,16 @@ function renderLinkMain() {
 }
 function openDevicePop(anchor) {
   const pop = $("#pop");
+  pop.className = "pop";
   pop.innerHTML = "";
+  if (S.link === "wifi") {
+    renderWifiPop(pop, anchor);
+    return;
+  }
   const items = deviceList(S.link);
   if (!items.length) {
     pop.appendChild(el("div", "pi empty",
-      S.link === "wifi" ? "没有发现无线设备，请在手机上开启「无线调试」" : "没有发现 USB 设备"));
+      "没有发现 USB 设备"));
   }
   for (const d of items) {
     const row = el("div", "pi devpi" + (S.deviceId === d.id ? " on" : ""));
@@ -524,6 +547,211 @@ function openDevicePop(anchor) {
   pop.style.top = Math.round(r.bottom + 4) + "px";
   pop.style.minWidth = Math.max(Math.round(r.width), 320) + "px";
   S.pop = anchor;
+}
+
+/* ------------------------------------------------- wireless device popup */
+function wifiTag(d) {
+  if (d.paired && d.connected) return ["在线", "on"];
+  if (d.paired && d.online) return ["已配对", "paired"];
+  if (!d.paired && d.online) return ["未配对", "unpaired"];
+  return ["离线", "off"];
+}
+function wifiToast(text) { toast(text + "（原型演示）"); }
+function renderWifiPop(pop, anchor) {
+  const st = S.wifi || (S.wifi = wifiPreviewState());
+  pop.classList.add("wpop");
+  pop.innerHTML = "";
+  const head = el("div", "whead");
+  head.appendChild(el("span", "wtit", "附近的无线设备"));
+  head.appendChild(el("span", "wstat",
+    st.scanning ? "扫描中…" : (st.scanNote || ("找到 " + st.devices.length + " 台设备"))));
+  const ref = el("button", "lact wref", st.scanning ? "扫描中…" : "刷新");
+  ref.disabled = st.scanning;
+  ref.onclick = (e) => {
+    e.stopPropagation();
+    if (st.scanning) return;
+    st.scanning = true; st.scanNote = "";
+    renderWifiPop(pop, anchor);
+    setTimeout(() => {
+      st.scanning = false;
+      st.scanNote = "找到 " + st.devices.length + " 台设备";
+      if (S.pop === anchor && !pop.classList.contains("hidden")) renderWifiPop(pop, anchor);
+    }, 1200);
+  };
+  head.appendChild(ref);
+  pop.appendChild(head);
+
+  const list = el("div", "wlist");
+  if (!st.devices.length) {
+    list.appendChild(el("div", "pi empty",
+      "没有发现无线设备：请确保手机与电脑在同一 Wi-Fi，并在手机上打开 DroidExtend 的「无线连接」页。"));
+  }
+  for (const d of st.devices) {
+    const row = el("div", "pi devpi wrow" + (S.deviceId === d.id ? " on" : ""));
+    row.appendChild(el("span", "devico", "W"));
+    const txt = el("div", "devtxt");
+    const nm = el("div", "devname");
+    nm.appendChild(el("span", "dn", d.name || d.id));
+    const tag = wifiTag(d);
+    nm.appendChild(el("span", "devtag " + tag[1], tag[0]));
+    txt.appendChild(nm);
+    txt.appendChild(el("div", "devmeta", d.meta || d.ip || d.id));
+    row.appendChild(txt);
+
+    const acts = el("div", "wacts");
+    if (!d.paired) {
+      const pair = el("button", "btn ghost sm", "配对");
+      pair.disabled = !d.online;
+      pair.onclick = (e) => {
+        e.stopPropagation();
+        st.pairId = d.id; st.pairCode = ""; st.pairErr = "";
+        st.manualOpen = false; st.manualErr = "";
+        renderWifiPop(pop, anchor);
+      };
+      acts.appendChild(pair);
+    } else if (d.online) {
+      if (d.connected) {
+        const dis = el("button", "btn ghost sm", "断开");
+        dis.onclick = (e) => {
+          e.stopPropagation();
+          d.connected = false;
+          wifiToast("已断开：" + d.name);
+          renderWifiPop(pop, anchor);
+        };
+        acts.appendChild(dis);
+      } else {
+        const con = el("button", "btn ghost sm", "连接");
+        con.onclick = (e) => {
+          e.stopPropagation();
+          d.connected = true;
+          S.deviceId = d.id; savePref("dx.device", d.id);
+          wifiToast("已连接：" + d.name);
+          renderMain(S.snap);
+          renderWifiPop(pop, anchor);
+        };
+        acts.appendChild(con);
+      }
+    }
+    if (d.paired) {
+      const fg = el("button", "btn ghost sm", "忘记");
+      fg.onclick = (e) => {
+        e.stopPropagation();
+        d.paired = false; d.connected = false;
+        if (st.pairId === d.id) { st.pairId = null; st.pairCode = ""; st.pairErr = ""; }
+        wifiToast("已忘记：" + d.name);
+        renderWifiPop(pop, anchor);
+      };
+      acts.appendChild(fg);
+    }
+    if (acts.childElementCount) row.appendChild(acts);
+    row.onclick = () => {
+      S.deviceId = d.id;
+      savePref("dx.device", d.id);
+      renderMain(S.snap);
+      renderWifiPop(pop, anchor);
+    };
+    list.appendChild(row);
+
+    if (st.pairId === d.id) list.appendChild(wifiPairBox(d, st, pop, anchor));
+  }
+  pop.appendChild(list);
+
+  if (st.manualOpen) {
+    const box = el("div", "wmanual");
+    const ip = el("input", "inp wip");
+    ip.placeholder = "电脑 IP，如 192.168.1.10"; ip.value = st.manualIp;
+    ip.spellcheck = false;
+    ip.oninput = () => { st.manualIp = ip.value; };
+    ip.onkeydown = (e) => {
+      if (e.key === "Enter") { e.preventDefault(); wifiManualConnect(st, pop, anchor); }
+    };
+    box.appendChild(ip);
+    const go = el("button", "btn primary sm", "连接");
+    go.onclick = (e) => { e.stopPropagation(); wifiManualConnect(st, pop, anchor); };
+    box.appendChild(go);
+    pop.appendChild(box);
+    if (st.manualErr) pop.appendChild(el("div", "wmsg err", st.manualErr));
+    setTimeout(() => ip.focus(), 0);
+  }
+
+  const foot = el("div", "wfoot");
+  const man = el("button", "lact", st.manualOpen ? "收起手动输入" : "手动输入 IP…");
+  man.onclick = (e) => {
+    e.stopPropagation();
+    st.manualOpen = !st.manualOpen; st.manualErr = "";
+    renderWifiPop(pop, anchor);
+  };
+  foot.appendChild(man);
+  foot.appendChild(el("span", "wproto", "原型演示：无线功能尚未接入"));
+  pop.appendChild(foot);
+
+  pop.classList.remove("hidden");
+  const r = anchor.getBoundingClientRect();
+  pop.style.left = Math.round(r.left) + "px";
+  pop.style.top = Math.round(r.bottom + 4) + "px";
+  pop.style.minWidth = "440px";
+  S.pop = anchor;
+}
+function wifiPairBox(d, st, pop, anchor) {
+  const box = el("div", "wpair");
+  const row = el("div", "wpair-row");
+  const inp = el("input", "inp wcode");
+  inp.maxLength = 6; inp.placeholder = "6 位配对码"; inp.value = st.pairCode;
+  inp.spellcheck = false;
+  inp.oninput = () => { st.pairCode = inp.value; };
+  inp.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); wifiPairSubmit(d, st, pop, anchor); }
+  };
+  row.appendChild(inp);
+  const go = el("button", "btn primary sm", "配对");
+  go.onclick = (e) => { e.stopPropagation(); wifiPairSubmit(d, st, pop, anchor); };
+  row.appendChild(go);
+  const cancel = el("button", "btn ghost sm", "取消");
+  cancel.onclick = (e) => {
+    e.stopPropagation();
+    st.pairId = null; st.pairCode = ""; st.pairErr = "";
+    renderWifiPop(pop, anchor);
+  };
+  row.appendChild(cancel);
+  box.appendChild(row);
+  if (st.pairErr) box.appendChild(el("div", "wmsg err", st.pairErr));
+  box.appendChild(el("div", "wmsg hint",
+    "在手机 DroidExtend 的「无线连接」页查看 6 位配对码，120 秒内有效。"));
+  setTimeout(() => inp.focus(), 0);
+  return box;
+}
+function wifiPairSubmit(d, st, pop, anchor) {
+  const code = (st.pairCode || "").trim();
+  if (!/^\d{6}$/.test(code)) {
+    st.pairErr = "请输入 6 位数字配对码。";
+    renderWifiPop(pop, anchor);
+    return;
+  }
+  // Prototype rule: 000000 demonstrates the rejected path, any other 6 digits
+  // succeed.  The real check moves into dx-lan once the backend exists.
+  if (code === "000000") {
+    st.pairErr = "配对码错误或已过期，请重新输入。";
+    renderWifiPop(pop, anchor);
+    return;
+  }
+  d.paired = true; d.online = true; d.connected = true;
+  st.pairId = null; st.pairCode = ""; st.pairErr = "";
+  S.deviceId = d.id; savePref("dx.device", d.id);
+  wifiToast("已配对并连接：" + d.name);
+  renderMain(S.snap);
+  renderWifiPop(pop, anchor);
+}
+function wifiManualConnect(st, pop, anchor) {
+  const v = (st.manualIp || "").trim();
+  if (!/^(\d{1,3}\.){3}\d{1,3}(:\d{1,5})?$/.test(v)) {
+    st.manualErr = "请输入正确的 IP，例如 192.168.1.10。";
+    renderWifiPop(pop, anchor);
+    return;
+  }
+  st.manualErr = "";
+  st.manualOpen = false;
+  wifiToast("已向 " + v + " 发送连接请求");
+  renderWifiPop(pop, anchor);
 }
 function bindLinkSwitch() {
   const seg = $("#segLink");

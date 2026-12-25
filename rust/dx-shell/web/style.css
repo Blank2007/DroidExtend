@@ -438,3 +438,40 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
   border: 1px solid var(--line2); color: var(--green-lt); flex: none;
 }
 .devtag.off { color: var(--faint); }
+
+/* ------------------------------------- wireless device popup (prototype UI) */
+.pop.wpop { width: 440px; max-width: calc(100vw - 24px); max-height: 460px; padding: 6px; }
+.whead { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; }
+.whead .wtit { font-size: 12.5px; font-weight: 600; color: var(--fg); flex: none; }
+.whead .wstat { font-size: 11px; color: var(--faint); flex: 1; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.whead .wref { flex: none; }
+.whead .wref:disabled { opacity: .5; cursor: default; }
+.wlist { display: flex; flex-direction: column; gap: 2px; }
+.pop .pi.wrow { height: auto; padding: 7px 8px; gap: 9px; align-items: center; }
+.pop .pi.wrow .devtxt { flex: 1; min-width: 0; }
+.pop .pi.wrow .devname { display: flex; align-items: center; gap: 6px; }
+.pop .pi.wrow .devname .dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wacts { display: flex; gap: 4px; flex: none; align-items: center; }
+.btn.sm { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 6px; }
+.wacts .btn + .btn { margin-left: 0; }
+.devtag.on { color: var(--green-lt); border-color: var(--green); }
+.devtag.paired { color: var(--green-lt); border-color: rgba(16,163,127,.45); }
+.devtag.unpaired { color: var(--dim); }
+.devtag.off { color: var(--faint); }
+.wpair { margin: 2px 0 6px 35px; padding: 8px 10px; border: 1px solid var(--line2);
+  border-radius: 8px; background: var(--field); display: flex; flex-direction: column; gap: 6px; }
+.wpair-row { display: flex; gap: 6px; align-items: center; }
+.wpair-row .wcode { width: 124px; height: 28px; padding: 0 8px; text-align: center;
+  letter-spacing: 2px; font-family: Consolas, monospace; font-size: 12.5px; }
+.wpair-row .btn + .btn { margin-left: 0; }
+.wmsg { font-size: 11px; line-height: 1.55; }
+.wmsg.hint { color: var(--faint); }
+.wmsg.err { color: var(--err); }
+.wmanual { display: flex; gap: 6px; padding: 6px 6px 2px; }
+.wmanual .wip { flex: 1; height: 28px; min-width: 0; }
+.wmanual .btn + .btn { margin-left: 0; }
+.wfoot { display: flex; align-items: center; gap: 8px; padding: 6px 6px 2px; margin-top: 2px;
+  border-top: 1px solid var(--line); }
+.wfoot .lact { font-size: 11.5px; }
+.wfoot .wproto { margin-left: auto; font-size: 10.5px; color: var(--faint); flex: none; }
