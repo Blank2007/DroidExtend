@@ -29,6 +29,15 @@ The remaining docs under `.github/`, plus `NOTICE`, `.gitignore`,
 `第三方组件许可.txt` and the comments in `tools/installer/DroidExtend.iss`, carry
 both languages inline: the Chinese is kept and the English follows it directly.
 
+## Language preference
+
+**Prefer Rust for new code.** (User rule, m13272: "尽量使用rust语言".) Anything
+that can reasonably be written in Rust — build tooling, the engine, helpers that
+touch the device or the OS — should be written in Rust rather than PowerShell,
+batch, JavaScript or another language. The embedded frontend
+(`rust/dx-shell/web/*.js`) and the Inno Setup script are the existing exceptions;
+keep them working, but do not start new logic there when a Rust home exists.
+
 ## Layout
 
 ```

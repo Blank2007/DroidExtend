@@ -3,7 +3,14 @@
    local WebView2 answers in under a millisecond. */
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
-let S = { snap: null, seq: 0, page: "picture", view: "main", pop: null, maxed: false, logCache: [] };
+function pref(key, fallback) {
+  try { const v = localStorage.getItem(key); return v == null ? fallback : v; } catch (e) { return fallback; }
+}
+function savePref(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+let S = {
+  snap: null, seq: 0, page: "picture", view: "main", pop: null, maxed: false, logCache: [],
+  link: pref("dx.link", "usb"), deviceId: pref("dx.device", ""),
+};
 const RELEASES_URL = "https://github.com/Blank2007/DroidExtend/releases";
 
 /* The Rust GUI host draws a real Windows title bar.  Three markers say so and
@@ -83,18 +90,25 @@ async function applySet(field, value) {
 
 /* ------------------------------------------------------------------ drawing */
 function setText(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
-function setDot(kind) {
+function setDot(s) {
   const d = $("#dot");
-  d.className = "dot" + (kind && kind !== "idle" ? " " + kind : "");
+  // Two colours only: the Engine link is the truth -- connected is normal
+  // (green), anything else (starting, reconnecting, disconnected, incompatible)
+  // is abnormal (red).  The snapshot's own `dot` is a fallback.
+  const st = s && s.engine && s.engine.state;
+  const normal = st ? st === "connected" : (s && s.dot === "green");
+  d.className = "dot" + (normal ? " green" : " red");
+  d.title = (s && s.statText) || "";
 }
 function renderMain(s) {
   setText("ver", "v" + (s.version || ""));
   setText("stat", s.statText || "");
-  setText("dev", s.device || "");
+  renderLinkMain();
+  setText("dev", devText(s));
   const note = $("#note");
   note.textContent = s.note || "";
   note.style.display = s.note ? "" : "none";
-  setDot(s.dot);
+  setDot(s);
   const m = s.metrics || {};
   setText("mCap", m.cap === "-" ? "—" : m.cap);
   setText("mSend", m.send === "-" ? "—" : m.send);
@@ -432,6 +446,105 @@ function renderCodec(box, f) {
   q.appendChild(selectBox("quality", "Q " + f.quality));
   s2.appendChild(line("画质", q));
   box.appendChild(s2);
+}
+/* ------------------------------------------------- link mode + device picker */
+/* Front-end only for now: the Engine snapshot does not carry a device list
+   yet.  Once it does (snap.devices, same shape as the preview below) the
+   preview disappears on its own. */
+const DEVICE_PREVIEW = {
+  usb: [
+    { id: "usb:d1de99c4", name: "Xiaomi 24091RPADC", meta: "USB · d1de99c4", state: "ready" },
+    { id: "usb:8a3f21d0", name: "Redmi 23117RK66C", meta: "USB · 8a3f21d0", state: "ready" },
+  ],
+  wifi: [
+    { id: "wifi:192.168.1.23:41235", name: "Xiaomi 24091RPADC", meta: "192.168.1.23:41235 · Wi-Fi", state: "ready" },
+    { id: "wifi:192.168.1.31:37501", name: "Pixel 9", meta: "192.168.1.31:37501 · Wi-Fi", state: "offline" },
+  ],
+};
+function deviceList(link) {
+  const fromSnap = S.snap && Array.isArray(S.snap.devices) ? S.snap.devices : null;
+  if (fromSnap) {
+    const items = fromSnap.filter((d) => !d.link || d.link === link);
+    if (items.length) return items;
+  }
+  return DEVICE_PREVIEW[link] || [];
+}
+/* Status-bar device code: the picked device of the current link when the list
+   knows it, otherwise whatever the Engine reported (s.device). */
+function devText(s) {
+  const pick = deviceList(S.link).find((d) => d.id === S.deviceId);
+  if (pick) return (pick.name || "") + (pick.meta ? " · " + pick.meta : "");
+  return (s && s.device) || "";
+}
+function renderLinkMain() {
+  const seg = $("#segLink");
+  if (!seg) return;
+  seg.dataset.link = S.link;
+  for (const b of seg.querySelectorAll("button[data-link]")) {
+    b.classList.toggle("on", b.dataset.link === S.link);
+  }
+  // A device picked under one link does not exist under the other; fall back
+  // to the first device of the current list so the status bar never names a
+  // device that is not in the list it belongs to.
+  const items = deviceList(S.link);
+  if (items.length && !items.some((d) => d.id === S.deviceId)) {
+    S.deviceId = items[0].id;
+    savePref("dx.device", S.deviceId);
+  }
+}
+function openDevicePop(anchor) {
+  const pop = $("#pop");
+  pop.innerHTML = "";
+  const items = deviceList(S.link);
+  if (!items.length) {
+    pop.appendChild(el("div", "pi empty",
+      S.link === "wifi" ? "没有发现无线设备，请在手机上开启「无线调试」" : "没有发现 USB 设备"));
+  }
+  for (const d of items) {
+    const row = el("div", "pi devpi" + (S.deviceId === d.id ? " on" : ""));
+    row.appendChild(el("span", "devico", S.link === "wifi" ? "W" : "U"));
+    const txt = el("div", "devtxt");
+    txt.appendChild(el("div", "devname", d.name || d.id));
+    txt.appendChild(el("div", "devmeta", d.meta || d.id));
+    row.appendChild(txt);
+    row.appendChild(el("span", "devtag" + (d.state === "offline" ? " off" : ""),
+      d.state === "offline" ? "离线" : "可用"));
+    row.onclick = () => {
+      S.deviceId = d.id;
+      savePref("dx.device", d.id);
+      closePop();
+      renderMain(S.snap);
+      toast("已选择设备：" + (d.name || d.id));
+    };
+    pop.appendChild(row);
+  }
+  pop.classList.remove("hidden");
+  const r = anchor.getBoundingClientRect();
+  pop.style.left = Math.round(r.left) + "px";
+  pop.style.top = Math.round(r.bottom + 4) + "px";
+  pop.style.minWidth = Math.max(Math.round(r.width), 320) + "px";
+  S.pop = anchor;
+}
+function bindLinkSwitch() {
+  const seg = $("#segLink");
+  if (!seg || seg.dataset.bound === "1") return;
+  seg.dataset.bound = "1";
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-link]");
+    if (!b) return;
+    const k = b.dataset.link;
+    if (S.link === k) return;
+    S.link = k;
+    savePref("dx.link", k);
+    closePop();
+    renderMain(S.snap);
+  });
+  const dev = $("#dev");
+  dev.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+    if (S.pop === dev) { closePop(); return; }
+    openDevicePop(dev);
+  });
 }
 function renderDevice(box, f) {
   const s1 = section("采集与触控");
@@ -786,6 +899,7 @@ function initApp() {
   bindWindow();
   bindSelects();
   bindInputs();
+  bindLinkSwitch();
   $("#btnBack").onclick = () => showView("main");
   $("#btnDone").onclick = () => showView("main");
   $("#btnStart").onclick = () => call("act", "start");
