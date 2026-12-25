@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcuts: a long-press on the DroidExtend icon shows them.
+     "详细设置" is the direct entry to the detailed settings page; the second
+     one is the preview entry for the casting settings panel shell (阶段 1B,
+     keep until the panel is opened by the HUD gear in a later stage). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_settings_short"
+        android:shortcutLongLabel="@string/shortcut_settings_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.droidextend"
+            android:targetClass="com.droidextend.SettingsActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="cast_panel_preview"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_panel_short"
+        android:shortcutLongLabel="@string/shortcut_panel_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.droidextend"
+            android:targetClass="com.droidextend.CastPanelActivity" />
+    </shortcut>
+</shortcuts>

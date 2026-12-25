@@ -14,6 +14,19 @@
         <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
     </style>
 
+    <!-- The detailed settings page is a normal window (status bar visible), not
+         the full-screen video surface: same charcoal palette, no action bar. -->
+    <style name="Theme.DroidExtend.Settings" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0E0F12</item>
+        <item name="android:colorBackground">#0E0F12</item>
+        <item name="android:statusBarColor">#0E0F12</item>
+        <item name="android:navigationBarColor">#0E0F12</item>
+        <item name="android:colorAccent">#ECECEC</item>
+        <item name="android:textColorPrimary">#ECECEC</item>
+        <item name="android:textColorSecondary">#9EA1AA</item>
+        <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
+    </style>
+
     <style name="Theme.DroidExtend.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:colorBackground">#17181B</item>
         <item name="android:windowBackground">#17181B</item>
