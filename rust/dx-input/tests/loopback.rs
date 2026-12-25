@@ -106,6 +106,7 @@ impl TestServer {
         let notice_handle = Arc::clone(&notices);
         let mut config = TouchConfig {
             port: 0,
+            bind: "127.0.0.1".to_string(),
             rect: Some(ScreenRect::new(0, 0, 1920, 1080)),
             device: None,
             auth: auth_mode,

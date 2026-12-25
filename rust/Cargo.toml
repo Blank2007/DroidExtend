@@ -35,6 +35,7 @@ members = [
     "dx-display",
     "dx-device",
     "dx-input",
+    "dx-lan",
     "dx-session",
     "dx-update",
     "dx-shell",

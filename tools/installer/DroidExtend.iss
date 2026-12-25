@@ -254,6 +254,32 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"; Languages: en
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; IconFilename: "{app}\DroidExtend.ico"; Tasks: desktopicon
 
 [Run]
+; 阶段 2.6：给引擎进程添加入站防火墙规则，让同一局域网里的手机可以连到本机。
+; Stage 2.6: add an inbound firewall rule for the engine so a phone on the same
+; LAN can reach this PC.
+; 三条规则设计取舍 / Why the rule looks like this:
+;   * 按程序限定（program=）、不限定端口（protocol=any）：视频 TCP 27183、
+;     触控 TCP 27184、发现 UDP 27185 都是用户可在设置里修改的端口
+;     （host_port / touch_port / lan_port），写死端口的规则在用户改端口后就会失效。
+;     Program-scoped, all ports: the three wireless ports (TCP 27183 video,
+;     TCP 27184 touch, UDP 27185 discovery) are user-configurable settings, so a
+;     fixed port list would silently stop matching once the user changes one.
+;   * profile=any：手机热点通常被 Windows 判为“公用网络”，只放行 private/domain
+;     会让热点场景直接不可用。只有 DroidExtend.Engine.exe 这一个程序被放行，
+;     且引擎自身仍需配对令牌才接受连接。
+;     profile=any: phone hotspots are usually classified as Public, so allowing
+;     only private/domain would break that case.  Only this one executable is
+;     allowed, and the engine still requires its pairing token.
+;   * 先删后加：覆盖安装时 Inno 不会运行旧卸载器，netsh add 又会每次再堆一条同名
+;     规则；先 delete 让重复安装保持幂等（找不到规则时的非零返回码无副作用）。
+;     Delete first: an upgrade never runs the old uninstaller and every netsh add
+;     stacks another rule with the same name; deleting first keeps reinstalls
+;     idempotent (a non-zero exit for "rule not found" is harmless here).
+; 安装器本身以管理员运行（PrivilegesRequired=admin），所以 netsh 无需另行提权。
+; The installer already runs elevated (PrivilegesRequired=admin), so netsh needs
+; no separate elevation.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""DroidExtend LAN"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""DroidExtend LAN"" dir=in action=allow program=""{app}\DroidExtend.Engine.exe"" enable=yes profile=any protocol=any"; Flags: runhidden waituntilterminated
 Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; Description: "立即启动 {#AppName}"; Languages: cn; Flags: nowait postinstall skipifsilent shellexec
 Filename: "{app}\DroidExtend.exe"; Parameters: "gui"; Description: "Start {#AppName} now"; Languages: en; Flags: nowait postinstall skipifsilent shellexec
 
@@ -276,6 +302,11 @@ Type: filesandordirs; Name: "{app}\tools\tmp"
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.exe /T"; Flags: runhidden; RunOnceId: "stopapp"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM DroidExtend.Engine.exe /T"; Flags: runhidden; RunOnceId: "stopengine"
+; 阶段 2.6：卸载时按名称移除安装时添加的防火墙规则（幂等，规则不存在也不报错）。
+; Stage 2.6: remove the inbound rule added at install time, by name (idempotent;
+; a missing rule is not an error).  The uninstaller runs elevated just like the
+; installer, so netsh is allowed to delete it.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""DroidExtend LAN"""; Flags: runhidden waituntilterminated; RunOnceId: "dropfirewall"
 ; 程序如果不得不把文件写到 {app} 之外，会把路径逐行记进 uninstall-cleanup.txt；
 ; 这里按行删掉这些文件本身：del 不带 /s，因此不递归、也不会删目录，路径不存在
 ; 就跳过；清单文件随后一并删除，清单不存在时这一条什么也不做。

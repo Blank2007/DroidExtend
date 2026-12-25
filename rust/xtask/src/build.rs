@@ -68,10 +68,14 @@ const FIXED_JDK_CANDIDATES: [&str; 6] = [
     "C:\\Program Files\\Android\\Android Studio\\jbr",
 ];
 
-const JVM_SUITES: [(&str, [&str; 2]); 3] = [
+const JVM_SUITES: [(&str, [&str; 2]); 4] = [
     ("InputQueueTest", ["InputQueue.java", "InputQueueTest.java"]),
     ("TouchAuthTest", ["TouchAuth.java", "TouchAuthTest.java"]),
     ("TouchMathTest", ["TouchMath.java", "TouchMathTest.java"]),
+    (
+        "LanProtocolTest",
+        ["LanProtocol.java", "LanProtocolTest.java"],
+    ),
 ];
 
 /// Runs xtask build <target> [--dry-run] [--json].

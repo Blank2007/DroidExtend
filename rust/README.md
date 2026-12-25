@@ -20,6 +20,7 @@ DroidExtend 的 Windows 宿主（`dx-app`）、Android 客户端与构建/发布
 | `dx-input` | 触控监听与 `SendInput` 注入 |
 | `dx-session` | 会话状态机与流服务 |
 | `dx-update` | 程序内更新（查询、校验、下载、安装脚本） |
+| `dx-lan` | 无线局域网直连：UDP 发现、6 位配对码、token 与配对存储 |
 | `dx-engine-protocol` | UI↔Engine 强类型协议（信封、请求/响应/事件、DTO、错误、版本与能力协商） |
 | `dx-ipc` | UI↔Engine 的 Windows Named Pipes 传输（分帧、请求匹配、事件队列、超时、对端校验、重连） |
 | `dx-engine` | Engine 进程入口（`DroidExtend.Engine.exe`）、服务层与 UI 命令分发 |

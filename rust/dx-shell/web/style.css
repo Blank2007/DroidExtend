@@ -455,7 +455,7 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
 }
 .devtag.off { color: var(--faint); }
 
-/* ------------------------------------- wireless device popup (prototype UI) */
+/* --------------------------------------------- wireless device popup */
 .pop.wpop { width: 440px; max-width: calc(100vw - 24px); max-height: 460px; padding: 6px; }
 .whead { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; }
 .whead .wtit { font-size: 12.5px; font-weight: 600; color: var(--fg); flex: none; }
@@ -490,4 +490,25 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
 .wfoot .waddr { font-size: 11.5px; color: var(--fg); font-family: Consolas, monospace;
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wfoot .lact { font-size: 11.5px; }
+.wfoot .lact:disabled { opacity: .4; cursor: default; }
+.wfoot .waddr.multi { white-space: pre-line; overflow: visible; text-overflow: clip;
+  line-height: 1.55; word-break: break-all; }
 .wproto { padding: 2px 6px 4px; font-size: 10.5px; color: var(--faint); }
+/* Empty state of the wireless popup is two lines of advice, not one clipped row. */
+.pop .pi.wempty { display: block; height: auto; padding: 10px 9px 8px; cursor: default;
+  white-space: normal; line-height: 1.6; }
+.pop .pi.wempty:hover { background: none; }
+.wempty-t { font-size: 12.5px; color: var(--fg); }
+.wempty-d { margin-top: 3px; font-size: 11.5px; color: var(--faint); }
+.wforget .wmsg { color: var(--fg); }
+.wcode:disabled { opacity: .6; }
+.btn.danger { background: var(--err); color: #fff; font-weight: 600; }
+.btn.danger:hover { filter: brightness(1.08); }
+
+/* --------------------------------------------- settings: listening ports */
+.portgrid { max-width: 560px; }
+.portin { appearance: textfield; -moz-appearance: textfield;
+  font-family: Consolas, "Cascadia Mono", monospace; }
+.portin::-webkit-outer-spin-button, .portin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.portin:disabled { opacity: .55; }
+.seg.busy { opacity: .6; pointer-events: none; }

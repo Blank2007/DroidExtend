@@ -20,6 +20,7 @@ The Windows host (`dx-app`), Android client and build/release tooling for DroidE
 | `dx-input` | Touch listener and `SendInput` injection |
 | `dx-session` | Session state machine and stream server |
 | `dx-update` | In-app update (check, verify, download, install script) |
+| `dx-lan` | Wireless LAN direct connection: UDP discovery, six-digit pairing, tokens and pairing store |
 | `dx-engine-protocol` | Typed UI↔Engine protocol (envelope, requests/responses/events, DTOs, errors, version and capability negotiation) |
 | `dx-ipc` | Windows Named Pipe transport for UI↔Engine (framing, request matching, event queues, timeouts, peer checks, reconnect) |
 | `dx-engine` | Engine process entry (`DroidExtend.Engine.exe`), service layer and UI command dispatch |

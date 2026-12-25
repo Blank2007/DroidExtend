@@ -109,6 +109,13 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private boolean privacyAsking;
     /** Canonical 64-hex touch-auth key held by this run, or null for legacy behaviour. */
     private String touchSecret;
+    /** Stage 3 wireless session (launched from WirelessActivity); false keeps the USB path. */
+    private boolean wirelessMode;
+    private String wirelessPcId;
+    private String wirelessHost;
+    private int wirelessHostPort;
+    private String wirelessToken;
+    private boolean wirelessReceiverRegistered;
     /** Video width from the last DXS handshake, 0 until known; scales scroll deltas. */
     private int videoWidth;
     /** Fingerprint label inside the open settings sheet, if any. */
@@ -272,10 +279,48 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 }
             }
         });
-        input = new InputClient("127.0.0.1", InputClient.PORT);
-        touchSecret = chooseInitialSecret();
-        input.setSecret(touchSecret);
+        // Stage 3: a wireless session is only ever started from WirelessActivity
+        // (EXTRA_WIRELESS), using the pairing it marked active. It talks to the
+        // paired PC's LAN address with the pairing token as the touch-auth key.
+        // Every other launch takes the untouched USB path below.
+        wirelessMode = false;
+        wirelessPcId = null;
+        wirelessHost = null;
+        wirelessHostPort = 0;
+        wirelessToken = null;
+        Intent launchIntent = getIntent();
+        LanClient.Paired wireless = null;
+        if (launchIntent != null && launchIntent.getBooleanExtra(LanClient.EXTRA_WIRELESS, false)) {
+            wireless = LanClient.get(this).activePairing();
+            if (wireless != null && wireless.isUsable()) {
+                wirelessMode = true;
+                wirelessPcId = wireless.pcId;
+                wirelessHost = wireless.ip;
+                wirelessHostPort = wireless.hostPort;
+                wirelessToken = wireless.tokenHex;
+            }
+        }
+        if (wirelessMode) {
+            input = new InputClient(wirelessHost, wireless.touchPort, wirelessToken);
+            byte[] parsed = TouchAuth.parseSecret(wirelessToken);
+            touchSecret = parsed == null ? null : TouchAuth.formatSecret(parsed);
+        } else {
+            input = new InputClient("127.0.0.1", InputClient.PORT);
+            touchSecret = chooseInitialSecret();
+            input.setSecret(touchSecret);
+        }
         registerScreenReceiver();
+        if (wirelessMode) {
+            // Keep discovery alive while streaming (online status, forget requests).
+            LanClient.get(this).start();
+            IntentFilter wirelessFilter = new IntentFilter(LanClient.ACTION_DISCONNECT);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(wirelessReceiver, wirelessFilter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(wirelessReceiver, wirelessFilter);
+            }
+            wirelessReceiverRegistered = true;
+        }
 
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {
@@ -289,7 +334,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 + " portrait=" + portraitNow()
                 + " autoExit=" + prefs.autoExit()
                 + " auth=" + (touchSecret == null ? "off"
-                        : "key:" + TouchAuth.fingerprint(TouchAuth.parseSecret(touchSecret))));
+                        : "key:" + TouchAuth.fingerprint(TouchAuth.parseSecret(touchSecret)))
+                + (wirelessMode ? " wireless=lan" : ""));
     }
 
     private String versionName() {
@@ -1406,7 +1452,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         if (input != null) {
             input.start();
         }
-        client = new StreamClient("127.0.0.1", PORT, decoder, new StreamClient.Listener() {
+        StreamClient.Listener streamListener = new StreamClient.Listener() {
             @Override public void onStatus(final String text, final boolean streaming) {
                 runOnUiThread(new Runnable() {
                     @Override
@@ -1420,6 +1466,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                         }
                         if (hud != null) {
                             hud.setStatus(text, streaming);
+                        }
+                        if (wirelessMode) {
+                            LanClient.get(MainActivity.this).setStreaming(wirelessPcId, streaming);
                         }
                     }
                 });
@@ -1486,7 +1535,13 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                     }
                 });
             }
-        }, currentPanelHz());
+        };
+        if (wirelessMode) {
+            client = new StreamClient(wirelessHost, wirelessHostPort, decoder, streamListener,
+                    currentPanelHz(), wirelessToken);
+        } else {
+            client = new StreamClient("127.0.0.1", PORT, decoder, streamListener, currentPanelHz());
+        }
         client.setPortrait(portraitNow());
         client.start();
         AppLog.i("client started");
@@ -1650,8 +1705,26 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         }
     }
 
+    /** WirelessActivity's "断开" broadcast: stop the stream and hand control back. */
+    private final BroadcastReceiver wirelessReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent == null || !LanClient.ACTION_DISCONNECT.equals(intent.getAction())) {
+                return;
+            }
+            finish();
+        }
+    };
+
     @Override
     protected void onDestroy() {
+        if (wirelessReceiverRegistered) {
+            try {
+                unregisterReceiver(wirelessReceiver);
+            } catch (Throwable ignored) {
+                // Already gone -- nothing to undo.
+            }
+            wirelessReceiverRegistered = false;
+        }
         if (screenReceiver != null) {
             try {
                 unregisterReceiver(screenReceiver);
@@ -1663,6 +1736,21 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         cancelAutoExit();
         mainHandler.removeCallbacksAndMessages(null);
         stopStream();
+        if (wirelessMode && isFinishing()) {
+            // Backing out of the stream ends the wireless session: the next
+            // launch (e.g. from the launcher) takes the USB path again.
+            // (A recreate or a replacement launch keeps the newly active target.)
+            LanClient.get(this).disconnect(wirelessPcId);
+            // Leaving a wireless stream lands on the wireless page (the one
+            // we came from, or a fresh one) rather than on the launcher.
+            Intent back = new Intent(this, WirelessActivity.class);
+            back.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            try {
+                startActivity(back);
+            } catch (Throwable ignored) {
+                // Never let a cosmetic return trip break teardown.
+            }
+        }
         super.onDestroy();
     }
 
@@ -1691,6 +1779,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         if (wakeLock != null && wakeLock.isHeld()) {
             try { wakeLock.release(); } catch (Throwable ignored) { }
         }
+        if (wirelessMode) {
+            LanClient.get(this).setStreaming(wirelessPcId, false);
+        }
     }
 
     // ------------------------------------------------------- touch auth
@@ -1710,6 +1801,17 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(LanClient.EXTRA_WIRELESS, false)) {
+            LanClient.Paired wanted = LanClient.get(this).activePairing();
+            boolean same = wirelessMode && wanted != null && wanted.pcId.equals(wirelessPcId);
+            if (!same) {
+                // This instance is still on the USB path or on another PC's
+                // session. Replace it so onCreate wires the newly chosen one.
+                finish();
+                startActivity(intent);
+                return;
+            }
+        }
         if (intent != null && intent.hasExtra(EXTRA_TOUCH_SECRET)) {
             byte[] parsed = TouchAuth.parseSecret(intent.getStringExtra(EXTRA_TOUCH_SECRET));
             applyTouchSecret(parsed == null ? null : TouchAuth.formatSecret(parsed));

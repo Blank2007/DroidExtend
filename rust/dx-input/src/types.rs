@@ -124,8 +124,11 @@ pub struct PhoneNotice {
 ///
 /// Construct with `..TouchConfig::default()` and override only what is needed.
 pub struct TouchConfig {
-    /// TCP port on `127.0.0.1`; `0` asks the OS for an ephemeral port. Default 27184.
+    /// TCP port on [`TouchConfig::bind`]; `0` asks the OS for an ephemeral port. Default 27184.
     pub port: u16,
+    /// Local listen address. Default `127.0.0.1`; wireless sessions use `0.0.0.0`
+    /// so paired phones on the LAN can reach the touch channel.
+    pub bind: String,
     /// Target rectangle the phone picture is mapped onto; `None` means the
     /// virtual desktop.
     pub rect: Option<ScreenRect>,
@@ -165,6 +168,7 @@ impl Default for TouchConfig {
     fn default() -> Self {
         Self {
             port: INPUT_PORT,
+            bind: "127.0.0.1".to_string(),
             rect: None,
             device: None,
             auth: AuthMode::Compat,
@@ -265,6 +269,7 @@ mod tests {
         let cfg = TouchConfig::default();
         assert_eq!(cfg.port, 27184);
         assert_eq!(cfg.port, INPUT_PORT);
+        assert_eq!(cfg.bind, "127.0.0.1");
         assert!(cfg.rect.is_none());
         assert!(cfg.device.is_none());
         assert_eq!(cfg.auth, AuthMode::Compat);

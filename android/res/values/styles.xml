@@ -14,11 +14,16 @@
         <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
     </style>
 
-    <!-- Material Design (dark) theme shared by the phone-side interface shells:
-         the detailed settings page and the in-casting settings panel.  The
-         platform Theme.Material supplies the native widgets (check boxes, radio
-         buttons, text fields, ripples); the colours put its teal accent onto the
-         dark #121212 surface. -->
+    <!-- Charcoal theme shared by the phone-side interface shells (the detailed
+         settings page and the in-casting settings panel).  It follows the real
+         cast screen: the window is fullscreen with no status bar, laid out
+         edge-to-edge under the display cutout, so neither the status bar nor
+         the navigation bar can leave a black band at the top or bottom.  The
+         legacy decor flags are applied again in both activities
+         (hideSystemUi + onWindowFocusChanged) because a theme item alone is not
+         re-applied after a dialog or a trip through another app.  Platform
+         Material still supplies the native widgets (check boxes, radio buttons,
+         text fields, ripples), tinted onto the host's charcoal palette. -->
     <style name="Theme.DroidExtend.Material" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/md_bg</item>
         <item name="android:colorBackground">@color/md_bg</item>
@@ -29,8 +34,15 @@
         <item name="android:colorControlNormal">@color/md_on_surface_variant</item>
         <item name="android:textColorPrimary">@color/md_on_surface</item>
         <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
-        <item name="android:statusBarColor">@color/md_bg</item>
-        <item name="android:navigationBarColor">@color/md_bg</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- API 27+: let the page use the whole screen, cutout included. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
     </style>
 

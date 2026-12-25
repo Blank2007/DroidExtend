@@ -18,6 +18,7 @@ use std::sync::Arc;
 use dx_core::i18n::Language;
 use dx_core::paths::PathResolver;
 use dx_core::serde_json::{json, Map, Value};
+use dx_core::settings::{load_settings, Settings};
 
 use dx_device::adb::{Adb, AdbConfig};
 use dx_device::apk::{
@@ -27,7 +28,7 @@ use dx_device::apk::{
 use dx_device::devices::{
     describe_phone, find_device, find_device_pinned, is_huawei, probe_device, Device, ProbeOutcome,
 };
-use dx_device::diagnose::{diagnose_with, DiagnosticLevel};
+use dx_device::diagnose::{diagnose_ports_with, DiagnosticLevel};
 use dx_device::locator::locate_apk;
 use dx_device::messages::{
     adb_no_answer, cancelled, huawei_hints, no_device_on_cable, phone_not_authorized,
@@ -1534,10 +1535,22 @@ fn cmd_prepare(ctx: &Ctx<'_>, cancel: &CancelToken) -> CommandOutput {
 
 fn cmd_diagnose(ctx: &Ctx<'_>, cancel: &CancelToken) -> CommandOutput {
     let config = ctx.adb_config();
-    let report = diagnose_with(
+    // Check the host/touch TCP ports and the LAN discovery UDP port the user
+    // configured. `run_device_cli_real` resolves the settings path from the
+    // process environment (per-user data dir or DROIDEXTEND_HOME); missing or
+    // unreadable settings fall back to the defaults. The `device` sub-CLI is
+    // dispatched before the stage-1 option parser, so `--config` overrides are
+    // not visible here yet.
+    // TODO(cli): honour `--config`/`--data-dir` for `device diagnose` once the
+    // device CLI receives the resolved settings path through its dependencies.
+    let settings = load_settings(PathResolver::from_process().settings_path())
+        .map(|outcome| outcome.settings)
+        .unwrap_or_else(|_| Settings::defaults());
+    let report = diagnose_ports_with(
         &config,
         ctx.deps.runner.as_ref(),
-        &[HOST_PORT, INPUT_PORT],
+        &[settings.host_port, settings.touch_port],
+        &[settings.lan_port],
         cancel,
     );
     let lines: Vec<Value> = report
@@ -2678,7 +2691,7 @@ mod tests {
         let adb_arg = adb_path.to_string_lossy().into_owned();
         let tokens = ["diagnose", "--adb", adb_arg.as_str(), "--json"];
 
-        let runner = Arc::new(FakeScriptRunner::new(vec![String::new(); 4]));
+        let runner = Arc::new(FakeScriptRunner::new(vec![String::new(); 5]));
         let run = fixture.run_with_runner(&tokens, Arc::clone(&runner) as Arc<dyn ScriptRunner>);
         assert_eq!(run.code, 0, "stderr: {}", run.stderr);
         assert!(run.stderr.is_empty());
@@ -2696,6 +2709,9 @@ mod tests {
         assert!(texts.iter().any(|text| text.contains("没有检测到手机")));
         assert!(texts.iter().any(|text| text.contains("端口 27183")));
         assert!(texts.iter().any(|text| text.contains("端口 27184")));
+        assert!(texts
+            .iter()
+            .any(|text| text.contains("端口 27185（UDP 发现）")));
         assert_eq!(value["rendered"].as_str(), Some(texts.join("\n").as_str()));
         let levels: Vec<&str> = lines
             .iter()
@@ -2705,10 +2721,11 @@ mod tests {
             .iter()
             .all(|level| *level == "info" || *level == "error"));
         assert!(levels.contains(&"error"));
-        assert_eq!(runner.calls().len(), 4);
+        assert_eq!(runner.calls().len(), 5);
+        assert!(runner.calls()[4].contains("Get-NetUDPEndpoint"));
         assert!(fixture.transport.calls().is_empty());
 
-        let human_runner = Arc::new(FakeScriptRunner::new(vec![String::new(); 4]));
+        let human_runner = Arc::new(FakeScriptRunner::new(vec![String::new(); 5]));
         let human_tokens = ["diagnose", "--adb", adb_arg.as_str()];
         let human = fixture.run_with_runner(
             &human_tokens,
@@ -2718,6 +2735,7 @@ mod tests {
         assert!(human.stdout.contains("—— 连接诊断 ——"));
         assert!(human.stdout.contains("—— 诊断结束 ——"));
         assert!(human.stdout.contains("端口 27183"));
-        assert_eq!(human_runner.calls().len(), 4);
+        assert!(human.stdout.contains("端口 27185（UDP 发现）"));
+        assert_eq!(human_runner.calls().len(), 5);
     }
 }

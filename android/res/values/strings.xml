@@ -10,4 +10,6 @@
     <string name="shortcut_settings_long">打开 DroidExtend 详细设置</string>
     <string name="shortcut_panel_short">投屏设置面板</string>
     <string name="shortcut_panel_long">预览投屏时的设置面板（界面空壳）</string>
+    <!-- Stage 3 wireless LAN page (label only; its body is built in Java). -->
+    <string name="wireless_title">无线连接</string>
 </resources>

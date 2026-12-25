@@ -10,6 +10,9 @@ function savePref(key, value) { try { localStorage.setItem(key, value); } catch 
 let S = {
   snap: null, seq: 0, page: "picture", view: "main", pop: null, maxed: false, logCache: [],
   link: pref("dx.link", "usb"), deviceId: pref("dx.device", ""),
+  // Requests in flight and what the visitor is doing right now.  None of it is
+  // device state: the snapshot decides what is connected, paired or listed.
+  linkBusy: false, linkPending: null, devBusy: false, wifi: null, ports: null,
 };
 const RELEASES_URL = "https://github.com/Blank2007/DroidExtend/releases";
 
@@ -101,6 +104,7 @@ function setDot(s) {
   d.title = (s && s.statText) || "";
 }
 function renderMain(s) {
+  syncSnapState(s);
   setText("ver", "v" + (s.version || ""));
   setText("stat", s.statText || "");
   renderLinkMain();
@@ -133,6 +137,9 @@ function renderMain(s) {
   $("#btnStop").disabled = !running && !(s.stat === "connecting");
   document.body.classList.toggle("light", (f.theme === "light") ||
     (f.theme === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches));
+  // An open wireless popup follows the snapshot (pairing finished, the phone
+  // came online, the address changed) without being reopened.
+  maybeRefreshWifiPop();
 }
 
 /* --------------------------------------------------------------------- log */
@@ -455,51 +462,101 @@ function renderCodec(box, f) {
   box.appendChild(s2);
 }
 /* ------------------------------------------------- link mode + device picker */
-/* Front-end only for now: the Engine snapshot does not carry a device list
-   yet.  Once it does (snap.devices, same shape as the preview below) the
-   preview disappears on its own. */
-const DEVICE_PREVIEW = {
-  usb: [
-    { id: "usb:d1de99c4", name: "Xiaomi 24091RPADC", meta: "USB · d1de99c4", state: "ready" },
-    { id: "usb:8a3f21d0", name: "Redmi 23117RK66C", meta: "USB · 8a3f21d0", state: "ready" },
-  ],
-  wifi: [
-    { id: "wifi:192.168.1.23", name: "Xiaomi 24091RPADC", ip: "192.168.1.23", meta: "192.168.1.23 · Wi-Fi", state: "ready", paired: true, online: true, connected: true },
-    { id: "wifi:192.168.1.31", name: "Pixel 9", ip: "192.168.1.31", meta: "192.168.1.31 · Wi-Fi", state: "ready", paired: false, online: true, connected: false },
-    { id: "wifi:192.168.1.45", name: "Redmi 23117RK66C", ip: "192.168.1.45", meta: "192.168.1.45 · Wi-Fi", state: "ready", paired: true, online: true, connected: false },
-    { id: "wifi:192.168.1.52", name: "OPPO Find X8", ip: "192.168.1.52", meta: "192.168.1.52 · Wi-Fi", state: "offline", paired: false, online: false, connected: false },
-  ],
-};
-/* Address this computer would advertise for the phone's manual fallback; the
-   real value comes from dx-lan once the backend exists. */
-const WIFI_PREVIEW_HOST = "192.168.1.10:27185";
-/* Wireless prototype state (front-end only): the wireless device list, the
-   inline pairing box live here so every interaction can be reviewed before the
-   Engine side exists. */
-function wifiPreviewState() {
-  return {
-    devices: DEVICE_PREVIEW.wifi.map((d) => Object.assign({}, d)),
-    scanning: false, scanNote: "",
-    pairId: null, pairCode: "", pairErr: "",
-  };
+/* Everything here draws from the Engine snapshot: snap.link, snap.selected,
+   snap.devices and snap.wireless.  No device, connection or pairing state is
+   invented on this side any more; localStorage only caches the last pick so
+   the first paint (before the first snapshot lands) shows the usual choice. */
+function normLink(v) { return v === "wifi" || v === "usb" ? v : ""; }
+function devLink(d) {
+  if (!d || typeof d !== "object") return "";
+  const l = normLink(d.link);
+  if (l) return l;
+  const id = String(d.id || "");
+  return id.startsWith("wifi:") ? "wifi" : (id.startsWith("usb:") ? "usb" : "");
 }
-function deviceList(link) {
-  const fromSnap = S.snap && Array.isArray(S.snap.devices) ? S.snap.devices : null;
-  if (fromSnap) {
-    const items = fromSnap.filter((d) => !d.link || d.link === link);
-    if (items.length) return items;
-  }
-  if (link === "wifi") {
-    if (!S.wifi) S.wifi = wifiPreviewState();
-    return S.wifi.devices;
-  }
-  return DEVICE_PREVIEW[link] || [];
+function snapDevices() {
+  const raw = S.snap && Array.isArray(S.snap.devices) ? S.snap.devices : [];
+  return raw.filter((d) => d && typeof d === "object" && d.id != null && d.id !== "");
 }
-/* Status-bar device code: the picked device of the current link when the list
-   knows it, otherwise whatever the Engine reported (s.device). */
+function deviceList(link) { return snapDevices().filter((d) => devLink(d) === link); }
+function devName(d) { return String((d && (d.name || d.id)) || "设备"); }
+/* Devices are named "wifi:<device_id>" in the snapshot; the wireless acts
+   take the phone's own device_id without that prefix (the host accepts both,
+   and strips or re-adds it as needed). */
+function wifiDeviceId(d) { return String((d && d.id) || "").replace(/^wifi:/, ""); }
+
+/* Ask the host for something and say plainly whether it worked.  The bridge
+   resolves with the Engine's own answer: true / false, {ok:true}, or
+   {ok:false, error:"<machine code>", message:"<what to tell the person>"}.
+   A rejected promise means the host or Engine did not answer at all; call()
+   folds that into null and loses the sentence, so the link, wireless and port
+   actions go through here instead. */
+async function actCall(name, payload) {
+  const a = api();
+  if (!a) return { ok: false, error: "宿主没有回应，请稍后重试。" };
+  let r;
+  try { r = payload === undefined ? await a.act(name) : await a.act(name, payload); }
+  catch (e) {
+    console.error("act " + name, e);
+    const m = String((e && e.message) || e || "").trim();
+    return { ok: false, error: m || "宿主没有接受请求" };
+  }
+  if (r === true) return { ok: true, value: r };
+  if (r === false || r === null || r === undefined) return { ok: false, error: "" };
+  if (typeof r === "string") {
+    const t = r.trim();
+    if (!t || /^(ok|true|success|done)$/i.test(t)) return { ok: true, value: r };
+    return { ok: false, error: t };
+  }
+  if (typeof r === "object") {
+    if (r.ok === false || r.unimplemented || r.code === "E_UNIMPLEMENTED") {
+      return { ok: false, error: failReason(r, "") };
+    }
+    return { ok: true, value: r };
+  }
+  return { ok: !!r, value: r };
+}
+/* One sentence for a toast or a red line: a full stop only when missing. */
+function sentence(t) {
+  const v = String(t == null ? "" : t).trim();
+  if (!v) return "";
+  return /[。！？.!?…）)]$/.test(v) ? v : v + "。";
+}
+
+/* Keep S.link / S.deviceId in step with the snapshot.  The Engine is the
+   truth; a link the visitor just switched to is held for a short moment
+   while the snapshot that confirms it is on its way (the bridge refreshes
+   the snapshot before it answers the act, so this is normally immediate). */
+function syncSnapState(s) {
+  if (!s || typeof s !== "object") return;
+  const link = normLink(s.link);
+  if (link) {
+    if (S.linkPending) {
+      if (link === S.linkPending.value || Date.now() > S.linkPending.until) S.linkPending = null;
+    }
+    if (!S.linkPending && S.link !== link) {
+      S.link = link;
+      savePref("dx.link", link);
+    }
+  }
+  // Older hosts do not report "selected" at all; then the local cache stays.
+  if (Object.prototype.hasOwnProperty.call(s, "selected")) {
+    const sel = s.selected == null ? "" : String(s.selected);
+    if (sel !== S.deviceId) {
+      S.deviceId = sel;
+      savePref("dx.device", sel);
+    }
+  }
+}
+/* Status-bar device code: the picked device of the current link when the
+   snapshot list knows it, otherwise whatever the Engine reported (s.device). */
 function devText(s) {
-  const pick = deviceList(S.link).find((d) => d.id === S.deviceId);
-  if (pick) return (pick.name || "") + (pick.meta ? " · " + pick.meta : "");
+  const items = deviceList(S.link);
+  const pick = items.find((d) => d.id === S.deviceId);
+  if (pick) return devName(pick) + (pick.meta ? " · " + pick.meta : "");
+  if (S.link === "wifi" && s && Array.isArray(s.devices)) {
+    return items.length ? "选择无线设备" : "未发现无线设备";
+  }
   return (s && s.device) || "";
 }
 function renderLinkMain() {
@@ -509,18 +566,38 @@ function renderLinkMain() {
   for (const b of seg.querySelectorAll("button[data-link]")) {
     b.classList.toggle("on", b.dataset.link === S.link);
   }
-  // A device picked under one link does not exist under the other; fall back
-  // to the first device of the current list so the status bar never names a
-  // device that is not in the list it belongs to.
-  const items = deviceList(S.link);
-  if (items.length && !items.some((d) => d.id === S.deviceId)) {
-    S.deviceId = items[0].id;
-    savePref("dx.device", S.deviceId);
+  // With a real snapshot the Engine owns the selection.  Only a host that
+  // predates snap.selected keeps the prototype's fallback: pick the first
+  // device of the current list so the status bar never names nothing.
+  const hasSelected = !!(S.snap && Object.prototype.hasOwnProperty.call(S.snap, "selected"));
+  if (!hasSelected) {
+    const items = deviceList(S.link);
+    if (items.length && !items.some((d) => d.id === S.deviceId)) {
+      S.deviceId = items[0].id;
+      savePref("dx.device", S.deviceId);
+    }
   }
 }
+
+/* Tell the Engine which device the visitor picked.  The snapshot that
+   follows carries snap.selected, and the page redraws from it. */
+async function selectDevice(id) {
+  if (!id || S.devBusy) return false;
+  S.devBusy = true;
+  const r = await actCall("selectDevice", { id });
+  S.devBusy = false;
+  if (!r.ok) {
+    toast("没能选择设备：" + sentence(r.error || "宿主没有接受请求"));
+    return false;
+  }
+  await pump();
+  return true;
+}
+
 function openDevicePop(anchor) {
   const pop = $("#pop");
   pop.className = "pop";
+  delete pop.dataset.sig;
   pop.innerHTML = "";
   if (S.link === "wifi") {
     renderWifiPop(pop, anchor);
@@ -528,24 +605,27 @@ function openDevicePop(anchor) {
   }
   const items = deviceList(S.link);
   if (!items.length) {
-    pop.appendChild(el("div", "pi empty",
-      "没有发现 USB 设备"));
+    pop.appendChild(el("div", "pi empty", "没有发现 USB 设备"));
   }
   for (const d of items) {
     const row = el("div", "pi devpi" + (S.deviceId === d.id ? " on" : ""));
-    row.appendChild(el("span", "devico", S.link === "wifi" ? "W" : "U"));
+    row.appendChild(el("span", "devico", "U"));
     const txt = el("div", "devtxt");
-    txt.appendChild(el("div", "devname", d.name || d.id));
+    txt.appendChild(el("div", "devname", devName(d)));
     txt.appendChild(el("div", "devmeta", d.meta || d.id));
     row.appendChild(txt);
     row.appendChild(el("span", "devtag" + (d.state === "offline" ? " off" : ""),
       d.state === "offline" ? "离线" : "可用"));
-    row.onclick = () => {
-      S.deviceId = d.id;
-      savePref("dx.device", d.id);
+    row.onclick = async () => {
+      if (row.dataset.busy === "1") return;
+      row.dataset.busy = "1";
+      const was = S.deviceId === d.id;
+      const ok = await selectDevice(d.id);
+      row.dataset.busy = "";
+      if (!ok) return;
       closePop();
       renderMain(S.snap);
-      toast("已选择设备：" + (d.name || d.id));
+      if (!was) toast("已选择设备：" + devName(d));
     };
     pop.appendChild(row);
   }
@@ -559,48 +639,180 @@ function openDevicePop(anchor) {
 }
 
 /* ------------------------------------------------- wireless device popup */
+/* S.wifi only holds what the visitor is doing in the popup right now (which
+   row is pairing, the half-typed code, which buttons wait for the host).
+   The devices themselves are always snap.devices filtered to link "wifi". */
+function wifiUi() {
+  if (!S.wifi) {
+    S.wifi = { pairId: null, pairCode: "", pairErr: "", pairing: false, busy: {}, scanning: false, forgetId: null };
+  }
+  return S.wifi;
+}
+const WIFI_BUSY_TEXT = { connect: "连接中…", disconnect: "断开中…", forget: "忘记中…", pairing: "配对中…" };
+function wifiOnline(d) {
+  if (typeof d.online === "boolean") return d.online;
+  return d.state !== "offline";
+}
+/* Four states from the snapshot's own words: connected counts as 在线,
+   paired+online is 已配对, unpaired+online is 未配对, everything else 离线. */
 function wifiTag(d) {
-  if (d.paired && d.connected) return ["在线", "on"];
-  if (d.paired && d.online) return ["已配对", "paired"];
-  if (!d.paired && d.online) return ["未配对", "unpaired"];
+  const online = wifiOnline(d);
+  if (d.connected) return ["在线", "on"];
+  if (d.paired && online) return ["已配对", "paired"];
+  if (!d.paired && online) return ["未配对", "unpaired"];
   return ["离线", "off"];
 }
-function wifiToast(text) { toast(text + "（原型演示）"); }
+/* A cheap fingerprint of everything the popup draws from the snapshot.  The
+   400 ms poll redraws the popup only when this changes, so a snapshot that
+   arrives while the visitor types a pairing code does not steal the caret. */
+function wifiSig() {
+  const devs = deviceList("wifi").map((d) => [d.id, d.name || "", d.ip || "", d.meta || "", d.state || "",
+    !!d.paired, wifiOnline(d), !!d.connected, d.pairing === undefined ? null : !!d.pairing]);
+  const w = (S.snap && S.snap.wireless) || {};
+  const ips = Array.isArray(w.ips) ? w.ips.map(String) : [];
+  return JSON.stringify([S.deviceId, devs, ips, w.port == null ? "" : String(w.port)]);
+}
+function redrawWifiPop(pop, anchor) {
+  if (S.pop === anchor && pop && !pop.classList.contains("hidden") && S.link === "wifi") renderWifiPop(pop, anchor);
+}
+function maybeRefreshWifiPop() {
+  const anchor = $("#devPick"), pop = $("#pop");
+  if (!anchor || !pop) return;
+  if (S.pop !== anchor || pop.classList.contains("hidden")) return;
+  if (S.link !== "wifi") {
+    // The link mode changed elsewhere (another window / the phone / the
+    // engine): a Wi-Fi picker no longer matches the active link, dismiss it.
+    if (pop.classList.contains("wpop")) closePop();
+    return;
+  }
+  if (pop.dataset.sig === wifiSig()) return;
+  renderWifiPop(pop, anchor);
+}
+function wirelessAddrs() {
+  const w = (S.snap && S.snap.wireless) || {};
+  const port = w.port == null || w.port === "" ? "" : String(w.port);
+  const ips = Array.isArray(w.ips) ? w.ips.map((x) => String(x == null ? "" : x).trim()).filter(Boolean) : [];
+  return ips.map((ip) => (port ? ip + ":" + port : ip));
+}
+async function wifiScan(st, pop, anchor) {
+  if (st.scanning) return;
+  st.scanning = true;
+  redrawWifiPop(pop, anchor);
+  const r = await actCall("wirelessScan");
+  st.scanning = false;
+  await pump();
+  redrawWifiPop(pop, anchor);
+  if (!r.ok) toast("刷新无线设备失败：" + sentence(r.error || "宿主没有接受请求"));
+}
+function wifiPairCancel(st, pop, anchor) {
+  if (st.pairing) return;
+  st.pairId = null; st.pairCode = ""; st.pairErr = "";
+  redrawWifiPop(pop, anchor);
+}
+async function wifiPairSubmit(d, st, pop, anchor) {
+  if (st.pairing) return;
+  const code = String(st.pairCode || "").trim();
+  if (!/^\d{6}$/.test(code)) {
+    st.pairErr = "请输入 6 位数字配对码。";
+    redrawWifiPop(pop, anchor);
+    return;
+  }
+  st.pairing = true; st.pairErr = "";
+  redrawWifiPop(pop, anchor);
+  const r = await actCall("wirelessPair", { device_id: wifiDeviceId(d), code: code });
+  st.pairing = false;
+  if (!r.ok) {
+    // The Engine's message is the one to show; the fallback only speaks
+    // when the host gave no words at all.
+    st.pairErr = sentence(r.error || "配对失败，请确认手机上的配对码后重试");
+    redrawWifiPop(pop, anchor);
+    return;
+  }
+  st.pairId = null; st.pairCode = ""; st.pairErr = "";
+  redrawWifiPop(pop, anchor);
+  await pump();
+  redrawWifiPop(pop, anchor);
+  toast("已配对：" + devName(d));
+}
+/* 连接 / 断开 / 忘记: same request shape, same redraw, the snapshot decides
+   what the row looks like afterwards. */
+async function wifiDeviceAct(act, key, d, st, pop, anchor) {
+  if (st.busy[d.id]) return;
+  st.busy[d.id] = key;
+  if (key === "forget") st.forgetId = null;
+  redrawWifiPop(pop, anchor);
+  const r = await actCall(act, { device_id: wifiDeviceId(d) });
+  delete st.busy[d.id];
+  if (r.ok && key === "forget" && st.pairId === d.id) { st.pairId = null; st.pairCode = ""; st.pairErr = ""; }
+  await pump();
+  redrawWifiPop(pop, anchor);
+  if (!r.ok) {
+    toast((key === "connect" ? "连接失败：" : key === "disconnect" ? "断开失败：" : "忘记失败：") +
+      sentence(r.error || "宿主没有接受请求"));
+    return;
+  }
+  if (key === "connect") toast("已开始无线会话，等待手机连接：" + devName(d));
+  else if (key === "disconnect") toast("已断开：" + devName(d));
+  else toast("已忘记：" + devName(d));
+}
+async function wifiCopy(text) {
+  if (!text) return;
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    // WebView2 may refuse the async clipboard on a file: page; the old
+    // textarea + execCommand path still copies.
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.left = "-9999px"; ta.style.top = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand("copy");
+      ta.remove();
+    } catch (e) { ok = false; }
+  }
+  toast(ok ? ("已复制本机地址：" + text) : ("没能复制，请手工选中地址复制：" + text));
+}
 function renderWifiPop(pop, anchor) {
-  const st = S.wifi || (S.wifi = wifiPreviewState());
+  const st = wifiUi();
+  const devices = deviceList("wifi");
   pop.classList.add("wpop");
   pop.innerHTML = "";
+  pop.dataset.sig = wifiSig();
+
   const head = el("div", "whead");
   head.appendChild(el("span", "wtit", "附近的无线设备"));
   head.appendChild(el("span", "wstat",
-    st.scanning ? "扫描中…" : (st.scanNote || ("找到 " + st.devices.length + " 台设备"))));
+    st.scanning ? "扫描中…" : (devices.length ? "找到 " + devices.length + " 台设备" : "未发现设备")));
   const ref = el("button", "lact wref", st.scanning ? "扫描中…" : "刷新");
   ref.disabled = st.scanning;
-  ref.onclick = (e) => {
-    e.stopPropagation();
-    if (st.scanning) return;
-    st.scanning = true; st.scanNote = "";
-    renderWifiPop(pop, anchor);
-    setTimeout(() => {
-      st.scanning = false;
-      st.scanNote = "找到 " + st.devices.length + " 台设备";
-      if (S.pop === anchor && !pop.classList.contains("hidden")) renderWifiPop(pop, anchor);
-    }, 1200);
-  };
+  ref.onclick = (e) => { e.stopPropagation(); wifiScan(st, pop, anchor); };
   head.appendChild(ref);
   pop.appendChild(head);
 
   const list = el("div", "wlist");
-  if (!st.devices.length) {
-    list.appendChild(el("div", "pi empty",
-      "没有发现无线设备：请确保手机与电脑在同一 Wi-Fi，并在手机上打开 DroidExtend 的「无线连接」页。"));
+  if (!devices.length) {
+    const empty = el("div", "pi wempty");
+    empty.appendChild(el("div", "wempty-t", st.scanning ? "正在搜索附近的无线设备…" : "未发现无线设备"));
+    empty.appendChild(el("div", "wempty-d",
+      "暂时没有发现设备。请确认手机和电脑在同一网络，并在手机端打开 DroidExtend 的「无线连接」页。"));
+    list.appendChild(empty);
   }
-  for (const d of st.devices) {
+  for (const d of devices) {
+    const online = wifiOnline(d);
+    const busy = st.busy[d.id] || ((st.pairing && st.pairId === d.id) ? "pairing" : "");
     const row = el("div", "pi devpi wrow" + (S.deviceId === d.id ? " on" : ""));
     row.appendChild(el("span", "devico", "W"));
     const txt = el("div", "devtxt");
     const nm = el("div", "devname");
-    nm.appendChild(el("span", "dn", d.name || d.id));
+    nm.appendChild(el("span", "dn", devName(d)));
     const tag = wifiTag(d);
     nm.appendChild(el("span", "devtag " + tag[1], tag[0]));
     txt.appendChild(nm);
@@ -608,77 +820,56 @@ function renderWifiPop(pop, anchor) {
     row.appendChild(txt);
 
     const acts = el("div", "wacts");
+    const addBtn = (label, key, on, disabled) => {
+      const b = el("button", "btn ghost sm", busy === key ? (WIFI_BUSY_TEXT[key] || label + "…") : label);
+      b.disabled = !!busy || !!disabled;
+      b.onclick = (e) => { e.stopPropagation(); if (busy || disabled) return; on(); };
+      acts.appendChild(b);
+      return b;
+    };
     if (!d.paired) {
-      const pair = el("button", "btn ghost sm", "配对");
-      pair.disabled = !d.online;
-      pair.onclick = (e) => {
-        e.stopPropagation();
-        st.pairId = d.id; st.pairCode = ""; st.pairErr = "";
+      addBtn("配对", "pairing", () => {
+        st.pairId = d.id; st.pairCode = ""; st.pairErr = ""; st.forgetId = null;
         renderWifiPop(pop, anchor);
-      };
-      acts.appendChild(pair);
-    } else if (d.online) {
-      if (d.connected) {
-        const dis = el("button", "btn ghost sm", "断开");
-        dis.onclick = (e) => {
-          e.stopPropagation();
-          d.connected = false;
-          wifiToast("已断开：" + d.name);
-          renderWifiPop(pop, anchor);
-        };
-        acts.appendChild(dis);
-      } else {
-        const con = el("button", "btn ghost sm", "连接");
-        con.onclick = (e) => {
-          e.stopPropagation();
-          d.connected = true;
-          S.deviceId = d.id; savePref("dx.device", d.id);
-          wifiToast("已连接：" + d.name);
-          renderMain(S.snap);
-          renderWifiPop(pop, anchor);
-        };
-        acts.appendChild(con);
-      }
-    }
-    if (d.paired) {
-      const fg = el("button", "btn ghost sm", "忘记");
-      fg.onclick = (e) => {
-        e.stopPropagation();
-        d.paired = false; d.connected = false;
-        if (st.pairId === d.id) { st.pairId = null; st.pairCode = ""; st.pairErr = ""; }
-        wifiToast("已忘记：" + d.name);
+      }, !online);
+    } else {
+      if (d.connected) addBtn("断开", "disconnect", () => wifiDeviceAct("wirelessDisconnect", "disconnect", d, st, pop, anchor));
+      else if (online) addBtn("连接", "connect", () => wifiDeviceAct("wirelessConnect", "connect", d, st, pop, anchor));
+      addBtn("忘记", "forget", () => {
+        st.forgetId = st.forgetId === d.id ? null : d.id;
         renderWifiPop(pop, anchor);
-      };
-      acts.appendChild(fg);
+      });
     }
     if (acts.childElementCount) row.appendChild(acts);
-    row.onclick = () => {
-      S.deviceId = d.id;
-      savePref("dx.device", d.id);
-      renderMain(S.snap);
-      renderWifiPop(pop, anchor);
+    row.onclick = async () => {
+      if (S.devBusy) return;
+      const was = S.deviceId === d.id;
+      const ok = await selectDevice(d.id);
+      redrawWifiPop(pop, anchor);
+      if (ok && !was) toast("已选择设备：" + devName(d));
     };
     list.appendChild(row);
 
     if (st.pairId === d.id) list.appendChild(wifiPairBox(d, st, pop, anchor));
+    else if (st.forgetId === d.id && d.paired) list.appendChild(wifiForgetBox(d, st, pop, anchor));
   }
   pop.appendChild(list);
 
   // The computer already knows its own address: show it for the phone's manual
   // fallback (Tailscale or a network that blocks broadcast) instead of asking
-  // the user to type it here.
+  // the user to type it here.  snap.wireless.ips + ":" + snap.wireless.port.
   const foot = el("div", "wfoot");
   foot.appendChild(el("span", "wlocal", "本机地址"));
-  foot.appendChild(el("span", "waddr", WIFI_PREVIEW_HOST));
+  const addrs = wirelessAddrs();
+  foot.appendChild(el("span", "waddr" + (addrs.length > 1 ? " multi" : ""),
+    addrs.length ? addrs.join("\n") : "未获取到本机地址"));
   const cp = el("button", "lact", "复制");
-  cp.onclick = (e) => {
-    e.stopPropagation();
-    wifiCopy(WIFI_PREVIEW_HOST);
-  };
+  cp.disabled = !addrs.length;
+  cp.onclick = (e) => { e.stopPropagation(); wifiCopy(addrs.join(", ")); };
   foot.appendChild(cp);
   pop.appendChild(foot);
   pop.appendChild(el("div", "wproto",
-    "手机跨网（如 Tailscale）时在「无线连接」页输入此地址；原型演示：无线功能尚未接入"));
+    "手机跨网（如 Tailscale）时，在手机「无线连接」页输入此地址即可连接这台电脑。"));
 
   pop.classList.remove("hidden");
   const r = anchor.getBoundingClientRect();
@@ -689,76 +880,85 @@ function renderWifiPop(pop, anchor) {
   syncDevChevron();
 }
 function wifiPairBox(d, st, pop, anchor) {
+  const pairing = !!st.pairing;
   const box = el("div", "wpair");
   const row = el("div", "wpair-row");
   const inp = el("input", "inp wcode");
-  inp.maxLength = 6; inp.placeholder = "6 位配对码"; inp.value = st.pairCode;
-  inp.spellcheck = false;
+  inp.maxLength = 6; inp.placeholder = "6 位配对码"; inp.value = st.pairCode || "";
+  inp.spellcheck = false; inp.inputMode = "numeric"; inp.autocomplete = "off";
+  inp.setAttribute("aria-label", "6 位配对码");
+  inp.disabled = pairing;
   inp.oninput = () => { st.pairCode = inp.value; };
   inp.onkeydown = (e) => {
-    if (e.key === "Enter") { e.preventDefault(); wifiPairSubmit(d, st, pop, anchor); }
+    if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); wifiPairSubmit(d, st, pop, anchor); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); wifiPairCancel(st, pop, anchor); }
   };
   row.appendChild(inp);
-  const go = el("button", "btn primary sm", "配对");
+  const go = el("button", "btn primary sm", pairing ? "配对中…" : "配对");
+  go.disabled = pairing;
   go.onclick = (e) => { e.stopPropagation(); wifiPairSubmit(d, st, pop, anchor); };
   row.appendChild(go);
   const cancel = el("button", "btn ghost sm", "取消");
-  cancel.onclick = (e) => {
-    e.stopPropagation();
-    st.pairId = null; st.pairCode = ""; st.pairErr = "";
-    renderWifiPop(pop, anchor);
-  };
+  cancel.disabled = pairing;
+  cancel.onclick = (e) => { e.stopPropagation(); wifiPairCancel(st, pop, anchor); };
   row.appendChild(cancel);
   box.appendChild(row);
   if (st.pairErr) box.appendChild(el("div", "wmsg err", st.pairErr));
-  box.appendChild(el("div", "wmsg hint",
-    "在手机 DroidExtend 的「无线连接」页查看 6 位配对码，120 秒内有效。"));
-  setTimeout(() => inp.focus(), 0);
+  box.appendChild(el("div", "wmsg hint", d.pairing === false
+    ? "这台手机还没有打开配对：请先在手机 DroidExtend 的「无线连接」页点「配对新电脑」，生成 6 位配对码。"
+    : "在手机 DroidExtend 的「无线连接」页查看 6 位配对码，120 秒内有效。"));
+  setTimeout(() => {
+    if (!inp.isConnected || inp.disabled) return;
+    inp.focus();
+    try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+  }, 0);
   return box;
 }
-function wifiPairSubmit(d, st, pop, anchor) {
-  const code = (st.pairCode || "").trim();
-  if (!/^\d{6}$/.test(code)) {
-    st.pairErr = "请输入 6 位数字配对码。";
-    renderWifiPop(pop, anchor);
-    return;
-  }
-  // Prototype rule: 000000 demonstrates the rejected path, any other 6 digits
-  // succeed.  The real check moves into dx-lan once the backend exists.
-  if (code === "000000") {
-    st.pairErr = "配对码错误或已过期，请重新输入。";
-    renderWifiPop(pop, anchor);
-    return;
-  }
-  d.paired = true; d.online = true; d.connected = true;
-  st.pairId = null; st.pairCode = ""; st.pairErr = "";
-  S.deviceId = d.id; savePref("dx.device", d.id);
-  wifiToast("已配对并连接：" + d.name);
-  renderMain(S.snap);
-  renderWifiPop(pop, anchor);
-}
-function wifiCopy(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(
-      () => wifiToast("已复制本机地址：" + text),
-      () => wifiToast("已复制本机地址：" + text));
-    return;
-  }
-  wifiToast("已复制本机地址：" + text);
+/* 忘记 cannot be undone without the phone in hand, so the row asks first --
+   inline, in the same card style as the pairing box (no native dialog that
+   a WebView could refuse to show). */
+function wifiForgetBox(d, st, pop, anchor) {
+  const busy = !!st.busy[d.id];
+  const box = el("div", "wpair wforget");
+  box.appendChild(el("div", "wmsg", "确定要忘记“" + devName(d) + "”吗？忘记后需要重新配对才能连接。"));
+  const row = el("div", "wpair-row");
+  const yes = el("button", "btn sm danger", busy ? "忘记中…" : "忘记");
+  yes.disabled = busy;
+  yes.onclick = (e) => { e.stopPropagation(); if (busy) return; wifiDeviceAct("wirelessForget", "forget", d, st, pop, anchor); };
+  row.appendChild(yes);
+  const cancel = el("button", "btn ghost sm", "取消");
+  cancel.disabled = busy;
+  cancel.onclick = (e) => { e.stopPropagation(); if (busy) return; st.forgetId = null; renderWifiPop(pop, anchor); };
+  row.appendChild(cancel);
+  box.appendChild(row);
+  return box;
 }
 function bindLinkSwitch() {
   const seg = $("#segLink");
   if (!seg || seg.dataset.bound === "1") return;
   seg.dataset.bound = "1";
-  seg.addEventListener("click", (e) => {
+  seg.addEventListener("click", async (e) => {
     const b = e.target.closest("button[data-link]");
     if (!b) return;
     const k = b.dataset.link;
-    if (S.link === k) return;
+    if ((k !== "usb" && k !== "wifi") || S.linkBusy || S.link === k || !S.snap) return;
+    S.linkBusy = true;
+    seg.classList.add("busy");
+    const r = await actCall("selectLink", { value: k });
+    S.linkBusy = false;
+    seg.classList.remove("busy");
+    if (!r.ok) {
+      // Nothing moved locally, so the rollback is simply the snapshot again.
+      toast("没能切换连接方式：" + sentence(r.error || "宿主没有接受请求"));
+      renderMain(S.snap);
+      return;
+    }
+    S.linkPending = { value: k, until: Date.now() + 3000 };
     S.link = k;
     savePref("dx.link", k);
     closePop();
     renderMain(S.snap);
+    await pump();
   });
   const pick = $("#devPick");
   pick.addEventListener("mousedown", (e) => {
@@ -767,6 +967,110 @@ function bindLinkSwitch() {
     openDevicePop(pick);
   });
 }
+
+/* ------------------------------------------------- listening ports (advanced) */
+/* Saved as the settings host_port / touch_port / lan_port.  The snapshot
+   carries the saved numbers twice (snap.form.hostPort… and snap.wireless.*);
+   the form keys are the settings themselves and come first.  A draft holds
+   what the visitor is typing so the 400 ms redraws of other settings never
+   eat it, and a reset / saved snapshot takes over again. */
+const PORT_FIELDS = [
+  { k: "host", field: "host_port", label: "视频端口", def: 27183, tip: "手机到电脑的视频流（TCP）" },
+  { k: "touch", field: "touch_port", label: "触控端口", def: 27184, tip: "手机到电脑的触控（TCP）" },
+  { k: "lan", field: "lan_port", label: "发现端口", def: 27185, tip: "局域网发现与配对（UDP）" },
+];
+function portsUi() {
+  if (!S.ports) S.ports = { draft: null, msg: "", err: false, busy: false };
+  return S.ports;
+}
+function portNum(v) {
+  if (v === null || v === undefined || v === "" || typeof v === "boolean") return null;
+  const n = Number(v);
+  return (Number.isInteger(n) && n > 0 && n <= 65535) ? n : null;
+}
+function portsSnapValues() {
+  const s = S.snap || {};
+  const f = s.form || {}, w = s.wireless || {}, st = s.settings || {};
+  const pick = (...vs) => { for (const v of vs) { const n = portNum(v); if (n != null) return String(n); } return ""; };
+  return {
+    host: pick(f.hostPort, f.host_port, w.hostPort, st.host_port),
+    touch: pick(f.touchPort, f.touch_port, w.touchPort, st.touch_port),
+    lan: pick(f.lanPort, f.lan_port, w.port, st.lan_port),
+  };
+}
+function portsValues() {
+  const ui = portsUi();
+  const snap = portsSnapValues();
+  const out = {};
+  for (const p of PORT_FIELDS) {
+    out[p.k] = (ui.draft && ui.draft[p.k] != null) ? ui.draft[p.k] : (snap[p.k] || String(p.def));
+  }
+  return out;
+}
+function portsDraft() {
+  const ui = portsUi();
+  if (!ui.draft) ui.draft = portsValues();
+  return ui.draft;
+}
+function portsValidate(draft) {
+  const values = {};
+  for (const p of PORT_FIELDS) {
+    const t = String(draft[p.k] == null ? "" : draft[p.k]).trim();
+    if (!/^\d+$/.test(t)) return { error: p.label + "要填整数（1024–65535）。" };
+    const n = Number(t);
+    if (n < 1024 || n > 65535) return { error: p.label + "超出范围：要在 1024–65535 之间。" };
+    values[p.field] = n;
+  }
+  const seen = {};
+  for (const p of PORT_FIELDS) {
+    const n = values[p.field];
+    if (seen[n]) return { error: seen[n] + "和" + p.label + "不能相同（都是 " + n + "），请改一个。" };
+    seen[n] = p.label;
+  }
+  return { values: values };
+}
+function fillPortsDefaults() {
+  const ui = portsUi();
+  if (ui.busy) return;
+  const draft = {};
+  for (const p of PORT_FIELDS) draft[p.k] = String(p.def);
+  ui.draft = draft;
+  ui.err = false;
+  ui.msg = "已填入默认端口（27183 / 27184 / 27185），点「保存端口」后生效。";
+  if (S.view === "settings") renderPage();
+}
+async function savePorts() {
+  const ui = portsUi();
+  if (ui.busy) return;
+  const v = portsValidate(portsDraft());
+  if (v.error) { ui.msg = v.error; ui.err = true; if (S.view === "settings") renderPage(); return; }
+  ui.busy = true; ui.msg = ""; ui.err = false;
+  if (S.view === "settings") renderPage();
+  let failed = null;
+  for (const p of PORT_FIELDS) {
+    const r = await actCall("set", { field: p.field, value: v.values[p.field] });
+    if (!r.ok) { failed = { p: p, r: r }; break; }
+  }
+  ui.busy = false;
+  if (failed) {
+    ui.msg = "没能保存" + failed.p.label + "：" + sentence(failed.r.error || "宿主拒绝了修改");
+    ui.err = true;
+    await pump();
+    if (S.view === "settings") renderPage();
+    return;
+  }
+  ui.draft = null;
+  ui.msg = "监听端口已保存。修改后在下一次开始投屏或重启后生效。";
+  ui.err = false;
+  await pump();
+  // If the snapshot does not echo the saved numbers yet, keep showing them.
+  const after = portsSnapValues();
+  if (after.host !== String(v.values.host_port) || after.touch !== String(v.values.touch_port) || after.lan !== String(v.values.lan_port)) {
+    ui.draft = { host: String(v.values.host_port), touch: String(v.values.touch_port), lan: String(v.values.lan_port) };
+  }
+  if (S.view === "settings") renderNav();
+}
+
 function renderDevice(box, f) {
   const s1 = section("采集与触控");
   const be = el("div", "fields");
@@ -839,6 +1143,46 @@ function renderDevice(box, f) {
   tipRow.appendChild(tip);
   s3.appendChild(line("", tipRow));
   box.appendChild(s3);
+
+  /* 高级：监听端口 —— host_port / touch_port / lan_port 三个设置。 */
+  const s4 = section("高级：监听端口");
+  const ui = portsUi();
+  const vals = portsValues();
+  const grid = el("div", "fields portgrid");
+  for (const p of PORT_FIELDS) {
+    const fld = el("label", "fld");
+    fld.appendChild(el("span", null, p.label));
+    const inp = el("input", "inp portin");
+    inp.type = "number";
+    inp.min = "1024"; inp.max = "65535"; inp.step = "1";
+    inp.inputMode = "numeric";
+    inp.autocomplete = "off"; inp.spellcheck = false;
+    inp.placeholder = String(p.def);
+    inp.value = vals[p.k];
+    inp.title = p.tip;
+    inp.setAttribute("aria-label", p.label + "（" + p.field + "）");
+    inp.disabled = !!ui.busy;
+    inp.addEventListener("input", () => { portsDraft()[p.k] = inp.value; });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); savePorts(); }
+    });
+    fld.appendChild(inp);
+    grid.appendChild(fld);
+  }
+  s4.appendChild(line("监听端口", grid));
+  s4.appendChild(line("", el("div", "note",
+    "默认：视频 27183、触控 27184、发现 27185。范围 1024–65535，三个端口不能相同；修改后在下一次开始投屏或重启后生效。")));
+  const pacts = el("div", "btns");
+  const psave = el("button", "btn primary", ui.busy ? "正在保存…" : "保存端口");
+  psave.disabled = !!ui.busy;
+  psave.onclick = () => savePorts();
+  const pdef = el("button", "btn ghost", "恢复默认");
+  pdef.disabled = !!ui.busy;
+  pdef.onclick = () => fillPortsDefaults();
+  pacts.appendChild(psave); pacts.appendChild(pdef);
+  s4.appendChild(line("", pacts));
+  if (ui.msg) s4.appendChild(line("", el("div", ui.err ? "wmsg err" : "note", ui.msg)));
+  box.appendChild(s4);
 }
 function renderBoot(box, f) {
   const s1 = section("开机");
@@ -1854,6 +2198,10 @@ function confirmResetSettings() {
    sync is still driven by act("set", theme) in the bridge, so this only
    re-applies what the snapshot says; it never sends another set. */
 async function refreshAfterReset() {
+  // The unsaved port draft and any pending link switch belong to the old
+  // settings; the snapshot that follows carries the defaults now.
+  S.ports = null;
+  S.linkPending = null;
   let snap = await call("snapshot");
   if (!snap || snap.error) snap = await call("snapshot");
   if (snap && !snap.error) {

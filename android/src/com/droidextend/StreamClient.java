@@ -79,6 +79,9 @@ public class StreamClient extends Thread {
 
     private final String host;
     private final int port;
+    // Stage 3 wireless only: per-pairing 32-byte token as 64 lowercase hex, sent
+    // as "DXA1 <hex>\n" right after the DXH1 hello. Null for every USB session.
+    private volatile String authTokenHex;
     // The fastest rate this panel can display, 0 when unknown.  Announced to
     // the host before the handshake, so it can choose the capture rate.
     private final int panelMaxHz;
@@ -124,6 +127,42 @@ public class StreamClient extends Thread {
         this.listener = listener;
         this.panelMaxHz = panelMaxHz;
         setName("droid-extend-stream");
+    }
+
+    /**
+     * Wireless LAN session (stage 3): stream from a paired PC's LAN address
+     * with the per-pairing token. The token is written once per connection as
+     * "DXA1 <64 lowercase hex>\n" directly after the DXH1 hello line, which is
+     * what the host's wireless StreamServer expects. A null/blank token keeps
+     * the legacy behaviour exactly as the five-argument constructor.
+     */
+    public StreamClient(String host, int port, VideoDecoder decoder, Listener listener,
+                        int panelMaxHz, String tokenHex) {
+        this(host, port, decoder, listener, panelMaxHz);
+        setAuthToken(tokenHex);
+    }
+
+    /** Install or clear the wireless token; anything but 64 hex digits clears it. */
+    public void setAuthToken(String tokenHex) {
+        this.authTokenHex = canonicalAuthToken(tokenHex);
+    }
+
+    private static String canonicalAuthToken(String text) {
+        if (text == null) {
+            return null;
+        }
+        String s = text.trim();
+        if (s.length() != 64) {
+            return null;
+        }
+        for (int i = 0; i < 64; i++) {
+            char c = s.charAt(i);
+            boolean hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!hex) {
+                return null;
+            }
+        }
+        return s.toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Say which way the tablet is being held; read by the next hello. */
@@ -296,8 +335,13 @@ public class StreamClient extends Thread {
         // The line travels in the direction no 1.6.x host ever read, so an old
         // PC just ignores it; a host that does read it picks the rate before
         // ffmpeg starts.  Nothing is sent when the rate is unknown.
-        byte[] hello = panelMaxHz > 0
-                ? ("DXH1 " + panelMaxHz + "\n").getBytes("UTF-8") : null;
+        // Stage 3 wireless: the host's authenticated listener requires the
+        // DXH1 hello line first even when the panel rate is unknown, then the
+        // token on its own line. No token configured -> no DXA1 line and the
+        // USB traffic is byte-for-byte what it was before.
+        String token = authTokenHex;
+        byte[] hello = (panelMaxHz > 0 || token != null)
+                ? ("DXH1 " + (panelMaxHz > 0 ? panelMaxHz : 0) + "\n").getBytes("UTF-8") : null;
         // A separate line, not another word on the hello: a 1.8.5 host parses
         // the hello with a plain float() and would drop the whole line -- and
         // the refresh rate with it -- if a second number appeared after it.
@@ -305,6 +349,10 @@ public class StreamClient extends Thread {
         byte[] facing = ("DXP1 " + (portrait ? 1 : 0) + "\n").getBytes("UTF-8");
         if (hello != null) {
             control.write(hello);
+            control.flush();
+        }
+        if (token != null) {
+            control.write(("DXA1 " + token + "\n").getBytes("UTF-8"));
             control.flush();
         }
         control.write(facing);

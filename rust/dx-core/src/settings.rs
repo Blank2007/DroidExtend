@@ -5,7 +5,8 @@
 //!
 //! - The 44 frozen keys keep their names, types, defaults and semantics; theme,
 //!   auto_extra, log_verbose, capture_gpu, check_announcements, announce_notify
-//!   and schema_version are added, giving 51 known keys.
+//!   and schema_version are added, giving 51 known keys. The wireless link
+//!   preference and the three listen ports add four more, giving 55.
 //! - Schema v1 parsing is strict: booleans accept only JSON true/false,
 //!   integers only JSON integers (no floats, strings or booleans) and strings only
 //!   JSON strings. Wrong types and out-of-range or invalid enum values fall back
@@ -106,10 +107,11 @@ pub const FROZEN_KEYS: [&str; 44] = [
     "update_offered",
 ];
 
-/// All 51 keys known to schema v1: schema_version, the 44 frozen keys, and
+/// All 55 keys known to schema v1: schema_version, the 44 frozen keys, and
 /// the restored theme, auto_extra, log_verbose, capture_gpu, check_announcements
-/// and announce_notify keys.
-pub const KNOWN_KEYS: [&str; 51] = [
+/// and announce_notify keys, plus the link preference and the three wireless
+/// listen ports (host_port, touch_port, lan_port).
+pub const KNOWN_KEYS: [&str; 55] = [
     "schema_version",
     "width",
     "height",
@@ -161,6 +163,10 @@ pub const KNOWN_KEYS: [&str; 51] = [
     "theme",
     "auto_extra",
     "log_verbose",
+    "link",
+    "host_port",
+    "touch_port",
+    "lan_port",
 ];
 
 /// Session-only keys that are never persisted. If a file happens to contain one,
@@ -267,6 +273,14 @@ pub struct Settings {
     /// trace lines) in addition to the concise 2.x-style output (default
     /// false: concise log).
     pub log_verbose: bool,
+    /// Preferred link: usb or wifi (default usb).
+    pub link: String,
+    /// Wireless video TCP port (1024..=65535, default 27183).
+    pub host_port: u16,
+    /// Wireless touch TCP port (1024..=65535, default 27184).
+    pub touch_port: u16,
+    /// LAN discovery UDP port (1024..=65535, default 27185).
+    pub lan_port: u16,
     /// Saved window geometry string (default empty).
     pub window: String,
     /// Custom resolution marker (default empty).
@@ -333,6 +347,10 @@ impl Settings {
             language: "auto".to_string(),
             theme: "auto".to_string(),
             log_verbose: false,
+            link: "usb".to_string(),
+            host_port: 27183,
+            touch_port: 27184,
+            lan_port: 27185,
             window: String::new(),
             custom_res: String::new(),
             privacy_accepted: String::new(),
@@ -343,7 +361,7 @@ impl Settings {
         }
     }
 
-    /// Serialize the settings into a JSON object containing all 51 known keys
+    /// Serialize the settings into a JSON object containing all 55 known keys
     /// plus every unknown key from Settings::extra. Known fields override
     /// same-named entries in extra; object keys are sorted lexicographically.
     #[must_use]
@@ -430,6 +448,10 @@ impl Settings {
         map.insert("language".to_string(), Value::String(self.language.clone()));
         map.insert("theme".to_string(), Value::String(self.theme.clone()));
         map.insert("log_verbose".to_string(), Value::Bool(self.log_verbose));
+        map.insert("link".to_string(), Value::String(self.link.clone()));
+        map.insert("host_port".to_string(), Value::from(self.host_port));
+        map.insert("touch_port".to_string(), Value::from(self.touch_port));
+        map.insert("lan_port".to_string(), Value::from(self.lan_port));
         map.insert("window".to_string(), Value::String(self.window.clone()));
         map.insert(
             "custom_res".to_string(),
@@ -1097,6 +1119,54 @@ pub fn parse_settings_value(value: &Value) -> Result<SettingsParse> {
     );
     settings.log_verbose =
         parse_bool_field("log_verbose", get("log_verbose"), mode, false, &mut issues);
+    settings.link = parse_enum_field(
+        "link",
+        get("link"),
+        "usb",
+        &["usb", "wifi"],
+        &[],
+        &mut issues,
+    );
+    settings.host_port = parse_int_field(
+        "host_port",
+        get("host_port"),
+        mode,
+        27183,
+        1024,
+        65535,
+        &mut issues,
+    ) as u16;
+    settings.touch_port = parse_int_field(
+        "touch_port",
+        get("touch_port"),
+        mode,
+        27184,
+        1024,
+        65535,
+        &mut issues,
+    ) as u16;
+    settings.lan_port = parse_int_field(
+        "lan_port",
+        get("lan_port"),
+        mode,
+        27185,
+        1024,
+        65535,
+        &mut issues,
+    ) as u16;
+    if settings.host_port == settings.touch_port
+        || settings.host_port == settings.lan_port
+        || settings.touch_port == settings.lan_port
+    {
+        settings.host_port = 27183;
+        settings.touch_port = 27184;
+        settings.lan_port = 27185;
+        issues.push(SettingsIssue::new(
+            IssueCode::RangeFallback,
+            Some("host_port".to_string()),
+            "the listen ports must be distinct; reset host_port, touch_port and lan_port to their defaults",
+        ));
+    }
     settings.rate_control = parse_enum_field(
         "rate_control",
         get("rate_control"),
@@ -1787,7 +1857,7 @@ mod tests {
 
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 51);
+        assert_eq!(object.len(), 55);
         let keys: Vec<&str> = object.keys().map(String::as_str).collect();
         let mut expected: Vec<&str> = KNOWN_KEYS.to_vec();
         expected.sort_unstable();
@@ -1798,7 +1868,7 @@ mod tests {
     fn constants_match_contract() {
         assert_eq!(SCHEMA_VERSION, 1);
         assert_eq!(FROZEN_KEYS.len(), 44);
-        assert_eq!(KNOWN_KEYS.len(), 51);
+        assert_eq!(KNOWN_KEYS.len(), 55);
         assert_eq!(
             SESSION_ONLY_KEYS,
             ["spatial_aq", "gop", "monitor", "auto_launch"]
@@ -1814,7 +1884,7 @@ mod tests {
         let mut known_sorted = KNOWN_KEYS.to_vec();
         known_sorted.sort_unstable();
         known_sorted.dedup();
-        assert_eq!(known_sorted.len(), 51);
+        assert_eq!(known_sorted.len(), 55);
         for extra in [
             "schema_version",
             "theme",
@@ -1844,7 +1914,7 @@ mod tests {
             .insert("aaa_future".to_string(), Value::String("保留".to_string()));
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 53);
+        assert_eq!(object.len(), 57);
         assert_eq!(object.get("width"), Some(&Value::from(1280)));
         assert_eq!(
             object.get("aaa_future"),
@@ -1908,7 +1978,7 @@ mod tests {
         assert_eq!(settings.pos_y, 45);
         let value = settings.to_value();
         let object = value.as_object().expect("object");
-        assert_eq!(object.len(), 51);
+        assert_eq!(object.len(), 55);
         for (key, expected) in fixture_object {
             assert_eq!(object.get(key), Some(expected), "fixture key {key}");
         }
@@ -3048,7 +3118,7 @@ mod tests {
         assert!(object.contains_key("schema_version"));
         assert!(object.contains_key("theme"));
         assert!(object.contains_key("auto_extra"));
-        assert_eq!(object.len(), 51);
+        assert_eq!(object.len(), 55);
     }
 
     #[test]

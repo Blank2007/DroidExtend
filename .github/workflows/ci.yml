@@ -191,3 +191,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "触摸认证测试没通过 (the touch auth tests failed)" }
           & java -ea -cp $out com.droidextend.TouchMathTest
           if ($LASTEXITCODE -ne 0) { throw "滚动归一化测试没通过 (the scroll math tests failed)" }
+
+      - name: 无线配对协议测试 / Wireless pairing protocol tests (plain JVM)
+        shell: pwsh
+        run: |
+          # LanProtocol 只依赖 java.* 与 javax.crypto，测试用固定向量校验 KDF、proof、
+          # token 封装/解封和配对会话状态机，避免只靠真机发现无线协议回归。
+          # English: LanProtocol depends only on java.* and javax.crypto; this step
+          # checks the frozen KDF/proof vectors, token sealing and the pairing state machine.
+          $out = Join-Path $env:RUNNER_TEMP 'lantest'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $src = @(
+            (Join-Path $PWD 'android\src\com\droidextend\LanProtocol.java'),
+            (Join-Path $PWD 'android\test\LanProtocolTest.java')
+          )
+          & javac -encoding UTF-8 -nowarn -d $out @src
+          if ($LASTEXITCODE -ne 0) { throw "javac 编译无线配对协议测试失败 (compiling the wireless protocol tests failed)" }
+          & java -ea -cp $out com.droidextend.LanProtocolTest
+          if ($LASTEXITCODE -ne 0) { throw "无线配对协议测试没通过 (the wireless pairing protocol tests failed)" }

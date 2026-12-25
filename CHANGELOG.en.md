@@ -7317,6 +7317,46 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Release command: `cargo xtask release 3.4.0 --branch main --notes dist\notes-3.4.0.release.md --asset dist\dx-app-3.4.0.exe --asset dist\dx-engine-3.4.0.exe` (stable, no `--prerelease`).
 - Result: commit `9e0fdba`, tag `v3.4.0`, <https://github.com/Blank2007/DroidExtend/releases/tag/v3.4.0>; `prerelease=false`, `draft=false`, `releases/latest` points at `v3.4.0`; the API digests of the 4 assets match the local SHA256 values, the body ends with the `### 校验` table appended by xtask, and both `CI` and `Rust CI` (9e0fdba) succeeded after the push.
 
+## 96. Wireless LAN direct connection (Plan 2), stages 2–4 and the phone UI refresh (after 3.4.0, unreleased)
+
+2026-12-26. Following `docs/WIRELESS_LAN_PLAN.md` / `.en.md`, after the user approved the UI prototype, stages 2 (PC backend), 3 (Android) and 4 (real-device acceptance) are completed through p4-5; per the user's request **stage 5 is not done** (no version bump, no release). The phone UI refresh (1D) requested in m14555 is also completed.
+
+### 96.1 PC backend
+
+- New crate `dx-lan` (std + `dx-core` only): UDP discovery (default 27185), six-digit one-time pairing codes (120 s, locked after 5 wrong tries), HMAC-SHA256 challenge-response, a 32-byte random token, token delivery sealed with an XOR keystream, atomic `wireless.json` writes; `dx-core::crypto` gains `sha256` / `hmac_sha256` / `constant_time_eq` / `hex_encode` / `hex_decode`.
+- Settings: new `link` (`usb` / `wifi`) and `host_port` / `touch_port` / `lan_port` (1024–65535, distinct, defaults 27183 / 27184 / 27185), `KNOWN_KEYS` 51 → 55; Settings → Devices gains "Advanced: listening ports".
+- Engine: new `rust/dx-engine/src/wireless.rs` (`LanService` lifecycle, pairing / forget, device JSON, error messages); the `app.rs` snapshot gains `link` / `selected` / `devices` / `wireless` and seven new `ui_act` actions: `selectLink`, `selectDevice`, `wirelessScan`, `wirelessPair`, `wirelessConnect`, `wirelessDisconnect`, `wirelessForget` (`ACT_NAMES` 30 → 37, `SET_FIELD_NAMES` 33 → 36); wireless sessions go through `build_wireless_session` (listen on 0.0.0.0 + token auth).
+- Protocol: the video handshake adds a `DXA1 <64 lowercase hex>\n` auth line after `DXH1` (with failure throttling); touch uses `AuthMode::Strict` + token challenge-response; USB mode keeps 127.0.0.1 and its old behaviour.
+- Installer: adds a `DroidExtend LAN` firewall rule at install time (allowing `DroidExtend.Engine.exe`) and removes it on uninstall; diagnostics gain a UDP 27185 occupancy check and read the three ports from settings.
+- Frontend (`rust/dx-shell/web/app.js` + `style.css`): the fake device / wireless preview data is gone; the page consumes `snapshot.devices` / `link` / `wireless` and the seven new actions; device popover (nearby wireless devices, paired, pairing-code input, connect / disconnect / forget confirmation, local-address copy) and the advanced port settings.
+
+### 96.2 Android
+
+- New `LanClient` (UDP 27185 thread; announce every 1.5 s to 255.255.255.255 + each interface's directed broadcast + unicast fallback to paired PCs and PCs acked in the last 5 s + manual targets; pairing session; SharedPreferences persistence), `LanProtocol`, `WirelessActivity` (pairing-code card with countdown, nearby PCs, paired PCs, manual PC entry, UDP status line).
+- `StreamClient` / `InputClient` take a configurable host / port / token (`DXA1` auth line, touch secret); `MainActivity` gains a wireless path via the `wireless=true` intent and returns to WirelessActivity after disconnect / forget.
+- New `AppUpdater`, `UpdateActivity`, `UpdateParser`, `UpdateInfo`, `UpdateResult`, `UpdateSemver`, `UpdateChecksum` (check for updates, in-app download, PackageInstaller session install, installer cleanup); `Detailed settings → About → Check for updates` opens this page.
+- Phone UI refresh (1D): full screen (system bars hidden, no black bars); HUD drops the "capture / send" prefixes; detailed settings follow the PC style (grouped cards, label column, Material checkboxes / radios); enter / gear-panel / mode-switch / HUD-update animations; `Detailed settings → Wireless connection` now reads live `LanClient` state (device name, pairing code, paired PCs) and its button opens the wireless page.
+- JVM tests: `android/test/LanProtocolTest.java` (110 checks) is wired into `xtask build apk`'s `JVM_SUITES` and `.github/workflows/ci.yml`; `android/test/UpdateLogicTest.java` needs `org.json` and runs only by hand with a classpath (not in xtask).
+
+### 96.3 Real-device acceptance (2026-12-26 04:31–04:55, PC 172.20.76.252 ↔ Xiaomi 24091RPADC 172.20.153.186, same Wi‑Fi)
+
+- **Discovery**: broadcast in this network never got an ack (router / client isolation); adding `172.20.76.252:27185` under "Add PC manually" on the phone immediately produced an ack and nearby DESKTOP-C8BFGFF / version 3.4.0; after pairing the address is remembered and polled by unicast.
+- **Pairing**: the phone shows a six-digit code (e.g. 402 734); typing it on the PC logs "无线配对成功，已保存这台手机的访问令牌。" with the toast "已配对：24091RPADC" and the phone lists the paired PC. After fixing the race in `LanClient.handlePairRequest`, the green "已与「DESKTOP-C8BFGFF」配对成功" message shows reliably (the 1 s ticker could previously read active=false while outcome was still empty).
+- **Connect / stream**: PC "开始投屏" (or "连接") → listening on 27183 / 27184 → phone connects → 2560×1600@60 NVENC VBR Q20 40 Mbps, mirror mode; log `first frame rendered to the surface`; PC capture 60–61 fps / phone 60–61 fps / present 19–24 ms; TCP 27183 and 27184 both Established.
+- **Touch**: `adb shell input tap 1600 1068` → PC cursor (976,350) → (448,91); `input swipe 900 800 1500 1200 400` → (964,718).
+- **Disconnect**: PC device popover "断开" → logs "触摸通道已断开 / 触摸通道已停止 / native 采集已停止: 帧 10565, 字节 24899818, dropped 0 / 会话已停止 / 已停止：虚拟屏从桌面摘下，驱动保持就绪"; the phone returns to WirelessActivity showing "未连接" within about 1 s.
+- **Forget**: confirming forget on the PC logs "已忘记这台无线设备，并删除了本机保存的访问令牌。" with the toast "已忘记：24091RPADC" and the device becomes "未配对"; the phone leaves the stream automatically, clears the paired list and shows the nearby PC as "未配对".
+- **Reconnect / re-pair**: after reinstalling the APK (`adb install -r`) the pairing record survives; tapping "连接" on the phone then starting the stream on the PC reconnects and reaches `first frame rendered`; after forgetting, re-pairing with the new code 712 589 succeeded (04:50:02) and the next connection streamed again.
+- **Live settings state**: `Detailed settings → Wireless connection` shows device name 24091RPADC, pairing code 未开始, paired PC DESKTOP-C8BFGFF; its button opens WirelessActivity.
+- Note: extended mode needs administrator rights (switching the VDD needs admin); the preview engine was not elevated this round, so the real-device stream used mirror mode.
+
+### 96.4 Gates and artifacts
+
+- Gates (2026-12-26): `cargo fmt --all -- --check` PASS; `cargo clippy --offline --workspace --all-targets -- -D warnings` PASS; `cargo xtask check` → PASS (57 suites; 1736 passed; 0 failed; 6 ignored); `cargo xtask verify-version` PASS (3.4.0, versionCode 87, 39 literals); `cargo xtask build apk` / `build engine` / `build installer` exit 0.
+- Artifacts: `dist/DroidExtend.apk` 236,249 B (`5c935b9c…`); `dist/dx-app-3.4.0.exe` 3,106,816 B (`39c04a38…`); `dist/dx-engine-3.4.0.exe` 6,392,832 B (`a4a97af1…`); `dist/DroidExtend-Setup-3.4.0.exe` 29,037,594 B (`5e5b4d32…`).
+- Docs: `README.md` / `README.en.md` gain the "Wireless connection (Wi‑Fi)" section; `docs/WIRELESS_LAN_ACCEPTANCE.md` / `.en.md` hold the acceptance report; `开发日志.md` / `CHANGELOG.en.md` gain §96.
+- **Not released**: the user explicitly deferred stage 5; the version stays 3.4.0 and only `main` is committed and pushed.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

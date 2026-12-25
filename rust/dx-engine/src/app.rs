@@ -33,8 +33,9 @@ use dx_core::VERSION;
 use dx_device::adb::{Adb, AdbConfig};
 use dx_device::apk::{PromptOutcome, UpdateOffer, UpdatePrompt};
 use dx_device::devices::{find_device, probe_device};
-use dx_device::diagnose::diagnose;
+use dx_device::diagnose::diagnose_ports_with;
 use dx_device::messages::{DeviceEvent, DeviceFailure, EventSink};
+use dx_device::powershell::PowerShellRunner;
 use dx_device::prepare::{prepare_device, PrepareOptions};
 use dx_device::transport::CancelToken;
 use dx_device::{DEFAULT_COMPONENT, DEFAULT_PACKAGE, HOST_PORT, INPUT_PORT};
@@ -58,6 +59,9 @@ use dx_session::state::SessionState;
 use dx_session::LogSink;
 
 use crate::cli::tools;
+use crate::wireless::{
+    info_json, pair_error_text, usb_device_json, wifi_device_json, WifiTarget, WirelessState,
+};
 
 /// Application release date shown next to the version in the page footer,
 /// in the About dialog and in the manual header.
@@ -464,6 +468,8 @@ struct Inner {
     /// True while the page should open the announcement dialog on its next
     /// poll; cleared as soon as every visible announcement is read.
     ann_auto_show: bool,
+    /// Last `adb devices` rows that are ready to use (USB device list).
+    usb_devices: Vec<Value>,
 }
 
 struct Shared {
@@ -529,6 +535,7 @@ impl Shared {
                 ann_busy: false,
                 ann_offered: String::new(),
                 ann_auto_show: false,
+                usb_devices: Vec::new(),
             }),
             cond: Condvar::new(),
             logger: None,
@@ -893,6 +900,8 @@ pub struct GuiBackend {
     auto_update_checked: bool,
     auto_announce_checked: bool,
     test_quit_at: Option<Instant>,
+    /// Wireless LAN service and the selected device ids (stage 2).
+    wireless: WirelessState,
 }
 
 /// Test/automation hook: when set to a positive number of milliseconds the GUI
@@ -989,6 +998,7 @@ impl GuiBackend {
             auto_update_checked: false,
             auto_announce_checked: false,
             test_quit_at: auto_quit_at(),
+            wireless: WirelessState::new(),
         };
         backend.log("info", &format!("DroidExtend v{VERSION} 启动"));
         backend
@@ -1063,12 +1073,13 @@ impl GuiBackend {
             .name("dx-probe".into())
             .spawn(move || {
                 while !stop.load(Ordering::Relaxed) {
-                    let device = probe_device_text(&ctx);
+                    let (device, usb_devices) = probe_devices(&ctx);
                     let status = ctx.display().status();
                     let set_display = status.adapter.as_ref().map(|a| a.name.clone());
                     {
                         let mut g = lock_inner(&ctx.shared);
                         g.device = device;
+                        g.usb_devices = usb_devices;
                         refresh_driver_locked(&mut g, &status);
                         if g.display.is_empty() {
                             if let Some(name) = set_display {
@@ -1170,6 +1181,11 @@ impl GuiBackend {
         let Some(serial) = serial.filter(|_| streaming) else {
             return;
         };
+        // Wireless sessions have no adb device behind them: the phone opens
+        // the touch connection itself, so there is no reverse tunnel to sync.
+        if serial.starts_with("wifi:") {
+            return;
+        }
         let Ok(adb) = Adb::new(AdbConfig::from_root(&self.root)) else {
             return;
         };
@@ -2205,6 +2221,45 @@ impl GuiBackend {
                 "checkAnnouncements" => set_bool(value, &mut s.check_announcements),
                 "announceNotify" => set_bool(value, &mut s.announce_notify),
                 "logVerbose" => set_bool(value, &mut s.log_verbose),
+                "host_port" => match value_u32(value) {
+                    Some(n)
+                        if (1024..=65535).contains(&n)
+                            && (u16::try_from(n) == Ok(s.host_port)
+                                || (u16::try_from(n).is_ok()
+                                    && n != u32::from(s.touch_port)
+                                    && n != u32::from(s.lan_port))) =>
+                    {
+                        s.host_port = n as u16;
+                        true
+                    }
+                    _ => false,
+                },
+                "touch_port" => match value_u32(value) {
+                    Some(n)
+                        if (1024..=65535).contains(&n)
+                            && (u16::try_from(n) == Ok(s.touch_port)
+                                || (u16::try_from(n).is_ok()
+                                    && n != u32::from(s.host_port)
+                                    && n != u32::from(s.lan_port))) =>
+                    {
+                        s.touch_port = n as u16;
+                        true
+                    }
+                    _ => false,
+                },
+                "lan_port" => match value_u32(value) {
+                    Some(n)
+                        if (1024..=65535).contains(&n)
+                            && (u16::try_from(n) == Ok(s.lan_port)
+                                || (u16::try_from(n).is_ok()
+                                    && n != u32::from(s.host_port)
+                                    && n != u32::from(s.touch_port))) =>
+                    {
+                        s.lan_port = n as u16;
+                        true
+                    }
+                    _ => false,
+                },
                 _ => false,
             };
             if !ok {
@@ -2283,6 +2338,23 @@ impl GuiBackend {
                 self.log("info", "已关闭完整日志，恢复简洁日志输出。");
             }
         }
+        if matches!(field, "host_port" | "touch_port" | "lan_port") {
+            if !self.headless {
+                self.wireless.restart(&self.settings, &self.data_dir);
+            }
+            let msg = if self.lang == "en" {
+                format!(
+                    "Listen ports updated: video {} / touch {} / discovery {} (takes effect on the next session)",
+                    self.settings.host_port, self.settings.touch_port, self.settings.lan_port
+                )
+            } else {
+                format!(
+                    "监听端口已更新：视频 {} / 触控 {} / 发现 {}（下次开始投屏生效）",
+                    self.settings.host_port, self.settings.touch_port, self.settings.lan_port
+                )
+            };
+            self.log("info", &msg);
+        }
         if matches!(field, "autostart" | "autoStream" | "closeAction") {
             let reason = match (field, previous_autostart, self.settings.autostart) {
                 ("autostart", false, true) => AutostartSyncReason::UserAutostartOn,
@@ -2298,7 +2370,31 @@ impl GuiBackend {
         if !self.save_now() {
             return ActReply::Bool(false);
         }
-        let started = begin_start(&self.shared, self.ctx(), self.settings.clone(), false);
+        let wifi = if self.settings.link == "wifi" {
+            match self
+                .wireless
+                .target(&self.settings, &self.data_dir, self.headless)
+            {
+                Ok(target) => Some(target),
+                Err(err) => {
+                    self.log(
+                        "err",
+                        &format!(
+                            "{}: {err}",
+                            pick(
+                                self.lang,
+                                "无线投屏无法开始",
+                                "Wireless streaming cannot start"
+                            )
+                        ),
+                    );
+                    return ActReply::Bool(false);
+                }
+            }
+        } else {
+            None
+        };
+        let started = begin_start(&self.shared, self.ctx(), self.settings.clone(), false, wifi);
         if !started {
             self.log(
                 "err",
@@ -2488,6 +2584,13 @@ impl GuiBackend {
             );
             return ActReply::Bool(true);
         }
+        if self.settings.link == "wifi" {
+            self.log(
+                "info",
+                "当前是无线模式：开机自动投屏只适用于 USB 数据线，请从设备列表手动连接手机。",
+            );
+            return ActReply::Bool(true);
+        }
         let wait = self.settings.auto_stream_wait;
         let ctx = self.ctx();
         let settings = self.settings.clone();
@@ -2509,6 +2612,11 @@ impl GuiBackend {
             let _ = fs::remove_file(&self.settings_path);
         }
         self.settings = Settings::defaults();
+        self.wireless.selected_wifi = None;
+        self.wireless.selected_usb = None;
+        if !self.headless {
+            self.wireless.restart(&self.settings, &self.data_dir);
+        }
         self.lang = resolve_code(&self.settings.language, self.system_lang);
         if !self.save_now() {
             return false;
@@ -2939,15 +3047,22 @@ fn refresh_driver_locked(g: &mut Inner, status: &VddStatus) {
     });
 }
 
-fn probe_device_text(ctx: &Ctx) -> String {
+fn probe_devices(ctx: &Ctx) -> (String, Vec<Value>) {
     let adb = match ctx.adb() {
         Ok(adb) => adb,
-        Err(err) => return format!("adb 不可用：{err}"),
+        Err(err) => return (format!("adb 不可用：{err}"), Vec::new()),
     };
     let cancel = CancelToken::new();
     match adb.devices(&cancel) {
         Ok(listing) => {
-            if let Some(device) = listing.ready().next() {
+            let usb_devices: Vec<Value> = listing
+                .ready()
+                .map(|device| {
+                    let model = device.fields.get("model").map(String::as_str).unwrap_or("");
+                    usb_device_json(&device.serial, model)
+                })
+                .collect();
+            let text = if let Some(device) = listing.ready().next() {
                 let model = device
                     .fields
                     .get("model")
@@ -2968,9 +3083,10 @@ fn probe_device_text(ctx: &Ctx) -> String {
                 format!("已连接但未授权: {}", parts.join(", "))
             } else {
                 "没有检测到设备（用数据线连上，并打开 USB 调试）".to_string()
-            }
+            };
+            (text, usb_devices)
         }
-        Err(err) => format!("adb 不可用：{err}"),
+        Err(err) => (format!("adb 不可用：{err}"), Vec::new()),
     }
 }
 
@@ -3162,7 +3278,13 @@ fn apply_display(
     })
 }
 
-fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings, auto: bool) -> bool {
+fn begin_start(
+    shared: &Arc<Shared>,
+    ctx: Ctx,
+    settings: Settings,
+    auto: bool,
+    wifi: Option<WifiTarget>,
+) -> bool {
     {
         let mut g = lock_inner(shared);
         if g.closing || g.busy || g.streaming || g.session.is_some() {
@@ -3175,12 +3297,25 @@ fn begin_start(shared: &Arc<Shared>, ctx: Ctx, settings: Settings, auto: bool) -
         g.note.clear();
         g.fatal = None;
     }
-    thread::spawn(move || start_worker(ctx, settings, auto));
+    thread::spawn(move || start_worker(ctx, settings, auto, wifi));
     true
 }
 
-fn start_worker(ctx: Ctx, settings: Settings, auto: bool) {
-    match build_session(&ctx, &settings) {
+fn start_worker(ctx: Ctx, settings: Settings, auto: bool, wifi: Option<WifiTarget>) {
+    let built = if settings.link == "wifi" {
+        match wifi {
+            Some(target) => build_wireless_session(&ctx, &settings, &target),
+            None => Err(pick(
+                ctx.lang,
+                "还没有配对的无线设备。请先在设备列表里配对一台手机。",
+                "No paired wireless device. Pair a phone from the device list first.",
+            )
+            .to_string()),
+        }
+    } else {
+        build_session(&ctx, &settings)
+    };
+    match built {
         Ok((handle, target, serial, stream_w, stream_h)) => {
             let capture_label = handle.snapshot().ok().and_then(|s| {
                 capture_label_from_live(
@@ -3550,6 +3685,146 @@ fn build_session(
     Ok((Arc::new(handle), area.target, serial, stream_w, stream_h))
 }
 
+/// Builds a wireless session: no adb, capture + encoder as in USB mode, the
+/// video server listens on all interfaces and asks for the pairing token
+/// (`DXA1`), and the touch server uses Strict HMAC with the same token.
+fn build_wireless_session(
+    ctx: &Ctx,
+    settings: &Settings,
+    target: &WifiTarget,
+) -> Result<(Arc<SessionHandle>, String, String, u32, u32), String> {
+    let name = if target.name.is_empty() {
+        target.device_id.as_str()
+    } else {
+        target.name.as_str()
+    };
+    ctx.log(
+        "info",
+        &format!(
+            "无线投屏：等待 {name} 连接（视频 TCP {} / 触控 TCP {}）…",
+            settings.host_port, settings.touch_port
+        ),
+    );
+    let display = ctx.display();
+    let area = apply_display(&display, settings, ctx)?;
+    let stream_w = area.rect.width;
+    let stream_h = area.rect.height;
+    if stream_w == 0 || stream_h == 0 {
+        return Err(pick(
+            ctx.lang,
+            "采集区域尺寸无效（0x0）",
+            "capture rectangle has an invalid size (0x0)",
+        )
+        .to_string());
+    }
+    ctx.shared
+        .touch_flag
+        .store(settings.touch, Ordering::Relaxed);
+    ctx.log(
+        "info",
+        pick(ctx.lang, "启动编码…", "Starting the encoder..."),
+    );
+    let encoder = settings.encoder.clone();
+    let is_hevc = encoder.contains("265") || encoder.contains("hevc");
+    let codec = if is_hevc {
+        Codec::parse("hevc")
+    } else {
+        Codec::parse("h264")
+    }
+    .ok_or_else(|| "invalid codec".to_string())?;
+    let backend_pref = BackendPreference::parse(&settings.backend)
+        .or_else(|| BackendPreference::parse("auto"))
+        .ok_or_else(|| "invalid capture backend".to_string())?;
+    let rc_str = settings.rate_control.clone();
+    let rate_control = RateControl::parse(&rc_str)
+        .or_else(|| RateControl::parse("vbr"))
+        .ok_or_else(|| "invalid rate control".to_string())?;
+    let bitrate = if settings.mode == "extend" {
+        settings.bitrate_mbps.max(4)
+    } else {
+        settings.bitrate_mbps
+    };
+    let quality = settings.quality.min(51) as u8;
+    let note = quality_note(&encoder, &rc_str, settings.quality, bitrate, None);
+    let capture_adapter = parse_capture_gpu(&settings.capture_gpu).map(|(adapter, _)| adapter);
+    let media_config = MediaConfig {
+        root: ctx.root.clone(),
+        backend: backend_pref,
+        encoder: encoder.clone(),
+        codec,
+        fps: settings.fps,
+        width: stream_w,
+        height: stream_h,
+        rect: area.rect,
+        rect_desc: Some(area.target.clone()),
+        quality,
+        rate_control,
+        bitrate_mbps: bitrate,
+        preset: Some(settings.preset.clone()),
+        draw_mouse: settings.draw_mouse,
+        adapter: capture_adapter,
+        dda_adapter: capture_adapter,
+        ..MediaConfig::default()
+    };
+    let media_log: dx_media::MediaLog = {
+        let ctx = ctx.clone();
+        Arc::new(move |line: &str| ctx.log("info", line))
+    };
+    let media = Arc::new(MediaCapture::new(media_config, media_log, None));
+    let capture: Arc<dyn CaptureSource> = Arc::new(MediaCaptureSource::new(media));
+    let log_sink: LogSink = {
+        let ctx = ctx.clone();
+        Arc::new(move |line: &str| ctx.log("info", line))
+    };
+    let deps = SessionDeps {
+        capture,
+        link: None,
+        clock: Arc::new(SystemClock),
+        log: Arc::clone(&log_sink),
+    };
+    let config = SessionConfig {
+        server: ServerConfig {
+            port: settings.host_port,
+            bind: std::net::Ipv4Addr::UNSPECIFIED.into(),
+            auth_token: Some(target.token.clone()),
+            ..ServerConfig::default()
+        },
+        width: stream_w,
+        height: stream_h,
+        fps: settings.fps,
+        encoder,
+        note,
+        match_phone: settings.match_phone,
+        touch: settings.touch,
+        touch_port: settings.touch_port,
+        touch_bind: Some("0.0.0.0".to_string()),
+        touch_rect: Some(ScreenRect::new(
+            area.rect.left,
+            area.rect.top,
+            area.rect.width as i32,
+            area.rect.height as i32,
+        )),
+        touch_device: None,
+        touch_auth: AuthMode::Strict,
+        touch_secret: Some(target.token.clone()),
+        touch_inject: InjectMode::Win32,
+        ..SessionConfig::default()
+    };
+    let handle = SessionHandle::spawn_with_trace(config, deps, None)
+        .map_err(|e| format!("无法启动无线会话: {e}"))?;
+    if let Err(err) = handle.start(START_TIMEOUT) {
+        let _ = handle.stop(STOP_TIMEOUT);
+        return Err(format!("无线会话启动失败: {err}"));
+    }
+    Ok((
+        Arc::new(handle),
+        area.target,
+        format!("wifi:{}", target.device_id),
+        stream_w,
+        stream_h,
+    ))
+}
+
 fn stop_blocking(ctx: &Ctx) {
     let handle = { lock_inner(&ctx.shared).session.take() };
     if let Some(handle) = handle {
@@ -3571,7 +3846,9 @@ fn stop_blocking(ctx: &Ctx) {
     if !ctx.headless {
         let serial = { lock_inner(&ctx.shared).serial.clone() };
         if let Some(serial) = serial {
-            if let Ok(adb) = ctx.adb() {
+            if serial.starts_with("wifi:") {
+                // No adb reverse tunnel exists for a wireless session.
+            } else if let Ok(adb) = ctx.adb() {
                 let cancel = CancelToken::new();
                 let _ = adb.reverse_remove(&serial, INPUT_PORT, &cancel);
             }
@@ -3662,7 +3939,7 @@ fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u
                 "ok",
                 &format!("开机自动投屏：手机到了（{}），开始投屏。", device.label()),
             );
-            let _ = begin_start(&shared, ctx.clone(), settings.clone(), true);
+            let _ = begin_start(&shared, ctx.clone(), settings.clone(), true, None);
             return;
         }
         if last_note.elapsed() >= Duration::from_secs(3) {
@@ -4043,7 +4320,24 @@ fn task_diagnose(ctx: Ctx) {
     ctx.log("info", "—— 连接诊断 ——");
     let config = AdbConfig::from_root(&ctx.root);
     let cancel = CancelToken::new();
-    let report = diagnose(&config, &cancel);
+    // Check the host/touch TCP ports and the LAN discovery UDP port the user
+    // actually configured. The worker context carries only paths, so read the
+    // persisted settings (the GUI saves them on every change); fall back to the
+    // defaults if the file cannot be read.
+    let settings = match load_settings(ctx.resolver.settings_path()) {
+        Ok(outcome) => outcome.settings,
+        Err(err) => {
+            ctx.log("warn", &format!("读取设置失败，端口检查改用默认值：{err}"));
+            Settings::defaults()
+        }
+    };
+    let report = diagnose_ports_with(
+        &config,
+        &PowerShellRunner::from_env(),
+        &[settings.host_port, settings.touch_port],
+        &[settings.lan_port],
+        &cancel,
+    );
     let text = report.render();
     for line in text.lines() {
         ctx.log("info", line);
@@ -4394,6 +4688,306 @@ impl GuiBackend {
     }
 }
 
+impl GuiBackend {
+    fn wifi_fail(&self, zh: &'static str, en: &'static str, detail: Option<&str>) -> ActReply {
+        let base = pick(self.lang, zh, en);
+        let message = match detail {
+            Some(detail) if !detail.is_empty() => format!("{base}（{detail}）"),
+            _ => base.to_string(),
+        };
+        ActReply::Value(json!({ "ok": false, "message": message }))
+    }
+
+    fn act_select_link(&mut self, payload: &Value) -> bool {
+        let link = payload
+            .get("value")
+            .or_else(|| payload.get("link"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if link != "usb" && link != "wifi" {
+            return false;
+        }
+        if self.settings.link == link {
+            return true;
+        }
+        let busy = {
+            let g = lock_inner(&self.shared);
+            g.streaming || g.busy
+        };
+        if busy {
+            self.log(
+                "info",
+                pick(
+                    self.lang,
+                    "正在投屏或连接中，请先停止后再切换有线 / 无线。",
+                    "Stop the current session before switching between USB and Wi-Fi.",
+                ),
+            );
+            return false;
+        }
+        self.settings.link = link.to_string();
+        self.save_now()
+    }
+
+    fn act_select_device(&mut self, payload: &Value) -> bool {
+        let Some(id) = payload.get("id").and_then(Value::as_str) else {
+            return false;
+        };
+        if let Some(wifi_id) = id.strip_prefix("wifi:") {
+            let Ok(Some(service)) =
+                self.wireless
+                    .ensure(&self.settings, &self.data_dir, self.headless)
+            else {
+                return false;
+            };
+            if !service.devices().iter().any(|d| d.id == wifi_id) {
+                return false;
+            }
+            self.wireless.selected_wifi = Some(wifi_id.to_string());
+            return true;
+        }
+        if id.starts_with("usb:") {
+            self.wireless.selected_usb = Some(id.to_string());
+            return true;
+        }
+        false
+    }
+
+    fn act_wireless_pair(&mut self, payload: &Value) -> ActReply {
+        let Some(device_id) = payload
+            .get("device_id")
+            .or_else(|| payload.get("id"))
+            .and_then(Value::as_str)
+        else {
+            return self.wifi_fail("缺少设备信息。", "The device id is missing.", None);
+        };
+        let device_id = device_id.strip_prefix("wifi:").unwrap_or(device_id);
+        let code = payload
+            .get("code")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        if code.len() != 6 || !code.bytes().all(|b| b.is_ascii_digit()) {
+            return self.wifi_fail(
+                "配对码应为 6 位数字。",
+                "The pairing code must be 6 digits.",
+                None,
+            );
+        }
+        let service = match self
+            .wireless
+            .ensure(&self.settings, &self.data_dir, self.headless)
+        {
+            Ok(Some(service)) => service,
+            Ok(None) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    None,
+                )
+            }
+            Err(err) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    Some(&err),
+                )
+            }
+        };
+        match service.pair(device_id, code) {
+            Ok(()) => {
+                self.wireless.selected_wifi = Some(device_id.to_string());
+                self.log(
+                    "info",
+                    pick(
+                        self.lang,
+                        "无线配对成功，已保存这台手机的访问令牌。",
+                        "Wireless pairing succeeded; the phone's access token was saved.",
+                    ),
+                );
+                ActReply::Value(json!({ "ok": true }))
+            }
+            Err(err) => {
+                let (code, message) = pair_error_text(&err, self.lang);
+                ActReply::Value(json!({ "ok": false, "error": code, "message": message }))
+            }
+        }
+    }
+
+    fn act_wireless_connect(&mut self, payload: &Value) -> ActReply {
+        let Some(id) = payload
+            .get("device_id")
+            .or_else(|| payload.get("id"))
+            .and_then(Value::as_str)
+        else {
+            return self.wifi_fail("缺少设备信息。", "The device id is missing.", None);
+        };
+        let id = id.strip_prefix("wifi:").unwrap_or(id).to_string();
+        let serial = format!("wifi:{id}");
+        let (busy, streaming, active_serial) = {
+            let g = lock_inner(&self.shared);
+            (g.busy, g.streaming, g.serial.clone())
+        };
+        if busy || streaming {
+            if streaming && active_serial.as_deref() == Some(serial.as_str()) {
+                return ActReply::Value(json!({ "ok": true }));
+            }
+            return self.wifi_fail(
+                "正在投屏或连接中，请先断开当前会话。",
+                "A session is already running. Disconnect it first.",
+                None,
+            );
+        }
+        let service = match self
+            .wireless
+            .ensure(&self.settings, &self.data_dir, self.headless)
+        {
+            Ok(Some(service)) => service,
+            Ok(None) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    None,
+                )
+            }
+            Err(err) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    Some(&err),
+                )
+            }
+        };
+        if service.token_for(&id).is_none() {
+            return self.wifi_fail(
+                "这台手机还没有配对，请先输入手机显示的 6 位配对码。",
+                "This phone is not paired yet. Enter the 6-digit code shown on the phone first.",
+                None,
+            );
+        }
+        let previous_link = self.settings.link.clone();
+        self.settings.link = "wifi".to_string();
+        self.wireless.selected_wifi = Some(id.clone());
+        if !self.save_now() {
+            self.settings.link = previous_link;
+            return self.wifi_fail("保存设置失败。", "Saving the settings failed.", None);
+        }
+        let target = match self
+            .wireless
+            .target(&self.settings, &self.data_dir, self.headless)
+        {
+            Ok(target) => target,
+            Err(err) => {
+                return self.wifi_fail(
+                    "无法准备无线投屏。",
+                    "The wireless session could not be prepared.",
+                    Some(&err),
+                )
+            }
+        };
+        let started = begin_start(
+            &self.shared,
+            self.ctx(),
+            self.settings.clone(),
+            false,
+            Some(target),
+        );
+        if started {
+            ActReply::Value(json!({ "ok": true }))
+        } else {
+            self.wifi_fail(
+                "已经在投屏或正在连接中。",
+                "Already streaming or connecting.",
+                None,
+            )
+        }
+    }
+
+    fn act_wireless_disconnect(&mut self, payload: &Value) -> ActReply {
+        let target = payload
+            .get("device_id")
+            .or_else(|| payload.get("id"))
+            .and_then(Value::as_str)
+            .map(|id| format!("wifi:{}", id.strip_prefix("wifi:").unwrap_or(id)));
+        let (streaming, serial) = {
+            let g = lock_inner(&self.shared);
+            (g.streaming || g.busy, g.serial.clone())
+        };
+        if !streaming {
+            return ActReply::Value(json!({ "ok": true }));
+        }
+        if let (Some(target), Some(serial)) = (target, serial) {
+            if serial != target {
+                return self.wifi_fail(
+                    "当前正在投屏的不是这台设备。",
+                    "A different device is currently streaming.",
+                    None,
+                );
+            }
+        }
+        match self.act_stop() {
+            ActReply::Bool(true) => ActReply::Value(json!({ "ok": true })),
+            _ => self.wifi_fail(
+                "无法断开当前投屏。",
+                "The session could not be stopped.",
+                None,
+            ),
+        }
+    }
+
+    fn act_wireless_forget(&mut self, payload: &Value) -> ActReply {
+        let Some(id) = payload
+            .get("device_id")
+            .or_else(|| payload.get("id"))
+            .and_then(Value::as_str)
+        else {
+            return self.wifi_fail("缺少设备信息。", "The device id is missing.", None);
+        };
+        let id = id.strip_prefix("wifi:").unwrap_or(id).to_string();
+        let serial = format!("wifi:{id}");
+        let (streaming, active_serial) = {
+            let g = lock_inner(&self.shared);
+            (g.streaming || g.busy, g.serial.clone())
+        };
+        if streaming && active_serial.as_deref() == Some(serial.as_str()) {
+            let _ = self.act_stop();
+        }
+        let service = match self
+            .wireless
+            .ensure(&self.settings, &self.data_dir, self.headless)
+        {
+            Ok(Some(service)) => service,
+            Ok(None) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    None,
+                )
+            }
+            Err(err) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    Some(&err),
+                )
+            }
+        };
+        service.forget(&id);
+        if self.wireless.selected_wifi.as_deref() == Some(id.as_str()) {
+            self.wireless.selected_wifi = None;
+        }
+        self.log(
+            "info",
+            pick(
+                self.lang,
+                "已忘记这台无线设备，并删除了本机保存的访问令牌。",
+                "Forgot the wireless device and removed its saved access token.",
+            ),
+        );
+        ActReply::Value(json!({ "ok": true }))
+    }
+}
+
 impl HostBackend for GuiBackend {
     fn snapshot(&mut self) -> Value {
         self.maybe_auto_check_update();
@@ -4460,8 +5054,40 @@ impl HostBackend for GuiBackend {
         let summary = self.summary();
         let form = self.form_value();
         let terms = self.terms_pending();
+        // Wireless LAN state (stage 2): service, nearby/paired phones, ports.
+        let wifi_service = self
+            .wireless
+            .ensure(&self.settings, &self.data_dir, self.headless)
+            .ok()
+            .flatten();
+        let wireless_info = info_json(
+            wifi_service.as_deref(),
+            &self.settings,
+            self.wireless.last_error(),
+        );
+        let link = self.settings.link.clone();
+        let selected_wifi = self.wireless.selected_wifi.clone();
+        let selected_usb = self.wireless.selected_usb.clone();
         let mut g = lock_inner(&self.shared);
         let announcements = self.announcements_value(&g);
+        let mut devices: Vec<Value> = g.usb_devices.clone();
+        if let Some(service) = &wifi_service {
+            let active_serial = g.serial.clone();
+            let streaming_now = g.streaming;
+            for device in service.devices() {
+                let id = format!("wifi:{}", device.id);
+                let connected = streaming_now && active_serial.as_deref() == Some(id.as_str());
+                devices.push(wifi_device_json(&device, connected));
+            }
+        }
+        let selected = if link == "wifi" {
+            selected_wifi
+                .as_ref()
+                .map(|id| format!("wifi:{id}"))
+                .unwrap_or_default()
+        } else {
+            selected_usb.clone().unwrap_or_default()
+        };
         g.metrics = live_metrics;
         if let Some(label) = live_label {
             g.gpu = label;
@@ -4502,6 +5128,10 @@ impl HostBackend for GuiBackend {
             "updMsg": g.upd_msg,
             "announcements": announcements,
             "terms": terms,
+            "link": link,
+            "selected": selected,
+            "devices": devices,
+            "wireless": wireless_info,
             "error": Value::Null,
             "ask": g.ask.as_ref().map(|a| json!({
                 "id": a.id,
@@ -4605,12 +5235,32 @@ impl HostBackend for GuiBackend {
                 let kind = OpenDirKind::parse(which).unwrap_or(OpenDirKind::Config);
                 ActReply::Bool(self.open_dir_kind(kind))
             }
+            ActName::SelectLink => ActReply::Bool(self.act_select_link(payload)),
+            ActName::SelectDevice => ActReply::Bool(self.act_select_device(payload)),
+            ActName::WirelessScan => {
+                match self
+                    .wireless
+                    .ensure(&self.settings, &self.data_dir, self.headless)
+                {
+                    Ok(_) => ActReply::Bool(true),
+                    Err(err) => self.wifi_fail(
+                        "无线服务未运行。",
+                        "The wireless service is not running.",
+                        Some(&err),
+                    ),
+                }
+            }
+            ActName::WirelessPair => self.act_wireless_pair(payload),
+            ActName::WirelessConnect => self.act_wireless_connect(payload),
+            ActName::WirelessDisconnect => self.act_wireless_disconnect(payload),
+            ActName::WirelessForget => self.act_wireless_forget(payload),
             ActName::Quit => ActReply::Bool(true),
         }
     }
 
     fn shutdown(&mut self, reason: ShutdownReason) {
         self.stop_probe.store(true, Ordering::Relaxed);
+        self.wireless.stop();
         self.auto_started = true;
         let (handle, serial, did_stream, live, quit_for_update) = {
             let mut g = lock_inner(&self.shared);

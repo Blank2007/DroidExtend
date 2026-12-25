@@ -22,6 +22,7 @@ dx-display = { path = "../dx-display" }
 dx-device = { path = "../dx-device" }
 dx-input = { path = "../dx-input" }
 dx-session = { path = "../dx-session" }
+dx-lan = { path = "../dx-lan" }
 dx-update = { path = "../dx-update" }
 
 [lints]

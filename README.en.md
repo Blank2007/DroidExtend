@@ -35,6 +35,19 @@ Download `DroidExtend-Setup-3.4.0.exe` from [Releases](https://github.com/Blank2
 
 The full manual is in the app under `≡ → 使用说明` (Manual).
 
+## Wireless connection (Wi‑Fi)
+
+When the phone and the PC are on the same LAN (or a PC hotspot / Tailscale), you can cast without a USB cable:
+
+1. Open DroidExtend on the phone, go to "详细设置 → 无线连接" (Settings → Wireless connection) and tap "配对新电脑" (Pair a new PC) to get a 6-digit pairing code (valid for 120 seconds).
+2. On the PC home page switch "有线 / 无线" (USB / Wireless) to "无线" (Wireless) and wait for the phone to show up in the device drop-down. If broadcast does not get through (AP isolation, Tailscale, …), add the PC address shown at the bottom of that drop-down (for example `192.168.1.5:27185`) under "手动添加电脑" (Add a PC manually) on the phone.
+3. Click "配对" (Pair) on the PC device row and enter the 6-digit code from the phone. After pairing, click "连接" (Connect) — the PC starts listening and waits for the phone. The paired PC also appears on the phone, where you can tap "连接" directly.
+4. The phone's "无线连接" page can connect, disconnect and forget PCs at any time and pair additional PCs; the PC device drop-down offers the same actions.
+
+The default ports are 27183 (video), 27184 (touch) and 27185 (discovery); they can be changed under `≡ → 设置 → 设备 → 高级：监听端口` (Settings → Devices → Advanced: listening ports) and take effect the next time casting starts or the engine restarts. The installer adds a firewall rule for `DroidExtend.Engine.exe`, and diagnostics check whether the three ports are in use. Extended-display mode needs DroidExtend to run as administrator (switching the virtual display device requires it); use mirror mode otherwise.
+
+On the phone, "详细设置 → 关于 → 检查更新" (Settings → About → Check for updates) shows and downloads new versions (the system install confirmation then takes over).
+
 ## Announcements
 
 The app fetches announcements from [announcements.json](announcements.json) on the `main` branch: new items pop up automatically after start and leave a red dot on the Announcements button on the home screen. Only clicking the Announcements button marks them read and clears the red dot; the automatic popup does not. A Windows system notification is sent as well. Announcement checks can be toggled in `≡ → 设置 → 关于 → 公告` (Settings → About → Announcements); the announcement Windows notification can be toggled in `≡ → 设置 → 通知` (Settings → Notifications), next to a "Windows notification settings" button for checking the system settings. To publish an announcement, edit that file and push to `main` — no release is needed.

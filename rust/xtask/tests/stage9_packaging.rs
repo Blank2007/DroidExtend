@@ -706,6 +706,7 @@ mod ci_workflow_stage11 {
             "InputQueueTest",
             "TouchAuthTest",
             "TouchMathTest",
+            "LanProtocolTest",
         ] {
             assert!(
                 yml.contains(needle),

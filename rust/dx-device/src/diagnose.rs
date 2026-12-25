@@ -21,6 +21,9 @@ use crate::powershell::{PowerShellRunner, ScriptRunner, DEFAULT_SCRIPT_TIMEOUT};
 use crate::transport::CancelToken;
 use crate::{HDC_PORT, HOST_PORT, INPUT_PORT};
 
+/// UDP port of the wireless LAN discovery responder (`settings.lan_port` default).
+pub const LAN_PORT: u16 = 27185;
+
 /// Severity tag of one diagnostic line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagnosticLevel {
@@ -39,7 +42,7 @@ pub struct DiagnosticLine {
     pub text: String,
 }
 
-/// Result of [`diagnose_with`] / [`diagnose`].
+/// Result of [`diagnose_with`] / [`diagnose_ports_with`] / [`diagnose`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiagnosticReport {
     /// Lines in display order.
@@ -110,6 +113,29 @@ pub fn port_listeners_script(ports: &[u16]) -> String {
     format!(
         concat!(
             "Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ",
+            "Where-Object {{ @({list}) -contains $_.LocalPort }} | ",
+            "ForEach-Object {{ $n = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName; ",
+            "\"$($_.LocalPort)|$($_.OwningProcess)|$n\" }}"
+        ),
+        list = list
+    )
+}
+
+/// Build the `Get-NetUDPEndpoint` listener query for `ports`.
+///
+/// Rows use the same `port|pid|name` shape as [`port_listeners_script`], so
+/// the output is parsed by [`parse_port_listeners`]. The query is read-only;
+/// a missing cmdlet or access error yields empty output.
+#[must_use]
+pub fn udp_port_listeners_script(ports: &[u16]) -> String {
+    let list = ports
+        .iter()
+        .map(u16::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    format!(
+        concat!(
+            "Get-NetUDPEndpoint -ErrorAction SilentlyContinue | ",
             "Where-Object {{ @({list}) -contains $_.LocalPort }} | ",
             "ForEach-Object {{ $n = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName; ",
             "\"$($_.LocalPort)|$($_.OwningProcess)|$n\" }}"
@@ -283,6 +309,53 @@ pub fn port_status_line(port: u16, who: Option<&str>) -> DiagnosticLine {
     }
 }
 
+/// Image names (lower-case, without `.exe`) of DroidExtend's own processes.
+const OWN_PROCESS_NAMES: [&str; 4] = ["dx-engine", "droidextend.engine", "droidextend", "dx-app"];
+
+/// Whether a holder string from [`parse_port_listeners`] (`"name (pid N)"`)
+/// belongs to DroidExtend itself rather than to an unrelated program.
+#[must_use]
+pub fn is_own_listener(holder: &str) -> bool {
+    let name = holder
+        .rsplit_once(" (pid ")
+        .map_or(holder, |(name, _)| name)
+        .trim()
+        .to_lowercase();
+    OWN_PROCESS_NAMES.contains(&name.as_str())
+}
+
+/// Port line for a port held by DroidExtend itself: informational, not an error.
+fn own_listener_line(port: u16, holder: &str) -> DiagnosticLine {
+    DiagnosticLine {
+        level: DiagnosticLevel::Info,
+        text: format!("  端口 {port}：{holder}（本程序正在监听）"),
+    }
+}
+
+/// Render the wireless-discovery UDP port status line.
+///
+/// `None` means no socket is bound (the engine binds only while wireless mode
+/// is active); a DroidExtend process is the expected long-lived responder and
+/// stays informational; any other program is an error because the discovery
+/// responder may fail to bind.
+#[must_use]
+pub fn lan_port_status_line(port: u16, who: Option<&str>) -> DiagnosticLine {
+    match who {
+        None => DiagnosticLine {
+            level: DiagnosticLevel::Info,
+            text: format!("  端口 {port}（UDP 发现）：空闲"),
+        },
+        Some(holder) if is_own_listener(holder) => DiagnosticLine {
+            level: DiagnosticLevel::Info,
+            text: format!("  端口 {port}（UDP 发现）：{holder}（本程序正在监听）"),
+        },
+        Some(holder) => DiagnosticLine {
+            level: DiagnosticLevel::Error,
+            text: format!("  端口 {port}（UDP 发现）被 {holder} 占用，无线发现可能失败"),
+        },
+    }
+}
+
 /// USB-mode / missing-driver hint, re-exported from [`crate::messages`].
 #[must_use]
 pub fn usb_mode_hint(
@@ -321,6 +394,19 @@ fn collect_report(
     adb: Result<Adb, DxError>,
     runner: &dyn ScriptRunner,
     ports: &[u16],
+    cancel: &CancelToken,
+) -> DiagnosticReport {
+    collect_report_ports(adb, runner, ports, &[], cancel)
+}
+
+/// Shared diagnostic walker. `ports` are TCP listeners (host input); `udp_ports`
+/// are UDP discovery sockets appended after the TCP lines. An empty
+/// `udp_ports` slice keeps the legacy TCP-only script sequence unchanged.
+fn collect_report_ports(
+    adb: Result<Adb, DxError>,
+    runner: &dyn ScriptRunner,
+    ports: &[u16],
+    udp_ports: &[u16],
     cancel: &CancelToken,
 ) -> DiagnosticReport {
     let mut report = DiagnosticReport::default();
@@ -448,9 +534,32 @@ fn collect_report(
         if cancel.is_cancelled() {
             return report;
         }
-        report
-            .lines
-            .push(port_status_line(port, busy.get(&port).map(String::as_str)));
+        let who = busy.get(&port).map(String::as_str);
+        let line = match who {
+            Some(holder) if is_own_listener(holder) => own_listener_line(port, holder),
+            _ => port_status_line(port, who),
+        };
+        report.lines.push(line);
+    }
+
+    if cancel.is_cancelled() {
+        return report;
+    }
+    if !udp_ports.is_empty() {
+        let udp_script = udp_port_listeners_script(udp_ports);
+        let Some(udp_text) = run_script_or_partial(runner, &udp_script, cancel) else {
+            return report;
+        };
+        let udp_busy = parse_port_listeners(&udp_text);
+        for &port in udp_ports {
+            if cancel.is_cancelled() {
+                return report;
+            }
+            report.lines.push(lan_port_status_line(
+                port,
+                udp_busy.get(&port).map(String::as_str),
+            ));
+        }
     }
 
     if cancel.is_cancelled() {
@@ -478,14 +587,46 @@ pub fn diagnose_with(
     collect_report(Adb::new(adb_config.clone()), runner, ports, cancel)
 }
 
+/// Run the read-only diagnostic with explicit TCP and UDP port lists.
+///
+/// `ports` are checked through `Get-NetTCPConnection -State Listen` and
+/// `udp_ports` (the wireless LAN discovery port, `settings.lan_port`) through
+/// `Get-NetUDPEndpoint`; lines follow caller order. A holder that belongs to
+/// DroidExtend itself ([`is_own_listener`]) is reported as an informational
+/// "this program is listening" line instead of an error. Cancellation
+/// semantics match [`diagnose_with`].
+#[must_use]
+pub fn diagnose_ports_with(
+    adb_config: &AdbConfig,
+    runner: &dyn ScriptRunner,
+    ports: &[u16],
+    udp_ports: &[u16],
+    cancel: &CancelToken,
+) -> DiagnosticReport {
+    collect_report_ports(
+        Adb::new(adb_config.clone()),
+        runner,
+        ports,
+        udp_ports,
+        cancel,
+    )
+}
+
 /// Run the read-only connection diagnostic with the environment's PowerShell.
 ///
-/// Equivalent to [`diagnose_with`] using [`PowerShellRunner::from_env`] and the
-/// two stage 2 host ports ([`HOST_PORT`], [`INPUT_PORT`]).
+/// Equivalent to [`diagnose_ports_with`] using [`PowerShellRunner::from_env`],
+/// the two stage 2 host TCP ports ([`HOST_PORT`], [`INPUT_PORT`]) and the
+/// default wireless LAN UDP discovery port ([`LAN_PORT`]).
 #[must_use]
 pub fn diagnose(adb_config: &AdbConfig, cancel: &CancelToken) -> DiagnosticReport {
     let runner = PowerShellRunner::from_env();
-    diagnose_with(adb_config, &runner, &[HOST_PORT, INPUT_PORT], cancel)
+    diagnose_ports_with(
+        adb_config,
+        &runner,
+        &[HOST_PORT, INPUT_PORT],
+        &[LAN_PORT],
+        cancel,
+    )
 }
 
 #[cfg(test)]
@@ -1262,5 +1403,155 @@ mod tests {
     fn diagnose_entry_point_signature_is_read_only() {
         let entry: fn(&AdbConfig, &CancelToken) -> DiagnosticReport = diagnose;
         let _ = entry;
+    }
+
+    #[test]
+    fn udp_port_listeners_script_matches_expected_text() {
+        assert_eq!(LAN_PORT, 27185);
+        assert_eq!([HOST_PORT, INPUT_PORT], [27183, 27184]);
+        assert_eq!(
+            udp_port_listeners_script(&[27185]),
+            concat!(
+                "Get-NetUDPEndpoint -ErrorAction SilentlyContinue | ",
+                "Where-Object { @(27185) -contains $_.LocalPort } | ",
+                "ForEach-Object { $n = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName; ",
+                "\"$($_.LocalPort)|$($_.OwningProcess)|$n\" }"
+            )
+        );
+        assert_eq!(
+            udp_port_listeners_script(&[27185, 31002]),
+            udp_port_listeners_script(&[27185]).replace("@(27185)", "@(27185,31002)")
+        );
+    }
+
+    #[test]
+    fn lan_port_status_line_reports_free_own_and_foreign_holders() {
+        assert_eq!(
+            lan_port_status_line(27185, None),
+            info("  端口 27185（UDP 发现）：空闲")
+        );
+        for own in [
+            "dx-engine (pid 123)",
+            "DroidExtend.Engine (pid 88)",
+            "DroidExtend (pid 7)",
+            "dx-app (pid 9)",
+        ] {
+            let line = lan_port_status_line(27185, Some(own));
+            assert_eq!(line.level, DiagnosticLevel::Info, "{own}");
+            assert_eq!(
+                line.text,
+                format!("  端口 27185（UDP 发现）：{own}（本程序正在监听）")
+            );
+        }
+        assert_eq!(
+            lan_port_status_line(27185, Some("vlc.exe (pid 42)")),
+            error("  端口 27185（UDP 发现）被 vlc.exe (pid 42) 占用，无线发现可能失败")
+        );
+        assert_eq!(
+            lan_port_status_line(31002, Some("? (pid 5)")),
+            error("  端口 31002（UDP 发现）被 ? (pid 5) 占用，无线发现可能失败")
+        );
+        assert!(!is_own_listener("adbserver (pid 1)"));
+        assert!(!is_own_listener("dx-engine-helper (pid 1)"));
+        assert!(is_own_listener("dx-engine (pid 1)"));
+    }
+
+    #[test]
+    fn diagnose_ports_with_checks_udp_after_tcp_and_accepts_own_listeners() {
+        let config = missing_adb_config();
+        let runner = FakeScriptRunner::new(vec![
+            String::new(),
+            String::new(),
+            String::new(),
+            "27183|4321|dx-engine\r\n27184|5555|adb\r\n".to_string(),
+            "27185|4321|dx-engine\r\n".to_string(),
+        ]);
+        let cancel = CancelToken::new();
+        let report = diagnose_ports_with(&config, &runner, &[27183, 27184], &[27185], &cancel);
+        let texts: Vec<&str> = report.lines.iter().map(|line| line.text.as_str()).collect();
+        assert_eq!(
+            &texts[4..],
+            [
+                "  端口 27183：dx-engine (pid 4321)（本程序正在监听）",
+                "  端口 27184：adb (pid 5555)（adb 的转发，正常）",
+                "  端口 27185（UDP 发现）：dx-engine (pid 4321)（本程序正在监听）",
+                "—— 诊断结束 ——",
+            ]
+        );
+        assert_eq!(report.lines[4].level, DiagnosticLevel::Info);
+        assert_eq!(report.lines[5].level, DiagnosticLevel::Info);
+        assert_eq!(report.lines[6].level, DiagnosticLevel::Info);
+        // Our own listeners must never be reported as port conflicts; the only
+        // error lines left come from the missing adb fixture.
+        let port_errors: Vec<&str> = report
+            .lines
+            .iter()
+            .filter(|line| line.level == DiagnosticLevel::Error && line.text.contains("端口"))
+            .map(|line| line.text.as_str())
+            .collect();
+        assert!(
+            port_errors.is_empty(),
+            "unexpected port errors: {port_errors:?}"
+        );
+        let calls = runner.calls();
+        assert_eq!(calls.len(), 5);
+        assert_eq!(calls[3], port_listeners_script(&[27183, 27184]));
+        assert_eq!(calls[4], udp_port_listeners_script(&[27185]));
+    }
+
+    #[test]
+    fn diagnose_ports_with_flags_foreign_udp_holder_and_custom_ports() {
+        let config = missing_adb_config();
+        let runner = FakeScriptRunner::new(vec![
+            String::new(),
+            String::new(),
+            String::new(),
+            "31000|42|vlc.exe\r\n31001|43|adb.exe\r\n".to_string(),
+            "31002|99|some-other.exe\r\n".to_string(),
+        ]);
+        let cancel = CancelToken::new();
+        let report = diagnose_ports_with(&config, &runner, &[31000, 31001], &[31002], &cancel);
+        assert_eq!(
+            report.lines[4],
+            error("  端口 31000 被 vlc.exe (pid 42) 占用，投屏起不来，先关掉它")
+        );
+        assert_eq!(
+            report.lines[5],
+            info("  端口 31001：adb.exe (pid 43)（adb 的转发，正常）")
+        );
+        assert_eq!(
+            report.lines[6],
+            error("  端口 31002（UDP 发现）被 some-other.exe (pid 99) 占用，无线发现可能失败")
+        );
+        assert_eq!(report.lines[7], info("—— 诊断结束 ——"));
+        let calls = runner.calls();
+        assert_eq!(calls.len(), 5);
+        assert_eq!(calls[3], port_listeners_script(&[31000, 31001]));
+        assert_eq!(calls[4], udp_port_listeners_script(&[31002]));
+    }
+
+    #[test]
+    fn diagnose_with_remains_tcp_only_for_injected_callers() {
+        let config = missing_adb_config();
+        let legacy_runner = FakeScriptRunner::default();
+        let explicit_runner = FakeScriptRunner::default();
+        let cancel = CancelToken::new();
+        let legacy = diagnose_with(&config, &legacy_runner, &[HOST_PORT, INPUT_PORT], &cancel);
+        let explicit = diagnose_ports_with(
+            &config,
+            &explicit_runner,
+            &[HOST_PORT, INPUT_PORT],
+            &[],
+            &cancel,
+        );
+        assert_eq!(legacy, explicit);
+        assert_eq!(legacy.lines.len(), 7);
+        assert!(legacy.lines.iter().all(|line| !line.text.contains("UDP")));
+        assert_eq!(legacy_runner.calls().len(), 4);
+        assert_eq!(explicit_runner.calls().len(), 4);
+        assert!(explicit_runner
+            .calls()
+            .iter()
+            .all(|call| !call.contains("Get-NetUDPEndpoint")));
     }
 }

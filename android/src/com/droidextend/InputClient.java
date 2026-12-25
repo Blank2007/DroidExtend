@@ -124,6 +124,17 @@ public class InputClient {
     }
 
     /**
+     * Stage 3 wireless: connect to a paired PC's LAN touch port and use the
+     * per-pairing token as the touch-auth secret. The wire protocol is the
+     * existing TouchAuth challenge/response handshake (see TouchAuth.java and
+     * rust/dx-input/src/auth.rs); only the address and key differ from USB.
+     */
+    public InputClient(String host, int port, String secretHex) {
+        this(host, port);
+        setSecret(secretHex);
+    }
+
+    /**
      * Install or clear the touch-auth key. Accepts 64 hex characters
      * (upper/lower case, URL-style 00:01:.. separators allowed). Null or an
      * invalid value clears the key and restores the 2.4.9 legacy behaviour.

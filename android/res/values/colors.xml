@@ -24,26 +24,33 @@
     <color name="hud_light_dim">#FF9EA1AA</color>
     <color name="hud_shadow">#A6000000</color>
 
-    <!-- Settings sheet: an opaque card, so it uses the host's card/field/rule
-         values rather than translating them onto a translucent sheet. -->
-    <color name="sheet_bg">#F50E0F12</color>
+    <!-- Settings sheet: charcoal surfaces that follow the host window. -->
+    <color name="sheet_bg">#FF0E0F12</color>
+    <color name="sheet_card">#FF17181B</color>
     <color name="sheet_row">#FF141519</color>
-    <color name="sheet_line">#FF2A2C31</color>
+    <color name="sheet_line">#FF26282C</color>
+    <color name="sheet_line_strong">#FF313438</color>
     <color name="accent">#FFECECEC</color>
     <color name="accent_ink">#FF0E0F12</color>
-    <color name="check_tint">#FFB9BCC2</color>
+    <color name="check_tint">#FF3FD1A5</color>
 
-    <!-- Material Design (dark) palette for the phone-side interface shells.
-         Platform Theme.Material already supplies #80CBC4 as its dark accent;
-         naming the tokens here keeps the two shells on the same scale. -->
-    <color name="md_bg">#FF121212</color>
-    <color name="md_surface">#FF1E1E1E</color>
-    <color name="md_surface_hi">#FF2C2C2C</color>
-    <color name="md_on_surface">#FFE6E6E6</color>
-    <color name="md_on_surface_variant">#FFADADAD</color>
-    <color name="md_outline">#FF8A8A8A</color>
-    <color name="md_primary">#FF80CBC4</color>
-    <color name="md_on_primary">#FF003731</color>
-    <color name="md_error">#FFCF6679</color>
-    <color name="md_hud_bg">#FF0C0E10</color>
+    <!-- Dark palette for the phone-side interface shells (ShellUi mirrors
+         these tokens in code).  The colours are the host window's own greys
+         (rust/dx-shell/web/style.css :root) rather than Material's green-grey
+         neutrals: #0E0F12 window, #17181B card, #141519 field, #ECECEC text,
+         #9EA1AA secondary, #6E7178 faint, #26282C hairline, #3FD1A5 accent,
+         #10A37F status, #F5F7FA primary button. -->
+    <color name="md_bg">#FF0E0F12</color>
+    <color name="md_surface">#FF17181B</color>
+    <color name="md_surface_hi">#FF1E2024</color>
+    <color name="md_field">#FF141519</color>
+    <color name="md_on_surface">#FFECECEC</color>
+    <color name="md_on_surface_variant">#FF9EA1AA</color>
+    <color name="md_outline">#FF6E7178</color>
+    <color name="md_line">#FF26282C</color>
+    <color name="md_line_strong">#FF313438</color>
+    <color name="md_primary">#FF3FD1A5</color>
+    <color name="md_on_primary">#FF0E0F12</color>
+    <color name="md_error">#FFE5484D</color>
+    <color name="md_hud_bg">#FF0B0C0F</color>
 </resources>

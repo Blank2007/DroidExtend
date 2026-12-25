@@ -538,6 +538,7 @@ fn cmd_serve(parsed: &RawOptions) -> crate::cli::CliRun {
     let desktop_before = win32::physical_desktop();
     let config = TouchConfig {
         port,
+        bind: "127.0.0.1".to_string(),
         rect: parsed.rect,
         device: parsed.device.clone(),
         auth,

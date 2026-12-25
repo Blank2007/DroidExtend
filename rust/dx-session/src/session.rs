@@ -103,6 +103,9 @@ pub struct SessionConfig {
     pub touch: bool,
     /// Touch input listen port (`0` picks a free port; default `27184`).
     pub touch_port: u16,
+    /// Optional touch listen address (`None` = `127.0.0.1`; wireless sessions
+    /// use `Some("0.0.0.0")` so paired phones on the LAN can connect).
+    pub touch_bind: Option<String>,
     /// Virtual-screen rectangle mapped by touch input (`None` = physical desktop).
     pub touch_rect: Option<ScreenRect>,
     /// Display device followed by touch coordinate mapping.
@@ -138,12 +141,22 @@ impl Default for SessionConfig {
             keyframe_min_interval: crate::KEYFRAME_MIN_INTERVAL,
             touch: false,
             touch_port: crate::INPUT_PORT,
+            touch_bind: None,
             touch_rect: None,
             touch_device: None,
             touch_auth: AuthMode::Compat,
             touch_secret: None,
             touch_inject: InjectMode::Win32,
         }
+    }
+}
+
+impl SessionConfig {
+    /// Effective touch listen address: `touch_bind`, or loopback when unset.
+    fn touch_bind_addr(&self) -> String {
+        self.touch_bind
+            .clone()
+            .unwrap_or_else(|| "127.0.0.1".to_string())
     }
 }
 
@@ -1541,6 +1554,7 @@ impl Supervisor {
         });
         TouchConfig {
             port: self.config.touch_port,
+            bind: self.config.touch_bind_addr(),
             rect: self.config.touch_rect,
             device: self.config.touch_device.clone(),
             auth: self.config.touch_auth,
@@ -1741,5 +1755,28 @@ impl Supervisor {
             wire_bytes,
             touch: self.touch_snapshot(),
         }
+    }
+}
+
+#[cfg(test)]
+mod config_tests {
+    use super::*;
+
+    #[test]
+    fn touch_bind_defaults_to_loopback_and_is_configurable() {
+        let config = SessionConfig::default();
+        assert!(config.touch_bind.is_none());
+        assert_eq!(config.touch_bind_addr(), "127.0.0.1");
+        assert!(config.server.auth_token.is_none());
+        let wireless = SessionConfig {
+            touch_bind: Some("0.0.0.0".to_string()),
+            server: ServerConfig {
+                auth_token: Some(vec![0xAB; 32]),
+                ..ServerConfig::default()
+            },
+            ..SessionConfig::default()
+        };
+        assert_eq!(wireless.touch_bind_addr(), "0.0.0.0");
+        assert_eq!(wireless.server.auth_token.as_ref().map(Vec::len), Some(32));
     }
 }

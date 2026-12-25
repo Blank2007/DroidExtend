@@ -812,7 +812,8 @@ fn join_bounded(handle: JoinHandle<()>, timeout: Duration) {
     let _ = handle.join();
 }
 
-/// Loopback touch listener on `127.0.0.1` (port 27184 by default).
+/// Touch listener (loopback `127.0.0.1` by default, port 27184; see
+/// [`TouchConfig::bind`] for wireless LAN sessions).
 ///
 /// `TouchServer` is both `Send` and `Sync`; the `&self` methods (`set_rect`,
 /// `set_device`, `release`, `stats`, `active_client`) are safe to call from
@@ -826,6 +827,7 @@ pub struct TouchServer {
     watchdog_handle: Option<JoinHandle<()>>,
     port: Arc<AtomicU16>,
     bind_port: u16,
+    bind: String,
     auth_mode: &'static str,
     last_stats: Mutex<Option<TouchServerStats>>,
     running: bool,
@@ -882,22 +884,26 @@ impl TouchServer {
             watchdog_handle: None,
             port: Arc::new(AtomicU16::new(config.port)),
             bind_port: config.port,
+            bind: config.bind,
             auth_mode: config.auth.as_str(),
             last_stats: Mutex::new(None),
             running: false,
         })
     }
 
-    /// Bind `127.0.0.1:port`, log `触摸通道监听 127.0.0.1:{port}` and spawn
-    /// the worker, accept and watchdog threads. Returns the actual bound port
-    /// (resolved when `port == 0`).
+    /// Bind `bind:port` (default `127.0.0.1:port`), log
+    /// `触摸通道监听 {bind}:{port}` and spawn the worker, accept and watchdog
+    /// threads. Returns the actual bound port (resolved when `port == 0`).
     pub fn start(&mut self) -> Result<u16> {
         if self.running {
             return Ok(self.port());
         }
-        let listener = TcpListener::bind(("127.0.0.1", self.bind_port)).map_err(|err| {
+        let listener = TcpListener::bind((self.bind.as_str(), self.bind_port)).map_err(|err| {
             DxError::io(
-                format!("cannot bind touch listener on 127.0.0.1:{}", self.bind_port),
+                format!(
+                    "cannot bind touch listener on {}:{}",
+                    self.bind, self.bind_port
+                ),
                 err,
             )
         })?;
@@ -965,7 +971,11 @@ impl TouchServer {
         self.accept_handle = Some(accept_handle);
         self.watchdog_handle = Some(watchdog_handle);
         self.running = true;
-        (log.as_ref())(&format!("{LISTENING_PREFIX}{port}"));
+        if self.bind == "127.0.0.1" {
+            (log.as_ref())(&format!("{LISTENING_PREFIX}{port}"));
+        } else {
+            (log.as_ref())(&format!("触摸通道监听 {}:{port}", self.bind));
+        }
         Ok(port)
     }
 

@@ -43,6 +43,7 @@ pub mod logs;
 pub mod server;
 pub mod services;
 pub mod tasks;
+pub mod wireless;
 
 #[cfg(test)]
 mod tests;

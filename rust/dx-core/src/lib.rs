@@ -17,6 +17,7 @@
 pub mod bridge;
 pub mod clock;
 pub mod close;
+pub mod crypto;
 pub mod error;
 pub mod i18n;
 #[cfg(windows)]

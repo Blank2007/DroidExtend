@@ -11,6 +11,8 @@
     <!-- Lets us open the "ignore battery optimisation" dialog directly, which
          is the one keep-alive step that has a public intent. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- In-app update: the downloaded APK is handed to PackageInstaller. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 11+ hides other packages unless we say which ones we look for.
          Without these, KeepAlive.autostartIntent() always gets null back. -->
@@ -67,6 +69,28 @@
             android:exported="true"
             android:label="@string/panel_title"
             android:theme="@style/Theme.DroidExtend.Panel"
+            android:screenOrientation="fullUser"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
+
+        <!-- In-app update: check, download and hand the APK to PackageInstaller. -->
+        <activity
+            android:name="com.droidextend.UpdateActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.DroidExtend.Material"
+            android:screenOrientation="fullUser"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
+
+        <!-- Stage 3 wireless LAN page: pairing code, nearby PCs, paired PCs and
+             manual targets. Exported like SettingsActivity/the cast panel so
+             automation (and `adb shell am start -n .../.WirelessActivity`) can
+             open it; every state-changing action still needs the user's tap.
+             It needs no permission beyond INTERNET (plain UDP + TCP sockets). -->
+        <activity
+            android:name="com.droidextend.WirelessActivity"
+            android:exported="true"
+            android:label="@string/wireless_title"
+            android:theme="@style/Theme.DroidExtend.Settings"
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
     </application>

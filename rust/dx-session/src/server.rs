@@ -28,12 +28,21 @@
 //!   connection it clears the connection, so [`StreamServer::connected`]
 //!   immediately turns `false` (old `_read_uplink` left `self.conn` set).
 //!
+//! Wireless authentication: when [`ServerConfig::auth_token`] is `Some`, the
+//! `DXH1` hello line must be followed by `DXA1 <64 lowercase hex token>\n`
+//! (trailing `\r` tolerated, at most 128 bytes including LF) before anything
+//! else happens. The token is compared in constant time, failures are logged
+//! without the token or the line contents, and a source IP that fails 5 times
+//! within 5 seconds is refused for 10 seconds. With `auth_token = None` the
+//! legacy USB handshake is byte-for-byte unchanged.
+//!
 //! Platform note: stable `std` on Windows exposes neither `SO_SNDBUF` nor
 //! `SO_REUSEADDR`, and this workspace forbids `unsafe` and new dependencies.
 //! [`ServerConfig::sndbuf`] is kept for parity and future use, but the socket
 //! option is not applied; `TcpListener::bind` is used as-is (ports opened with
 //! `port == 0` are always free).
 
+use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
@@ -52,6 +61,7 @@ use dx_protocol::uplink::{
 };
 use dx_protocol::video::VideoHeader;
 use dx_protocol::FRAME_HEADER_SIZE;
+use dx_protocol::{AUTH_LINE_MAX, AUTH_MAGIC, AUTH_TOKEN_LEN};
 use dx_protocol::{HELLO_LATE_MS, HELLO_MAX, HELLO_TIMEOUT_MS, MAX_UNIT, UPLINK_POLL_MS};
 
 use crate::AccessUnit;
@@ -71,6 +81,14 @@ const UPLINK_SLEEP_SLICE: Duration = Duration::from_millis(5);
 const WRITE_SLEEP_SLICE: Duration = Duration::from_millis(5);
 /// Total time `stop` waits for its threads before detaching the stragglers.
 const STOP_JOIN_BUDGET: Duration = Duration::from_millis(800);
+/// Total time allowed to read the `DXA1` line after the hello line.
+const AUTH_TIMEOUT: Duration = Duration::from_millis(1500);
+/// Sliding window for counting video authentication failures per source IP.
+const AUTH_FAILURE_WINDOW_MS: u64 = 5_000;
+/// Authentication failures within the window that block a source IP.
+const AUTH_FAILURE_LIMIT: u32 = 5;
+/// How long a source IP stays refused after hitting the failure limit.
+const AUTH_BLOCK_MS: u64 = 10_000;
 
 /// Configuration of a [`StreamServer`].
 #[derive(Debug, Clone)]
@@ -79,6 +97,12 @@ pub struct ServerConfig {
     pub port: u16,
     /// Local address to bind.
     pub bind: IpAddr,
+    /// Optional 32-byte shared token for wireless sessions.
+    ///
+    /// `None` keeps the legacy USB handshake (no second line). `Some(token)`
+    /// requires the client to send `DXA1 <64 lowercase hex token>\n` directly
+    /// after the `DXH1` hello line before the video handshake proceeds.
+    pub auth_token: Option<Vec<u8>>,
     /// Requested `SO_SNDBUF` in bytes (kept for parity; not applied by `std`).
     pub sndbuf: usize,
     /// Maximum wait for the optional initial `DXH1` hello line.
@@ -100,6 +124,7 @@ impl Default for ServerConfig {
         Self {
             port: crate::HOST_PORT,
             bind: IpAddr::V4(Ipv4Addr::LOCALHOST),
+            auth_token: None,
             sndbuf: 256 * 1024,
             hello_timeout: Duration::from_millis(HELLO_TIMEOUT_MS),
             hello_late: Duration::from_millis(HELLO_LATE_MS),
@@ -245,6 +270,7 @@ struct ServerShared {
     send_seq: AtomicU64,
     wire_bytes: AtomicU64,
     send_observer: Mutex<Option<SendObserver>>,
+    auth_limiter: Mutex<AuthRateLimiter>,
 }
 
 impl ServerShared {
@@ -398,6 +424,7 @@ impl StreamServer {
             send_seq: AtomicU64::new(0),
             wire_bytes: AtomicU64::new(0),
             send_observer: Mutex::new(None),
+            auth_limiter: Mutex::new(AuthRateLimiter::default()),
         });
         let accept_shared = Arc::clone(&shared);
         let handle = thread::Builder::new()
@@ -822,10 +849,295 @@ fn write_parts(
     Ok(())
 }
 
+/// Per-source-IP failure budget for the `DXA1` video authentication.
+///
+/// Pure state machine driven by caller-supplied monotonic milliseconds, so the
+/// window and block expiry can be tested without sleeping.
+#[derive(Debug)]
+pub(crate) struct AuthRateLimiter {
+    window_ms: u64,
+    max_failures: u32,
+    block_ms: u64,
+    entries: HashMap<IpAddr, AuthFailEntry>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct AuthFailEntry {
+    window_start_ms: u64,
+    failures: u32,
+    blocked_until_ms: Option<u64>,
+}
+
+/// Result of recording one failed video authentication attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AuthFailureRecord {
+    /// Failures recorded for this source in the current window.
+    pub failures: u32,
+    /// Failure limit that triggers a block.
+    pub limit: u32,
+    /// Block end (monotonic ms) when this failure triggered a block.
+    pub blocked_until_ms: Option<u64>,
+}
+
+impl Default for AuthRateLimiter {
+    fn default() -> Self {
+        Self {
+            window_ms: AUTH_FAILURE_WINDOW_MS,
+            max_failures: AUTH_FAILURE_LIMIT,
+            block_ms: AUTH_BLOCK_MS,
+            entries: HashMap::new(),
+        }
+    }
+}
+
+impl AuthRateLimiter {
+    /// Drops entries whose window or block has elapsed.
+    fn prune(&mut self, now_ms: u64) {
+        let window_ms = self.window_ms;
+        self.entries
+            .retain(|_, entry| match entry.blocked_until_ms {
+                Some(until) => until > now_ms,
+                None => now_ms.saturating_sub(entry.window_start_ms) < window_ms,
+            });
+    }
+
+    /// Remaining block time in milliseconds for `ip`, or `None` when it may try.
+    fn blocked_ms(&mut self, ip: IpAddr, now_ms: u64) -> Option<u64> {
+        self.prune(now_ms);
+        self.entries
+            .get(&ip)
+            .and_then(|entry| entry.blocked_until_ms)
+            .map(|until| until.saturating_sub(now_ms))
+    }
+
+    /// Records one failed attempt from `ip`.
+    fn record_failure(&mut self, ip: IpAddr, now_ms: u64) -> AuthFailureRecord {
+        self.prune(now_ms);
+        let window_ms = self.window_ms;
+        let max_failures = self.max_failures;
+        let block_ms = self.block_ms;
+        let entry = self.entries.entry(ip).or_insert(AuthFailEntry {
+            window_start_ms: now_ms,
+            failures: 0,
+            blocked_until_ms: None,
+        });
+        if now_ms.saturating_sub(entry.window_start_ms) >= window_ms {
+            entry.window_start_ms = now_ms;
+            entry.failures = 0;
+        }
+        entry.failures = entry.failures.saturating_add(1);
+        let mut blocked_until_ms = None;
+        if entry.failures >= max_failures && entry.blocked_until_ms.is_none() {
+            let until = now_ms.saturating_add(block_ms);
+            entry.blocked_until_ms = Some(until);
+            blocked_until_ms = Some(until);
+        }
+        AuthFailureRecord {
+            failures: entry.failures,
+            limit: max_failures,
+            blocked_until_ms,
+        }
+    }
+}
+
+/// Reason a video connection was rejected by the wireless `DXA1` gate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AuthReject {
+    /// `auth_token` is configured but the first hello line was not LF-terminated.
+    MissingHello,
+    /// The peer closed the connection before a complete `DXA1` line arrived.
+    Closed,
+    /// No complete `DXA1` line arrived within [`AUTH_TIMEOUT`].
+    Timeout,
+    /// The `DXA1` line (including its LF) exceeded [`AUTH_LINE_MAX`] bytes.
+    TooLong,
+    /// The line was not `DXA1 ` followed by exactly 64 lowercase hex characters.
+    Malformed,
+    /// The decoded token did not match the configured token.
+    Mismatch,
+}
+
+impl AuthReject {
+    /// Log line for this rejection. Never contains the token or line contents.
+    fn log_line(self, ip: IpAddr) -> String {
+        match self {
+            Self::MissingHello => {
+                format!("视频鉴权失败: {ip} 未发送按行结束的 DXH1 首行，已关闭连接")
+            }
+            Self::Closed => {
+                format!("视频鉴权失败: {ip} 在 DXA1 鉴权行结束前关闭了连接")
+            }
+            Self::Timeout => {
+                format!("视频鉴权失败: {ip} 未在 1.5 秒内发送完整的 DXA1 鉴权行，已关闭连接")
+            }
+            Self::TooLong => {
+                format!("视频鉴权失败: {ip} 的 DXA1 鉴权行超过 128 字节，已关闭连接")
+            }
+            Self::Malformed => {
+                format!("视频鉴权失败: {ip} 的 DXA1 鉴权行格式无效，已关闭连接")
+            }
+            Self::Mismatch => {
+                format!("视频鉴权失败: {ip} 的 DXA1 令牌不匹配，已关闭连接")
+            }
+        }
+    }
+}
+
+/// Decodes one lowercase hex nibble (`0-9`, `a-f` only; uppercase is rejected).
+fn lower_hex_nibble(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        _ => None,
+    }
+}
+
+/// Decodes exactly 64 lowercase hex characters into a 32-byte token.
+fn decode_lower_hex_token(hex: &[u8]) -> Option<[u8; AUTH_TOKEN_LEN]> {
+    if hex.len() != AUTH_TOKEN_LEN * 2 {
+        return None;
+    }
+    let mut token = [0u8; AUTH_TOKEN_LEN];
+    for (index, pair) in hex.chunks_exact(2).enumerate() {
+        let high = lower_hex_nibble(pair[0])?;
+        let low = lower_hex_nibble(pair[1])?;
+        token[index] = (high << 4) | low;
+    }
+    Some(token)
+}
+
+/// Constant-time equality for equal-length byte slices.
+fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut difference = 0u8;
+    for (a, b) in left.iter().zip(right) {
+        difference |= a ^ b;
+    }
+    difference == 0
+}
+
+/// Checks one `DXA1` line (bytes before the terminating LF, optional trailing
+/// CR) against `expected`. The rejection never carries the line contents.
+fn verify_auth_line(line: &[u8], expected: &[u8]) -> Result<(), AuthReject> {
+    let line = line.strip_suffix(b"\r").unwrap_or(line);
+    let Some(hex) = line
+        .strip_prefix(AUTH_MAGIC.as_bytes())
+        .and_then(|rest| rest.strip_prefix(b" "))
+    else {
+        return Err(AuthReject::Malformed);
+    };
+    let token = decode_lower_hex_token(hex).ok_or(AuthReject::Malformed)?;
+    // Both lengths are public protocol facts (32 bytes, 64 hex characters);
+    // only the token contents are secret and those are compared in constant time.
+    if expected.len() != token.len() || !constant_time_eq(&token, expected) {
+        return Err(AuthReject::Mismatch);
+    }
+    Ok(())
+}
+
+/// Reads and verifies the `DXA1` line that must directly follow the `DXH1`
+/// hello line when [`ServerConfig::auth_token`] is set.
+///
+/// `hello_buf` is the raw buffer returned by [`read_hello`]; bytes after the
+/// first LF may already hold part or all of the auth line and even uplink
+/// data, so those bytes are consumed before touching the socket. On success
+/// the bytes following the auth line's LF are returned for
+/// [`UplinkReader::with_leftover`], so pipelined uplink lines are never lost.
+fn read_auth_line(
+    stream: &mut TcpStream,
+    hello_buf: &[u8],
+    expected: &[u8],
+    stop: &AtomicBool,
+) -> Result<Vec<u8>, AuthReject> {
+    let Some(first_lf) = hello_buf.iter().position(|&byte| byte == b'\n') else {
+        return Err(AuthReject::MissingHello);
+    };
+    let leftover = &hello_buf[first_lf + 1..];
+    let mut line: Vec<u8> = Vec::with_capacity(AUTH_LINE_MAX);
+    let mut remaining: Vec<u8> = Vec::new();
+    let mut complete = false;
+    match leftover.iter().position(|&byte| byte == b'\n') {
+        Some(position) => {
+            // `position` bytes before LF: the line including LF must fit in 128.
+            if position >= AUTH_LINE_MAX {
+                return Err(AuthReject::TooLong);
+            }
+            line.extend_from_slice(&leftover[..position]);
+            remaining.extend_from_slice(&leftover[position + 1..]);
+            complete = true;
+        }
+        None => {
+            if leftover.len() >= AUTH_LINE_MAX {
+                return Err(AuthReject::TooLong);
+            }
+            line.extend_from_slice(leftover);
+        }
+    }
+    if !complete {
+        let deadline = Instant::now() + AUTH_TIMEOUT;
+        loop {
+            if stop.load(Ordering::SeqCst) {
+                return Err(AuthReject::Closed);
+            }
+            if Instant::now() >= deadline {
+                return Err(AuthReject::Timeout);
+            }
+            let room = AUTH_LINE_MAX - line.len();
+            let mut chunk = [0u8; AUTH_LINE_MAX];
+            match stream.read(&mut chunk[..room]) {
+                Ok(0) => return Err(AuthReject::Closed),
+                Ok(count) => {
+                    let data = &chunk[..count];
+                    if let Some(position) = data.iter().position(|&byte| byte == b'\n') {
+                        if line.len() + position >= AUTH_LINE_MAX {
+                            return Err(AuthReject::TooLong);
+                        }
+                        line.extend_from_slice(&data[..position]);
+                        remaining.extend_from_slice(&data[position + 1..]);
+                        break;
+                    }
+                    line.extend_from_slice(data);
+                    if line.len() >= AUTH_LINE_MAX {
+                        return Err(AuthReject::TooLong);
+                    }
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    let left = deadline.saturating_duration_since(Instant::now());
+                    if left.is_zero() {
+                        return Err(AuthReject::Timeout);
+                    }
+                    let slice = left.min(HELLO_SLEEP_SLICE).max(Duration::from_millis(1));
+                    thread::sleep(slice);
+                }
+                Err(_) => return Err(AuthReject::Closed),
+            }
+        }
+    }
+    verify_auth_line(&line, expected)?;
+    Ok(remaining)
+}
+
 fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: SocketAddr) {
     if shared.stop.load(Ordering::SeqCst) {
         let _ = stream.shutdown(Shutdown::Both);
         return;
+    }
+    // Refuse sources that burned through their video authentication budget
+    // before they can touch the hello parser or displace a live connection.
+    if shared.config.auth_token.is_some() {
+        let now_ms = shared.clock.now_monotonic_ms();
+        if let Some(remaining_ms) = lock_inner(&shared.auth_limiter).blocked_ms(addr.ip(), now_ms) {
+            let secs = remaining_ms.div_ceil(1000).max(1);
+            (shared.callbacks.log)(&format!(
+                "视频鉴权限流: {} 失败次数过多，剩余 {secs} 秒内拒绝连接",
+                addr.ip()
+            ));
+            let _ = stream.shutdown(Shutdown::Both);
+            return;
+        }
     }
     // All waits on this connection are explicit logical deadlines on a
     // non-blocking socket (see the module docs): no shared SO_RCVTIMEO /
@@ -836,6 +1148,44 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
         return;
     }
     let _ = stream.set_nodelay(true);
+
+    // Read and check the hello (and, for wireless, the `DXA1` line) before
+    // replacing any previous connection: a rejected peer must not kick a
+    // legitimate phone off the stream and must not touch session state.
+    let (hz, hello_buf) = read_hello(&mut stream, &shared.config, &shared.stop);
+    if shared.stop.load(Ordering::SeqCst) {
+        let _ = stream.shutdown(Shutdown::Both);
+        return;
+    }
+    let hello_left = match shared.config.auth_token.as_deref() {
+        Some(expected) => match read_auth_line(&mut stream, &hello_buf, expected, &shared.stop) {
+            Ok(remaining) => remaining,
+            Err(reject) => {
+                let _ = stream.shutdown(Shutdown::Both);
+                if shared.stop.load(Ordering::SeqCst) {
+                    return;
+                }
+                let now_ms = shared.clock.now_monotonic_ms();
+                let failure = lock_inner(&shared.auth_limiter).record_failure(addr.ip(), now_ms);
+                let ip = addr.ip();
+                (shared.callbacks.log)(&reject.log_line(ip));
+                if failure.blocked_until_ms.is_some() {
+                    let window_secs = AUTH_FAILURE_WINDOW_MS / 1000;
+                    let block_secs = AUTH_BLOCK_MS / 1000;
+                    let failures = failure.failures;
+                    let limit = failure.limit;
+                    (shared.callbacks.log)(&format!(
+                        "视频鉴权限流: {ip} {window_secs} 秒内失败 {failures}/{limit} 次，暂停接受该来源连接 {block_secs} 秒"
+                    ));
+                }
+                return;
+            }
+        },
+        None => hello_buf,
+    };
+    if hz > 0 {
+        (shared.callbacks.log)(&hello_log_line(hz));
+    }
 
     // Replace any previous connection and reset per-connection phone state.
     let old = {
@@ -850,15 +1200,6 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
     if let Some(old) = old {
         old.shutdown();
         (shared.callbacks.log)("上一路连接已断开，接受新连接");
-    }
-
-    let (hz, hello_left) = read_hello(&mut stream, &shared.config, &shared.stop);
-    if shared.stop.load(Ordering::SeqCst) {
-        let _ = stream.shutdown(Shutdown::Both);
-        return;
-    }
-    if hz > 0 {
-        (shared.callbacks.log)(&hello_log_line(hz));
     }
 
     let writer_stream = match stream.try_clone() {
@@ -1030,4 +1371,192 @@ fn uplink_loop(
     }
     shared.drop_if_current_quiet(conn_id);
     let _ = stream.shutdown(Shutdown::Both);
+}
+
+#[cfg(test)]
+mod auth_tests {
+    use super::*;
+    use std::net::Ipv4Addr;
+
+    fn token(seed: u8) -> Vec<u8> {
+        (0..AUTH_TOKEN_LEN)
+            .map(|index| {
+                seed.wrapping_mul(31)
+                    .wrapping_add((index as u8).wrapping_mul(7))
+            })
+            .collect()
+    }
+
+    fn hex_lower(bytes: &[u8]) -> String {
+        let mut out = String::with_capacity(bytes.len() * 2);
+        for byte in bytes {
+            out.push_str(&format!("{byte:02x}"));
+        }
+        out
+    }
+
+    fn ip(last: u8) -> IpAddr {
+        IpAddr::V4(Ipv4Addr::new(192, 168, 1, last))
+    }
+
+    #[test]
+    fn server_config_default_has_no_auth_token() {
+        let config = ServerConfig::default();
+        assert!(config.auth_token.is_none());
+        assert_eq!(config.bind, IpAddr::V4(Ipv4Addr::LOCALHOST));
+    }
+
+    #[test]
+    fn verify_auth_line_accepts_exact_lowercase_line() {
+        let expected = token(5);
+        let line = format!("DXA1 {}", hex_lower(&expected));
+        assert_eq!(verify_auth_line(line.as_bytes(), &expected), Ok(()));
+        let with_cr = format!("{line}\r");
+        assert_eq!(verify_auth_line(with_cr.as_bytes(), &expected), Ok(()));
+    }
+
+    #[test]
+    fn verify_auth_line_rejects_malformed_lines() {
+        let expected = token(9);
+        let hex = hex_lower(&expected);
+        let cases = [
+            String::new(),
+            hex.clone(),
+            format!("DXA1{hex}"),
+            format!("DXA2 {hex}"),
+            format!("dxa1 {hex}"),
+            format!("DXA1  {hex}"),
+            format!("DXA1 {}", &hex[..63]),
+            format!("DXA1 {hex}0"),
+            format!("DXA1  {}", &hex[..62]),
+            format!("DXA1 g{}", &hex[1..]),
+            format!("DXA1 {hex} extra"),
+            format!("DXA1 {}", "A".repeat(64)),
+            format!("DXA1 {}", hex.to_uppercase()),
+            format!("DXA1{hex} "),
+            format!("DXA1\t{hex}"),
+        ];
+        for line in cases {
+            assert_eq!(
+                verify_auth_line(line.as_bytes(), &expected),
+                Err(AuthReject::Malformed),
+                "case: {line:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn verify_auth_line_rejects_wrong_token() {
+        let expected = token(1);
+        let wrong = token(2);
+        let line = format!("DXA1 {}", hex_lower(&wrong));
+        assert_eq!(
+            verify_auth_line(line.as_bytes(), &expected),
+            Err(AuthReject::Mismatch)
+        );
+        // A token that differs only in the final byte and only in one bit is rejected.
+        let mut near = expected.clone();
+        let last = near.len() - 1;
+        near[last] ^= 1;
+        let line = format!("DXA1 {}", hex_lower(&near));
+        assert_eq!(
+            verify_auth_line(line.as_bytes(), &expected),
+            Err(AuthReject::Mismatch)
+        );
+        // A configured token that is not exactly 32 bytes can never match.
+        let line = format!("DXA1 {}", hex_lower(&expected));
+        assert_eq!(
+            verify_auth_line(line.as_bytes(), &expected[..31]),
+            Err(AuthReject::Mismatch)
+        );
+        assert_eq!(
+            verify_auth_line(line.as_bytes(), &[]),
+            Err(AuthReject::Mismatch)
+        );
+    }
+
+    #[test]
+    fn reject_log_lines_never_contain_token_material() {
+        let expected = token(7);
+        let wrong = token(8);
+        let wrong_hex = hex_lower(&wrong);
+        let expected_hex = hex_lower(&expected);
+        let rejects = [
+            AuthReject::MissingHello,
+            AuthReject::Closed,
+            AuthReject::Timeout,
+            AuthReject::TooLong,
+            AuthReject::Malformed,
+            AuthReject::Mismatch,
+        ];
+        for reject in rejects {
+            let line = reject.log_line(ip(20));
+            assert!(line.starts_with("视频鉴权失败: 192.168.1.20 "), "{line}");
+            assert!(!line.contains(&hex_lower(&wrong)), "{line}");
+            assert!(!line.contains(&wrong_hex), "{line}");
+            assert!(!line.contains(&expected_hex), "{line}");
+        }
+    }
+
+    #[test]
+    fn rate_limiter_blocks_after_limit_and_expires() {
+        let mut limiter = AuthRateLimiter::default();
+        let attacker = ip(20);
+        let neighbour = ip(21);
+        for attempt in 1..AUTH_FAILURE_LIMIT {
+            let now_ms = 1_000 + u64::from(attempt);
+            let record = limiter.record_failure(attacker, now_ms);
+            assert_eq!(record.failures, attempt);
+            assert_eq!(record.limit, AUTH_FAILURE_LIMIT);
+            assert_eq!(record.blocked_until_ms, None);
+            assert_eq!(limiter.blocked_ms(attacker, now_ms), None);
+        }
+        let record = limiter.record_failure(attacker, 1_005);
+        assert_eq!(record.failures, AUTH_FAILURE_LIMIT);
+        assert_eq!(record.blocked_until_ms, Some(1_005 + AUTH_BLOCK_MS));
+        assert_eq!(limiter.blocked_ms(attacker, 1_005), Some(AUTH_BLOCK_MS));
+        assert_eq!(
+            limiter.blocked_ms(attacker, 1_005 + AUTH_BLOCK_MS - 1),
+            Some(1)
+        );
+        // Other sources keep their own budget while the attacker is blocked.
+        assert_eq!(limiter.blocked_ms(neighbour, 1_005), None);
+        assert_eq!(limiter.record_failure(neighbour, 1_005).failures, 1);
+        assert_eq!(
+            limiter.record_failure(neighbour, 1_006).blocked_until_ms,
+            None
+        );
+        // Block expiry clears the counter: one more failure starts a fresh window.
+        assert_eq!(limiter.blocked_ms(attacker, 1_005 + AUTH_BLOCK_MS), None);
+        let record = limiter.record_failure(attacker, 1_005 + AUTH_BLOCK_MS);
+        assert_eq!(record.failures, 1);
+        assert_eq!(record.blocked_until_ms, None);
+    }
+
+    #[test]
+    fn rate_limiter_window_expires_between_failures() {
+        let mut limiter = AuthRateLimiter::default();
+        let source = ip(30);
+        for index in 0..AUTH_FAILURE_LIMIT - 1 {
+            let record = limiter.record_failure(source, 2_000 + u64::from(index));
+            assert_eq!(record.failures, index + 1);
+            assert_eq!(record.blocked_until_ms, None);
+        }
+        // Four failures at 2000..2003; at 7002 the 5000 ms window has elapsed
+        // since its start (5002 ms), so the next failure opens a fresh window.
+        assert_eq!(limiter.blocked_ms(source, 7_002), None);
+        let record = limiter.record_failure(source, 7_002);
+        assert_eq!(record.failures, 1);
+        assert_eq!(record.blocked_until_ms, None);
+        for index in 1..AUTH_FAILURE_LIMIT {
+            let now_ms = 7_002 + u64::from(index);
+            let record = limiter.record_failure(source, now_ms);
+            assert_eq!(record.failures, index + 1);
+            if index == AUTH_FAILURE_LIMIT - 1 {
+                assert_eq!(record.blocked_until_ms, Some(now_ms + AUTH_BLOCK_MS));
+            } else {
+                assert_eq!(record.blocked_until_ms, None);
+            }
+        }
+    }
 }

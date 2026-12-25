@@ -486,6 +486,7 @@ dependencies = [
  "dx-engine-protocol",
  "dx-input",
  "dx-ipc",
+ "dx-lan",
  "dx-media",
  "dx-protocol",
  "dx-session",
@@ -515,6 +516,13 @@ version = "3.4.0"
 dependencies = [
  "dx-engine-protocol",
  "serde_json",
+]
+
+[[package]]
+name = "dx-lan"
+version = "3.4.0"
+dependencies = [
+ "dx-core",
 ]
 
 [[package]]

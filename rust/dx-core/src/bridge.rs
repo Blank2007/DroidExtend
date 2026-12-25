@@ -52,9 +52,10 @@ pub struct GuiOptions {
     pub config_path: Option<PathBuf>,
 }
 
-/// The 30 frozen act names (order follows `host/webui/bridge.py`, plus the
-/// two repository-announcement acts appended afterwards).
-pub const ACT_NAMES: [&str; 30] = [
+/// The 37 act names: the 30 frozen act names (order follows
+/// `host/webui/bridge.py`, plus the two repository-announcement acts appended
+/// afterwards), followed by the seven wireless-link actions.
+pub const ACT_NAMES: [&str; 37] = [
     "set",
     "start",
     "stop",
@@ -85,12 +86,19 @@ pub const ACT_NAMES: [&str; 30] = [
     "resetSettings",
     "checkAnnouncements",
     "readAnnouncement",
+    "selectLink",
+    "selectDevice",
+    "wirelessScan",
+    "wirelessPair",
+    "wirelessConnect",
+    "wirelessDisconnect",
+    "wirelessForget",
 ];
 
 /// Fields accepted by `act("set")`: exactly the keys `core.py:335-395 _set_field`
 /// accepts (the form fields the page can write). Unknown keys are rejected
 /// with `E_BAD_ARGS` before reaching the backend.
-pub const SET_FIELD_NAMES: [&str; 33] = [
+pub const SET_FIELD_NAMES: [&str; 36] = [
     "res",
     "w",
     "h",
@@ -124,6 +132,9 @@ pub const SET_FIELD_NAMES: [&str; 33] = [
     "logVerbose",
     "checkAnnouncements",
     "announceNotify",
+    "host_port",
+    "touch_port",
+    "lan_port",
 ];
 
 /// Allow-listed URL prefixes for `open_url`.
@@ -222,6 +233,20 @@ pub enum ActName {
     CheckAnnouncements,
     /// `readAnnouncement`
     ReadAnnouncement,
+    /// `selectLink`
+    SelectLink,
+    /// `selectDevice`
+    SelectDevice,
+    /// `wirelessScan`
+    WirelessScan,
+    /// `wirelessPair`
+    WirelessPair,
+    /// `wirelessConnect`
+    WirelessConnect,
+    /// `wirelessDisconnect`
+    WirelessDisconnect,
+    /// `wirelessForget`
+    WirelessForget,
 }
 
 impl ActName {
@@ -259,6 +284,13 @@ impl ActName {
             "resetSettings" => Self::ResetSettings,
             "checkAnnouncements" => Self::CheckAnnouncements,
             "readAnnouncement" => Self::ReadAnnouncement,
+            "selectLink" => Self::SelectLink,
+            "selectDevice" => Self::SelectDevice,
+            "wirelessScan" => Self::WirelessScan,
+            "wirelessPair" => Self::WirelessPair,
+            "wirelessConnect" => Self::WirelessConnect,
+            "wirelessDisconnect" => Self::WirelessDisconnect,
+            "wirelessForget" => Self::WirelessForget,
             _ => return None,
         };
         Some(v)
@@ -298,6 +330,13 @@ impl ActName {
             Self::ResetSettings => "resetSettings",
             Self::CheckAnnouncements => "checkAnnouncements",
             Self::ReadAnnouncement => "readAnnouncement",
+            Self::SelectLink => "selectLink",
+            Self::SelectDevice => "selectDevice",
+            Self::WirelessScan => "wirelessScan",
+            Self::WirelessPair => "wirelessPair",
+            Self::WirelessConnect => "wirelessConnect",
+            Self::WirelessDisconnect => "wirelessDisconnect",
+            Self::WirelessForget => "wirelessForget",
         }
     }
 }
@@ -623,7 +662,7 @@ fn log_error(backend: &mut dyn HostBackend, msg: &str) {
     backend.shell_log("err", msg);
 }
 
-/// Dispatches one of the 31 acts after shell-side validation.
+/// Dispatches one of the 37 acts after shell-side validation.
 ///
 /// Unknown act names return `false` (legacy contract) and are logged. Known
 /// acts rejected by validation or the allow-list return a structured
@@ -816,11 +855,11 @@ mod tests {
 
     #[test]
     fn act_table_has_30_unique_names() {
-        assert_eq!(ACT_NAMES.len(), 30);
+        assert_eq!(ACT_NAMES.len(), 37);
         let mut set: Vec<&str> = ACT_NAMES.to_vec();
         set.sort_unstable();
         set.dedup();
-        assert_eq!(set.len(), 30);
+        assert_eq!(set.len(), 37);
         for name in ACT_NAMES {
             let parsed = ActName::parse(name).unwrap_or_else(|| panic!("missing {name}"));
             assert_eq!(parsed.as_str(), name);

@@ -43,6 +43,14 @@ pub const UPLINK_LINE_MAX: usize = 400;
 pub const HELLO_MAX: usize = 32;
 /// Phone-to-host panel refresh greeting prefix.
 pub const HELLO_MAGIC: &str = "DXH1";
+/// Phone-to-host wireless video authentication prefix (`DXA1 <64 lowercase hex token>`).
+/// Optional second line sent immediately after the `DXH1` hello line on wireless sessions;
+/// USB sessions do not send it.
+pub const AUTH_MAGIC: &str = "DXA1";
+/// Maximum length in bytes of the `DXA1` line, including its terminating LF.
+pub const AUTH_LINE_MAX: usize = 128;
+/// Length in bytes of the token encoded as 64 lowercase hex characters by `DXA1`.
+pub const AUTH_TOKEN_LEN: usize = 32;
 /// Phone-to-host statistics prefix.
 pub const UPLINK_MAGIC: &str = "DXU1";
 /// Phone-to-host log text prefix.
