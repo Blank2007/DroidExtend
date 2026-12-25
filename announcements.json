@@ -24,6 +24,16 @@
                       "link_text":  "参与讨论",
                       "link_text_en":  "Talking",
                       "pinned":  false
+                  },
+                  {
+                      "id":  "2026-12-26-0250-d909",
+                      "level":  "info",
+                      "title":  "先祝大家圣诞快乐 无线连接在做了",
+                      "body":  "感谢我的朋友 【GitHub：@E1021】提供的思路 想要了解的话可以前往下方issue链接查看 后续可能会先发布beta版 还是不建议更新 正式版发布后再更新 如果各位还有好建议请提交到issue 谢谢你们的认可与支持 但是我还是希望各位给我点个star 好用的话推荐给身边朋友 祝各位天天开心",
+                      "published_at":  "2026-12-26",
+                      "link":  "https://github.com/Blank2007/DroidExtend/issues/7",
+                      "link_text":  "查看详情",
+                      "pinned":  false
                   }
               ]
 }
