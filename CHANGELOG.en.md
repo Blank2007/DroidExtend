@@ -7357,6 +7357,45 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Docs: `README.md` / `README.en.md` gain the "Wireless connection (Wi‑Fi)" section; `docs/WIRELESS_LAN_ACCEPTANCE.md` / `.en.md` hold the acceptance report; `开发日志.md` / `CHANGELOG.en.md` gain §96.
 - **Not released**: the user explicitly deferred stage 5; the version stays 3.4.0 and only `main` is committed and pushed.
 
+## 97. Android rebuild: cast panel, wireless lifecycle and PC-initiated pairing (after 3.4.0, unreleased)
+
+2026-12-26. Per the user's request (m17220, m18499, m18636, m18864) the Android app was rebuilt and wired into the wireless service end to end: a session only starts once the phone has passed the handshake; a disconnect sends a Windows notification first and the Android app also shows "disconnected"; the cast panel keeps only everyday items and switches link type with a wired / wireless slider; wireless connection lives in the panel; pairing is initiated by the PC, the phone shows a six-digit code which is typed on the PC, and the PC then asks whether to trust the device.
+
+### 97.1 Wireless lifecycle
+
+- PC wait gate: `begin_wireless_wait` → `wireless_wait_worker` waits for the phone on the video port; only a `wireless_handshake_ok` (the `DXH1` + `DXA1` auth lines) leads to `build_wireless_session`, capture and a session (nothing is captured and no virtual display is created before that); `stat="waiting"`, snapshot `statText` is "等待手机连接…" (Waiting for the phone...), the frontend allows "停止" (Stop) while waiting, and stopping cancels the wait (log "已取消等待手机连接。").
+- Disconnect: when `spawn_session_monitor` sees a wifi session fall from Streaming / RecoveringCapture back to Listening → `notify(Fail, "手机已断开连接", "「{phone}」已断开无线投屏。")` → the session stops → `stat="stopped"`; log "无线投屏：{phone} 已断开连接，正在停止投屏…".
+- Android: after a disconnect the HUD shows "已断开连接" (Disconnected) and `Prefs.autoExit()` (default on) leaves the cast view after 5 seconds.
+
+### 97.2 Android rebuild
+
+- Removed `WirelessActivity`, `ShellState` and the old full-page wireless screen; added `Live` (live state shared across activities) and `PairActivity` (pairing-request overlay: translucent, countdown, closes by itself).
+- `CastPanelActivity` is now a translucent overlay (`values-v27/styles.xml` adds `windowIsTranslucent` to Material / Settings / Panel, Panel with a transparent background): opening the panel no longer destroys MainActivity's Surface and the stream keeps running; tapping outside the panel closes it. The cast panel keeps only everyday items: status card, link type (wired | wireless segmented control), HUD master switch, fill-screen, screen orientation, and a small "更多设置 ›" (More settings) at the bottom.
+- The wireless block moved into the panel: paired PCs (connect / disconnect / forget), manually added PC addresses, a port status line; the old "pair a new PC" and "nearby PCs" entries are gone.
+- `Prefs` gains `link_mode` (`usb` / `wifi`) with `linkMode()` / `setLinkMode()`; `MainActivity` follows it: `onCreate` decides `wirelessMode`, `onResume` calls `setIntent` + `recreate()` when the wanted and actual modes differ; `onDestroy` no longer disconnects nor jumps to WirelessActivity.
+- `SettingsActivity` was trimmed: the Picture and Wireless sections and the HUD preview (which did not match the real HUD) are gone; General / Status overlay (master switch + 4 items) / Touch / Background & logs / About remain; new: gear-button size (4 steps) and "put the button back in the top-right corner". The four HUD items (resolution & frame rate, bitrate, latency, encoder info) are configured only in Settings.
+- HUD, panel and settings read the same `Live` state; the touch secret is re-read in `MainActivity.onResume` and takes effect immediately; the `cast_panel_preview` shortcut and old strings were removed.
+
+### 97.3 PC-initiated pairing and trust
+
+- Protocol (dx-lan): new `pair_begin` (PC → phone, unicast to the announce source, carries only pc id / name / ver, no code) → the phone answers `pair_begin_ok` (with its nonce and a ttl) / `pair_begin_fail`; the PC shows a six-digit code field, the user reads the code from the phone's dialog and types it on the PC → the PC sends `pair_request` (proof computed from the code and both nonces + the sealed token) → the phone verifies and answers `pair_ok` / `pair_fail`. `LanService::begin_pairing` / `cancel_pairing` / `pair` / `set_trusted` / `forget`; `PairedDevice` gains `trusted` (persisted in `wireless.json`, old records default to trusted).
+- PC side: new acts `wirelessPairBegin` / `wirelessPairCancel` / `wirelessTrust` (`wirelessPair` now submits the code), the `dx-core` bridge `ACT_NAMES` / `ActName` follow; the `devices` JSON carries `trusted`. Popover: "配对" (Pair) on a nearby device row → "已向这台手机发送配对请求。请在手机弹窗里查看 6 位配对码，输入到这里，120 秒内有效。" plus a code field; on success the PC asks "要信任这台设备吗？…" (Trust this device?) with [信任并记住] / [不信任并忘记] / [稍后再说]; trusted devices show the "已信任" tag and a direct [连接] button.
+- Android: `LanProtocol` gains `pair_begin` / `pair_begin_ok` / `pair_begin_fail` and `PairingSession.begin(pcId, pcName)` (the phone makes the six-digit code and nonce, 120 s, locked after 5 wrong tries); on `pair_begin` `LanClient` opens `PairActivity` ("DESKTOP-C8BFGFF 请求配对", "在电脑上输入下面的 6 位配对码" + the code + seconds left + cancel); old APIs such as `startPairing()` were deleted. A successful pairing stores the token and closes the dialog.
+
+### 97.4 Real-device acceptance (2026-12-26 16:20–16:55, PC 172.20.76.252 ↔ Xiaomi 24091RPADC 172.20.153.186)
+
+- Wait gate: "开始投屏" (Start) only listens on the video port — no capture, no "投屏已开始"; "=== 投屏已开始：mirror 2560x1600@60 ===" only appears after the phone passed the handshake.
+- Overlays keep the stream alive: the cast panel (CastPanelActivity overlay) and detailed settings (SettingsActivity overlay) were open while frames kept flowing; tapping outside the panel returns to the stream.
+- Pairing: PC "配对" → the phone opens PairActivity showing 852 708 (69 s left) → typed on the PC → log "无线配对成功，已保存这台手机的访问令牌。" → the popover asks about trust → "信任并记住" → "已信任这台无线设备，以后可以直接连接。" → "连接" → phone handshake → streaming starts.
+- Disconnect notification: with the phone's Wi‑Fi turned off mid-stream → log "手机停止接收数据（2.0 秒写不进去），断开等它重连" / "无线投屏：24091RPADC 已断开连接，正在停止投屏…" → session stopped; the notification helper process was captured: `dx-app-3.4.0.exe notify --title 手机已断开连接 --body 「24091RPADC」已断开无线投屏。`; the phone showed "已断开连接" and left about 5 seconds later.
+- Cleanup: `WirelessActivity` and `ShellState` are deleted and no source reference to the old wireless page / "pair a new PC" / "nearby PCs" remains.
+
+### 97.5 Gates and artifacts
+
+- Gates: `cargo fmt --all -- --check` PASS; `cargo clippy --offline --workspace --all-targets -- -D warnings` PASS; `cargo xtask check` → PASS (57 suites; 1743 passed; 0 failed; 6 ignored); `cargo xtask build apk` (JVM: InputQueueTest, TouchAuthTest 28/28, TouchMathTest 15/15, LanProtocolTest 171/171) exit 0; `cargo xtask build engine` / `build exe` / `build installer` exit 0.
+- Artifacts: `dist/DroidExtend.apk` 248,537 B (`f770b0de…`); `dist/dx-app-3.4.0.exe` 3,112,960 B (`2dd86bb4…`); `dist/dx-engine-3.4.0.exe` 6,429,696 B (`09f3ee6a…`); `dist/DroidExtend-Setup-3.4.0.exe` 29,048,830 B (`312befb0…`).
+- Not released: the version stays 3.4.0; commit and push `main` only.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

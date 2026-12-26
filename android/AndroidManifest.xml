@@ -55,7 +55,8 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Phone-side interface shells (阶段 1B): layout review only, no logic. -->
+        <!-- Phone-side pages: detailed settings, the cast settings sheet and
+             the PC-initiated pairing dialog. -->
         <activity
             android:name="com.droidextend.SettingsActivity"
             android:exported="true"
@@ -72,6 +73,18 @@
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
 
+        <!-- Pairing code dialog: the PC asks to pair and LanClient opens this
+             translucent overlay with the 6-digit code.  Not exported: only
+             the app itself may show it. -->
+        <activity
+            android:name="com.droidextend.PairActivity"
+            android:exported="false"
+            android:label="@string/pair_title"
+            android:theme="@style/Theme.DroidExtend.Panel"
+            android:launchMode="singleTop"
+            android:screenOrientation="fullUser"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
+
         <!-- In-app update: check, download and hand the APK to PackageInstaller. -->
         <activity
             android:name="com.droidextend.UpdateActivity"
@@ -81,17 +94,5 @@
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
 
-        <!-- Stage 3 wireless LAN page: pairing code, nearby PCs, paired PCs and
-             manual targets. Exported like SettingsActivity/the cast panel so
-             automation (and `adb shell am start -n .../.WirelessActivity`) can
-             open it; every state-changing action still needs the user's tap.
-             It needs no permission beyond INTERNET (plain UDP + TCP sockets). -->
-        <activity
-            android:name="com.droidextend.WirelessActivity"
-            android:exported="true"
-            android:label="@string/wireless_title"
-            android:theme="@style/Theme.DroidExtend.Settings"
-            android:screenOrientation="fullUser"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
     </application>
 </manifest>

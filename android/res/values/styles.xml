@@ -14,12 +14,12 @@
         <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
     </style>
 
-    <!-- Charcoal theme shared by the phone-side interface shells (the detailed
-         settings page and the in-casting settings panel).  It follows the real
-         cast screen: the window is fullscreen with no status bar, laid out
+    <!-- Charcoal theme shared by the phone-side pages (detailed settings, the
+         cast settings sheet, the pairing code dialog and the update page).
+         It follows the real cast screen: the window is fullscreen with no status bar, laid out
          edge-to-edge under the display cutout, so neither the status bar nor
          the navigation bar can leave a black band at the top or bottom.  The
-         legacy decor flags are applied again in both activities
+         legacy decor flags are applied again in those activities
          (hideSystemUi + onWindowFocusChanged) because a theme item alone is not
          re-applied after a dialog or a trip through another app.  Platform
          Material still supplies the native widgets (check boxes, radio buttons,

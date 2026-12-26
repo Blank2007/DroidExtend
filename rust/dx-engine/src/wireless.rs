@@ -231,7 +231,7 @@ pub fn wifi_device_json(device: &LanDevice, connected: bool) -> Value {
         "paired": device.paired,
         "online": device.online,
         "connected": connected && device.paired && device.online,
-        "pairing": device.pairing,
+        "trusted": device.trusted,
     })
 }
 
@@ -281,42 +281,44 @@ pub fn pair_error_text(error: &PairError, lang: &str) -> (&'static str, String) 
         PairError::Code => (
             "code",
             if en {
-                "The pairing code is wrong or has expired. Enter the new code shown on the phone."
+                "The pairing code is incorrect. Check the 6-digit code shown on the phone and try again."
                     .to_string()
             } else {
-                "配对码错误或已过期，请重新输入手机上新显示的配对码。".to_string()
+                "配对码不对，请核对手机上显示的 6 位码再试。".to_string()
             },
         ),
         PairError::Expired => (
             "expired",
             if en {
-                "The pairing code has expired. Refresh it on the phone and try again.".to_string()
+                "The pairing request has expired. Tap \"Pair\" again to start over.".to_string()
             } else {
-                "配对码已过期，请在手机上刷新配对码后再试。".to_string()
+                "配对请求已过期，请重新点「配对」。".to_string()
             },
         ),
         PairError::Locked => (
             "locked",
             if en {
-                "Pairing is locked on the phone. Unlock it and try again.".to_string()
+                "Too many wrong codes (5 attempts). Pairing is locked; tap \"Pair\" again to start over."
+                    .to_string()
             } else {
-                "手机端已锁定配对，请解锁后重试。".to_string()
+                "连续输错 5 次，配对已锁定，请重新点「配对」。".to_string()
             },
         ),
         PairError::Busy => (
             "busy",
             if en {
-                "Another pairing is in progress. Wait a moment and try again.".to_string()
+                "The phone is handling another pairing request. Try again shortly.".to_string()
             } else {
-                "正在处理另一个配对，请稍后再试。".to_string()
+                "手机正在处理另一个配对请求，请稍后再试。".to_string()
             },
         ),
         PairError::Timeout => (
             "timeout",
             if en {
-                "The phone did not answer. Make sure its Wireless Connection page is open and try again.".to_string()
+                "The phone did not respond. Make sure DroidExtend is running on the phone (mirroring, or with the cast settings panel open), then try again."
+                    .to_string()
             } else {
-                "手机没有响应。请确认手机端「无线连接」页已打开，并保持屏幕亮着，然后重试。"
+                "手机没有响应，请确认手机端 DroidExtend 正在运行（投屏中或打开了投屏设置浮窗），然后重试。"
                     .to_string()
             },
         ),
@@ -331,10 +333,9 @@ pub fn pair_error_text(error: &PairError, lang: &str) -> (&'static str, String) 
         PairError::Invalid => (
             "invalid",
             if en {
-                "The pairing exchange failed verification. Refresh the code and try again."
-                    .to_string()
+                "Pairing verification failed. Tap \"Pair\" again to start over.".to_string()
             } else {
-                "配对校验失败，请在手机上刷新配对码后重试。".to_string()
+                "配对校验失败，请重新点「配对」。".to_string()
             },
         ),
         PairError::Io(detail) => (
@@ -352,29 +353,38 @@ pub fn pair_error_text(error: &PairError, lang: &str) -> (&'static str, String) 
 mod tests {
     use super::*;
 
-    fn device(paired: bool, online: bool) -> LanDevice {
+    fn device(paired: bool, trusted: bool, online: bool) -> LanDevice {
         LanDevice {
             id: "a".repeat(32),
             name: "Phone".to_string(),
             ip: "192.168.1.20".to_string(),
             port: 27185,
             paired,
+            trusted,
             online,
-            pairing: false,
         }
     }
 
     #[test]
     fn wifi_device_states_and_connected_flag() {
-        let ready = wifi_device_json(&device(true, true), true);
+        let ready = wifi_device_json(&device(true, true, true), true);
         assert_eq!(ready["id"], format!("wifi:{}", "a".repeat(32)));
         assert_eq!(ready["state"], "ready");
         assert_eq!(ready["connected"], true);
         assert_eq!(ready["link"], "wifi");
-        let unpaired = wifi_device_json(&device(false, true), true);
+        assert_eq!(ready["trusted"], true);
+        assert_eq!(ready["paired"], true);
+        assert!(ready.get("pairing").is_none());
+        let untrusted = wifi_device_json(&device(true, false, true), true);
+        assert_eq!(untrusted["state"], "ready");
+        assert_eq!(untrusted["paired"], true);
+        assert_eq!(untrusted["trusted"], false);
+        assert_eq!(untrusted["connected"], true);
+        let unpaired = wifi_device_json(&device(false, false, true), true);
         assert_eq!(unpaired["state"], "unpaired");
         assert_eq!(unpaired["connected"], false);
-        let offline = wifi_device_json(&device(true, false), true);
+        assert_eq!(unpaired["trusted"], false);
+        let offline = wifi_device_json(&device(true, true, false), true);
         assert_eq!(offline["state"], "offline");
         assert_eq!(offline["connected"], false);
     }
@@ -405,5 +415,28 @@ mod tests {
         assert_eq!(code, "code");
         let (code, _) = pair_error_text(&PairError::Timeout, "en");
         assert_eq!(code, "timeout");
+        let (code, zh) = pair_error_text(&PairError::Timeout, "zh");
+        assert_eq!(code, "timeout");
+        assert!(zh.contains("投屏设置浮窗"), "{zh}");
+        let (code, zh) = pair_error_text(&PairError::Code, "zh");
+        assert_eq!(code, "code");
+        assert!(zh.contains("6 位码"), "{zh}");
+        let (code, zh) = pair_error_text(&PairError::Locked, "zh");
+        assert_eq!(code, "locked");
+        assert!(zh.contains("连续输错 5 次"), "{zh}");
+        for err in [
+            PairError::Expired,
+            PairError::Busy,
+            PairError::Invalid,
+            PairError::NoDevice,
+            PairError::Io("boom".to_string()),
+        ] {
+            let (code, zh) = pair_error_text(&err, "zh");
+            assert!(!code.is_empty());
+            assert!(!zh.is_empty());
+            let (en_code, en) = pair_error_text(&err, "en");
+            assert_eq!(code, en_code);
+            assert!(!en.is_empty());
+        }
     }
 }

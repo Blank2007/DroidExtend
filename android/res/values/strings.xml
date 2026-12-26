@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DroidExtend</string>
-    <string name="hud_connecting">正在查找电脑端…</string>
-    <string name="hud_hint">用数据线连上电脑，然后在电脑端点「开始投屏」</string>
-    <!-- Phone-side interface shells (阶段 1B): labels only, nothing is wired up yet. -->
+    <!-- Labels referenced from AndroidManifest.xml and res/xml/shortcuts.xml.
+         On-screen copy is translated at the call site through Lang.t(). -->
     <string name="settings_title">详细设置</string>
     <string name="panel_title">投屏设置</string>
+    <string name="pair_title">配对请求</string>
     <string name="shortcut_settings_short">详细设置</string>
     <string name="shortcut_settings_long">打开 DroidExtend 详细设置</string>
-    <string name="shortcut_panel_short">投屏设置面板</string>
-    <string name="shortcut_panel_long">预览投屏时的设置面板（界面空壳）</string>
-    <!-- Stage 3 wireless LAN page (label only; its body is built in Java). -->
-    <string name="wireless_title">无线连接</string>
 </resources>

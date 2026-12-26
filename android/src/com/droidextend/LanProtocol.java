@@ -37,6 +37,12 @@ public final class LanProtocol {
 
     public static final String TYPE_ANNOUNCE = "announce";
     public static final String TYPE_ACK = "ack";
+    /** PC -> phone unicast: asks this phone to show a pairing code for that PC. */
+    public static final String TYPE_PAIR_BEGIN = "pair_begin";
+    /** Phone -> PC: the new window's phone_nonce and its lifetime in seconds. */
+    public static final String TYPE_PAIR_BEGIN_OK = "pair_begin_ok";
+    /** Phone -> PC: this phone is already showing another PC's code. */
+    public static final String TYPE_PAIR_BEGIN_FAIL = "pair_begin_fail";
     public static final String TYPE_PAIR_REQUEST = "pair_request";
     public static final String TYPE_PAIR_OK = "pair_ok";
     public static final String TYPE_PAIR_FAIL = "pair_fail";
@@ -375,6 +381,8 @@ public final class LanProtocol {
         public boolean hasLanPort;
         public boolean hasHostPort;
         public boolean hasTouchPort;
+        /** Lifetime announced by pair_begin_ok, in seconds; -1 when absent. */
+        public int ttl = -1;
 
         public byte[] nonceBytes() { return unhex(pcNonce); }
         public byte[] phoneNonceBytes() { return unhex(phoneNonce); }
@@ -427,6 +435,11 @@ public final class LanProtocol {
         msg.proof = str(m, "proof");
         msg.sealed = str(m, "sealed");
         msg.token = str(m, "token");
+        Object ttl = m.get("ttl");
+        if (ttl instanceof Number) {
+            long n = ((Number) ttl).longValue();
+            if (n >= 0 && n <= Integer.MAX_VALUE) msg.ttl = (int) n;
+        }
         boolean[] present = new boolean[1];
         msg.lanPort = portOf(m, "lan_port", DEFAULT_LAN_PORT, present);
         msg.hasLanPort = present[0];
@@ -439,8 +452,11 @@ public final class LanProtocol {
         return msg;
     }
 
-    /** Builds the phone's announce beacon. nonceHex is null/empty unless pairing is active. */
-    public static String buildAnnounce(String id, String name, String ver, int port, String nonceHex) {
+    /**
+     * Builds the phone's announce beacon. Pairing no longer leaks into discovery:
+     * the PC asks for a code explicitly with {@code pair_begin}.
+     */
+    public static String buildAnnounce(String id, String name, String ver, int port) {
         StringBuilder sb = new StringBuilder(256);
         sb.append("{\"dx\":\"").append(DX).append("\",\"type\":\"announce\",\"id\":");
         appendJsonString(sb, id == null ? "" : id);
@@ -449,11 +465,27 @@ public final class LanProtocol {
         sb.append(",\"ver\":");
         appendJsonString(sb, ver == null ? "" : ver);
         sb.append(",\"port\":").append(port);
-        if (nonceHex != null && !nonceHex.isEmpty()) {
-            sb.append(",\"pair\":true,\"nonce\":\"").append(nonceHex).append('"');
-        } else {
-            sb.append(",\"pair\":false");
-        }
+        sb.append('}');
+        return sb.toString();
+    }
+
+    /** Phone's reply to the PC that just opened a pairing window. */
+    public static String buildPairBeginOk(String pcId, String phoneNonceHex, int ttlSeconds) {
+        StringBuilder sb = new StringBuilder(192);
+        sb.append("{\"dx\":\"").append(DX).append("\",\"type\":\"").append(TYPE_PAIR_BEGIN_OK).append("\",\"id\":");
+        appendJsonString(sb, pcId == null ? "" : pcId);
+        sb.append(",\"nonce\":\"").append(phoneNonceHex == null ? "" : phoneNonceHex)
+                .append("\",\"ttl\":").append(ttlSeconds).append('}');
+        return sb.toString();
+    }
+
+    /** Phone's refusal: another PC already owns the code currently on screen. */
+    public static String buildPairBeginFail(String pcId, String reason) {
+        StringBuilder sb = new StringBuilder(160);
+        sb.append("{\"dx\":\"").append(DX).append("\",\"type\":\"").append(TYPE_PAIR_BEGIN_FAIL).append("\",\"id\":");
+        appendJsonString(sb, pcId == null ? "" : pcId);
+        sb.append(",\"reason\":");
+        appendJsonString(sb, reason == null ? "" : reason);
         sb.append('}');
         return sb.toString();
     }
@@ -539,6 +571,8 @@ public final class LanProtocol {
         private String code;
         private byte[] nonce;
         private byte[] lastNonce;
+        private String pcId;
+        private String pcName;
         /** True once the last window was burned by five wrong guesses (answers "locked"). */
         private boolean burned;
         private int failures;
@@ -550,19 +584,45 @@ public final class LanProtocol {
             this.rng = rng == null ? new SecureRandom() : rng;
         }
 
-        /** Generates a fresh code/nonce and opens a new 120 s window. */
-        public synchronized void start() {
+        /**
+         * A PC asks to pair. Opens a fresh 120 s window for it, or returns false when a
+         * different PC already owns the code on screen (the caller answers "busy").
+         * A repeated request from the same PC during its live window is idempotent: the
+         * code, nonce and countdown stay untouched so retransmitted pair_begin datagrams
+         * cannot invalidate the pair_begin_ok the PC is already holding.
+         */
+        public synchronized boolean begin(String pcId, String pcName) {
+            if (pcId == null || pcId.isEmpty()) return false;
+            long now = clock.now();
+            if (active && now - startedAt < PAIR_TTL_MS) {
+                return pcId.equals(this.pcId);
+            }
+            if (active) retireLocked(false);
+            if (lastNonce != null) { wipe(lastNonce); lastNonce = null; }
+            this.pcId = pcId;
+            this.pcName = pcName == null ? "" : pcName;
             code = String.format(Locale.US, "%06d", rng.nextInt(1_000_000));
             nonce = new byte[NONCE_BYTES];
             rng.nextBytes(nonce);
             failures = 0;
-            startedAt = clock.now();
+            startedAt = now;
             burned = false;
             active = true;
+            return true;
         }
 
         public synchronized boolean isActive() {
             return active && clock.now() - startedAt < PAIR_TTL_MS;
+        }
+
+        /** The PC that owns the code currently on screen, or null when no window is live. */
+        public synchronized String pcId() {
+            return isActive() ? pcId : null;
+        }
+
+        /** Display name of the PC that asked for the code, or null when no window is live. */
+        public synchronized String pcName() {
+            return isActive() ? pcName : null;
         }
 
         /** "482913" while pairing, else null. */
@@ -576,7 +636,7 @@ public final class LanProtocol {
             return c == null ? null : c.substring(0, 3) + " " + c.substring(3);
         }
 
-        /** 32-hex nonce to put in announce, or null when not pairing. */
+        /** 32-hex nonce to echo in pair_begin_ok, or null when no window is live. */
         public synchronized String nonceHex() {
             return isActive() && nonce != null ? hex(nonce) : null;
         }
@@ -595,32 +655,50 @@ public final class LanProtocol {
         }
 
         public synchronized void cancel() {
-            active = false;
-            code = null;
-            if (nonce != null) { lastNonce = nonce.clone(); wipe(nonce); }
-            nonce = null;
-            failures = 0;
+            retireLocked(false);
             burned = false;
         }
 
-        /** Replies to a pair_request from the phone side. Never returns null. */
+        /**
+         * Drops the live window. With rememberNonce the retired nonce is kept only so a
+         * later request can be told "locked" (burned window) or "expired" instead of
+         * being silently ignored. All other secrets are wiped immediately.
+         */
+        private void retireLocked(boolean rememberNonce) {
+            active = false;
+            code = null;
+            failures = 0;
+            pcId = null;
+            pcName = null;
+            if (lastNonce != null) { wipe(lastNonce); lastNonce = null; }
+            if (nonce != null) {
+                if (rememberNonce) lastNonce = nonce.clone();
+                wipe(nonce);
+            }
+            nonce = null;
+        }
+
+        /**
+         * Replies to a pair_request. Returns null (silently ignore) when the request is
+         * addressed to another PC's window or to a nonce that is not on screen.
+         */
         public synchronized PairOutcome onPairRequest(Message msg) {
             String pcNonceHex = msg.pcNonce.toLowerCase(Locale.ROOT);
             String phoneNonceHex = msg.phoneNonce.toLowerCase(Locale.ROOT);
             long now = clock.now();
             if (active && now - startedAt >= PAIR_TTL_MS) {
                 // The window ran out before the request was processed: burn the code.
-                active = false;
-                code = null;
-                if (nonce != null) { lastNonce = nonce.clone(); wipe(nonce); }
-                nonce = null;
-                failures = 0;
+                retireLocked(true);
                 return fail(REASON_EXPIRED, pcNonceHex, phoneNonceHex);
             }
             if (!active) {
                 boolean wasBurned = burned && lastNonce != null
                         && constantTimeEquals(unhex(phoneNonceHex), lastNonce);
                 return fail(wasBurned ? REASON_LOCKED : REASON_EXPIRED, pcNonceHex, phoneNonceHex);
+            }
+            if (pcId == null || !pcId.equals(msg.id)) {
+                // A different PC cannot guess against (or disturb) this window.
+                return null;
             }
             byte[] pn = unhex(phoneNonceHex);
             if (pn == null || pn.length != NONCE_BYTES || !constantTimeEquals(pn, nonce)) {
@@ -643,12 +721,7 @@ public final class LanProtocol {
                 wipe(key);
                 failures++;
                 if (failures >= MAX_FAILURES) {
-                    active = false;
-                    code = null;
-                    lastNonce = nonce.clone();
-                    wipe(nonce);
-                    nonce = null;
-                    failures = 0;
+                    retireLocked(true);
                     burned = true;
                     return fail(REASON_LOCKED, pcNonceHex, phoneNonceHex);
                 }
@@ -658,12 +731,7 @@ public final class LanProtocol {
             byte[] okProof = okProof(key, pcId, cn, nonce);
             wipe(key);
             // Success burns the code and the nonce immediately.
-            active = false;
-            code = null;
-            lastNonce = nonce.clone();
-            wipe(nonce);
-            nonce = null;
-            failures = 0;
+            retireLocked(true);
             burned = false;
             String reply = buildPairOk(deviceId, deviceName, pcNonceHex, phoneNonceHex, okProof);
             return new PairOutcome(true, "", pcNonceHex, phoneNonceHex, reply, token, pcId);

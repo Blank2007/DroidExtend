@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 27+ variant of Theme.DroidExtend.Material (and the pages that use
+         it): the detailed settings page, the cast settings sheet, the pairing
+         code dialog and the update page float over the cast screen instead of
+         stopping it.
+
+         A translucent window keeps the activity below visible (paused, its
+         SurfaceView surface intact), so the decoder keeps consuming frames
+         while the user is in the settings.  With an opaque window Android
+         stops MainActivity, the surface is destroyed, the phone stops reading
+         the stream and the PC gives up after about 2 seconds: the session died
+         just from opening the settings.
+
+         Each page paints its own opaque charcoal background, so the only
+         visible difference is the cast settings sheet (Theme.DroidExtend.Panel
+         below), which is transparent around its popover and shows the live
+         video behind a dim scrim.
+
+         API 26 is deliberately left on the opaque definition in values/: an
+         Android 8.0 translucent activity may not request an orientation and
+         would crash on launch. -->
+    <style name="Theme.DroidExtend.Material" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/md_bg</item>
+        <item name="android:colorBackground">@color/md_bg</item>
+        <item name="android:colorPrimary">@color/md_primary</item>
+        <item name="android:colorPrimaryDark">@color/md_bg</item>
+        <item name="android:colorAccent">@color/md_primary</item>
+        <item name="android:colorControlActivated">@color/md_primary</item>
+        <item name="android:colorControlNormal">@color/md_on_surface_variant</item>
+        <item name="android:textColorPrimary">@color/md_on_surface</item>
+        <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:alertDialogTheme">@style/Theme.DroidExtend.Dialog</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
+    <style name="Theme.DroidExtend.Settings" parent="Theme.DroidExtend.Material" />
+
+    <style name="Theme.DroidExtend.Panel" parent="Theme.DroidExtend.Material">
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+</resources>

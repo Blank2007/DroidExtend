@@ -52,10 +52,10 @@ pub struct GuiOptions {
     pub config_path: Option<PathBuf>,
 }
 
-/// The 37 act names: the 30 frozen act names (order follows
+/// The 40 act names: the 30 frozen act names (order follows
 /// `host/webui/bridge.py`, plus the two repository-announcement acts appended
-/// afterwards), followed by the seven wireless-link actions.
-pub const ACT_NAMES: [&str; 37] = [
+/// afterwards), followed by the ten wireless-link actions.
+pub const ACT_NAMES: [&str; 40] = [
     "set",
     "start",
     "stop",
@@ -93,6 +93,9 @@ pub const ACT_NAMES: [&str; 37] = [
     "wirelessConnect",
     "wirelessDisconnect",
     "wirelessForget",
+    "wirelessPairBegin",
+    "wirelessPairCancel",
+    "wirelessTrust",
 ];
 
 /// Fields accepted by `act("set")`: exactly the keys `core.py:335-395 _set_field`
@@ -247,6 +250,12 @@ pub enum ActName {
     WirelessDisconnect,
     /// `wirelessForget`
     WirelessForget,
+    /// `wirelessPairBegin`
+    WirelessPairBegin,
+    /// `wirelessPairCancel`
+    WirelessPairCancel,
+    /// `wirelessTrust`
+    WirelessTrust,
 }
 
 impl ActName {
@@ -291,6 +300,9 @@ impl ActName {
             "wirelessConnect" => Self::WirelessConnect,
             "wirelessDisconnect" => Self::WirelessDisconnect,
             "wirelessForget" => Self::WirelessForget,
+            "wirelessPairBegin" => Self::WirelessPairBegin,
+            "wirelessPairCancel" => Self::WirelessPairCancel,
+            "wirelessTrust" => Self::WirelessTrust,
             _ => return None,
         };
         Some(v)
@@ -337,6 +349,9 @@ impl ActName {
             Self::WirelessConnect => "wirelessConnect",
             Self::WirelessDisconnect => "wirelessDisconnect",
             Self::WirelessForget => "wirelessForget",
+            Self::WirelessPairBegin => "wirelessPairBegin",
+            Self::WirelessPairCancel => "wirelessPairCancel",
+            Self::WirelessTrust => "wirelessTrust",
         }
     }
 }
@@ -662,7 +677,7 @@ fn log_error(backend: &mut dyn HostBackend, msg: &str) {
     backend.shell_log("err", msg);
 }
 
-/// Dispatches one of the 37 acts after shell-side validation.
+/// Dispatches one of the 40 acts after shell-side validation.
 ///
 /// Unknown act names return `false` (legacy contract) and are logged. Known
 /// acts rejected by validation or the allow-list return a structured
@@ -855,11 +870,11 @@ mod tests {
 
     #[test]
     fn act_table_has_30_unique_names() {
-        assert_eq!(ACT_NAMES.len(), 37);
+        assert_eq!(ACT_NAMES.len(), 40);
         let mut set: Vec<&str> = ACT_NAMES.to_vec();
         set.sort_unstable();
         set.dedup();
-        assert_eq!(set.len(), 37);
+        assert_eq!(set.len(), 40);
         for name in ACT_NAMES {
             let parsed = ActName::parse(name).unwrap_or_else(|| panic!("missing {name}"));
             assert_eq!(parsed.as_str(), name);

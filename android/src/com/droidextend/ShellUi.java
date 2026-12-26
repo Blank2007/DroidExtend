@@ -26,8 +26,12 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.Locale;
+
 /**
- * Building blocks for the phone-side interface shells.
+ * Building blocks for the phone-side pages (detailed settings, the cast
+ * settings sheet and the pairing code dialog).
  *
  * <p>The look follows the host window's dark, quiet palette (the same tokens
  * as rust/dx-shell/web/style.css: #0E0F12 window, #17181B card, #ECECEC text,
@@ -35,9 +39,11 @@ import android.widget.Toast;
  * What stays Material is the behaviour: native check boxes, radio buttons,
  * text fields and ripples, only tinted onto a neutral charcoal accent.
  *
- * <p>No method here reads or writes a setting: the shells only paint the
- * layout.  {@link ShellState} carries the in-memory review state (which
- * read-outs the HUD may show).
+ * <p>No method here reads or writes a setting: the activities own the
+ * {@link Prefs} writes and pass plain values in.  The HUD helpers at the
+ * bottom format a {@link Stats} snapshot exactly the way {@link HudView}
+ * draws it, so the standalone panel's read-out cannot drift from the real
+ * overlay.
  */
 final class ShellUi {
 
@@ -64,8 +70,18 @@ final class ShellUi {
     static final int HUD_BG = 0xFF0B0C0F;
     static final int HUD_FG = 0xFFECECEC;
     static final int HUD_DIM = 0xFF9EA1AA;
-    /** Text left of a value in a row, in dp: the host settings' label column. */
-    static final int LABEL_COL_DP = 96;
+    /** The latency dot colours of the real overlay (res/values/colors.xml). */
+    static final int HUD_GOOD = 0xFF3FD1A5;
+    static final int HUD_WARN = 0xFFE0A93B;
+    static final int HUD_BAD = 0xFFE06C65;
+    /** The lifted fill of the selected tab in a segmented switch. */
+    static final int SEG_ON = 0xFF26292E;
+    /**
+     * Text left of a value in a row, in dp: the host settings' label column.
+     * 148dp keeps the longest labels ("把按钮放回右上角", "Settings button
+     * size", "Check for updates") on one line in a 640dp settings column.
+     */
+    static final int LABEL_COL_DP = 148;
     /** Horizontal inset of a row inside a card, in dp. */
     static final int ROW_PAD_DP = 14;
 
@@ -100,19 +116,6 @@ final class ShellUi {
         if (strokeColor != 0) {
             g.setStroke(Math.max(1, dp(strokeDp)), strokeColor);
         }
-        return g;
-    }
-
-    /**
-     * The small dark window behind a HUD preview: a whisper of gradient so the
-     * light read-out reads as text over a picture, with the same charcoal /
-     * hairline edge as the other cards.
-     */
-    GradientDrawable hudWindow() {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF1A1D23, 0xFF0A0B0D});
-        g.setCornerRadius(dp(8f));
-        g.setStroke(Math.max(1, dp(1f)), LINE);
         return g;
     }
 
@@ -184,10 +187,10 @@ final class ShellUi {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(ROW_PAD_DP), dp(6), dp(onClick != null ? 8 : ROW_PAD_DP), dp(6));
         row.setMinimumHeight(dp(44));
-        TextView k = text(label, 13f, DIM, false);
+        TextView k = text(label, 13.5f, TEXT, false);
         row.addView(k, new LinearLayout.LayoutParams(dp(LABEL_COL_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
         row.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView v = text(value, 13f, TEXT, false);
+        TextView v = text(value, 12.5f, DIM, false);
         v.setGravity(Gravity.END);
         v.setSingleLine(true);
         row.addView(v, new LinearLayout.LayoutParams(
@@ -216,7 +219,7 @@ final class ShellUi {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(ROW_PAD_DP), dp(4), dp(8), dp(4));
         row.setMinimumHeight(dp(44));
-        TextView k = text(label, 13f, DIM, false);
+        TextView k = text(label, 13.5f, TEXT, false);
         row.addView(k, new LinearLayout.LayoutParams(dp(LABEL_COL_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
         row.addView(control, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return row;
@@ -289,6 +292,83 @@ final class ShellUi {
         return group;
     }
 
+    /**
+     * A segmented switch: a dark trough holding equal tabs, the chosen one
+     * lifted with a lighter charcoal fill and the accent ink.  Used for the
+     * two-way link choice in the cast panel.  The current tab is exposed so
+     * the caller can move it when the preference changes elsewhere.
+     */
+    final class Segmented {
+        final LinearLayout view;
+        final TextView[] tabs;
+        int selected;
+
+        Segmented(LinearLayout view, TextView[] tabs) {
+            this.view = view;
+            this.tabs = tabs;
+        }
+
+        void setSelected(int index) {
+            if (index < 0 || index >= tabs.length) {
+                return;
+            }
+            selected = index;
+            for (int i = 0; i < tabs.length; i++) {
+                boolean on = i == index;
+                tabs[i].setSelected(on);
+                tabs[i].setTextColor(on ? ACCENT : DIM);
+                tabs[i].setBackground(on ? ripple(SEG_ON, 6f, 0x24FFFFFF)
+                        : ripple(0, 6f, 0x14FFFFFF));
+            }
+        }
+    }
+
+    Segmented segmented(String[] labels, int checked, final Pick pick) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setBackground(round(FIELD, 8f, LINE));
+        box.setPadding(dp(2), dp(2), dp(2), dp(2));
+        final TextView[] tabs = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            TextView tab = new TextView(ctx);
+            tab.setText(labels[i]);
+            tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            tab.setTypeface(MEDIUM);
+            tab.setSingleLine(true);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(6), dp(6), dp(6), dp(6));
+            box.addView(tab, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            tabs[i] = tab;
+        }
+        final Segmented seg = new Segmented(box, tabs);
+        seg.setSelected(checked);
+        for (int i = 0; i < tabs.length; i++) {
+            final int index = i;
+            tabs[i].setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (seg.selected == index) {
+                        return;
+                    }
+                    seg.setSelected(index);
+                    if (pick != null) {
+                        pick.onPick(index);
+                    }
+                }
+            });
+        }
+        return seg;
+    }
+
+    /** A tiny pill label: state badges in lists ("投屏中", "已配对"). */
+    TextView badge(String label, int fg, int bg) {
+        TextView t = text(label, 10.5f, fg, true);
+        t.setBackground(round(bg, 9f, 0));
+        t.setPadding(dp(7), dp(2), dp(7), dp(3));
+        t.setSingleLine(true);
+        return t;
+    }
+
     /** A quiet outline button: charcoal field, hairline edge, light text. */
     Button button(String label) {
         Button b = new Button(ctx);
@@ -305,6 +385,22 @@ final class ShellUi {
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setStateListAnimator(null);
+        return b;
+    }
+
+    /** The compact outline button used inside list rows. */
+    Button smallButton(String label) {
+        Button b = button(label);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        b.setPadding(dp(12), dp(6), dp(12), dp(6));
+        return b;
+    }
+
+    /** The compact filled button: the one action of a list row ("连接"). */
+    Button smallPrimaryButton(String label) {
+        Button b = smallButton(label);
+        b.setTextColor(ON_ACCENT);
+        b.setBackground(ripple(BTN, 8f, 0x33000000));
         return b;
     }
 
@@ -413,11 +509,12 @@ final class ShellUi {
      * Paints the formal HUD read-out into one TextView: a latency-tinted status
      * dot, then a medium sans-serif first line in light grey and smaller,
      * secondary-grey lines below it.  {@code lines} is exactly what
-     * {@link ShellState#hudLines()} returns: the first row is the primary
-     * read-out (size / frame rate), the rest are supporting read-outs (bitrate
-     * and latency, encoder).  No caption words are added here or anywhere.
+     * {@link #hudLines(Stats, String, boolean[])} returns: the first row is
+     * the primary read-out (size / frame rate), the rest are supporting
+     * read-outs (bitrate and latency, encoder).  No caption words are added
+     * here or anywhere.
      */
-    void hudReadout(TextView t, String[] lines, float headSp, float subSp) {
+    void hudReadout(TextView t, String[] lines, float headSp, float subSp, int dotColor) {
         if (lines == null || lines.length == 0) {
             t.setText("");
             return;
@@ -432,7 +529,7 @@ final class ShellUi {
         sb.setSpan(new AbsoluteSizeSpan(head, true), 0, headEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new ForegroundColorSpan(HUD_FG), 0, headEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         // The dot borrows the latency tint, like the drawn circle in HudView.
-        sb.setSpan(new ForegroundColorSpan(ShellState.hudDotColor()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(dotColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         for (int i = 1; i < lines.length; i++) {
             sb.append('\n');
             int s = sb.length();
@@ -450,6 +547,161 @@ final class ShellUi {
         // so the read-out stays legible even where a device ignores it.
         t.setShadowLayer(Math.max(1f, dp(1.2f)), 0f, dp(0.7f), 0xDD000000);
         t.setText(sb);
+    }
+
+    /** True when at least one of the four read-out groups is switched on. */
+    static boolean anyHudItem(boolean[] items) {
+        if (items == null) {
+            return false;
+        }
+        for (int i = 0; i < Prefs.HUD_ITEMS && i < items.length; i++) {
+            if (items[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The first read-out line, word for word what HudView.line1() draws.
+     * Shared code would be nicer, but HudView is an overlay view and this
+     * runs in a TextView preview; keeping the two format strings identical
+     * (and tested by comparing them) is the next best thing.
+     */
+    static String hudFirstLine(Stats s) {
+        String size = s.width > 0
+                ? String.format(Locale.US, "%d × %d", s.width, s.height) : "—";
+        double shown = s.shownFps > 0 ? s.shownFps : s.streamFps;
+        if (shown > 0) {
+            size += String.format(Locale.US, " · 显示 %.0f fps", shown);
+        }
+        if (s.streamFps > shown + 1.0) {
+            size += String.format(Locale.US, "（收 %.0f）", s.streamFps);
+        }
+        if (s.screenHz > 0) {
+            size += String.format(Locale.US, "（屏 %.0f Hz）", s.screenHz);
+        }
+        return size;
+    }
+
+    /** "6.25 Mbps · 6 ms" with whichever halves are enabled -- HudView.rateLine(). */
+    static String hudRateLine(Stats s, boolean[] items) {
+        String out = "";
+        if (items[Prefs.HUD_BITRATE]) {
+            out = s.mbps > 0 ? String.format(Locale.US, "%.2f Mbps", s.mbps) : "— Mbps";
+        }
+        if (items[Prefs.HUD_LATENCY] && s.latencyMs >= 0) {
+            if (!out.isEmpty()) {
+                out += " · ";
+            }
+            out += String.format(Locale.US, "%.0f ms", s.latencyMs);
+        }
+        return out;
+    }
+
+    /** The colour of the status dot in the real overlay. */
+    static int hudDotColor(Stats s, boolean[] items) {
+        if (s == null) {
+            return FAINT;
+        }
+        if (items[Prefs.HUD_LATENCY]) {
+            if (s.latencyMs < 0) {
+                return DIM;
+            }
+            if (s.latencyMs <= 18) {
+                return HUD_GOOD;
+            }
+            if (s.latencyMs <= 40) {
+                return HUD_WARN;
+            }
+            return HUD_BAD;
+        }
+        return HUD_GOOD;
+    }
+
+    /**
+     * The lines the formal HUD shows for a live snapshot, in the same order
+     * and with the same separators as HudView.drawReadout().  Only the
+     * groups that are ticked are produced; an unticked group leaves no hole.
+     */
+    static String[] hudLines(Stats s, String note, boolean[] items) {
+        ArrayList<String> out = new ArrayList<String>();
+        if (s == null) {
+            return hudSkeleton(items);
+        }
+        if (items[Prefs.HUD_RESOLUTION]) {
+            out.add(hudFirstLine(s));
+        }
+        String rates = hudRateLine(s, items);
+        if (!rates.isEmpty()) {
+            out.add(rates);
+        }
+        if (items[Prefs.HUD_ENCODER] && note != null && !note.isEmpty()) {
+            out.add(note);
+        }
+        return out.toArray(new String[0]);
+    }
+
+    /**
+     * The same shape of read-out with dashes where the numbers will go.  Used
+     * before the first statistics report: it shows what the overlay will look
+     * like without inventing a single value.
+     */
+    static String[] hudSkeleton(boolean[] items) {
+        ArrayList<String> out = new ArrayList<String>();
+        if (items[Prefs.HUD_RESOLUTION]) {
+            out.add("— × — · 显示 — fps");
+        }
+        String rates = "";
+        if (items[Prefs.HUD_BITRATE]) {
+            rates = "— Mbps";
+        }
+        if (items[Prefs.HUD_LATENCY]) {
+            if (!rates.isEmpty()) {
+                rates += " · ";
+            }
+            rates += "— ms";
+        }
+        if (!rates.isEmpty()) {
+            out.add(rates);
+        }
+        if (items[Prefs.HUD_ENCODER]) {
+            out.add("—");
+        }
+        return out.toArray(new String[0]);
+    }
+
+    /** True while the snapshot has no live numbers and a skeleton is shown. */
+    static boolean hudWaiting(boolean showHud, boolean[] items, boolean streaming, Stats s) {
+        return showHud && anyHudItem(items) && !(streaming && s != null);
+    }
+
+    /**
+     * One call that paints a HUD preview exactly as the overlay would look
+     * right now: off -> "已关闭"; nothing ticked -> "未选择"; live stats ->
+     * the real read-out; otherwise -> the dash skeleton.  The caller only
+     * has to toggle its "waiting for data" footnote with {@link #hudWaiting}.
+     */
+    void hudSnapshot(TextView t, boolean showHud, boolean[] items,
+                     boolean streaming, Stats s, String note, float headSp, float subSp) {
+        if (!showHud) {
+            hudPlaceholder(t, Lang.t("状态浮窗已关闭", "Status overlay is off"),
+                    Math.max(12f, subSp));
+            return;
+        }
+        if (!anyHudItem(items)) {
+            hudPlaceholder(t, Lang.t("未选择要显示的项目", "Nothing selected to show"),
+                    Math.max(12f, subSp));
+            return;
+        }
+        boolean live = streaming && s != null;
+        String[] lines = live ? hudLines(s, note, items) : hudSkeleton(items);
+        if (lines.length == 0) {
+            hudPlaceholder(t, Lang.t("未选择要显示的项目", "Nothing selected to show"),
+                    Math.max(12f, subSp));
+            return;
+        }
+        hudReadout(t, lines, headSp, subSp, live ? hudDotColor(s, items) : FAINT);
     }
 
     /** The placeholder shown instead of a read-out: HUD off or nothing picked. */

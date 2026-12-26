@@ -16,15 +16,16 @@ use dx_core::crypto::{constant_time_eq, hex_decode, hex_encode};
 use dx_core::serde_json::{self, Value};
 
 use crate::protocol::{
-    build_ack, derive_root_key, derive_session_key, forget_proof, pair_ok_proof,
+    build_ack, build_pair_begin, derive_root_key, derive_session_key, forget_proof, pair_ok_proof,
     pair_request_proof, parse_datagram, seal_token, stretch_key, token_keystream, unseal_token,
     Announce, LanMessage, MAX_DATAGRAM,
 };
 use crate::random::{fill_random, random_array, random_hex};
 use crate::service::{
-    is_reportable_ip, is_tailscale_address, is_valid_pairing_code, LanConfig, LanService,
-    PairError, Timing, DEFAULT_DISCOVERY_PORT, DEFAULT_HOST_PORT, DEFAULT_TOUCH_PORT, DEVICE_TTL,
-    PAIR_MAX_SENDS, PAIR_RESEND_INTERVAL, PAIR_TIMEOUT, RECV_TIMEOUT,
+    is_reportable_ip, is_tailscale_address, is_valid_pairing_code, pair_session_ttl, LanConfig,
+    LanService, PairError, Timing, DEFAULT_DISCOVERY_PORT, DEFAULT_HOST_PORT, DEFAULT_TOUCH_PORT,
+    DEVICE_TTL, PAIR_MAX_SENDS, PAIR_RESEND_INTERVAL, PAIR_SESSION_TTL, PAIR_SESSION_TTL_MAX_SECS,
+    PAIR_SESSION_TTL_MIN_SECS, PAIR_TIMEOUT, RECV_TIMEOUT,
 };
 use crate::store::{PairedDevice, PairingStore, WIRELESS_FILE_NAME};
 
@@ -94,7 +95,7 @@ fn start_service(tag: &str) -> (TempDir, Arc<LanService>) {
     (dir, Arc::new(service))
 }
 
-fn announce_json(id: &str, name: &str, pair: bool, nonce_hex: &str) -> String {
+fn announce_json(id: &str, name: &str) -> String {
     serde_json::json!({
         "dx": "lan1",
         "type": "announce",
@@ -102,8 +103,31 @@ fn announce_json(id: &str, name: &str, pair: bool, nonce_hex: &str) -> String {
         "name": name,
         "ver": "3.4.0",
         "port": 27185,
-        "pair": pair,
+    })
+    .to_string()
+}
+
+/// A `pair_begin_ok` datagram from the simulated phone.
+fn pair_begin_ok_json(pc_id: &str, nonce_hex: &str, ttl: Option<u64>) -> String {
+    let mut value = serde_json::json!({
+        "dx": "lan1",
+        "type": "pair_begin_ok",
+        "id": pc_id,
         "nonce": nonce_hex,
+    });
+    if let Some(ttl) = ttl {
+        value["ttl"] = Value::from(ttl);
+    }
+    value.to_string()
+}
+
+/// A `pair_begin_fail` datagram from the simulated phone.
+fn pair_begin_fail_json(pc_id: &str, reason: &str) -> String {
+    serde_json::json!({
+        "dx": "lan1",
+        "type": "pair_begin_fail",
+        "id": pc_id,
+        "reason": reason,
     })
     .to_string()
 }
@@ -162,11 +186,6 @@ impl PhoneSim {
             }
         }
     }
-
-    /// Drop every datagram currently queued.
-    fn drain(&self) {
-        while self.try_recv(Duration::from_millis(60)).is_some() {}
-    }
 }
 
 fn phone_addr(port: u16) -> SocketAddr {
@@ -183,8 +202,10 @@ struct PhoneOutcome {
     sealed_hex: String,
 }
 
-/// Spawn the phone side of a successful pairing: wait for `pair_request`,
-/// check the request proof, unseal the token and answer `pair_ok`.
+/// Spawn the phone side of a successful pairing (new PC-initiated flow):
+/// wait for `pair_begin` and answer `pair_begin_ok` with `phone_nonce` and a
+/// 120 s ttl, then wait for `pair_request`, check the request proof, unseal
+/// the token and answer `pair_ok`.
 fn spawn_pair_responder(
     sim: PhoneSim,
     pc: SocketAddr,
@@ -193,6 +214,18 @@ fn spawn_pair_responder(
 ) -> thread::JoinHandle<PhoneOutcome> {
     let phone_nonce_hex = hex_encode(&phone_nonce);
     thread::spawn(move || {
+        let begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        assert_eq!(begin["dx"], "lan1");
+        assert_eq!(begin["id"], TEST_PC_ID);
+        assert_eq!(begin["name"], "DeskPC");
+        assert_eq!(begin["ver"], "3.4.0");
+        assert!(begin.get("nonce").is_none());
+        assert!(begin.get("port").is_none());
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(120)),
+        );
+
         let request = sim.recv_until(Duration::from_secs(3), "pair_request");
         assert_eq!(request["dx"], "lan1");
         assert_eq!(request["id"], TEST_PC_ID);
@@ -368,22 +401,77 @@ fn datagram_framing_and_parsing() {
         br#"{"dx":"lan1","type":"announce","id":"abc","name":"Phone","ver":"3.4.0","port":1234,"pair":true,"nonce":"00"}"#,
     )
     .expect("announce parses");
+    // `lan1` phones no longer send `pair` / `nonce`; extra fields are ignored.
     assert_eq!(
         announce,
         LanMessage::Announce(Announce {
             id: "abc".to_string(),
             name: "Phone".to_string(),
             version: "3.4.0".to_string(),
-            pair: true,
-            nonce: "00".to_string(),
         })
     );
-    // Missing optional fields are tolerated; `pair` defaults to false.
+    // Missing optional fields are tolerated.
     let minimal =
         parse_datagram(br#"{"dx":"lan1","type":"announce","id":"abc"}"#).expect("minimal announce");
-    assert!(
-        matches!(minimal, LanMessage::Announce(ref value) if !value.pair && value.nonce.is_empty())
+    assert!(matches!(
+        minimal,
+        LanMessage::Announce(ref value) if value.name.is_empty() && value.version.is_empty()
+    ));
+
+    // PC -> phone `pair_begin`.
+    let begin: Value =
+        serde_json::from_str(&build_pair_begin(TEST_PC_ID, "DeskPC", "3.4.0")).expect("begin JSON");
+    assert_eq!(begin["dx"], "lan1");
+    assert_eq!(begin["type"], "pair_begin");
+    assert_eq!(begin["id"], TEST_PC_ID);
+    assert_eq!(begin["name"], "DeskPC");
+    assert_eq!(begin["ver"], "3.4.0");
+    assert!(begin.get("nonce").is_none() && begin.get("port").is_none());
+    assert!(matches!(
+        parse_datagram(build_pair_begin(TEST_PC_ID, "DeskPC", "3.4.0").as_bytes()),
+        Some(LanMessage::Other(kind)) if kind == "pair_begin"
+    ));
+
+    // Phone -> PC `pair_begin_ok` with and without `ttl`.
+    let ok = parse_datagram(pair_begin_ok_json(TEST_PC_ID, &"ab".repeat(16), Some(90)).as_bytes())
+        .expect("pair_begin_ok parses");
+    assert_eq!(
+        ok,
+        LanMessage::PairBeginOk {
+            id: TEST_PC_ID.to_string(),
+            nonce: "ab".repeat(16),
+            ttl: Some(90),
+        }
     );
+    let no_ttl = parse_datagram(pair_begin_ok_json(TEST_PC_ID, &"cd".repeat(16), None).as_bytes())
+        .expect("pair_begin_ok without ttl");
+    assert!(matches!(no_ttl, LanMessage::PairBeginOk { ttl: None, .. }));
+    // Missing id / nonce are rejected as malformed.
+    assert!(parse_datagram(br#"{"dx":"lan1","type":"pair_begin_ok","nonce":"00"}"#).is_none());
+    assert!(parse_datagram(br#"{"dx":"lan1","type":"pair_begin_ok","id":"x"}"#).is_none());
+    assert!(
+        parse_datagram(br#"{"dx":"lan1","type":"pair_begin_ok","id":"x","nonce":""}"#).is_none()
+    );
+    // Phone -> PC `pair_begin_fail`.
+    let fail = parse_datagram(pair_begin_fail_json(TEST_PC_ID, "busy").as_bytes())
+        .expect("pair_begin_fail parses");
+    assert_eq!(
+        fail,
+        LanMessage::PairBeginFail {
+            id: TEST_PC_ID.to_string(),
+            reason: "busy".to_string(),
+        }
+    );
+    // A missing/blank `reason` is tolerated and decoded as an empty reason,
+    // which the service maps to `PairError::Invalid`; a missing `id` is not.
+    assert_eq!(
+        parse_datagram(br#"{"dx":"lan1","type":"pair_begin_fail","id":"x"}"#),
+        Some(LanMessage::PairBeginFail {
+            id: "x".to_string(),
+            reason: String::new(),
+        })
+    );
+    assert!(parse_datagram(br#"{"dx":"lan1","type":"pair_begin_fail","reason":"busy"}"#).is_none());
 
     let mut padded = build_ack(TEST_PC_ID, "DeskPC", "3.4.0", 27185, 27183, 27184).into_bytes();
     assert!(matches!(
@@ -407,6 +495,15 @@ fn helpers_and_contract_constants() {
     assert_eq!(DEVICE_TTL, Duration::from_secs(5));
     assert_eq!(PAIR_TIMEOUT, Duration::from_secs(5));
     assert_eq!(PAIR_MAX_SENDS, 3);
+    assert_eq!(PAIR_SESSION_TTL, Duration::from_secs(120));
+    assert_eq!(PAIR_SESSION_TTL_MIN_SECS, 1);
+    assert_eq!(PAIR_SESSION_TTL_MAX_SECS, 600);
+    assert_eq!(pair_session_ttl(None), Duration::from_secs(120));
+    assert_eq!(pair_session_ttl(Some(0)), Duration::from_secs(120));
+    assert_eq!(pair_session_ttl(Some(1)), Duration::from_secs(1));
+    assert_eq!(pair_session_ttl(Some(45)), Duration::from_secs(45));
+    assert_eq!(pair_session_ttl(Some(601)), Duration::from_secs(600));
+    assert_eq!(pair_session_ttl(Some(u64::MAX)), Duration::from_secs(600));
     assert_eq!(Timing::default().resend_interval, PAIR_RESEND_INTERVAL);
     assert!(RECV_TIMEOUT <= Duration::from_millis(250));
     let defaults = LanConfig::default();
@@ -472,6 +569,7 @@ fn sample_device(id: &str, name: &str, token: Vec<u8>) -> PairedDevice {
         touch_port: 27184,
         token,
         paired_at: 1_700_000_000,
+        trusted: true,
     }
 }
 
@@ -523,6 +621,7 @@ fn store_roundtrip_atomic_save_and_corrupt_recovery() {
     assert_eq!(first["touch_port"], 27184);
     assert_eq!(first["token"], hex_encode(&token_a));
     assert_eq!(first["paired_at"], 1_700_000_000u64);
+    assert_eq!(first["trusted"], true);
 
     // Reload from disk equals what was written.
     let reloaded = PairingStore::open(&path);
@@ -623,6 +722,10 @@ fn store_roundtrip_atomic_save_and_corrupt_recovery() {
     assert_eq!(devices[0].touch_port, 27184);
     assert_eq!(devices[0].token, (0u8..32).collect::<Vec<u8>>());
     assert_eq!(devices[0].paired_at, 0);
+    assert!(
+        devices[0].trusted,
+        "legacy records without `trusted` are read as trusted"
+    );
 
     // Debug output never reveals token bytes.
     let debug_text = format!("{devices:?}");
@@ -647,6 +750,68 @@ fn store_creates_parent_directories() {
     assert_eq!(reloaded.token_for("aa11"), Some(vec![0x42; 32]));
 }
 
+#[test]
+fn store_trusted_defaults_true_and_set_trusted_persists() {
+    let dir = TempDir::new("trusted");
+    let path = dir.join(WIRELESS_FILE_NAME);
+
+    // A legacy wireless.json without `trusted` reads as trusted.
+    let legacy = serde_json::json!({
+        "pc_id": TEST_PC_ID,
+        "devices": [{
+            "id": "legacy-phone",
+            "name": "Old Phone",
+            "ip": "192.168.1.50",
+            "port": 27185,
+            "host_port": 27183,
+            "touch_port": 27184,
+            "token": hex_encode(&[0x33; 32]),
+        }],
+    });
+    fs::write(
+        &path,
+        serde_json::to_vec(&legacy).expect("serialize legacy"),
+    )
+    .expect("write legacy");
+    let store = PairingStore::open(&path);
+    let record = store.get("legacy-phone").expect("legacy record");
+    assert!(record.trusted);
+    assert!(store.devices()[0].trusted);
+
+    // set_trusted(false) flips the in-memory value and the persisted JSON.
+    assert!(store
+        .set_trusted("legacy-phone", false)
+        .expect("set_trusted"));
+    assert!(!store.get("legacy-phone").expect("record").trusted);
+    let on_disk: Value =
+        serde_json::from_slice(&fs::read(&path).expect("read store")).expect("store JSON");
+    assert_eq!(on_disk["devices"][0]["trusted"], false);
+    let reopened = PairingStore::open(&path);
+    assert!(!reopened.get("legacy-phone").expect("reloaded").trusted);
+    assert!(reopened
+        .set_trusted("legacy-phone", true)
+        .expect("set_trusted"));
+    assert!(
+        PairingStore::open(&path)
+            .get("legacy-phone")
+            .expect("reloaded")
+            .trusted
+    );
+
+    // Unknown device: false, nothing written.
+    assert!(!store.set_trusted("missing", true).expect("set_trusted"));
+    assert!(!reopened.get("missing").is_some());
+
+    // Upsert keeps the caller's `trusted` value (here: untrusted after a
+    // fresh pairing) and writes it out.
+    let mut fresh = sample_device("fresh-phone", "Fresh", vec![0x44; 32]);
+    fresh.trusted = false;
+    reopened.upsert(fresh).expect("upsert fresh");
+    let reloaded = PairingStore::open(&path);
+    assert!(!reloaded.get("fresh-phone").expect("fresh record").trusted);
+    assert!(reloaded.get("legacy-phone").expect("legacy record").trusted);
+}
+
 // ---------------------------------------------------------------------------
 // Announce / ack / device table
 // ---------------------------------------------------------------------------
@@ -657,13 +822,8 @@ fn announce_gets_ack_and_updates_device_table() {
     let lan_port = service.config().lan_port;
     let pc = phone_addr(lan_port);
     let sim = PhoneSim::new();
-    let nonce = random_array::<16>();
-    let nonce_hex = hex_encode(&nonce);
 
-    sim.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Xiaomi 24091RPADC", true, &nonce_hex),
-    );
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Xiaomi 24091RPADC"));
     let (ack, from) = sim.try_recv(Duration::from_secs(2)).expect("ack datagram");
     assert_eq!(
         from.port(),
@@ -689,14 +849,17 @@ fn announce_gets_ack_and_updates_device_table() {
     assert_eq!(device.port, sim.port());
     assert!(!device.paired);
     assert!(device.online);
-    assert!(device.pairing);
+    assert!(!device.trusted);
+    assert_eq!(device.to_json()["trusted"], false);
+    assert!(device.to_json().get("pairing").is_none());
 
-    // A second announce from a new source port updates the entry in place;
-    // `pair:false` ends pairing mode.
+    // A second announce from a new source port updates the entry in place.
     let sim2 = PhoneSim::new();
     let plain = serde_json::json!({
         "dx": "lan1", "type": "announce", "id": TEST_PHONE_ID,
-        "name": "Renamed Phone", "ver": "3.4.0", "port": sim2.port(), "pair": false,
+        "name": "Renamed Phone", "ver": "3.4.0", "port": sim2.port(),
+        // Legacy phone fields are ignored.
+        "pair": true, "nonce": "00".repeat(16),
     })
     .to_string();
     sim2.send_to(pc, &plain);
@@ -706,18 +869,12 @@ fn announce_gets_ack_and_updates_device_table() {
     assert_eq!(devices.len(), 1);
     assert_eq!(devices[0].name, "Renamed Phone");
     assert_eq!(devices[0].port, sim2.port());
-    assert!(!devices[0].pairing);
+    assert!(!devices[0].paired);
+    assert!(!devices[0].trusted);
     assert!(devices[0].online);
 
-    // `pair:true` without a valid nonce does not enter pairing mode.
-    sim2.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Renamed Phone", true, "not-hex"),
-    );
-    sim2.recv_until(Duration::from_secs(2), "ack");
-    assert!(!service.devices()[0].pairing);
     // The PC's own id is ignored (no self entry, no ack).
-    sim2.send_to(pc, &announce_json(TEST_PC_ID, "Echo", true, &nonce_hex));
+    sim2.send_to(pc, &announce_json(TEST_PC_ID, "Echo"));
     assert!(sim2.try_recv(Duration::from_millis(150)).is_none());
     assert_eq!(service.devices().len(), 1);
 }
@@ -729,7 +886,7 @@ fn malformed_datagrams_are_dropped_without_ack() {
     let sim = PhoneSim::new();
     let oversized = format!(
         "{}{}",
-        announce_json(OTHER_PHONE_ID, "Big", false, ""),
+        announce_json(OTHER_PHONE_ID, "Big"),
         " ".repeat(1200)
     );
     let wrong_dx =
@@ -763,7 +920,7 @@ fn malformed_datagrams_are_dropped_without_ack() {
     assert!(service.devices().is_empty());
 
     // The very next valid announce is answered; the first reply is its ack.
-    sim.send_to(pc, &announce_json(OTHER_PHONE_ID, "Valid Phone", false, ""));
+    sim.send_to(pc, &announce_json(OTHER_PHONE_ID, "Valid Phone"));
     let ack = sim.recv_until(Duration::from_secs(2), "ack");
     assert_eq!(ack["type"], "ack");
     let devices = service.devices();
@@ -777,14 +934,13 @@ fn device_ttl_online_pairing_and_paired_listing() {
     let (_dir, service) = start_service("ttl");
     let sim = PhoneSim::new();
     let base = Instant::now();
-    let nonce_hex = hex_encode(&random_array::<16>());
 
-    // Phone A: valid pairing announce. Phone B: pair:true but invalid nonce.
-    let payload_a = announce_json(TEST_PHONE_ID, "Phone A", true, &nonce_hex);
+    // Phone A and phone B both announce; pairing is no longer signalled there.
+    let payload_a = announce_json(TEST_PHONE_ID, "Phone A");
     service
         .shared
         .handle_datagram(payload_a.as_bytes(), phone_addr(sim.port()), base);
-    let payload_b = announce_json(OTHER_PHONE_ID, "Phone B", true, "zz");
+    let payload_b = announce_json(OTHER_PHONE_ID, "Phone B");
     let other = PhoneSim::new();
     service
         .shared
@@ -805,16 +961,14 @@ fn device_ttl_online_pairing_and_paired_listing() {
     assert_eq!(device_a.port, sim.port());
     assert!(!device_a.paired);
     assert!(device_a.online);
-    assert!(device_a.pairing);
+    assert!(!device_a.trusted);
     let device_b = listed
         .iter()
         .find(|device| device.id == OTHER_PHONE_ID)
         .expect("B listed");
     assert!(device_b.online);
-    assert!(
-        !device_b.pairing,
-        "an invalid nonce must not enter pairing mode"
-    );
+    assert!(!device_b.paired);
+    assert!(!device_b.trusted);
 
     // A paired device is listed even while offline, using its stored data.
     service
@@ -828,6 +982,7 @@ fn device_ttl_online_pairing_and_paired_listing() {
             touch_port: 27184,
             token: vec![0x5a; 32],
             paired_at: 7,
+            trusted: true,
         })
         .expect("seed paired device");
     // While the live entry is still fresh the phone is both paired and online.
@@ -836,7 +991,7 @@ fn device_ttl_online_pairing_and_paired_listing() {
         .iter()
         .find(|device| device.id == TEST_PHONE_ID)
         .expect("A listed");
-    assert!(device_a.paired && device_a.online && device_a.pairing);
+    assert!(device_a.paired && device_a.online && device_a.trusted);
     assert_eq!(
         device_a.name, "Phone A",
         "live announce data wins while online"
@@ -852,7 +1007,7 @@ fn device_ttl_online_pairing_and_paired_listing() {
     assert_eq!(offline.id, TEST_PHONE_ID);
     assert!(offline.paired);
     assert!(!offline.online);
-    assert!(!offline.pairing);
+    assert!(offline.trusted);
     assert_eq!(offline.name, "Stored Name");
     assert_eq!(offline.ip, "10.1.2.3");
     assert_eq!(offline.port, 40000);
@@ -861,10 +1016,10 @@ fn device_ttl_online_pairing_and_paired_listing() {
         .all(|device| device.id == TEST_PHONE_ID && !device.online));
 
     // The device comes back online when it announces again; the stored
-    // endpoint is refreshed, the token and pairing metadata are untouched.
+    // endpoint is refreshed, the token and trust flag are untouched.
     let later = base + Duration::from_secs(10);
     let sim_again = PhoneSim::new();
-    let payload_again = announce_json(TEST_PHONE_ID, "Phone A Reborn", false, "");
+    let payload_again = announce_json(TEST_PHONE_ID, "Phone A Reborn");
     service.shared.handle_datagram(
         payload_again.as_bytes(),
         phone_addr(sim_again.port()),
@@ -874,7 +1029,7 @@ fn device_ttl_online_pairing_and_paired_listing() {
     let listed = service.devices_at(later);
     assert_eq!(listed.len(), 1);
     let online = &listed[0];
-    assert!(online.paired && online.online && !online.pairing);
+    assert!(online.paired && online.online && online.trusted);
     assert_eq!(online.name, "Phone A Reborn");
     assert_eq!(online.port, sim_again.port());
     let stored = service.store().get(TEST_PHONE_ID).expect("stored record");
@@ -909,10 +1064,11 @@ fn announce_refreshes_paired_endpoint_and_set_ports_persists() {
             touch_port: 2,
             token: token.clone(),
             paired_at: 42,
+            trusted: true,
         })
         .expect("seed paired device");
     let sim = PhoneSim::new();
-    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "New Name", false, ""));
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "New Name"));
     sim.recv_until(Duration::from_secs(2), "ack");
 
     let updated = PairingStore::open(&path)
@@ -952,16 +1108,17 @@ fn announce_refreshes_paired_endpoint_and_set_ports_persists() {
         .iter()
         .find(|device| device.id == TEST_PHONE_ID)
         .expect("listed");
-    assert!(device.paired && device.online && !device.pairing);
+    assert!(device.paired && device.online && device.trusted);
     assert_eq!(device.port, sim.port());
     let json = device.to_json();
     assert_eq!(json["id"], TEST_PHONE_ID);
     assert_eq!(json["paired"], true);
     assert_eq!(json["online"], true);
-    assert_eq!(json["pairing"], false);
+    assert_eq!(json["trusted"], true);
+    assert!(json.get("pairing").is_none());
 
     // Later acks advertise the updated ports.
-    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "New Name", false, ""));
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "New Name"));
     let ack = sim.recv_until(Duration::from_secs(2), "ack");
     assert_eq!(ack["host_port"], 30001);
     assert_eq!(ack["touch_port"], 30002);
@@ -972,8 +1129,34 @@ fn announce_refreshes_paired_endpoint_and_set_ports_persists() {
 // Pairing
 // ---------------------------------------------------------------------------
 
+/// Read the pending pairing session: `(device_id, phone_nonce, expires_at)`.
+fn pending_session(service: &LanService) -> Option<(String, [u8; 16], Instant)> {
+    let guard = service
+        .shared
+        .pair_session
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard.as_ref().map(|session| {
+        (
+            session.device_id.clone(),
+            session.phone_nonce,
+            session.expires_at,
+        )
+    })
+}
+
+/// Force the pending session to look expired.
+fn expire_pending_session(service: &LanService) {
+    let mut guard = service
+        .shared
+        .pair_session
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard.as_mut().expect("session exists").expires_at = Instant::now() - Duration::from_millis(1);
+}
+
 #[test]
-fn pair_full_exchange_persists_token_and_marks_device_paired() {
+fn begin_pairing_and_pair_full_exchange_saves_untrusted_record() {
     let dir = TempDir::new("pair-ok");
     let path = dir.join(WIRELESS_FILE_NAME);
     let port = free_port();
@@ -982,420 +1165,334 @@ fn pair_full_exchange_persists_token_and_marks_device_paired() {
     );
     let pc = phone_addr(port);
     let sim = PhoneSim::new();
-    let sim_port = sim.port();
+    let phone_port = sim.port();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+
     let phone_nonce: [u8; 16] = random_array();
-    let phone_nonce_hex = hex_encode(&phone_nonce);
-    sim.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Pixel 9", true, &phone_nonce_hex),
-    );
-    let ack = sim.recv_until(Duration::from_secs(2), "ack");
-    assert_eq!(ack["type"], "ack");
-
     let responder = spawn_pair_responder(sim, pc, phone_nonce, "Pixel 9");
-    let started = Instant::now();
-    let result = service.pair(TEST_PHONE_ID, TEST_CODE);
-    let elapsed = started.elapsed();
-    assert_eq!(result, Ok(()));
-    let outcome = responder.join().expect("phone responder");
+    let before = Instant::now();
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    let (device_id, nonce, expires_at) = pending_session(&service).expect("session stored");
+    assert_eq!(device_id, TEST_PHONE_ID);
+    assert_eq!(nonce, phone_nonce);
+    // The phone sent ttl=120.
+    let lifetime = expires_at.saturating_duration_since(before);
     assert!(
-        elapsed < Duration::from_secs(2),
-        "happy path answered in {elapsed:?}"
+        lifetime >= Duration::from_secs(119) && lifetime <= Duration::from_secs(121),
+        "unexpected session lifetime {lifetime:?}"
     );
-
-    // Both sides hold the same 32-byte token, and the store has it too.
-    assert_eq!(outcome.phone_nonce_hex, phone_nonce_hex);
-    assert_eq!(outcome.pc_nonce_hex.len(), 32);
-    assert_ne!(outcome.pc_nonce_hex, phone_nonce_hex);
-    assert_eq!(outcome.proof_hex.len(), 64);
-    assert_eq!(outcome.sealed_hex.len(), 64);
-    let token = service.token_for(TEST_PHONE_ID).expect("token stored");
-    assert_eq!(token, outcome.token.to_vec());
-    assert_eq!(token.len(), 32);
-    assert_ne!(token, vec![0u8; 32]);
-    assert_eq!(service.token_for("not-paired"), None);
-
-    let stored = service.store().get(TEST_PHONE_ID).expect("stored device");
-    assert_eq!(stored.name, "Pixel 9");
-    assert_eq!(stored.ip, "127.0.0.1");
-    assert_eq!(stored.port, sim_port);
-    assert_eq!(stored.host_port, DEFAULT_HOST_PORT);
-    assert_eq!(stored.touch_port, DEFAULT_TOUCH_PORT);
-    assert_eq!(stored.token, token);
-    assert!(stored.paired_at > 0);
-
-    // Persisted atomically and reloadable.
-    let reloaded = PairingStore::open(&path);
-    assert_eq!(reloaded.pc_id(), Some(service.pc_id()));
-    assert_eq!(reloaded.pc_id().as_deref(), Some(TEST_PC_ID));
-    assert_eq!(reloaded.token_for(TEST_PHONE_ID), Some(token.clone()));
-    let document: Value =
-        serde_json::from_slice(&fs::read(&path).expect("read store")).expect("store JSON");
-    assert_eq!(document["devices"][0]["token"], hex_encode(&token));
-
-    // The device is now paired, online and still (re)announcing pairing mode
-    // only until its next plain announce.
+    // A session alone does not pair the phone yet.
     let devices = service.devices();
     assert_eq!(devices.len(), 1);
-    assert!(devices[0].paired && devices[0].online && devices[0].pairing);
+    assert!(!devices[0].paired && devices[0].online && !devices[0].trusted);
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
 
-    let config = service.config();
-    assert_eq!(config.pc_id, TEST_PC_ID);
-    assert_eq!(config.lan_port, port);
-    assert_eq!(config.host_port, DEFAULT_HOST_PORT);
-    assert_eq!(config.touch_port, DEFAULT_TOUCH_PORT);
-    assert_eq!(service.local_addr().expect("local addr").port(), port);
-    assert!(service.is_running());
+    assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Ok(()));
+    let outcome = responder.join().expect("phone responder");
+    assert!(
+        pending_session(&service).is_none(),
+        "session is consumed on success"
+    );
+    assert_eq!(outcome.phone_nonce_hex, hex_encode(&phone_nonce));
+    assert_eq!(outcome.pc_nonce_hex.len(), 32);
+    assert_eq!(outcome.proof_hex.len(), 64);
+    assert_eq!(outcome.sealed_hex.len(), 64);
+
+    let devices = service.devices();
+    assert_eq!(devices.len(), 1);
+    let device = &devices[0];
+    assert!(device.paired && device.online && !device.trusted);
+    let json = device.to_json();
+    assert_eq!(json["paired"], true);
+    assert_eq!(json["online"], true);
+    assert_eq!(json["trusted"], false);
+    assert!(json.get("pairing").is_none());
+
+    let record = service.store().get(TEST_PHONE_ID).expect("stored record");
+    assert_eq!(record.token, outcome.token.to_vec());
+    assert_eq!(record.name, "Pixel 9");
+    assert_eq!(record.ip, "127.0.0.1");
+    assert_eq!(record.port, phone_port);
+    assert_eq!(record.host_port, DEFAULT_HOST_PORT);
+    assert_eq!(record.touch_port, DEFAULT_TOUCH_PORT);
+    assert!(!record.trusted, "freshly paired records are untrusted");
+    assert_eq!(
+        service.token_for(TEST_PHONE_ID),
+        Some(outcome.token.to_vec())
+    );
+    let reloaded = PairingStore::open(&path);
+    let on_disk = reloaded.get(TEST_PHONE_ID).expect("record on disk");
+    assert_eq!(on_disk.token, outcome.token.to_vec());
+    assert!(!on_disk.trusted);
+    let document: Value = serde_json::from_slice(&fs::read(&path).expect("read")).expect("json");
+    assert_eq!(document["devices"][0]["trusted"], false);
+    assert_eq!(document["devices"][0]["token"], hex_encode(&outcome.token));
 }
 
 #[test]
 fn pairing_again_rotates_token_and_overwrites_record() {
-    let (_dir, service) = start_service("re-pair");
-    let pc = phone_addr(service.config().lan_port);
+    let dir = TempDir::new("pair-again");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
+    );
+    let pc = phone_addr(port);
     let mut tokens: Vec<Vec<u8>> = Vec::new();
     let mut nonces: Vec<String> = Vec::new();
-    for name in ["First Name", "Second Name"] {
+    for round in 0..2 {
         let sim = PhoneSim::new();
+        sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+        sim.recv_until(Duration::from_secs(2), "ack");
         let phone_nonce: [u8; 16] = random_array();
-        let nonce_hex = hex_encode(&phone_nonce);
-        sim.send_to(pc, &announce_json(TEST_PHONE_ID, name, true, &nonce_hex));
-        let _ack = sim.recv_until(Duration::from_secs(2), "ack");
         let responder = spawn_pair_responder(sim, pc, phone_nonce, "Pixel 9");
+        assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
         assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Ok(()));
         let outcome = responder.join().expect("responder");
+        if round == 0 {
+            assert!(service.set_trusted(TEST_PHONE_ID, true));
+            assert!(service.devices()[0].trusted);
+        }
+        tokens.push(outcome.token.to_vec());
         nonces.push(outcome.pc_nonce_hex.clone());
-        tokens.push(service.token_for(TEST_PHONE_ID).expect("token"));
-        assert_eq!(outcome.token.to_vec(), tokens[tokens.len() - 1]);
-        assert_eq!(
-            service.store().get(TEST_PHONE_ID).expect("record").name,
-            name
-        );
     }
     assert_ne!(tokens[0], tokens[1], "each pairing issues a fresh token");
     assert_ne!(nonces[0], nonces[1], "each pairing uses a fresh pc_nonce");
-    let devices = service.store().devices();
+    let devices = service.devices();
     assert_eq!(devices.len(), 1, "re-pairing replaces the record");
-    assert_eq!(devices[0].name, "Second Name");
-    assert_eq!(devices[0].token, tokens[1]);
-    assert_eq!(service.token_for(TEST_PHONE_ID), Some(tokens[1].clone()));
-    let reloaded = PairingStore::open(service.store().path().to_path_buf());
-    assert_eq!(reloaded.devices().len(), 1);
-    assert_eq!(reloaded.token_for(TEST_PHONE_ID), Some(tokens[1].clone()));
+    assert_eq!(devices[0].id, TEST_PHONE_ID);
+    assert!(devices[0].paired && devices[0].online);
+    assert!(
+        !devices[0].trusted,
+        "the new pairing must be confirmed again"
+    );
+    let stored = service.store().get(TEST_PHONE_ID).expect("record");
+    assert_eq!(stored.token, tokens[1]);
+    assert!(!stored.trusted);
 }
 
 #[test]
-fn pair_fail_reasons_map_to_pair_error() {
-    let dir = TempDir::new("pair-fail");
-    let service = LanService::start(
-        test_config(free_port()),
-        PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
-    )
-    .expect("start service");
-    let pc = phone_addr(service.config().lan_port);
+fn pair_fail_reasons_map_to_errors_and_session_rules() {
+    for (reason, expected, keeps_session) in [
+        ("code", PairError::Code, true),
+        ("busy", PairError::Busy, true),
+        ("weird", PairError::Invalid, true),
+        ("locked", PairError::Locked, false),
+        ("expired", PairError::Expired, false),
+    ] {
+        let dir = TempDir::new("pair-fail");
+        let path = dir.join(WIRELESS_FILE_NAME);
+        let port = free_port();
+        let service = Arc::new(
+            LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
+        );
+        let pc = phone_addr(port);
+        let sim = PhoneSim::new();
+        sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+        sim.recv_until(Duration::from_secs(2), "ack");
+        let phone_nonce: [u8; 16] = random_array();
+        let phone_nonce_hex = hex_encode(&phone_nonce);
+        let responder = thread::spawn(move || {
+            let begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+            assert_eq!(begin["type"], "pair_begin");
+            sim.send_to(
+                pc,
+                &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+            );
+            let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+            let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+            assert_eq!(request["phone_nonce"], phone_nonce_hex.as_str());
+            let reply = serde_json::json!({
+                "dx": "lan1",
+                "type": "pair_fail",
+                "id": TEST_PHONE_ID,
+                "pc_nonce": pc_nonce_hex,
+                "phone_nonce": phone_nonce_hex,
+                "reason": reason,
+            })
+            .to_string();
+            sim.send_to(pc, &reply);
+        });
+        assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+        let result = service.pair(TEST_PHONE_ID, TEST_CODE);
+        responder.join().expect("phone thread");
+        assert_eq!(result, Err(expected.clone()), "reason {reason}");
+        assert_eq!(
+            pending_session(&service).is_some(),
+            keeps_session,
+            "session state after reason {reason}"
+        );
+        assert_eq!(
+            service.token_for(TEST_PHONE_ID),
+            None,
+            "no record for reason {reason}"
+        );
+        assert!(PairingStore::open(&path).devices().is_empty());
+        let devices = service.devices();
+        assert!(!devices[0].paired && !devices[0].trusted);
+    }
+}
+
+#[test]
+fn pair_fail_code_keeps_session_for_retry() {
+    let dir = TempDir::new("pair-retry");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
+    );
+    let pc = phone_addr(port);
     let sim = PhoneSim::new();
-    let cases = [
-        ("code", PairError::Code),
-        ("expired", PairError::Expired),
-        ("locked", PairError::Locked),
-        ("busy", PairError::Busy),
-        ("something-else", PairError::Invalid),
-    ];
-    for (reason, expected) in cases {
-        let nonce_hex = hex_encode(&random_array::<16>());
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let responder = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
         sim.send_to(
             pc,
-            &announce_json(TEST_PHONE_ID, "Pixel 9", true, &nonce_hex),
+            &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
         );
-        sim.recv_until(Duration::from_secs(2), "ack");
-        thread::scope(|scope| {
-            scope.spawn(|| {
-                let request = sim.recv_until(Duration::from_secs(2), "pair_request");
-                assert_eq!(request["phone_nonce"], nonce_hex.as_str());
-                let reply = serde_json::json!({
-                    "dx": "lan1",
-                    "type": "pair_fail",
-                    "id": TEST_PHONE_ID,
-                    "pc_nonce": request["pc_nonce"].clone(),
-                    "phone_nonce": request["phone_nonce"].clone(),
-                    "reason": reason,
-                })
-                .to_string();
-                sim.send_to(pc, &reply);
-            });
-            assert_eq!(
-                service.pair(TEST_PHONE_ID, TEST_CODE),
-                Err(expected.clone()),
-                "reason {reason}"
-            );
-        });
-        assert_eq!(service.token_for(TEST_PHONE_ID), None);
-        assert!(service.store().devices().is_empty());
-    }
+        // First attempt: the phone says the code was wrong.
+        let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+        let first_pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+        let fail = serde_json::json!({
+            "dx": "lan1",
+            "type": "pair_fail",
+            "id": TEST_PHONE_ID,
+            "pc_nonce": first_pc_nonce_hex,
+            "phone_nonce": phone_nonce_hex,
+            "reason": "code",
+        })
+        .to_string();
+        sim.send_to(pc, &fail);
+        // Second attempt: same phone nonce, new pc_nonce; derive the real keys.
+        let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+        assert_eq!(request["phone_nonce"], phone_nonce_hex.as_str());
+        let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+        assert_ne!(
+            pc_nonce_hex, first_pc_nonce_hex,
+            "each attempt uses a fresh pc_nonce"
+        );
+        let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+            .expect("pc_nonce hex")
+            .try_into()
+            .expect("16-byte pc_nonce");
+        let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+        let ok_proof = pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce);
+        let keystream = token_keystream(&key, &pc_nonce, &phone_nonce);
+        let sealed: [u8; 32] = hex_decode(request["sealed"].as_str().expect("sealed"))
+            .expect("sealed hex")
+            .try_into()
+            .expect("32-byte sealed token");
+        let token = unseal_token(&sealed, &keystream);
+        let reply = serde_json::json!({
+            "dx": "lan1",
+            "type": "pair_ok",
+            "id": TEST_PHONE_ID,
+            "name": "Pixel 9",
+            "pc_nonce": pc_nonce_hex,
+            "phone_nonce": phone_nonce_hex,
+            "proof": hex_encode(&ok_proof),
+        })
+        .to_string();
+        sim.send_to(pc, &reply);
+        token
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Err(PairError::Code));
+    assert!(
+        pending_session(&service).is_some(),
+        "a wrong code keeps the session"
+    );
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
+    assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Ok(()));
+    let token = responder.join().expect("phone thread");
+    assert!(pending_session(&service).is_none());
+    assert_eq!(service.token_for(TEST_PHONE_ID), Some(token.to_vec()));
+    let devices = service.devices();
+    assert!(devices[0].paired && devices[0].online && !devices[0].trusted);
 }
 
 #[test]
 fn pair_ok_with_bad_proof_is_rejected() {
-    let dir = TempDir::new("pair-bad-proof");
-    let path = dir.join(WIRELESS_FILE_NAME);
-    let service = LanService::start(test_config(free_port()), PairingStore::open(&path))
-        .expect("start service");
-    let pc = phone_addr(service.config().lan_port);
-    let sim = PhoneSim::new();
-    for mode in 0..3 {
-        let phone_nonce: [u8; 16] = random_array();
-        let phone_nonce_hex = hex_encode(&phone_nonce);
-        sim.send_to(
-            pc,
-            &announce_json(TEST_PHONE_ID, "Pixel 9", true, &phone_nonce_hex),
+    for variant in ["flipped", "short"] {
+        let dir = TempDir::new("bad-proof");
+        let path = dir.join(WIRELESS_FILE_NAME);
+        let port = free_port();
+        let service = Arc::new(
+            LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
         );
-        let _ack = sim.recv_until(Duration::from_secs(2), "ack");
-        thread::scope(|scope| {
-            scope.spawn(|| {
-                let request = sim.recv_until(Duration::from_secs(2), "pair_request");
-                let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
-                let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
-                    .expect("pc_nonce hex")
-                    .try_into()
-                    .expect("16-byte pc_nonce");
-                let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
-                let good = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
-                let proof = match mode {
-                    0 => "00".repeat(32),
-                    1 => {
-                        let mut bytes = hex_decode(&good).expect("good proof hex");
-                        bytes[31] ^= 0x01;
-                        hex_encode(&bytes)
-                    }
-                    _ => good[..62].to_string(),
-                };
-                let reply = serde_json::json!({
-                    "dx": "lan1",
-                    "type": "pair_ok",
-                    "id": TEST_PHONE_ID,
-                    "name": "Pixel 9",
-                    "pc_nonce": pc_nonce_hex,
-                    "phone_nonce": phone_nonce_hex,
-                    "proof": proof,
-                })
-                .to_string();
-                sim.send_to(pc, &reply);
-            });
-            assert_eq!(
-                service.pair(TEST_PHONE_ID, TEST_CODE),
-                Err(PairError::Invalid),
-                "mode {mode}"
+        let pc = phone_addr(port);
+        let sim = PhoneSim::new();
+        sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+        sim.recv_until(Duration::from_secs(2), "ack");
+        let phone_nonce: [u8; 16] = random_array();
+        let responder = thread::spawn(move || {
+            let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+            sim.send_to(
+                pc,
+                &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&phone_nonce), Some(60)),
             );
+            let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+            let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+            let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+                .expect("pc_nonce hex")
+                .try_into()
+                .expect("16-byte pc_nonce");
+            let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+            let mut proof = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
+            let bad = if variant == "flipped" {
+                let first = proof.remove(0);
+                let flipped = if first == '0' { '1' } else { '0' };
+                format!("{flipped}{proof}")
+            } else {
+                proof.truncate(8);
+                proof
+            };
+            let reply = serde_json::json!({
+                "dx": "lan1",
+                "type": "pair_ok",
+                "id": TEST_PHONE_ID,
+                "name": "Pixel 9",
+                "pc_nonce": pc_nonce_hex,
+                "phone_nonce": hex_encode(&phone_nonce),
+                "proof": bad,
+            })
+            .to_string();
+            sim.send_to(pc, &reply);
         });
-        assert_eq!(service.token_for(TEST_PHONE_ID), None);
-        assert!(service.store().devices().is_empty());
+        assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+        assert_eq!(
+            service.pair(TEST_PHONE_ID, TEST_CODE),
+            Err(PairError::Invalid),
+            "variant {variant}"
+        );
+        responder.join().expect("phone");
+        assert_eq!(
+            service.token_for(TEST_PHONE_ID),
+            None,
+            "variant {variant}: no record saved"
+        );
+        assert!(PairingStore::open(&path).devices().is_empty());
+        assert!(
+            pending_session(&service).is_some(),
+            "variant {variant}: a failed proof does not consume the session"
+        );
+        let devices = service.devices();
+        assert!(!devices[0].paired && !devices[0].trusted);
     }
-    // The start step persists only the generated pc_id; no device may appear.
-    let written = fs::read_to_string(&path).expect("store metadata from start");
-    let document: Value = serde_json::from_str(&written).expect("store JSON");
-    assert!(
-        document["devices"].as_array().expect("devices").is_empty(),
-        "a rejected proof must never pair a device"
-    );
 }
 
 #[test]
 fn pair_ok_for_other_device_or_nonce_is_ignored_until_timeout() {
     let dir = TempDir::new("pair-mismatch");
-    let path = dir.join(WIRELESS_FILE_NAME);
-    let timing = Timing {
-        ttl: DEVICE_TTL,
-        pair_timeout: Duration::from_millis(220),
-        resend_interval: Duration::from_millis(60),
-        max_sends: 3,
-    };
-    let service =
-        LanService::start_inner(test_config(free_port()), PairingStore::open(&path), timing)
-            .expect("start");
-    let pc = phone_addr(service.config().lan_port);
-    let sim = PhoneSim::new();
-    let phone_nonce_hex = hex_encode(&random_array::<16>());
-    sim.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Pixel 9", true, &phone_nonce_hex),
-    );
-    sim.recv_until(Duration::from_secs(2), "ack");
-    thread::scope(|scope| {
-        scope.spawn(|| {
-            let request = sim.recv_until(Duration::from_secs(2), "pair_request");
-            let good_pc_nonce = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
-            let wrong_pc_nonce = hex_encode(&[0x77u8; 16]);
-            let wrong_phone_nonce = hex_encode(&[0x88u8; 16]);
-            let zero_proof = "00".repeat(32);
-            // Right nonces, wrong device id.
-            let wrong_id = serde_json::json!({
-                "dx": "lan1", "type": "pair_ok", "id": "ffffffffffffffffffffffffffffffff", "name": "X",
-                "pc_nonce": good_pc_nonce.clone(), "phone_nonce": phone_nonce_hex, "proof": zero_proof.clone(),
-            })
-            .to_string();
-            sim.send_to(pc, &wrong_id);
-            // Right device id, wrong pc_nonce.
-            let wrong_nonce = serde_json::json!({
-                "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Pixel 9",
-                "pc_nonce": wrong_pc_nonce, "phone_nonce": phone_nonce_hex, "proof": zero_proof,
-            })
-            .to_string();
-            sim.send_to(pc, &wrong_nonce);
-            // A pair_fail carrying a different phone_nonce.
-            let wrong_fail = serde_json::json!({
-                "dx": "lan1", "type": "pair_fail", "id": TEST_PHONE_ID,
-                "pc_nonce": good_pc_nonce, "phone_nonce": wrong_phone_nonce, "reason": "code",
-            })
-            .to_string();
-            sim.send_to(pc, &wrong_fail);
-        });
-        assert_eq!(
-            service.pair(TEST_PHONE_ID, TEST_CODE),
-            Err(PairError::Timeout)
-        );
-    });
-    assert_eq!(service.token_for(TEST_PHONE_ID), None);
-    assert!(service.store().devices().is_empty());
-    let written = fs::read_to_string(&path).expect("store metadata from start");
-    let document: Value = serde_json::from_str(&written).expect("store JSON");
-    assert!(
-        document["devices"].as_array().expect("devices").is_empty(),
-        "ignored replies must never pair a device"
-    );
-}
-
-#[test]
-fn pair_timeout_retransmits_three_times_and_rejects_bad_input() {
-    let dir = TempDir::new("pair-timeout");
     let port = free_port();
     let timing = Timing {
-        ttl: DEVICE_TTL,
-        pair_timeout: Duration::from_millis(260),
-        resend_interval: Duration::from_millis(50),
-        max_sends: 3,
-    };
-    let service = LanService::start_inner(
-        test_config(port),
-        PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
-        timing,
-    )
-    .expect("start service");
-    let pc = phone_addr(port);
-    let sim = PhoneSim::new();
-    let nonce_hex = hex_encode(&random_array::<16>());
-    sim.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Pixel 9", true, &nonce_hex),
-    );
-    sim.recv_until(Duration::from_secs(2), "ack");
-
-    // Format errors are rejected locally, without any network traffic.
-    for bad in [
-        "",
-        "12345",
-        "1234567",
-        "12345a",
-        " 12345",
-        "123 456",
-        "482913\n",
-        "١٢٣٤٥٦",
-    ] {
-        assert_eq!(
-            service.pair(TEST_PHONE_ID, bad),
-            Err(PairError::Invalid),
-            "code {bad:?}"
-        );
-    }
-    assert_eq!(
-        service.pair("unknown-device", TEST_CODE),
-        Err(PairError::NoDevice)
-    );
-    assert!(
-        sim.try_recv(Duration::from_millis(120)).is_none(),
-        "rejected input must not send a pair_request"
-    );
-
-    let started = Instant::now();
-    assert_eq!(
-        service.pair(TEST_PHONE_ID, TEST_CODE),
-        Err(PairError::Timeout)
-    );
-    let elapsed = started.elapsed();
-    assert!(
-        elapsed >= Duration::from_millis(260),
-        "returned before the deadline: {elapsed:?}"
-    );
-    assert!(elapsed < Duration::from_secs(2), "timeout took {elapsed:?}");
-
-    let mut requests = Vec::new();
-    while let Some((value, from)) = sim.try_recv(Duration::from_millis(150)) {
-        assert_eq!(from.port(), port);
-        if value["type"] == "pair_request" {
-            requests.push(value);
-        }
-    }
-    assert_eq!(requests.len(), 3, "initial send plus two retransmissions");
-    let first = &requests[0];
-    for extra in &requests[1..] {
-        assert_eq!(extra, first, "retransmissions repeat the identical request");
-    }
-    assert_eq!(first["dx"], "lan1");
-    assert_eq!(first["id"], TEST_PC_ID);
-    assert_eq!(first["phone_nonce"], nonce_hex.as_str());
-    assert_eq!(first["pc_nonce"].as_str().expect("pc_nonce").len(), 32);
-    assert_eq!(first["proof"].as_str().expect("proof").len(), 64);
-    assert_eq!(first["sealed"].as_str().expect("sealed").len(), 64);
-    assert_eq!(service.token_for(TEST_PHONE_ID), None);
-}
-
-#[test]
-fn pair_error_states_expired_no_device_and_stopped() {
-    let (_dir, service) = start_service("pair-states");
-    let pc = phone_addr(service.config().lan_port);
-    let sim = PhoneSim::new();
-    // Online but not in pairing mode -> Expired.
-    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9", false, ""));
-    sim.recv_until(Duration::from_secs(2), "ack");
-    assert_eq!(
-        service.pair(TEST_PHONE_ID, TEST_CODE),
-        Err(PairError::Expired)
-    );
-    // Unknown device -> NoDevice.
-    assert_eq!(
-        service.pair("ffffffffffffffffffffffffffffffff", TEST_CODE),
-        Err(PairError::NoDevice)
-    );
-    // The only announce for this device is older than the TTL -> NoDevice.
-    let stale = Instant::now() - Duration::from_secs(11);
-    let nonce_hex = hex_encode(&random_array::<16>());
-    service.shared.handle_datagram(
-        announce_json(TEST_PHONE_ID, "Pixel 9", true, &nonce_hex).as_bytes(),
-        phone_addr(sim.port()),
-        stale,
-    );
-    assert_eq!(
-        service.pair(TEST_PHONE_ID, TEST_CODE),
-        Err(PairError::NoDevice)
-    );
-    // Stopped service -> Io.
-    service.stop();
-    assert!(!service.is_running());
-    assert_eq!(
-        service.pair(TEST_PHONE_ID, TEST_CODE),
-        Err(PairError::Io("lan service is stopped".to_string()))
-    );
-    service.stop();
-    assert!(!service.is_running());
-}
-
-#[test]
-fn concurrent_pair_returns_busy() {
-    let dir = TempDir::new("pair-busy");
-    let port = free_port();
-    let timing = Timing {
-        ttl: DEVICE_TTL,
-        pair_timeout: Duration::from_millis(500),
-        resend_interval: Duration::from_millis(120),
-        max_sends: 2,
+        pair_timeout: Duration::from_millis(320),
+        resend_interval: Duration::from_millis(70),
+        ..Timing::default()
     };
     let service = Arc::new(
         LanService::start_inner(
@@ -1403,50 +1500,489 @@ fn concurrent_pair_returns_busy() {
             PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
             timing,
         )
-        .expect("start"),
+        .expect("start service"),
     );
     let pc = phone_addr(port);
     let sim = PhoneSim::new();
-    let nonce_hex = hex_encode(&random_array::<16>());
-    sim.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Pixel 9", true, &nonce_hex),
-    );
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
     sim.recv_until(Duration::from_secs(2), "ack");
-
-    let first = {
-        let service = Arc::clone(&service);
-        thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
-    };
-    // Receiving the request proves the first thread is inside the wait slot.
-    let request = sim.recv_until(Duration::from_secs(2), "pair_request");
-    assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Err(PairError::Busy));
+    let phone_nonce: [u8; 16] = random_array();
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let responder = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+        );
+        let mut seen = 0u32;
+        while let Some((value, _from)) = sim.try_recv(Duration::from_millis(150)) {
+            if value.get("type").and_then(Value::as_str) != Some("pair_request") {
+                continue;
+            }
+            let pc_nonce_hex = value["pc_nonce"].as_str().expect("pc_nonce").to_string();
+            let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+                .expect("pc_nonce hex")
+                .try_into()
+                .expect("16-byte pc_nonce");
+            let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+            let proof = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
+            let reply = if seen == 0 {
+                // Wrong phone id: addressed to a different device.
+                serde_json::json!({
+                    "dx": "lan1", "type": "pair_ok", "id": OTHER_PHONE_ID, "name": "Eve",
+                    "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "proof": proof,
+                })
+            } else {
+                // Right phone id, but a phone_nonce that is not the session's.
+                serde_json::json!({
+                    "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Pixel 9",
+                    "pc_nonce": pc_nonce_hex, "phone_nonce": hex_encode(&[0xaa; 16]),
+                    "proof": proof,
+                })
+            };
+            sim.send_to(pc, &reply.to_string());
+            seen += 1;
+        }
+        seen
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
     assert_eq!(
-        first.join().expect("first pair thread"),
+        service.pair(TEST_PHONE_ID, TEST_CODE),
         Err(PairError::Timeout)
     );
+    let seen = responder.join().expect("phone");
+    assert_eq!(seen, 3, "pair_request is sent three times");
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
+    assert!(pending_session(&service).is_some());
+}
 
-    // The slot is released after the timeout: a fresh attempt gets a fresh nonce.
-    sim.drain();
-    let second = {
-        let service = Arc::clone(&service);
-        thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
+#[test]
+fn pair_timeout_retransmits_three_times_and_rejects_bad_input() {
+    let dir = TempDir::new("pair-timeout");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(350),
+        resend_interval: Duration::from_millis(80),
+        max_sends: 3,
+        ..Timing::default()
     };
-    let request2 = sim.recv_until(Duration::from_secs(2), "pair_request");
-    assert_eq!(request2["phone_nonce"], nonce_hex.as_str());
-    assert_ne!(
-        request2["pc_nonce"], request["pc_nonce"],
-        "second attempt must use a fresh pc_nonce"
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let responder = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+        );
+        let mut requests = 0u32;
+        let deadline = Instant::now() + Duration::from_millis(750);
+        while Instant::now() < deadline {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if let Some((value, _from)) = sim.try_recv(remaining.min(Duration::from_millis(100))) {
+                if value.get("type").and_then(Value::as_str) == Some("pair_request") {
+                    assert_eq!(value["id"], TEST_PC_ID);
+                    assert_eq!(value["phone_nonce"], phone_nonce_hex.as_str());
+                    requests += 1;
+                }
+            }
+        }
+        requests
+    });
+    // Invalid codes are rejected before any session or device lookup.
+    for bad in ["", "12345", "1234567", "12345a", " 12345", "١٢٣٤٥٦"] {
+        assert_eq!(
+            service.pair(TEST_PHONE_ID, bad),
+            Err(PairError::Invalid),
+            "code {bad:?}"
+        );
+    }
+    // No session yet -> Expired; unknown device with begin -> NoDevice.
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::Expired)
     );
     assert_eq!(
-        second.join().expect("second pair thread"),
+        service.pair("unknown-device", TEST_CODE),
+        Err(PairError::Expired)
+    );
+    assert_eq!(
+        service.begin_pairing("unknown-device"),
+        Err(PairError::NoDevice)
+    );
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    let started = Instant::now();
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
         Err(PairError::Timeout)
+    );
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed >= Duration::from_millis(300) && elapsed < Duration::from_millis(1500),
+        "pair waited {elapsed:?}"
+    );
+    let requests = responder.join().expect("phone");
+    assert_eq!(requests, 3, "initial pair_request plus two retransmissions");
+    assert!(
+        pending_session(&service).is_some(),
+        "a timeout keeps the still-valid session"
+    );
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
+}
+
+#[test]
+fn begin_pairing_timeout_retransmits_three_times() {
+    let dir = TempDir::new("begin-timeout");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(350),
+        resend_interval: Duration::from_millis(80),
+        max_sends: 3,
+        ..Timing::default()
+    };
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone = thread::spawn(move || {
+        let mut begins: Vec<Value> = Vec::new();
+        let deadline = Instant::now() + Duration::from_millis(750);
+        while Instant::now() < deadline {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if let Some((value, _from)) = sim.try_recv(remaining.min(Duration::from_millis(100))) {
+                if value.get("type").and_then(Value::as_str) == Some("pair_begin") {
+                    begins.push(value);
+                }
+            }
+        }
+        begins
+    });
+    let started = Instant::now();
+    assert_eq!(
+        service.begin_pairing(TEST_PHONE_ID),
+        Err(PairError::Timeout)
+    );
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed >= Duration::from_millis(300) && elapsed < Duration::from_millis(1500),
+        "begin_pairing waited {elapsed:?}"
+    );
+    let begins = phone.join().expect("phone");
+    assert_eq!(
+        begins.len(),
+        3,
+        "initial pair_begin plus two retransmissions"
+    );
+    for begin in &begins {
+        assert_eq!(begin["dx"], "lan1");
+        assert_eq!(begin["type"], "pair_begin");
+        assert_eq!(begin["id"], TEST_PC_ID);
+        assert_eq!(begin["name"], "DeskPC");
+        assert_eq!(begin["ver"], "3.4.0");
+        assert!(begin.get("nonce").is_none());
+        assert!(begin.get("port").is_none());
+        assert!(begin.get("host_port").is_none());
+        assert!(begin.get("touch_port").is_none());
+    }
+    assert!(
+        pending_session(&service).is_none(),
+        "a timed-out begin stores no session"
+    );
+    let devices = service.devices();
+    assert_eq!(devices.len(), 1);
+    assert!(!devices[0].paired && devices[0].online && !devices[0].trusted);
+}
+
+#[test]
+fn begin_pairing_ignores_wrong_id_or_bad_nonce_and_maps_fail() {
+    let dir = TempDir::new("begin-reject");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(260),
+        resend_interval: Duration::from_millis(70),
+        max_sends: 3,
+        ..Timing::default()
+    };
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let cases: Vec<(&'static str, Option<String>, Result<(), PairError>)> = vec![
+        (
+            "wrong-id",
+            Some(pair_begin_ok_json(
+                "ffffffffffffffffffffffffffffffff",
+                &"ab".repeat(16),
+                Some(60),
+            )),
+            Err(PairError::Timeout),
+        ),
+        (
+            "nonce-not-hex",
+            Some(pair_begin_ok_json(TEST_PC_ID, &"zz".repeat(16), Some(60))),
+            Err(PairError::Timeout),
+        ),
+        (
+            "nonce-short",
+            Some(pair_begin_ok_json(TEST_PC_ID, "abcd", Some(60))),
+            Err(PairError::Timeout),
+        ),
+        (
+            "fail-busy",
+            Some(pair_begin_fail_json(TEST_PC_ID, "busy")),
+            Err(PairError::Busy),
+        ),
+        (
+            "fail-locked",
+            Some(pair_begin_fail_json(TEST_PC_ID, "locked")),
+            Err(PairError::Locked),
+        ),
+        (
+            "fail-expired",
+            Some(pair_begin_fail_json(TEST_PC_ID, "expired")),
+            Err(PairError::Expired),
+        ),
+        (
+            "fail-unknown-reason",
+            Some(pair_begin_fail_json(TEST_PC_ID, "nope")),
+            Err(PairError::Invalid),
+        ),
+        (
+            "fail-wrong-id",
+            Some(pair_begin_fail_json(
+                "00000000000000000000000000000000",
+                "busy",
+            )),
+            Err(PairError::Timeout),
+        ),
+        ("silence", None, Err(PairError::Timeout)),
+    ];
+    for (tag, reply, expected) in cases {
+        let sim = PhoneSim::new();
+        sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+        sim.recv_until(Duration::from_secs(2), "ack");
+        let phone = thread::spawn(move || {
+            let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+            if let Some(reply) = reply {
+                sim.send_to(pc, &reply);
+            }
+            // Keep the socket (and its port) alive while the PC is waiting.
+            thread::sleep(Duration::from_millis(420));
+        });
+        let result = service.begin_pairing(TEST_PHONE_ID);
+        assert_eq!(result, expected, "case {tag}");
+        assert!(
+            pending_session(&service).is_none(),
+            "case {tag}: no session stored"
+        );
+        phone.join().expect("phone thread");
+        assert_eq!(service.token_for(TEST_PHONE_ID), None, "case {tag}");
+    }
+}
+
+#[test]
+fn begin_pairing_busy_for_other_device_and_allowed_for_same_device() {
+    let dir = TempDir::new("begin-busy");
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim_a = PhoneSim::new();
+    let sim_b = PhoneSim::new();
+    sim_a.send_to(pc, &announce_json(TEST_PHONE_ID, "Phone A"));
+    sim_a.recv_until(Duration::from_secs(2), "ack");
+    sim_b.send_to(pc, &announce_json(OTHER_PHONE_ID, "Phone B"));
+    sim_b.recv_until(Duration::from_secs(2), "ack");
+
+    let nonce_a: [u8; 16] = random_array();
+    let nonce_a2: [u8; 16] = random_array();
+    let nonce_b: [u8; 16] = random_array();
+    let phone_a = thread::spawn(move || {
+        let mut served = 0u32;
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while served < 2 && Instant::now() < deadline {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if let Some((value, _from)) = sim_a.try_recv(remaining.min(Duration::from_millis(200)))
+            {
+                if value.get("type").and_then(Value::as_str) == Some("pair_begin") {
+                    let nonce = if served == 0 { nonce_a } else { nonce_a2 };
+                    sim_a.send_to(
+                        pc,
+                        &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&nonce), Some(60)),
+                    );
+                    served += 1;
+                }
+            }
+        }
+        served
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    let (id, nonce, _) = pending_session(&service).expect("session A");
+    assert_eq!(id, TEST_PHONE_ID);
+    assert_eq!(nonce, nonce_a);
+
+    // Another device is rejected as Busy and receives no datagram.
+    assert_eq!(service.begin_pairing(OTHER_PHONE_ID), Err(PairError::Busy));
+    assert!(sim_b.try_recv(Duration::from_millis(150)).is_none());
+    let (id, nonce, _) = pending_session(&service).expect("session A kept");
+    assert_eq!((id.as_str(), nonce), (TEST_PHONE_ID, nonce_a));
+
+    // The same device may begin again; on success the session is replaced.
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    let (id, nonce, _) = pending_session(&service).expect("session A replaced");
+    assert_eq!(id, TEST_PHONE_ID);
+    assert_eq!(nonce, nonce_a2);
+    assert_eq!(phone_a.join().expect("phone A"), 2);
+
+    // Once the session expired, another device may begin.
+    expire_pending_session(&service);
+    let phone_b = thread::spawn(move || {
+        let begin = sim_b.recv_until(Duration::from_secs(3), "pair_begin");
+        assert_eq!(begin["id"], TEST_PC_ID);
+        sim_b.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&nonce_b), Some(60)),
+        );
+    });
+    assert_eq!(service.begin_pairing(OTHER_PHONE_ID), Ok(()));
+    let (id, nonce, _) = pending_session(&service).expect("session B");
+    assert_eq!(id, OTHER_PHONE_ID);
+    assert_eq!(nonce, nonce_b);
+    phone_b.join().expect("phone B");
+}
+
+#[test]
+fn pair_requires_valid_session_expired_or_no_device() {
+    // (a) No session -> Expired.
+    let dir = TempDir::new("pair-session");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::Expired)
+    );
+    assert_eq!(
+        service.pair(OTHER_PHONE_ID, TEST_CODE),
+        Err(PairError::Expired)
+    );
+    // cancel_pairing without a session is a no-op.
+    service.cancel_pairing(TEST_PHONE_ID);
+    assert!(pending_session(&service).is_none());
+
+    // (b) Session expires -> Expired and the stale session is cleared.
+    let phone_nonce: [u8; 16] = random_array();
+    let nonce_hex = hex_encode(&phone_nonce);
+    let phone = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(pc, &pair_begin_ok_json(TEST_PC_ID, &nonce_hex, Some(60)));
+        thread::sleep(Duration::from_millis(250));
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    expire_pending_session(&service);
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::Expired)
+    );
+    assert!(
+        pending_session(&service).is_none(),
+        "expired session is cleared"
+    );
+    phone.join().expect("phone");
+    drop(service);
+
+    // (c) Session valid but device no longer live -> NoDevice.
+    let port = free_port();
+    let timing = Timing {
+        ttl: Duration::from_millis(120),
+        pair_timeout: Duration::from_millis(300),
+        resend_interval: Duration::from_millis(70),
+        max_sends: 3,
+    };
+    let service = Arc::new(
+        LanService::start_inner(test_config(port), PairingStore::open(&path), timing)
+            .expect("start short ttl"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&phone_nonce), Some(60)),
+        );
+        thread::sleep(Duration::from_millis(300));
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    assert!(pending_session(&service).is_some());
+    thread::sleep(Duration::from_millis(220));
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::NoDevice)
+    );
+    assert!(
+        pending_session(&service).is_some(),
+        "NoDevice does not consume the session"
+    );
+    phone.join().expect("phone");
+
+    // (d) Stopped service: begin -> NoDevice, bad code -> Invalid, pair -> Io.
+    service.stop();
+    assert_eq!(
+        service.begin_pairing(TEST_PHONE_ID),
+        Err(PairError::NoDevice)
+    );
+    assert_eq!(service.pair(TEST_PHONE_ID, "12"), Err(PairError::Invalid));
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::Io("lan service is stopped".to_string()))
+    );
+    assert!(
+        pending_session(&service).is_none(),
+        "stop drops the pending session"
     );
 }
 
 #[test]
-fn stop_wakes_blocked_pair_and_port_is_released_on_drop() {
-    let dir = TempDir::new("stop-wake");
+fn concurrent_pair_and_begin_return_busy() {
+    let dir = TempDir::new("pair-busy");
     let port = free_port();
     let service = Arc::new(
         LanService::start(
@@ -1457,18 +1993,133 @@ fn stop_wakes_blocked_pair_and_port_is_released_on_drop() {
     );
     let pc = phone_addr(port);
     let sim = PhoneSim::new();
-    let nonce_hex = hex_encode(&random_array::<16>());
-    sim.send_to(
-        pc,
-        &announce_json(TEST_PHONE_ID, "Pixel 9", true, &nonce_hex),
-    );
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
     sim.recv_until(Duration::from_secs(2), "ack");
-
+    let phone_nonce: [u8; 16] = random_array();
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let responder = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+        );
+        let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+        let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+        let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+            .expect("pc_nonce hex")
+            .try_into()
+            .expect("16-byte pc_nonce");
+        let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+        let proof = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
+        let keystream = token_keystream(&key, &pc_nonce, &phone_nonce);
+        let sealed: [u8; 32] = hex_decode(request["sealed"].as_str().expect("sealed"))
+            .expect("sealed hex")
+            .try_into()
+            .expect("32-byte sealed token");
+        let token = unseal_token(&sealed, &keystream);
+        let _ = tx.send(());
+        // Keep the first pair() call waiting long enough for the Busy probes.
+        thread::sleep(Duration::from_millis(300));
+        let reply = serde_json::json!({
+            "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Pixel 9",
+            "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "proof": proof,
+        })
+        .to_string();
+        sim.send_to(pc, &reply);
+        token
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
     let pair_thread = {
         let service = Arc::clone(&service);
         thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
     };
-    let _request = sim.recv_until(Duration::from_secs(2), "pair_request");
+    rx.recv_timeout(Duration::from_secs(2))
+        .expect("phone saw pair_request");
+    assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Err(PairError::Busy));
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Err(PairError::Busy));
+    assert_eq!(pair_thread.join().expect("pair thread"), Ok(()));
+    let token = responder.join().expect("phone");
+    assert_eq!(service.token_for(TEST_PHONE_ID), Some(token.to_vec()));
+    assert!(pending_session(&service).is_none());
+    assert!(service.devices()[0].paired);
+}
+
+#[test]
+fn stop_wakes_blocked_begin_and_pair_and_port_is_released_on_drop() {
+    // (a) begin_pairing blocked waiting for pair_begin_ok.
+    let dir = TempDir::new("stop-begin");
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let begin_thread = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.begin_pairing(TEST_PHONE_ID))
+    };
+    let _begin = sim.recv_until(Duration::from_secs(2), "pair_begin");
+    let stopped_at = Instant::now();
+    service.stop();
+    assert_eq!(
+        begin_thread.join().expect("begin thread"),
+        Err(PairError::Io("lan service is stopped".to_string())),
+        "stop() must wake a blocked begin_pairing immediately"
+    );
+    assert!(
+        stopped_at.elapsed() < Duration::from_secs(1),
+        "stop took {:?}",
+        stopped_at.elapsed()
+    );
+    assert!(!service.is_running());
+    assert!(pending_session(&service).is_none());
+    drop(service);
+    // The UDP socket is closed with the service, so the port is free again.
+    let rebound = UdpSocket::bind(SocketAddr::from(([0, 0, 0, 0], port)));
+    assert!(rebound.is_ok(), "rebind failed: {:?}", rebound.err());
+    drop(rebound);
+
+    // (b) pair() blocked waiting for pair_ok.
+    let dir = TempDir::new("stop-pair");
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let phone = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&phone_nonce), Some(60)),
+        );
+        let _request = sim.recv_until(Duration::from_secs(3), "pair_request");
+        let _ = tx.send(());
+        // Never answer; keep the socket open until the test ends.
+        thread::sleep(Duration::from_millis(350));
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    let pair_thread = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
+    };
+    rx.recv_timeout(Duration::from_secs(2))
+        .expect("phone saw pair_request");
     let stopped_at = Instant::now();
     service.stop();
     assert_eq!(
@@ -1481,11 +2132,189 @@ fn stop_wakes_blocked_pair_and_port_is_released_on_drop() {
         "stop took {:?}",
         stopped_at.elapsed()
     );
-    assert!(!service.is_running());
+    assert!(pending_session(&service).is_none());
+    phone.join().expect("phone");
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
     drop(service);
-    // The UDP socket is closed with the service, so the port is free again.
-    let rebound = UdpSocket::bind(SocketAddr::from(([0, 0, 0, 0], port)));
-    assert!(rebound.is_ok(), "rebind failed: {:?}", rebound.err());
+}
+
+#[test]
+fn cancel_pairing_and_forget_clear_session() {
+    let dir = TempDir::new("cancel");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
+    );
+    let pc = phone_addr(port);
+
+    // (a) Cancel before pair(): pair returns Expired and nothing is sent.
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let phone = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&phone_nonce), Some(60)),
+        );
+        thread::sleep(Duration::from_millis(250));
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    assert!(pending_session(&service).is_some());
+    service.cancel_pairing(OTHER_PHONE_ID); // different device: no effect
+    assert!(pending_session(&service).is_some());
+    service.cancel_pairing(TEST_PHONE_ID);
+    assert!(pending_session(&service).is_none());
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::Expired)
+    );
+    phone.join().expect("phone");
+
+    // (b) Cancel while pair() is waiting: the late valid pair_ok must not save.
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let phone = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+        );
+        let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+        let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+        let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+            .expect("pc_nonce hex")
+            .try_into()
+            .expect("16-byte pc_nonce");
+        let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+        let proof = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
+        let _ = tx.send(());
+        thread::sleep(Duration::from_millis(200));
+        let reply = serde_json::json!({
+            "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Pixel 9",
+            "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "proof": proof,
+        })
+        .to_string();
+        sim.send_to(pc, &reply);
+        thread::sleep(Duration::from_millis(100));
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    let pair_thread = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
+    };
+    rx.recv_timeout(Duration::from_secs(2))
+        .expect("phone saw pair_request");
+    service.cancel_pairing(TEST_PHONE_ID);
+    assert!(
+        pending_session(&service).is_none(),
+        "cancel clears the session immediately"
+    );
+    assert_eq!(
+        pair_thread.join().expect("pair thread"),
+        Err(PairError::Expired)
+    );
+    phone.join().expect("phone");
+    assert_eq!(
+        service.token_for(TEST_PHONE_ID),
+        None,
+        "a cancelled session must not save a record"
+    );
+    assert!(PairingStore::open(&path).devices().is_empty());
+    let devices = service.devices();
+    assert_eq!(devices.len(), 1);
+    assert!(!devices[0].paired && devices[0].online && !devices[0].trusted);
+
+    // (c) forget() clears the pending session even for an unpaired device.
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let phone = thread::spawn(move || {
+        let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+        sim.send_to(
+            pc,
+            &pair_begin_ok_json(TEST_PC_ID, &hex_encode(&phone_nonce), Some(60)),
+        );
+        thread::sleep(Duration::from_millis(250));
+    });
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    assert!(pending_session(&service).is_some());
+    service.forget(TEST_PHONE_ID);
+    assert!(
+        pending_session(&service).is_none(),
+        "forget clears the pending session"
+    );
+    assert_eq!(
+        service.pair(TEST_PHONE_ID, TEST_CODE),
+        Err(PairError::Expired)
+    );
+    phone.join().expect("phone");
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
+}
+
+#[test]
+fn set_trusted_updates_store_devices_and_disk() {
+    let dir = TempDir::new("set-trusted");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let port = free_port();
+    let service = Arc::new(
+        LanService::start(test_config(port), PairingStore::open(&path)).expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+    let phone_nonce: [u8; 16] = random_array();
+    let responder = spawn_pair_responder(sim, pc, phone_nonce, "Pixel 9");
+    assert_eq!(service.begin_pairing(TEST_PHONE_ID), Ok(()));
+    assert_eq!(service.pair(TEST_PHONE_ID, TEST_CODE), Ok(()));
+    let outcome = responder.join().expect("phone");
+
+    // Fresh pairing: untrusted in memory, on disk and in the listing.
+    assert!(!service.devices()[0].trusted);
+    assert!(
+        !PairingStore::open(&path)
+            .get(TEST_PHONE_ID)
+            .expect("record")
+            .trusted
+    );
+    assert_eq!(service.devices()[0].to_json()["trusted"], false);
+
+    // User confirms trust: store, listing and disk agree.
+    assert!(service.set_trusted(TEST_PHONE_ID, true));
+    let device = &service.devices()[0];
+    assert!(device.paired && device.online && device.trusted);
+    assert_eq!(device.to_json()["trusted"], true);
+    let on_disk = PairingStore::open(&path)
+        .get(TEST_PHONE_ID)
+        .expect("record");
+    assert!(on_disk.trusted);
+    assert_eq!(on_disk.token, outcome.token.to_vec(), "token is untouched");
+    assert_eq!(
+        service.token_for(TEST_PHONE_ID),
+        Some(outcome.token.to_vec())
+    );
+
+    // Revoke trust.
+    assert!(service.set_trusted(TEST_PHONE_ID, false));
+    assert!(!service.devices()[0].trusted);
+    assert!(
+        !PairingStore::open(&path)
+            .get(TEST_PHONE_ID)
+            .expect("record")
+            .trusted
+    );
+
+    // Unknown device: not found, nothing created.
+    assert!(!service.set_trusted("missing-device", true));
+    assert_eq!(PairingStore::open(&path).devices().len(), 1);
 }
 
 #[test]
@@ -1588,6 +2417,7 @@ fn forget_deletes_record_and_notifies_online_phone() {
                 touch_port: 27184,
                 token: token.clone(),
                 paired_at: 5,
+                trusted: true,
             })
             .expect("seed online paired device");
         store
@@ -1600,10 +2430,11 @@ fn forget_deletes_record_and_notifies_online_phone() {
                 touch_port: 27184,
                 token: offline_token.clone(),
                 paired_at: 5,
+                trusted: false,
             })
             .expect("seed offline paired device");
     }
-    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9", false, ""));
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
     sim.recv_until(Duration::from_secs(2), "ack");
     assert_eq!(service.token_for(TEST_PHONE_ID), Some(token.clone()));
 
@@ -1643,7 +2474,7 @@ fn forget_deletes_record_and_notifies_online_phone() {
         .iter()
         .find(|device| device.id == TEST_PHONE_ID)
         .expect("still nearby");
-    assert!(!device.paired && device.online && !device.pairing);
+    assert!(!device.paired && device.online && !device.trusted);
 
     // An offline paired device is only removed locally.
     service.forget("offline-phone");
@@ -1686,10 +2517,11 @@ fn forget_proof_uses_a_fresh_nonce_each_time() {
                 touch_port: 27184,
                 token: token.clone(),
                 paired_at: 1,
+                trusted: true,
             })
             .expect("seed paired device");
         // A plain announce makes the seeded endpoint the live one.
-        sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9", false, ""));
+        sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
         sim.recv_until(Duration::from_secs(2), "ack");
         service.forget(TEST_PHONE_ID);
         let request = sim.recv_until(Duration::from_secs(2), "forget_request");

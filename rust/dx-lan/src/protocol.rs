@@ -2,8 +2,12 @@
 //!
 //! Every formula here follows the LAN protocol contract (`§3`–`§4`). All keys
 //! and nonces are handled as raw bytes; only the wire format uses lowercase
-//! hex. Nothing in this module logs its inputs, because pairing codes and
-//! tokens pass through it.
+//! hex. Pairing is initiated by the PC: `pair_begin` asks the phone to start,
+//! the phone answers `pair_begin_ok` (carrying its nonce and a ttl) or
+//! `pair_begin_fail`, and the `pair_request` / `pair_ok` / `pair_fail`
+//! exchange follows. `announce` only advertises the phone and never carries
+//! pairing state. Nothing in this module logs its inputs, because pairing
+//! codes and tokens pass through it.
 
 use dx_core::crypto::{hex_decode, hex_encode, hmac_sha256};
 use dx_core::serde_json::{self, Map, Value};
@@ -164,19 +168,34 @@ pub(crate) fn parse_nonce_hex(text: &str) -> Option<[u8; NONCE_LEN]> {
 }
 
 /// Decoded `announce` from a phone.
+///
+/// Pairing state is not part of `announce`: any legacy `pair` / `nonce`
+/// fields are ignored by the parser.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Announce {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) version: String,
-    pub(crate) pair: bool,
-    pub(crate) nonce: String,
 }
 
 /// A datagram that passed framing and `dx`/`type` validation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LanMessage {
     Announce(Announce),
+    /// `pair_begin_ok`: the phone accepted the PC's `pair_begin`.
+    ///
+    /// `ttl` is the phone's requested pairing-session lifetime in seconds;
+    /// `None` when the field is absent or not an unsigned integer.
+    PairBeginOk {
+        id: String,
+        nonce: String,
+        ttl: Option<u64>,
+    },
+    /// `pair_begin_fail`: the phone refused to start pairing.
+    PairBeginFail {
+        id: String,
+        reason: String,
+    },
     PairOk {
         id: String,
         name: String,
@@ -238,16 +257,17 @@ pub(crate) fn parse_datagram(data: &[u8]) -> Option<LanMessage> {
             let id = text_field(object, "id", 128)?;
             let name = optional_text(object, "name", 512).unwrap_or_default();
             let version = optional_text(object, "ver", 64).unwrap_or_default();
-            let pair = object.get("pair").and_then(Value::as_bool).unwrap_or(false);
-            let nonce = optional_text(object, "nonce", 64).unwrap_or_default();
-            Some(LanMessage::Announce(Announce {
-                id,
-                name,
-                version,
-                pair,
-                nonce,
-            }))
+            Some(LanMessage::Announce(Announce { id, name, version }))
         }
+        "pair_begin_ok" => Some(LanMessage::PairBeginOk {
+            id: text_field(object, "id", 128)?,
+            nonce: text_field(object, "nonce", 64)?,
+            ttl: object.get("ttl").and_then(Value::as_u64),
+        }),
+        "pair_begin_fail" => Some(LanMessage::PairBeginFail {
+            id: text_field(object, "id", 128)?,
+            reason: optional_text(object, "reason", 64).unwrap_or_default(),
+        }),
         "pair_ok" => Some(LanMessage::PairOk {
             id: text_field(object, "id", 128)?,
             name: optional_text(object, "name", 512).unwrap_or_default(),
@@ -284,6 +304,22 @@ pub(crate) fn build_ack(
         "port": lan_port,
         "host_port": host_port,
         "touch_port": touch_port,
+    });
+    value.to_string()
+}
+
+/// Build a `pair_begin` datagram (PC → phone, unicast to the announce source).
+///
+/// The message only identifies the PC: `dx`, `type`, `id`, `name` and `ver`.
+/// It carries no nonce and no code; the phone answers with `pair_begin_ok`
+/// (its nonce and a ttl) or `pair_begin_fail`.
+pub(crate) fn build_pair_begin(pc_id: &str, pc_name: &str, version: &str) -> String {
+    let value = serde_json::json!({
+        "dx": PROTOCOL_TAG,
+        "type": "pair_begin",
+        "id": pc_id,
+        "name": pc_name,
+        "ver": version,
     });
     value.to_string()
 }

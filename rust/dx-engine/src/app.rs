@@ -470,6 +470,11 @@ struct Inner {
     ann_auto_show: bool,
     /// Last `adb devices` rows that are ready to use (USB device list).
     usb_devices: Vec<Value>,
+    /// Cancellation flag while a wireless start is waiting for the phone to
+    /// present its pairing token (set by "stop" / shutdown).
+    wireless_wait: Option<Arc<AtomicBool>>,
+    /// Display name of the paired phone in the current wireless wait/session.
+    wireless_name: Option<String>,
 }
 
 struct Shared {
@@ -536,6 +541,8 @@ impl Shared {
                 ann_offered: String::new(),
                 ann_auto_show: false,
                 usb_devices: Vec::new(),
+                wireless_wait: None,
+                wireless_name: None,
             }),
             cond: Condvar::new(),
             logger: None,
@@ -2409,6 +2416,18 @@ impl GuiBackend {
     }
 
     fn act_stop(&mut self) -> ActReply {
+        if let Some(cancel) = lock_inner(&self.shared).wireless_wait.clone() {
+            cancel.store(true, Ordering::SeqCst);
+            self.log(
+                "info",
+                pick(
+                    self.lang,
+                    "已取消等待手机连接。",
+                    "Stopped waiting for the phone.",
+                ),
+            );
+            return ActReply::Bool(true);
+        }
         let (busy, has_session, streaming) = {
             let mut g = lock_inner(&self.shared);
             g.auto_cancel = true;
@@ -3285,6 +3304,9 @@ fn begin_start(
     auto: bool,
     wifi: Option<WifiTarget>,
 ) -> bool {
+    if let Some(target) = wifi {
+        return begin_wireless_wait(shared, ctx, settings, auto, target);
+    }
     {
         let mut g = lock_inner(shared);
         if g.closing || g.busy || g.streaming || g.session.is_some() {
@@ -3297,24 +3319,203 @@ fn begin_start(
         g.note.clear();
         g.fatal = None;
     }
-    thread::spawn(move || start_worker(ctx, settings, auto, wifi));
+    thread::spawn(move || start_worker(ctx, settings, auto));
     true
 }
 
-fn start_worker(ctx: Ctx, settings: Settings, auto: bool, wifi: Option<WifiTarget>) {
-    let built = if settings.link == "wifi" {
-        match wifi {
-            Some(target) => build_wireless_session(&ctx, &settings, &target),
-            None => Err(pick(
-                ctx.lang,
-                "还没有配对的无线设备。请先在设备列表里配对一台手机。",
-                "No paired wireless device. Pair a phone from the device list first.",
-            )
-            .to_string()),
+/// Starts a wireless session by first waiting for the phone to present the
+/// pairing token on the video port. Only a successful handshake creates the
+/// virtual display and the encoder, so a phone that merely reaches the port
+/// (or a port scanner) never counts as connected and never lights up a display.
+fn begin_wireless_wait(
+    shared: &Arc<Shared>,
+    ctx: Ctx,
+    settings: Settings,
+    auto: bool,
+    target: WifiTarget,
+) -> bool {
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut g = lock_inner(shared);
+        if g.closing || g.busy || g.streaming || g.session.is_some() || g.wireless_wait.is_some() {
+            return false;
         }
-    } else {
-        build_session(&ctx, &settings)
+        g.busy = true;
+        g.auto_cancel = false;
+        g.gpu_logged = false;
+        g.stat = "waiting";
+        g.note.clear();
+        g.fatal = None;
+        g.wireless_name = Some(target.name.clone());
+        g.wireless_wait = Some(Arc::clone(&cancel));
+    }
+    thread::spawn(move || wireless_wait_worker(ctx, settings, auto, target, cancel));
+    true
+}
+
+/// Back to a clean "not streaming" state after a wireless wait was cancelled
+/// (the user pressed Stop, or the window is closing).
+fn finish_wireless_wait(ctx: &Ctx, stat: &'static str) {
+    let mut g = lock_inner(&ctx.shared);
+    g.wireless_wait = None;
+    g.wireless_name = None;
+    g.busy = false;
+    g.streaming = false;
+    g.stream_size = None;
+    g.stat = stat;
+}
+
+/// Checks the phone's opening lines (`DXH1 <hz>\n` + `DXA1 <hex token>\n`).
+/// The token comparison is constant time; anything malformed is rejected.
+fn wireless_handshake_ok(sock: &mut std::net::TcpStream, token: &[u8]) -> bool {
+    use std::io::Read;
+    let mut buf: Vec<u8> = Vec::with_capacity(160);
+    let mut chunk = [0u8; 64];
+    loop {
+        if buf.len() > 256 {
+            return false;
+        }
+        match sock.read(&mut chunk) {
+            Ok(0) | Err(_) => return false,
+            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+        }
+        if buf.iter().filter(|b| **b == b'\n').count() >= 2 {
+            break;
+        }
+    }
+    let text = String::from_utf8_lossy(&buf);
+    let mut lines = text.lines();
+    let Some(first) = lines.next() else {
+        return false;
     };
+    if !first.starts_with("DXH1 ") {
+        return false;
+    }
+    let Some(second) = lines.next() else {
+        return false;
+    };
+    let second = second.trim_end_matches('\r');
+    let Some(hex) = second.strip_prefix("DXA1 ") else {
+        return false;
+    };
+    let Some(got) = dx_core::crypto::hex_decode(hex.trim()) else {
+        return false;
+    };
+    dx_core::crypto::constant_time_eq(&got, token)
+}
+
+fn wireless_wait_worker(
+    ctx: Ctx,
+    settings: Settings,
+    auto: bool,
+    target: WifiTarget,
+    cancel: Arc<AtomicBool>,
+) {
+    let name = if target.name.is_empty() {
+        target.device_id.clone()
+    } else {
+        target.name.clone()
+    };
+    ctx.log(
+        "info",
+        &format!(
+            "无线投屏：等待 {name} 连接（视频 TCP {} / 触控 TCP {}）…",
+            settings.host_port, settings.touch_port
+        ),
+    );
+    let listener = match std::net::TcpListener::bind(("0.0.0.0", settings.host_port)) {
+        Ok(listener) => listener,
+        Err(err) => {
+            let msg = if ctx.lang == "en" {
+                format!(
+                    "could not listen on video port {}: {err}",
+                    settings.host_port
+                )
+            } else {
+                format!("视频端口 {} 监听失败：{err}", settings.host_port)
+            };
+            complete_start(ctx, settings, auto, Err(msg));
+            return;
+        }
+    };
+    let _ = listener.set_nonblocking(true);
+    let mut handshake_ok = false;
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            break;
+        }
+        if lock_inner(&ctx.shared).closing {
+            break;
+        }
+        match listener.accept() {
+            Ok((mut sock, addr)) => {
+                let _ = sock.set_nonblocking(false);
+                let _ = sock.set_read_timeout(Some(Duration::from_millis(1500)));
+                let _ = sock.set_write_timeout(Some(Duration::from_millis(500)));
+                if wireless_handshake_ok(&mut sock, &target.token) {
+                    handshake_ok = true;
+                    // Closing this connection is what tells the phone to try
+                    // again: the real session listener opens the same port a
+                    // moment later (Windows allows rebinding past TIME_WAIT)
+                    // and accepts the retry with the same token.
+                    drop(sock);
+                    break;
+                }
+                drop(sock);
+                ctx.log(
+                    "info",
+                    &format!("无线投屏：拒绝了一个未通过配对的连接（{}）", addr.ip()),
+                );
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(40));
+            }
+            Err(err) => {
+                let msg = if ctx.lang == "en" {
+                    format!("error while waiting for the phone: {err}")
+                } else {
+                    format!("等待手机连接时出错：{err}")
+                };
+                complete_start(ctx, settings, auto, Err(msg));
+                return;
+            }
+        }
+    }
+    drop(listener);
+    if !handshake_ok || cancel.load(Ordering::SeqCst) || lock_inner(&ctx.shared).closing {
+        finish_wireless_wait(&ctx, "stopped");
+        return;
+    }
+    ctx.log(
+        "info",
+        pick(
+            ctx.lang,
+            "手机握手通过，正在准备无线投屏…",
+            "Phone authenticated; preparing the wireless session...",
+        ),
+    );
+    let built = build_wireless_session(&ctx, &settings, &target);
+    if cancel.load(Ordering::SeqCst) || lock_inner(&ctx.shared).closing {
+        if let Ok((handle, _, _, _, _)) = built {
+            let _ = handle.stop(STOP_TIMEOUT);
+        }
+        finish_wireless_wait(&ctx, "stopped");
+        return;
+    }
+    complete_start(ctx, settings, auto, built);
+}
+
+fn start_worker(ctx: Ctx, settings: Settings, auto: bool) {
+    let built = build_session(&ctx, &settings);
+    complete_start(ctx, settings, auto, built);
+}
+
+fn complete_start(
+    ctx: Ctx,
+    settings: Settings,
+    auto: bool,
+    built: Result<(Arc<SessionHandle>, String, String, u32, u32), String>,
+) {
     match built {
         Ok((handle, target, serial, stream_w, stream_h)) => {
             let capture_label = handle.snapshot().ok().and_then(|s| {
@@ -3329,6 +3530,7 @@ fn start_worker(ctx: Ctx, settings: Settings, auto: bool, wifi: Option<WifiTarge
                 let mut g = lock_inner(&ctx.shared);
                 if g.closing {
                     g.busy = false;
+                    g.wireless_wait = None;
                     true
                 } else {
                     g.session = Some(handle);
@@ -3337,6 +3539,7 @@ fn start_worker(ctx: Ctx, settings: Settings, auto: bool, wifi: Option<WifiTarge
                     g.streaming = true;
                     g.did_stream = true;
                     g.stat = "streaming";
+                    g.wireless_wait = None;
                     g.display = target.clone();
                     g.display_target = Some(target.clone());
                     g.stream_size = Some((stream_w, stream_h));
@@ -3391,6 +3594,8 @@ fn start_worker(ctx: Ctx, settings: Settings, auto: bool, wifi: Option<WifiTarge
                 g.streaming = false;
                 g.stream_size = None;
                 g.stat = "ready";
+                g.wireless_wait = None;
+                g.wireless_name = None;
             }
             ctx.log("err", &format!("开始失败: {msg}"));
             let _ = notify(
@@ -3428,6 +3633,62 @@ fn spawn_session_monitor(ctx: Ctx, handle: Arc<SessionHandle>) {
             };
             let state = snap.state;
             if state != prev {
+                // Wireless: the phone dropping its connection is the end of
+                // the session. Tell the user with a Windows notification, then
+                // stop the session so the phone can show "disconnected" and
+                // the PC is back to a clean ready state.
+                if state == SessionState::Listening
+                    && matches!(
+                        prev,
+                        SessionState::Streaming | SessionState::RecoveringCapture
+                    )
+                {
+                    let (wireless, name) = {
+                        let g = lock_inner(&ctx.shared);
+                        (
+                            g.serial.as_deref().is_some_and(|s| s.starts_with("wifi:")),
+                            g.wireless_name.clone(),
+                        )
+                    };
+                    if wireless {
+                        let phone = name
+                            .filter(|n| !n.trim().is_empty())
+                            .unwrap_or_else(|| pick(ctx.lang, "手机", "Phone").to_string());
+                        let body = if ctx.lang == "en" {
+                            format!("{phone} disconnected from the wireless session.")
+                        } else {
+                            format!("「{phone}」已断开无线投屏。")
+                        };
+                        let _ = notify(
+                            &ctx,
+                            NotifyKind::Fail,
+                            pick(ctx.lang, "手机已断开连接", "Phone disconnected"),
+                            &body,
+                        );
+                        ctx.log(
+                            "info",
+                            &format!("无线投屏：{phone} 已断开连接，正在停止投屏…"),
+                        );
+                        let mut g = lock_inner(&ctx.shared);
+                        let current = g
+                            .session
+                            .as_ref()
+                            .map(|s| Arc::ptr_eq(s, &handle))
+                            .unwrap_or(false);
+                        if !g.closing && current && !g.busy {
+                            g.busy = true;
+                            g.stat = "stopping";
+                            drop(g);
+                            stop_blocking(&ctx);
+                            let mut g = lock_inner(&ctx.shared);
+                            g.streaming = false;
+                            g.busy = false;
+                            g.stat = "stopped";
+                            g.wireless_name = None;
+                        }
+                        return;
+                    }
+                }
                 let reason = snap
                     .events
                     .iter()
@@ -4698,6 +4959,16 @@ impl GuiBackend {
         ActReply::Value(json!({ "ok": false, "message": message }))
     }
 
+    /// Bare phone id from a wireless act payload (`device_id` or `id`; a
+    /// leading `wifi:` is accepted and stripped).
+    fn wifi_payload_id(payload: &Value) -> Option<&str> {
+        payload
+            .get("device_id")
+            .or_else(|| payload.get("id"))
+            .and_then(Value::as_str)
+            .map(|id| id.strip_prefix("wifi:").unwrap_or(id))
+    }
+
     fn act_select_link(&mut self, payload: &Value) -> bool {
         let link = payload
             .get("value")
@@ -4814,6 +5085,112 @@ impl GuiBackend {
         }
     }
 
+    /// Starts a computer-initiated pairing: asks the phone to show a fresh
+    /// six-digit code in a popup and remembers the pairing session.
+    fn act_wireless_pair_begin(&mut self, payload: &Value) -> ActReply {
+        let Some(device_id) = Self::wifi_payload_id(payload) else {
+            return self.wifi_fail("缺少设备信息。", "The device id is missing.", None);
+        };
+        let service = match self
+            .wireless
+            .ensure(&self.settings, &self.data_dir, self.headless)
+        {
+            Ok(Some(service)) => service,
+            Ok(None) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    None,
+                )
+            }
+            Err(err) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    Some(&err),
+                )
+            }
+        };
+        match service.begin_pairing(device_id) {
+            Ok(()) => ActReply::Value(json!({ "ok": true })),
+            Err(err) => {
+                let (code, message) = pair_error_text(&err, self.lang);
+                ActReply::Value(json!({ "ok": false, "error": code, "message": message }))
+            }
+        }
+    }
+
+    /// Cancels a pending computer-initiated pairing (best effort: succeeds
+    /// even when the service is not running or nothing is pending).
+    fn act_wireless_pair_cancel(&mut self, payload: &Value) -> ActReply {
+        let Some(device_id) = Self::wifi_payload_id(payload) else {
+            return self.wifi_fail("缺少设备信息。", "The device id is missing.", None);
+        };
+        if let Ok(Some(service)) =
+            self.wireless
+                .ensure(&self.settings, &self.data_dir, self.headless)
+        {
+            service.cancel_pairing(device_id);
+        }
+        ActReply::Value(json!({ "ok": true }))
+    }
+
+    /// Marks a paired phone as trusted (`trusted` defaults to `true`) or
+    /// removes that trust again.
+    fn act_wireless_trust(&mut self, payload: &Value) -> ActReply {
+        let Some(device_id) = Self::wifi_payload_id(payload) else {
+            return self.wifi_fail("缺少设备信息。", "The device id is missing.", None);
+        };
+        let trusted = payload
+            .get("trusted")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let service = match self
+            .wireless
+            .ensure(&self.settings, &self.data_dir, self.headless)
+        {
+            Ok(Some(service)) => service,
+            Ok(None) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    None,
+                )
+            }
+            Err(err) => {
+                return self.wifi_fail(
+                    "无线服务未运行。",
+                    "The wireless service is not running.",
+                    Some(&err),
+                )
+            }
+        };
+        if !service.set_trusted(device_id, trusted) {
+            return self.wifi_fail(
+                "无法更新这台手机的信任状态，请刷新列表后重试。",
+                "The trust setting could not be updated. Refresh the list and try again.",
+                None,
+            );
+        }
+        self.log(
+            "info",
+            pick(
+                self.lang,
+                if trusted {
+                    "已信任这台无线设备，以后可以直接连接。"
+                } else {
+                    "已取消对这台无线设备的信任。"
+                },
+                if trusted {
+                    "Trusted this wireless device; it can be connected directly from now on."
+                } else {
+                    "Removed trust from this wireless device."
+                },
+            ),
+        );
+        ActReply::Value(json!({ "ok": true }))
+    }
+
     fn act_wireless_connect(&mut self, payload: &Value) -> ActReply {
         let Some(id) = payload
             .get("device_id")
@@ -4860,8 +5237,8 @@ impl GuiBackend {
         };
         if service.token_for(&id).is_none() {
             return self.wifi_fail(
-                "这台手机还没有配对，请先输入手机显示的 6 位配对码。",
-                "This phone is not paired yet. Enter the 6-digit code shown on the phone first.",
+                "这台手机还没有配对，请先点「配对」向手机发送请求。",
+                "This phone is not paired yet. Click \"Pair\" to send a pairing request to the phone first.",
                 None,
             );
         }
@@ -5046,6 +5423,7 @@ impl HostBackend for GuiBackend {
         let stat_text = match stat {
             "ready" => pick(lang, "就绪", "Ready"),
             "connecting" => pick(lang, "连接手机…", "Connecting..."),
+            "waiting" => pick(lang, "等待手机连接…", "Waiting for the phone..."),
             "streaming" => pick(lang, "投屏中", "Streaming"),
             "stopping" => pick(lang, "正在停止…", "Stopping..."),
             "stopped" => pick(lang, "已停止", "Stopped"),
@@ -5254,6 +5632,9 @@ impl HostBackend for GuiBackend {
             ActName::WirelessConnect => self.act_wireless_connect(payload),
             ActName::WirelessDisconnect => self.act_wireless_disconnect(payload),
             ActName::WirelessForget => self.act_wireless_forget(payload),
+            ActName::WirelessPairBegin => self.act_wireless_pair_begin(payload),
+            ActName::WirelessPairCancel => self.act_wireless_pair_cancel(payload),
+            ActName::WirelessTrust => self.act_wireless_trust(payload),
             ActName::Quit => ActReply::Bool(true),
         }
     }
@@ -5262,7 +5643,7 @@ impl HostBackend for GuiBackend {
         self.stop_probe.store(true, Ordering::Relaxed);
         self.wireless.stop();
         self.auto_started = true;
-        let (handle, serial, did_stream, live, quit_for_update) = {
+        let (handle, serial, did_stream, live, quit_for_update, wait) = {
             let mut g = lock_inner(&self.shared);
             if g.shutdown_done {
                 return;
@@ -5270,6 +5651,7 @@ impl HostBackend for GuiBackend {
             g.shutdown_done = true;
             g.closing = true;
             g.auto_cancel = true;
+            let wait = g.wireless_wait.take();
             let handle = g.session.take();
             let live = g.streaming || g.busy || handle.is_some();
             let serial = g.serial.clone();
@@ -5278,8 +5660,11 @@ impl HostBackend for GuiBackend {
             g.streaming = false;
             g.busy = false;
             g.stat = "stopped";
-            (handle, serial, did_stream, live, quit_for_update)
+            (handle, serial, did_stream, live, quit_for_update, wait)
         };
+        if let Some(cancel) = wait {
+            cancel.store(true, Ordering::SeqCst);
+        }
         match reason {
             ShutdownReason::PowerOff => {
                 self.log("info", "收到系统关机，正在快速收尾…");

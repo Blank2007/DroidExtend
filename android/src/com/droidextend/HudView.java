@@ -81,6 +81,11 @@ public class HudView extends View {
     private boolean panelWanted = true;
     private boolean gearShown = true;
     private boolean everConnected;
+    // One flag per readout, in the order of Prefs.HUD_*: resolution/fps,
+    // bitrate, latency, encoder note.  All on until the user says otherwise.
+    private boolean[] items = {true, true, true, true};
+    // Wireless sessions get their own waiting hint: there is no cable to plug.
+    private boolean wireless;
 
     // Button position, as a fraction of the view, remembered across runs.
     private float gearFx = 1f;
@@ -178,6 +183,24 @@ public class HudView extends View {
         invalidate();
     }
 
+    /** Choose which readouts are shown; missing entries default to on. */
+    public void setHudItems(boolean[] on) {
+        boolean[] next = new boolean[Prefs.HUD_ITEMS];
+        for (int i = 0; i < next.length; i++) {
+            next[i] = on == null || i >= on.length || on[i];
+        }
+        items = next;
+        invalidate();
+    }
+
+    /** True while the session runs over Wi-Fi rather than the USB cable. */
+    public void setWireless(boolean on) {
+        if (wireless != on) {
+            wireless = on;
+            invalidate();
+        }
+    }
+
     /**
      * Hide the button itself.
      *
@@ -268,15 +291,6 @@ public class HudView extends View {
         return size;
     }
 
-    private String line2() {
-        String s = stats.mbps > 0
-                ? String.format(Locale.US, "%.2f Mbps", stats.mbps) : "— Mbps";
-        if (stats.latencyMs >= 0) {
-            s += String.format(Locale.US, " · %.0f ms", stats.latencyMs);
-        }
-        return s;
-    }
-
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
@@ -296,9 +310,16 @@ public class HudView extends View {
     protected void onDraw(Canvas c) {
         super.onDraw(c);
 
-        if (streaming || everConnected) {
+        if (streaming) {
             if (panelWanted) {
                 drawReadout(c);
+            }
+        } else if (everConnected) {
+            // The link is gone or reconnecting.  Whatever the last statistics
+            // said is stale now, so only the state is shown -- in the middle of
+            // the screen where it cannot be mistaken for live numbers.
+            if (panelWanted) {
+                drawState(c);
             }
         } else {
             drawWaiting(c);
@@ -323,21 +344,58 @@ public class HudView extends View {
 
         // status dot
         float dotR = dp(3.4f);
-        int col = streaming ? latencyColor() : cWarn;
+        int col = items[Prefs.HUD_LATENCY] ? latencyColor() : cGood;
         dotPaint.setColor(col);
         c.drawCircle(x + dotR, y - textPaint.getTextSize() * 0.3f, dotR, dotPaint);
-        if (streaming && stats.catchingUp) {
+        if (stats.catchingUp) {
             dotPaint.setColor(cWarn);
             c.drawCircle(x + dp(9) + dotR, y - textPaint.getTextSize() * 0.3f, dotR, dotPaint);
         }
 
-        String head = streaming ? line1()
-                : (status.isEmpty() ? Lang.t("正在重连…", "Reconnecting…") : status);
-        drawShadowed(c, head, x + dotR * 2 + dp(6), y, textPaint);
-        drawShadowed(c, line2(), x + dotR * 2 + dp(6), y + gap, subPaint);
-        if (!note.isEmpty()) {
-            drawShadowed(c, note, x + dotR * 2 + dp(6), y + gap * 2, subPaint);
+        float tx = x + dotR * 2 + dp(6);
+        int line = 0;
+        if (items[Prefs.HUD_RESOLUTION]) {
+            drawShadowed(c, line1(), tx, y + gap * line, line == 0 ? textPaint : subPaint);
+            line++;
         }
+        String rates = rateLine();
+        if (!rates.isEmpty()) {
+            drawShadowed(c, rates, tx, y + gap * line, line == 0 ? textPaint : subPaint);
+            line++;
+        }
+        if (items[Prefs.HUD_ENCODER] && !note.isEmpty()) {
+            drawShadowed(c, note, tx, y + gap * line, line == 0 ? textPaint : subPaint);
+            line++;
+        }
+    }
+
+    /** The state shown after a session existed but is not running right now. */
+    private void drawState(Canvas c) {
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+        String head = status.isEmpty()
+                ? Lang.t("正在重连…", "Reconnecting…") : status;
+        drawShadowed(c, head, cx, cy, centrePaint);
+    }
+
+    /**
+     * "6.25 Mbps · 6 ms" with whichever of the two halves is enabled.  The
+     * bitrate keeps its placeholder dash; latency is simply left out when the
+     * statistics have no measurement for it yet.
+     */
+    private String rateLine() {
+        String s = "";
+        if (items[Prefs.HUD_BITRATE]) {
+            s = stats.mbps > 0
+                    ? String.format(Locale.US, "%.2f Mbps", stats.mbps) : "— Mbps";
+        }
+        if (items[Prefs.HUD_LATENCY] && stats.latencyMs >= 0) {
+            if (!s.isEmpty()) {
+                s += " · ";
+            }
+            s += String.format(Locale.US, "%.0f ms", stats.latencyMs);
+        }
+        return s;
     }
 
     private void drawShadowed(Canvas c, String s, float x, float base, Paint p) {
@@ -364,9 +422,13 @@ public class HudView extends View {
         String head = status.isEmpty()
                 ? Lang.t("正在查找电脑端…", "Looking for the PC…") : status;
         c.drawText(head, cx, cy, centrePaint);
-        c.drawText(Lang.t("用数据线连上电脑，然后在电脑端点「开始投屏」",
-                        "Connect this phone to the PC with the USB cable, "
-                                + "then press \"Start\" on the PC"),
+        c.drawText(wireless
+                        ? Lang.t("在电脑端切到「无线」并点「开始投屏」，手机就会自动连上",
+                                "Switch the PC to Wireless and press Start — "
+                                        + "this phone connects by itself")
+                        : Lang.t("用数据线连上电脑，然后在电脑端点「开始投屏」",
+                                "Connect this phone to the PC with the USB cable, "
+                                        + "then press \"Start\" on the PC"),
                 cx, cy + sp(26), centreSubPaint);
         c.drawText(Lang.t("拖动右上角的按钮可以移动它，点一下打开设置",
                         "Drag the top-right button to move it; tap it to open the settings"),

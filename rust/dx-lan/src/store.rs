@@ -54,6 +54,12 @@ pub struct PairedDevice {
     pub token: Vec<u8>,
     /// Unix timestamp in seconds of the last successful pairing.
     pub paired_at: u64,
+    /// Whether the user chose to trust this phone after pairing.
+    ///
+    /// Fresh pairings are saved as `false`; the UI asks the user and calls
+    /// [`PairingStore::set_trusted`]. Records written before the trust prompt
+    /// existed (no `trusted` field in `wireless.json`) load as `true`.
+    pub trusted: bool,
 }
 
 impl fmt::Debug for PairedDevice {
@@ -71,6 +77,7 @@ impl fmt::Debug for PairedDevice {
                 &format_args!("<redacted, {} bytes>", self.token.len()),
             )
             .field("paired_at", &self.paired_at)
+            .field("trusted", &self.trusted)
             .finish()
     }
 }
@@ -260,6 +267,33 @@ impl PairingStore {
         Ok(true)
     }
 
+    /// Change the `trusted` flag of a paired device and persist the store.
+    ///
+    /// Returns `Ok(true)` when a record with `device_id` exists and
+    /// `Ok(false)` when it does not (nothing is written then). The flag is
+    /// only written when it actually changes. When persisting fails the
+    /// in-memory flag is still updated and the next successful write stores
+    /// it, matching [`PairingStore::upsert`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the updated store cannot be written.
+    pub fn set_trusted(&self, device_id: &str, trusted: bool) -> io::Result<bool> {
+        let mut state = lock(&self.state);
+        let Some(device) = state
+            .devices
+            .iter_mut()
+            .find(|device| device.id == device_id)
+        else {
+            return Ok(false);
+        };
+        if device.trusted != trusted {
+            device.trusted = trusted;
+            persist(&self.path, &state)?;
+        }
+        Ok(true)
+    }
+
     /// Persist the current in-memory state atomically.
     ///
     /// # Errors
@@ -361,6 +395,7 @@ fn state_to_json(state: &StoreState) -> Value {
                 "touch_port": device.touch_port,
                 "token": token_hex,
                 "paired_at": device.paired_at,
+                "trusted": device.trusted,
             })
         })
         .collect();
@@ -447,6 +482,12 @@ fn parse_state(bytes: &[u8]) -> StoreState {
             let host_port = u16_field(object, "host_port").unwrap_or(DEFAULT_HOST_PORT);
             let touch_port = u16_field(object, "touch_port").unwrap_or(DEFAULT_TOUCH_PORT);
             let paired_at = object.get("paired_at").and_then(Value::as_u64).unwrap_or(0);
+            // Older `wireless.json` files predate the trust prompt and have no
+            // `trusted` field; those records stay trusted.
+            let trusted = object
+                .get("trusted")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
             let device = PairedDevice {
                 id,
                 name,
@@ -456,6 +497,7 @@ fn parse_state(bytes: &[u8]) -> StoreState {
                 touch_port,
                 token,
                 paired_at,
+                trusted,
             };
             if let Some(existing) = devices.iter_mut().find(|existing| existing.id == device.id) {
                 *existing = device;

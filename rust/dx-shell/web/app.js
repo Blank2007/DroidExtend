@@ -134,7 +134,10 @@ function renderMain(s) {
   const running = !!s.streaming;
   const busy = !!s.busy;
   $("#btnStart").disabled = running || busy;
-  $("#btnStop").disabled = !running && !(s.stat === "connecting");
+  // "connecting" (USB) and "waiting" (wireless: listening until the phone
+  // proves it has the pairing token) can both be cancelled with Stop.
+  const working = s.stat === "connecting" || s.stat === "waiting";
+  $("#btnStop").disabled = !running && !working;
   document.body.classList.toggle("light", (f.theme === "light") ||
     (f.theme === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches));
   // An open wireless popup follows the snapshot (pairing finished, the phone
@@ -214,7 +217,19 @@ function syncDevChevron() {
   const c = $("#devChev");
   if (c) c.classList.toggle("open", !!S.pop && S.pop.id === "devPick");
 }
-function closePop() { $("#pop").classList.add("hidden"); S.pop = null; syncDevChevron(); }
+function closePop() {
+  $("#pop").classList.add("hidden");
+  S.pop = null;
+  syncDevChevron();
+  // Dismissing the wireless popup while a pairing code is pending releases
+  // the pairing session on the phone as well (best effort, fire and forget).
+  const st = S.wifi;
+  if (st && st.pairId && st.pairStage === "code" && !st.pairing) {
+    const id = st.pairId;
+    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+    actCall("wirelessPairCancel", { device_id: id.replace(/^wifi:/, "") });
+  }
+}
 function openPop(anchor, items, onPick) {
   const pop = $("#pop");
   pop.className = "pop";
@@ -644,7 +659,7 @@ function openDevicePop(anchor) {
    The devices themselves are always snap.devices filtered to link "wifi". */
 function wifiUi() {
   if (!S.wifi) {
-    S.wifi = { pairId: null, pairCode: "", pairErr: "", pairing: false, busy: {}, scanning: false, forgetId: null };
+    S.wifi = { pairId: null, pairStage: "", pairCode: "", pairErr: "", pairing: false, busy: {}, scanning: false, forgetId: null };
   }
   return S.wifi;
 }
@@ -653,12 +668,14 @@ function wifiOnline(d) {
   if (typeof d.online === "boolean") return d.online;
   return d.state !== "offline";
 }
-/* Four states from the snapshot's own words: connected counts as 在线,
-   paired+online is 已配对, unpaired+online is 未配对, everything else 离线. */
+/* States from the snapshot's own words: a live session counts as 在线, a
+   paired phone is 已信任 (connects straight away) or 已配对 (paired, not
+   trusted yet), an unpaired phone in range is 未配对, everything else 离线. */
 function wifiTag(d) {
   const online = wifiOnline(d);
   if (d.connected) return ["在线", "on"];
-  if (d.paired && online) return ["已配对", "paired"];
+  if (d.paired && d.trusted) return ["已信任", "paired"];
+  if (d.paired) return ["已配对", "unpaired"];
   if (!d.paired && online) return ["未配对", "unpaired"];
   return ["离线", "off"];
 }
@@ -666,11 +683,12 @@ function wifiTag(d) {
    400 ms poll redraws the popup only when this changes, so a snapshot that
    arrives while the visitor types a pairing code does not steal the caret. */
 function wifiSig() {
+  const st = wifiUi();
   const devs = deviceList("wifi").map((d) => [d.id, d.name || "", d.ip || "", d.meta || "", d.state || "",
-    !!d.paired, wifiOnline(d), !!d.connected, d.pairing === undefined ? null : !!d.pairing]);
+    !!d.paired, !!d.trusted, wifiOnline(d), !!d.connected]);
   const w = (S.snap && S.snap.wireless) || {};
   const ips = Array.isArray(w.ips) ? w.ips.map(String) : [];
-  return JSON.stringify([S.deviceId, devs, ips, w.port == null ? "" : String(w.port)]);
+  return JSON.stringify([S.deviceId, st.pairId || "", st.pairStage || "", devs, ips, w.port == null ? "" : String(w.port)]);
 }
 function redrawWifiPop(pop, anchor) {
   if (S.pop === anchor && pop && !pop.classList.contains("hidden") && S.link === "wifi") renderWifiPop(pop, anchor);
@@ -704,10 +722,45 @@ async function wifiScan(st, pop, anchor) {
   redrawWifiPop(pop, anchor);
   if (!r.ok) toast("刷新无线设备失败：" + sentence(r.error || "宿主没有接受请求"));
 }
-function wifiPairCancel(st, pop, anchor) {
-  if (st.pairing) return;
-  st.pairId = null; st.pairCode = ""; st.pairErr = "";
+/* 配对第一步：请手机弹出配对码窗口。成功后才展开输入框；失败时在设备
+   行下方留下引擎给的原话（pairStage "begin"），再点「配对」即可重试。 */
+async function wifiPairBegin(d, st, pop, anchor) {
+  if (st.busy[d.id]) return;
+  st.busy[d.id] = "pairing";
+  st.pairId = d.id; st.pairStage = "begin"; st.pairCode = ""; st.pairErr = "";
+  st.forgetId = null;
   redrawWifiPop(pop, anchor);
+  const r = await actCall("wirelessPairBegin", { device_id: wifiDeviceId(d) });
+  delete st.busy[d.id];
+  if (!r.ok) {
+    if (st.pairId === d.id) {
+      st.pairStage = "begin";
+      st.pairErr = sentence(r.error || "没能向手机发送配对请求，请稍后重试");
+    }
+    redrawWifiPop(pop, anchor);
+    return;
+  }
+  if (st.pairId !== d.id) {
+    // 请求还在路上时换了另一台设备：把这台手机的配对会话收回来。
+    actCall("wirelessPairCancel", { device_id: wifiDeviceId(d) });
+    return;
+  }
+  if (S.pop !== anchor || pop.classList.contains("hidden") || S.link !== "wifi") {
+    // 请求还在路上时弹层被关掉：手机已经弹出配对码窗口，同样收回会话。
+    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+    actCall("wirelessPairCancel", { device_id: wifiDeviceId(d) });
+    return;
+  }
+  st.pairStage = "code"; st.pairCode = ""; st.pairErr = "";
+  redrawWifiPop(pop, anchor);
+}
+/* 取消输入配对码：先收起卡片，再尽力通知后端结束会话（不阻塞界面）。 */
+async function wifiPairCancel(d, st, pop, anchor) {
+  if (st.pairing) return;
+  const wasCode = st.pairId === d.id && st.pairStage === "code";
+  st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+  redrawWifiPop(pop, anchor);
+  if (wasCode) await actCall("wirelessPairCancel", { device_id: wifiDeviceId(d) });
 }
 async function wifiPairSubmit(d, st, pop, anchor) {
   if (st.pairing) return;
@@ -728,11 +781,11 @@ async function wifiPairSubmit(d, st, pop, anchor) {
     redrawWifiPop(pop, anchor);
     return;
   }
-  st.pairId = null; st.pairCode = ""; st.pairErr = "";
+  // 配对成功：快照稍后会把手机变成「已配对（未信任）」，先就地询问是否信任。
+  st.pairStage = "trust"; st.pairCode = ""; st.pairErr = "";
   redrawWifiPop(pop, anchor);
   await pump();
   redrawWifiPop(pop, anchor);
-  toast("已配对：" + devName(d));
 }
 /* 连接 / 断开 / 忘记: same request shape, same redraw, the snapshot decides
    what the row looks like afterwards. */
@@ -754,6 +807,25 @@ async function wifiDeviceAct(act, key, d, st, pop, anchor) {
   if (key === "connect") toast("已开始无线会话，等待手机连接：" + devName(d));
   else if (key === "disconnect") toast("已断开：" + devName(d));
   else toast("已忘记：" + devName(d));
+}
+/* 配对后的信任询问：信任 → wirelessTrust；不信任 → wirelessForget（忘记这台
+   手机，下次连接需要重新配对）。两种结果都以随后的快照为准。 */
+async function wifiTrustAct(trusted, d, st, pop, anchor) {
+  if (st.busy[d.id]) return;
+  st.busy[d.id] = trusted ? "trust" : "untrust";
+  redrawWifiPop(pop, anchor);
+  const payload = { device_id: wifiDeviceId(d) };
+  if (trusted) payload.trusted = true;
+  const r = await actCall(trusted ? "wirelessTrust" : "wirelessForget", payload);
+  delete st.busy[d.id];
+  if (r.ok) { st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; }
+  await pump();
+  redrawWifiPop(pop, anchor);
+  if (!r.ok) {
+    toast((trusted ? "信任失败：" : "忘记失败：") + sentence(r.error || "宿主没有接受请求"));
+    return;
+  }
+  toast((trusted ? "已信任：" : "已忘记：") + devName(d));
 }
 async function wifiCopy(text) {
   if (!text) return;
@@ -783,6 +855,14 @@ async function wifiCopy(text) {
 function renderWifiPop(pop, anchor) {
   const st = wifiUi();
   const devices = deviceList("wifi");
+  // 弹层里的配对进度必须和快照对得上：手机从列表里消失，或在别处已经
+  // 配对成功，就把本地的输入/询问收起（trust 阶段允许快照晚一拍）。
+  if (st.pairId) {
+    const cur = devices.find((d) => d.id === st.pairId);
+    if (!cur || (cur.paired && st.pairStage !== "trust")) {
+      st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+    }
+  }
   pop.classList.add("wpop");
   pop.innerHTML = "";
   pop.dataset.sig = wifiSig();
@@ -802,7 +882,7 @@ function renderWifiPop(pop, anchor) {
     const empty = el("div", "pi wempty");
     empty.appendChild(el("div", "wempty-t", st.scanning ? "正在搜索附近的无线设备…" : "未发现无线设备"));
     empty.appendChild(el("div", "wempty-d",
-      "暂时没有发现设备。请确认手机和电脑在同一网络，并在手机端打开 DroidExtend 的「无线连接」页。"));
+      "暂时没有发现设备。请确认手机和电脑在同一网络，并在手机上打开 DroidExtend（投屏中或打开了「投屏设置」浮窗）。"));
     list.appendChild(empty);
   }
   for (const d of devices) {
@@ -828,14 +908,15 @@ function renderWifiPop(pop, anchor) {
       return b;
     };
     if (!d.paired) {
+      const pairOpen = st.pairId === d.id && (st.pairStage === "code" || st.pairStage === "trust");
       addBtn("配对", "pairing", () => {
-        st.pairId = d.id; st.pairCode = ""; st.pairErr = ""; st.forgetId = null;
-        renderWifiPop(pop, anchor);
-      }, !online);
+        wifiPairBegin(d, st, pop, anchor);
+      }, !online || pairOpen);
     } else {
       if (d.connected) addBtn("断开", "disconnect", () => wifiDeviceAct("wirelessDisconnect", "disconnect", d, st, pop, anchor));
       else if (online) addBtn("连接", "connect", () => wifiDeviceAct("wirelessConnect", "connect", d, st, pop, anchor));
       addBtn("忘记", "forget", () => {
+        if (st.pairId === d.id) { st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; }
         st.forgetId = st.forgetId === d.id ? null : d.id;
         renderWifiPop(pop, anchor);
       });
@@ -850,7 +931,9 @@ function renderWifiPop(pop, anchor) {
     };
     list.appendChild(row);
 
-    if (st.pairId === d.id) list.appendChild(wifiPairBox(d, st, pop, anchor));
+    if (st.pairId === d.id && st.pairStage === "code") list.appendChild(wifiPairBox(d, st, pop, anchor));
+    else if (st.pairId === d.id && st.pairStage === "trust") list.appendChild(wifiTrustBox(d, st, pop, anchor));
+    else if (st.pairId === d.id && st.pairStage === "begin" && st.pairErr) list.appendChild(wifiPairError(st.pairErr));
     else if (st.forgetId === d.id && d.paired) list.appendChild(wifiForgetBox(d, st, pop, anchor));
   }
   pop.appendChild(list);
@@ -869,7 +952,7 @@ function renderWifiPop(pop, anchor) {
   foot.appendChild(cp);
   pop.appendChild(foot);
   pop.appendChild(el("div", "wproto",
-    "手机跨网（如 Tailscale）时，在手机「无线连接」页输入此地址即可连接这台电脑。"));
+    "手机跨网（如 Tailscale）时，在手机 DroidExtend 的「投屏设置」→「手动添加电脑地址」里输入此地址即可连接这台电脑。"));
 
   pop.classList.remove("hidden");
   const r = anchor.getBoundingClientRect();
@@ -891,7 +974,7 @@ function wifiPairBox(d, st, pop, anchor) {
   inp.oninput = () => { st.pairCode = inp.value; };
   inp.onkeydown = (e) => {
     if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); wifiPairSubmit(d, st, pop, anchor); }
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); wifiPairCancel(st, pop, anchor); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); wifiPairCancel(d, st, pop, anchor); }
   };
   row.appendChild(inp);
   const go = el("button", "btn primary sm", pairing ? "配对中…" : "配对");
@@ -900,18 +983,51 @@ function wifiPairBox(d, st, pop, anchor) {
   row.appendChild(go);
   const cancel = el("button", "btn ghost sm", "取消");
   cancel.disabled = pairing;
-  cancel.onclick = (e) => { e.stopPropagation(); wifiPairCancel(st, pop, anchor); };
+  cancel.onclick = (e) => { e.stopPropagation(); wifiPairCancel(d, st, pop, anchor); };
   row.appendChild(cancel);
   box.appendChild(row);
   if (st.pairErr) box.appendChild(el("div", "wmsg err", st.pairErr));
-  box.appendChild(el("div", "wmsg hint", d.pairing === false
-    ? "这台手机还没有打开配对：请先在手机 DroidExtend 的「无线连接」页点「配对新电脑」，生成 6 位配对码。"
-    : "在手机 DroidExtend 的「无线连接」页查看 6 位配对码，120 秒内有效。"));
+  box.appendChild(el("div", "wmsg hint", "已向这台手机发送配对请求。请在手机弹窗里查看 6 位配对码，输入到这里，120 秒内有效。"));
+  box.appendChild(el("div", "wmsg hint", "没看到弹窗？请确认手机已解锁，并打开了 DroidExtend（投屏中或打开了「投屏设置」浮窗）。"));
   setTimeout(() => {
     if (!inp.isConnected || inp.disabled) return;
     inp.focus();
     try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
   }, 0);
+  return box;
+}
+/* 配对成功后就在这一行下面询问要不要信任这台手机：信任 → 以后直接连接；
+   不信任 → 忘记这台手机；「稍后再说」只是收起卡片（记录保留为已配对）。 */
+function wifiTrustBox(d, st, pop, anchor) {
+  const busy = !!st.busy[d.id];
+  const box = el("div", "wpair wtrust");
+  box.appendChild(el("div", "wmsg ok", "已与“" + devName(d) + "”配对成功。要信任这台设备吗？"));
+  box.appendChild(el("div", "wmsg hint", "信任后，以后直接点「连接」就能连上，不用再输入配对码；不信任则会忘记这台设备，下次连接需要重新配对。"));
+  const row = el("div", "wpair-row");
+  const yes = el("button", "btn primary sm", st.busy[d.id] === "trust" ? "处理中…" : "信任并记住");
+  yes.disabled = busy;
+  yes.onclick = (e) => { e.stopPropagation(); if (busy) return; wifiTrustAct(true, d, st, pop, anchor); };
+  row.appendChild(yes);
+  const no = el("button", "btn ghost sm", st.busy[d.id] === "untrust" ? "忘记中…" : "不信任并忘记");
+  no.disabled = busy;
+  no.onclick = (e) => { e.stopPropagation(); if (busy) return; wifiTrustAct(false, d, st, pop, anchor); };
+  row.appendChild(no);
+  const later = el("button", "lact wlater", "稍后再说");
+  later.disabled = busy;
+  later.onclick = (e) => {
+    e.stopPropagation();
+    if (busy) return;
+    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+    renderWifiPop(pop, anchor);
+  };
+  row.appendChild(later);
+  box.appendChild(row);
+  return box;
+}
+/* 发起配对失败时留在设备行下方的一行红字（引擎给的原话）。 */
+function wifiPairError(text) {
+  const box = el("div", "wpair werr");
+  box.appendChild(el("div", "wmsg err", text));
   return box;
 }
 /* 忘记 cannot be undone without the phone in hand, so the row asks first --

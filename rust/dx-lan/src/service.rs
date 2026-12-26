@@ -3,10 +3,24 @@
 //! [`LanService::start`] binds a UDP socket on `0.0.0.0:<lan_port>` and runs
 //! one background receive thread. The thread answers phone `announce`
 //! datagrams with `ack`, maintains the nearby-device table with a five-second
-//! TTL and wakes a blocked [`LanService::pair`] when `pair_ok`/`pair_fail`
-//! arrives. [`LanService::stop`] (also called from `Drop`) sets the stop flag,
-//! wakes any waiter and joins the thread; the socket's read timeout bounds how
-//! long the join can take.
+//! TTL and delivers the phone's pairing replies to the thread blocked in
+//! [`LanService::begin_pairing`] or [`LanService::pair`].
+//!
+//! Pairing is driven by the PC and has two blocking steps:
+//!
+//! 1. [`LanService::begin_pairing`] unicasts `pair_begin` to a nearby phone
+//!    and waits for `pair_begin_ok` (the phone's nonce and a ttl) or
+//!    `pair_begin_fail`. On success the session is stored in `pair_session`
+//!    until it expires, is cancelled, is forgotten or is consumed.
+//! 2. The phone shows a six-digit code. [`LanService::pair`] takes the code,
+//!    uses the session's phone nonce to derive the keys, waits for `pair_ok` /
+//!    `pair_fail`, verifies the proof and saves the new record with
+//!    `trusted: false`. The UI then asks the user and calls
+//!    [`LanService::set_trusted`].
+//!
+//! [`LanService::stop`] (also called from `Drop`) sets the stop flag, wakes
+//! any waiter, drops the pending session and joins the thread; the socket's
+//! read timeout bounds how long the join can take.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -21,8 +35,8 @@ use dx_core::crypto::{constant_time_eq, hex_decode, hex_encode};
 use dx_core::serde_json::{self, Value};
 
 use crate::protocol::{
-    build_ack, build_forget_request, build_pair_request, derive_session_key, forget_proof,
-    pair_ok_proof, pair_request_proof, parse_datagram, parse_nonce_hex, seal_token,
+    build_ack, build_forget_request, build_pair_begin, build_pair_request, derive_session_key,
+    forget_proof, pair_ok_proof, pair_request_proof, parse_datagram, parse_nonce_hex, seal_token,
     token_keystream, LanMessage, NONCE_LEN,
 };
 use crate::random::{random_array, random_hex};
@@ -37,13 +51,24 @@ pub const DEFAULT_DISCOVERY_PORT: u16 = 27185;
 
 /// How long a phone stays listed as online after its last `announce`.
 pub const DEVICE_TTL: Duration = Duration::from_secs(5);
-/// Total time [`LanService::pair`] waits for `pair_ok` / `pair_fail`.
+/// Total time [`LanService::begin_pairing`] waits for `pair_begin_ok` /
+/// `pair_begin_fail`, and [`LanService::pair`] waits for `pair_ok` /
+/// `pair_fail`.
 pub const PAIR_TIMEOUT: Duration = Duration::from_secs(5);
-/// Delay between `pair_request` retransmissions while a pairing is pending.
+/// Delay between retransmissions of `pair_begin` / `pair_request` while a
+/// pairing call is pending.
 pub const PAIR_RESEND_INTERVAL: Duration = Duration::from_millis(800);
-/// Maximum number of `pair_request` datagrams per [`LanService::pair`] call
-/// (the initial send plus two retransmissions).
+/// Maximum number of `pair_begin` datagrams per [`LanService::begin_pairing`]
+/// call or `pair_request` datagrams per [`LanService::pair`] call (the initial
+/// send plus two retransmissions).
 pub const PAIR_MAX_SENDS: u32 = 3;
+/// Default lifetime of a pairing session when `pair_begin_ok` omits `ttl`
+/// (or sends zero): 120 seconds.
+pub const PAIR_SESSION_TTL: Duration = Duration::from_secs(120);
+/// Smallest `ttl` in seconds accepted from `pair_begin_ok`.
+pub const PAIR_SESSION_TTL_MIN_SECS: u64 = 1;
+/// Largest `ttl` in seconds accepted from `pair_begin_ok`.
+pub const PAIR_SESSION_TTL_MAX_SECS: u64 = 600;
 /// Read timeout of the receive socket; bounds stop latency and sets how often
 /// the device table is pruned when no datagrams arrive.
 pub const RECV_TIMEOUT: Duration = Duration::from_millis(150);
@@ -124,9 +149,11 @@ pub struct LanDevice {
     pub paired: bool,
     /// Whether an `announce` was received within the last five seconds.
     pub online: bool,
-    /// Whether the phone's most recent `announce` asked to pair (`pair:true`
-    /// with a valid nonce) and the device is online.
-    pub pairing: bool,
+    /// Whether the stored record for this device is trusted by the user.
+    ///
+    /// Always `false` for an unpaired device. A freshly paired device is
+    /// saved untrusted until the user confirms via [`LanService::set_trusted`].
+    pub trusted: bool,
 }
 
 impl LanDevice {
@@ -140,33 +167,43 @@ impl LanDevice {
             "port": self.port,
             "paired": self.paired,
             "online": self.online,
-            "pairing": self.pairing,
+            "trusted": self.trusted,
         })
     }
 }
 
-/// Error returned by [`LanService::pair`].
+/// Error returned by [`LanService::begin_pairing`] and [`LanService::pair`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PairError {
     /// The phone rejected the six-digit code (`reason:"code"`).
     Code,
-    /// The pairing request expired on the phone (`reason:"expired"`), or the
-    /// device is online but not currently in pairing mode.
+    /// There is no pairing session for this device, or the session expired.
+    ///
+    /// Also returned when the phone reports `reason:"expired"`, when a
+    /// session was cancelled/forgotten/replaced while `pair` was waiting for
+    /// the phone's `pair_ok`, or when a `pair_begin_fail` carries that reason.
     Expired,
-    /// The phone is locked (`reason:"locked"`).
+    /// The phone is locked (`reason:"locked"` from `pair_fail` /
+    /// `pair_begin_fail`). The pairing session is cleared.
     Locked,
-    /// This PC already has a pairing in progress, or the phone is busy
-    /// (`reason:"busy"`).
+    /// Another device already has an unexpired pairing session, another
+    /// blocking pairing call owns the wait slot, or the phone reported
+    /// `reason:"busy"`.
     Busy,
-    /// No `pair_ok` / `pair_fail` arrived before the five-second deadline.
+    /// No `pair_begin_ok`/`pair_begin_fail` (for `begin_pairing`) or
+    /// `pair_ok`/`pair_fail` (for `pair`) arrived before the deadline.
     Timeout,
     /// The device is not in the nearby-device table (never announced or its
-    /// announce expired).
+    /// announce expired). [`LanService::begin_pairing`] also returns this
+    /// when the service is not running.
     NoDevice,
-    /// The pairing code is not six ASCII digits, or the phone's `pair_ok`
-    /// proof failed verification / was malformed.
+    /// The pairing code is not six ASCII digits, the phone's `pair_ok` proof
+    /// failed verification / was malformed, or a `pair_fail` /
+    /// `pair_begin_fail` reason is not one of `code`, `expired`, `locked`,
+    /// `busy`.
     Invalid,
-    /// The service is stopped or a socket/store operation failed.
+    /// The service was stopped while waiting, the datagram could not be
+    /// sent, or the store could not be written.
     Io(String),
 }
 
@@ -174,7 +211,7 @@ impl fmt::Display for PairError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Code => formatter.write_str("the phone rejected the pairing code"),
-            Self::Expired => formatter.write_str("the pairing request expired"),
+            Self::Expired => formatter.write_str("the pairing session is missing or expired"),
             Self::Locked => formatter.write_str("the phone is locked"),
             Self::Busy => {
                 formatter.write_str("a pairing is already in progress or the phone is busy")
@@ -207,22 +244,53 @@ pub(crate) struct DeviceEntry {
     name: String,
     ip: String,
     port: u16,
-    pairing: bool,
-    phone_nonce: Option<[u8; NONCE_LEN]>,
     last_seen: Instant,
 }
 
-/// Reply delivered by the receive thread to a pending [`LanService::pair`].
+/// One accepted pairing session, created by [`LanService::begin_pairing`]
+/// from a phone's `pair_begin_ok` and consumed by [`LanService::pair`].
+#[derive(Debug, Clone)]
+pub(crate) struct PairSession {
+    /// Phone the session belongs to.
+    pub(crate) device_id: String,
+    /// 16-byte nonce chosen by the phone in `pair_begin_ok`.
+    pub(crate) phone_nonce: [u8; NONCE_LEN],
+    /// Monotonic instant after which the session is no longer valid.
+    pub(crate) expires_at: Instant,
+}
+
+/// What the single wait slot is currently reserved for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WaitKind {
+    /// No blocking `begin_pairing` / `pair` call owns the slot.
+    Idle,
+    /// Waiting for `pair_begin_ok` / `pair_begin_fail`.
+    Begin,
+    /// Waiting for `pair_ok` / `pair_fail`.
+    Pair,
+}
+
+/// Reply delivered by the receive thread to a pending blocking pairing call.
 #[derive(Debug, Clone)]
 enum PairReply {
+    /// `pair_begin_ok` with the parsed phone nonce and effective session ttl.
+    BeginOk {
+        nonce: [u8; NONCE_LEN],
+        ttl: Duration,
+    },
+    /// `pair_begin_fail` with the phone's raw reason.
+    BeginFail { reason: String },
+    /// `pair_ok`.
     Ok { name: String, proof: String },
+    /// `pair_fail`.
     Fail { reason: String },
 }
 
-/// Slot that carries the pending pairing attempt and its reply.
+/// Slot that carries the pending pairing attempt (`begin_pairing` or `pair`)
+/// and its reply. Only one blocking pairing call can own the slot at a time.
 #[derive(Debug)]
 struct PairWait {
-    active: bool,
+    kind: WaitKind,
     device_id: String,
     phone_nonce: [u8; NONCE_LEN],
     pc_nonce: [u8; NONCE_LEN],
@@ -232,13 +300,37 @@ struct PairWait {
 impl Default for PairWait {
     fn default() -> Self {
         Self {
-            active: false,
+            kind: WaitKind::Idle,
             device_id: String::new(),
             phone_nonce: [0u8; NONCE_LEN],
             pc_nonce: [0u8; NONCE_LEN],
             reply: None,
         }
     }
+}
+
+impl PairWait {
+    /// Release the slot after a blocking call finished or was aborted.
+    fn release(&mut self) {
+        self.kind = WaitKind::Idle;
+        self.device_id.clear();
+        self.phone_nonce = [0u8; NONCE_LEN];
+        self.pc_nonce = [0u8; NONCE_LEN];
+        self.reply = None;
+    }
+}
+
+/// Result of a blocking request/response exchange with a phone.
+#[derive(Debug)]
+enum ExchangeOutcome {
+    /// The phone's reply (already checked against the wait slot's kind).
+    Reply(PairReply),
+    /// `stop()` was called while waiting.
+    Stopped,
+    /// The UDP datagram could not be sent.
+    SendError(io::Error),
+    /// No reply arrived before the deadline.
+    Timeout,
 }
 
 /// Tunable timings; [`Timing::default`] is the contract behaviour.
@@ -262,8 +354,9 @@ impl Default for Timing {
 }
 
 /// State shared between the service handle, the receive thread and any
-/// thread blocked in [`LanService::pair`]. The receive thread only holds an
-/// `Arc<Shared>`, never the `LanService`, so joining it cannot deadlock.
+/// thread blocked in [`LanService::begin_pairing`] or [`LanService::pair`].
+/// The receive thread only holds an `Arc<Shared>`, never the `LanService`, so
+/// joining it cannot deadlock.
 pub(crate) struct Shared {
     running: AtomicBool,
     socket: Arc<UdpSocket>,
@@ -272,6 +365,9 @@ pub(crate) struct Shared {
     seen_ips: Mutex<Vec<String>>,
     store: Mutex<PairingStore>,
     pair_wait: Mutex<PairWait>,
+    /// Accepted pairing session (created by `begin_pairing`, consumed by
+    /// `pair`); visible crate-wide so tests can inspect/expire it.
+    pub(crate) pair_session: Mutex<Option<PairSession>>,
     pair_cv: Condvar,
     ttl: Duration,
     pair_timeout: Duration,
@@ -291,7 +387,22 @@ pub(crate) fn is_valid_pairing_code(code: &str) -> bool {
     code.len() == 6 && code.bytes().all(|byte| byte.is_ascii_digit())
 }
 
-/// Map a phone's `pair_fail` reason to [`PairError`].
+/// Effective pairing-session lifetime from the `ttl` field (seconds) of
+/// `pair_begin_ok`.
+///
+/// A missing or zero `ttl` selects [`PAIR_SESSION_TTL`] (120 s). Any other
+/// value is clamped to [`PAIR_SESSION_TTL_MIN_SECS`]..=[`PAIR_SESSION_TTL_MAX_SECS`]
+/// (1..=600 s).
+pub(crate) fn pair_session_ttl(ttl_secs: Option<u64>) -> Duration {
+    match ttl_secs {
+        None | Some(0) => PAIR_SESSION_TTL,
+        Some(secs) => {
+            Duration::from_secs(secs.clamp(PAIR_SESSION_TTL_MIN_SECS, PAIR_SESSION_TTL_MAX_SECS))
+        }
+    }
+}
+
+/// Map a phone's `pair_fail` / `pair_begin_fail` reason to [`PairError`].
 fn map_fail_reason(reason: &str) -> PairError {
     match reason {
         "code" => PairError::Code,
@@ -360,19 +471,11 @@ impl Shared {
                 // The contract caches the source port of the datagram.
                 let port = source.port();
                 let name: String = announce.name.chars().take(128).collect();
-                let nonce = if announce.pair {
-                    parse_nonce_hex(&announce.nonce)
-                } else {
-                    None
-                };
-                let pairing = nonce.is_some();
                 let entry = DeviceEntry {
                     id: announce.id.clone(),
                     name: name.clone(),
                     ip: socket_ip.clone(),
                     port,
-                    pairing,
-                    phone_nonce: nonce,
                     last_seen: now,
                 };
                 {
@@ -407,6 +510,46 @@ impl Shared {
                 );
                 let _ = self.socket.send_to(ack.as_bytes(), source);
             }
+            LanMessage::PairBeginOk { id, nonce, ttl } => {
+                if id != lock(&self.config).pc_id {
+                    return;
+                }
+                let Some(phone_nonce) = parse_nonce_hex(&nonce) else {
+                    return;
+                };
+                let matched = {
+                    let mut wait = lock(&self.pair_wait);
+                    if wait.kind != WaitKind::Begin || wait.reply.is_some() {
+                        false
+                    } else {
+                        wait.reply = Some(PairReply::BeginOk {
+                            nonce: phone_nonce,
+                            ttl: pair_session_ttl(ttl),
+                        });
+                        true
+                    }
+                };
+                if matched {
+                    self.pair_cv.notify_all();
+                }
+            }
+            LanMessage::PairBeginFail { id, reason } => {
+                if id != lock(&self.config).pc_id {
+                    return;
+                }
+                let matched = {
+                    let mut wait = lock(&self.pair_wait);
+                    if wait.kind != WaitKind::Begin || wait.reply.is_some() {
+                        false
+                    } else {
+                        wait.reply = Some(PairReply::BeginFail { reason });
+                        true
+                    }
+                };
+                if matched {
+                    self.pair_cv.notify_all();
+                }
+            }
             LanMessage::PairOk {
                 id,
                 name,
@@ -424,7 +567,7 @@ impl Shared {
                     let mut wait = lock(&self.pair_wait);
                     // First matching reply wins; later datagrams cannot
                     // overwrite a reply that has not been collected yet.
-                    if !wait.active
+                    if wait.kind != WaitKind::Pair
                         || wait.reply.is_some()
                         || wait.device_id != id
                         || wait.pc_nonce != pc_nonce
@@ -455,7 +598,7 @@ impl Shared {
                 let matched = {
                     let mut wait = lock(&self.pair_wait);
                     // See the `pair_ok` branch: first matching reply wins.
-                    if !wait.active
+                    if wait.kind != WaitKind::Pair
                         || wait.reply.is_some()
                         || wait.device_id != id
                         || wait.pc_nonce != pc_nonce
@@ -488,6 +631,78 @@ impl Shared {
         let mut devices = lock(&self.devices);
         devices.retain(|_, entry| now.saturating_duration_since(entry.last_seen) < ttl);
         devices.clone()
+    }
+
+    /// Send `packet` to `target`, retransmit it every `resend_interval` up to
+    /// `max_sends` times in total, and wait until a reply was stored in the
+    /// wait slot, `stop()` was called, or `pair_timeout` elapsed.
+    ///
+    /// The caller must already own the wait slot (`kind != Idle`). The slot
+    /// is released before returning. Waiting is done on the condition
+    /// variable, so there is no busy loop.
+    fn exchange(&self, packet: &[u8], target: SocketAddr) -> ExchangeOutcome {
+        let deadline = Instant::now() + self.pair_timeout;
+        let mut next_send = Instant::now();
+        let mut sends = 0u32;
+        loop {
+            if !self.running.load(Ordering::SeqCst) {
+                lock(&self.pair_wait).release();
+                return ExchangeOutcome::Stopped;
+            }
+            let now = Instant::now();
+            if sends < self.max_sends && now >= next_send {
+                if let Err(error) = self.socket.send_to(packet, target) {
+                    lock(&self.pair_wait).release();
+                    return ExchangeOutcome::SendError(error);
+                }
+                sends += 1;
+                next_send = now + self.resend_interval;
+                continue;
+            }
+            let mut wait = lock(&self.pair_wait);
+            if let Some(reply) = wait.reply.take() {
+                wait.release();
+                return ExchangeOutcome::Reply(reply);
+            }
+            if now >= deadline {
+                wait.release();
+                return ExchangeOutcome::Timeout;
+            }
+            // Once every allowed send went out, only the deadline (or a
+            // reply notification) ends the wait.
+            let wake = if sends < self.max_sends {
+                deadline.min(next_send)
+            } else {
+                deadline
+            };
+            let pause = wake.saturating_duration_since(now);
+            if pause > Duration::ZERO {
+                let _ = self.pair_cv.wait_timeout(wait, pause);
+            }
+        }
+    }
+
+    /// Drop the pairing session when it still belongs to `device_id` and was
+    /// created from `phone_nonce`.
+    fn clear_session(&self, device_id: &str, phone_nonce: [u8; NONCE_LEN]) {
+        let mut session = lock(&self.pair_session);
+        let same_session = session.as_ref().is_some_and(|current| {
+            current.device_id == device_id && current.phone_nonce == phone_nonce
+        });
+        if same_session {
+            *session = None;
+        }
+    }
+
+    /// Drop the pairing session of `device_id`, whatever its nonce.
+    fn clear_session_for(&self, device_id: &str) {
+        let mut session = lock(&self.pair_session);
+        if session
+            .as_ref()
+            .is_some_and(|current| current.device_id == device_id)
+        {
+            *session = None;
+        }
     }
 }
 
@@ -610,6 +825,7 @@ impl LanService {
             seen_ips: Mutex::new(Vec::new()),
             store: Mutex::new(store),
             pair_wait: Mutex::new(PairWait::default()),
+            pair_session: Mutex::new(None),
             pair_cv: Condvar::new(),
             ttl: timing.ttl,
             pair_timeout: timing.pair_timeout,
@@ -633,17 +849,19 @@ impl LanService {
     }
 
     /// Stop the receive thread and wait for it to exit. Idempotent; also
-    /// called from `Drop`. A [`LanService::pair`] blocked in another thread is
-    /// woken and returns `PairError::Io`.
+    /// called from `Drop`. A [`LanService::begin_pairing`] or
+    /// [`LanService::pair`] blocked in another thread is woken and returns
+    /// `PairError::Io`. Any pending pairing session is discarded.
     pub fn stop(&self) {
         self.shared.running.store(false, Ordering::SeqCst);
         {
             let mut wait = lock(&self.shared.pair_wait);
-            if wait.active {
+            if wait.kind != WaitKind::Idle {
                 wait.reply = None;
             }
         }
         self.shared.pair_cv.notify_all();
+        *lock(&self.shared.pair_session) = None;
         let handle = lock(&self.thread).take();
         if let Some(handle) = handle {
             let _ = handle.join();
@@ -695,9 +913,10 @@ impl LanService {
     /// devices currently online.
     ///
     /// Online means an `announce` arrived within the last five seconds.
-    /// `pairing` is true only for an online device whose latest `announce`
-    /// carried `pair:true` and a valid nonce. Paired devices come first in
-    /// store order; nearby unpaired devices follow sorted by id.
+    /// `paired` reflects whether the store holds a record for the device and
+    /// `trusted` mirrors that record's `trusted` flag (always `false` for an
+    /// unpaired device). Paired devices come first in store order; nearby
+    /// unpaired devices follow sorted by id.
     #[must_use]
     pub fn devices(&self) -> Vec<LanDevice> {
         self.devices_at(Instant::now())
@@ -721,7 +940,7 @@ impl LanService {
                     port: entry.port,
                     paired: true,
                     online: true,
-                    pairing: entry.pairing,
+                    trusted: stored.trusted,
                 });
             } else {
                 out.push(LanDevice {
@@ -731,7 +950,7 @@ impl LanService {
                     port: stored.port,
                     paired: true,
                     online: false,
-                    pairing: false,
+                    trusted: stored.trusted,
                 });
             }
         }
@@ -748,7 +967,7 @@ impl LanService {
                 port: entry.port,
                 paired: false,
                 online: true,
-                pairing: entry.pairing,
+                trusted: false,
             });
         }
         out
@@ -787,25 +1006,145 @@ impl LanService {
         out
     }
 
-    /// Pair with an online phone that is in pairing mode.
+    /// Start pairing with an online nearby phone (PC-initiated flow).
     ///
-    /// `code` must be the six ASCII digits shown on the phone. The call
-    /// blocks for at most about five seconds: it sends `pair_request`,
-    /// retransmits it twice more while waiting, and returns as soon as the
-    /// phone's `pair_ok` or `pair_fail` arrives. On `pair_ok` the proof is
-    /// recomputed from the code and both nonces and compared in constant time;
-    /// only then is the new token (with the phone's name/ip/port and the
-    /// configured ports) persisted to the store.
+    /// The call unicasts `pair_begin` to the phone's `ip:port`, retransmits
+    /// it while waiting and blocks for at most about five seconds until the
+    /// phone's `pair_begin_ok` (whose `id` must equal this PC's id and whose
+    /// `nonce` must be 32 lowercase hex characters) or `pair_begin_fail`
+    /// arrives. On success the pairing session is stored as `pair_session`
+    /// with `expires_at = now + ttl` (the phone's `ttl` seconds, clamped to
+    /// 1..=600, default 120) and `Ok(())` is returned; the phone now shows a
+    /// six-digit code for [`LanService::pair`].
+    ///
+    /// The phone must be in the live device table (an `announce` arrived
+    /// within the last five seconds). If an unexpired session already exists
+    /// for another device the call returns [`PairError::Busy`]; re-beginning
+    /// for the same device replaces that session on success.
+    ///
+    /// # Errors
+    ///
+    /// * [`PairError::NoDevice`] — the service is not running, or the device
+    ///   is not in the live device table.
+    /// * [`PairError::Busy`] — another device has an unexpired pairing
+    ///   session, another blocking pairing call is in progress, or the phone
+    ///   answered `pair_begin_fail` with `reason:"busy"`.
+    /// * [`PairError::Timeout`] — no `pair_begin_ok` / `pair_begin_fail`
+    ///   arrived before the deadline.
+    /// * [`PairError::Locked`] / [`PairError::Expired`] — mapped from the
+    ///   phone's `pair_begin_fail` reason.
+    /// * [`PairError::Invalid`] — `pair_begin_fail` carried an unknown
+    ///   reason, or an unexpected reply kind arrived.
+    /// * [`PairError::Io`] — the datagram could not be sent, or the service
+    ///   was stopped while waiting.
+    pub fn begin_pairing(&self, device_id: &str) -> Result<(), PairError> {
+        if !self.shared.running.load(Ordering::SeqCst) {
+            return Err(PairError::NoDevice);
+        }
+        let entry = self
+            .shared
+            .live_devices(Instant::now())
+            .get(device_id)
+            .cloned();
+        let Some(entry) = entry else {
+            return Err(PairError::NoDevice);
+        };
+        let Ok(ip) = entry.ip.parse::<IpAddr>() else {
+            return Err(PairError::NoDevice);
+        };
+        let target = SocketAddr::new(ip, entry.port);
+        {
+            let now = Instant::now();
+            let mut session = lock(&self.shared.pair_session);
+            if session
+                .as_ref()
+                .is_some_and(|current| now >= current.expires_at)
+            {
+                *session = None;
+            }
+            if session
+                .as_ref()
+                .is_some_and(|current| current.device_id != device_id)
+            {
+                return Err(PairError::Busy);
+            }
+        }
+        let config = lock(&self.shared.config).clone();
+        let packet = build_pair_begin(&config.pc_id, &config.pc_name, &config.version);
+        {
+            let mut wait = lock(&self.shared.pair_wait);
+            if wait.kind != WaitKind::Idle {
+                return Err(PairError::Busy);
+            }
+            wait.kind = WaitKind::Begin;
+            wait.device_id = device_id.to_string();
+            wait.phone_nonce = [0u8; NONCE_LEN];
+            wait.pc_nonce = [0u8; NONCE_LEN];
+            wait.reply = None;
+        }
+        match self.shared.exchange(packet.as_bytes(), target) {
+            ExchangeOutcome::Reply(PairReply::BeginOk { nonce, ttl }) => {
+                let now = Instant::now();
+                let mut session = lock(&self.shared.pair_session);
+                if session.as_ref().is_some_and(|current| {
+                    current.device_id != device_id && now < current.expires_at
+                }) {
+                    return Err(PairError::Busy);
+                }
+                *session = Some(PairSession {
+                    device_id: device_id.to_string(),
+                    phone_nonce: nonce,
+                    expires_at: now + ttl,
+                });
+                Ok(())
+            }
+            ExchangeOutcome::Reply(PairReply::BeginFail { reason }) => {
+                Err(map_fail_reason(&reason))
+            }
+            ExchangeOutcome::Reply(_) => Err(PairError::Invalid),
+            ExchangeOutcome::Stopped => Err(PairError::Io("lan service is stopped".to_string())),
+            ExchangeOutcome::SendError(error) => Err(PairError::Io(error.to_string())),
+            ExchangeOutcome::Timeout => Err(PairError::Timeout),
+        }
+    }
+
+    /// Cancel the pending pairing session of `device_id` (no datagram is
+    /// sent). Has no effect when the pending session belongs to another
+    /// device or when there is none. A [`LanService::pair`] call that is
+    /// currently waiting for the phone's reply on that session returns
+    /// [`PairError::Expired`] instead of saving a record.
+    pub fn cancel_pairing(&self, device_id: &str) {
+        self.shared.clear_session_for(device_id);
+    }
+
+    /// Complete pairing with an online phone, using the six-digit code the
+    /// phone shows after [`LanService::begin_pairing`].
+    ///
+    /// `code` must be six ASCII digits. The device must have an unexpired
+    /// pairing session created by `begin_pairing`; the session's phone nonce
+    /// is used to derive the keys. The call blocks for at most about five
+    /// seconds: it sends `pair_request`, retransmits it twice more while
+    /// waiting, and returns as soon as the phone's `pair_ok` or `pair_fail`
+    /// arrives. On `pair_ok` the proof is recomputed from the code and both
+    /// nonces and compared in constant time; only then is the new token (with
+    /// the phone's name/ip/port and the configured ports) persisted to the
+    /// store with `trusted: false`.
+    ///
+    /// The session is cleared on success and when the phone answers
+    /// `pair_fail` with `expired` or `locked`. A `pair_fail` with `code`
+    /// (or `busy`) keeps the session so the user can retype the code.
     ///
     /// # Errors
     ///
     /// * [`PairError::Invalid`] — `code` is not six ASCII digits, or the
     ///   `pair_ok` proof did not verify.
-    /// * [`PairError::NoDevice`] — the device is unknown or its announce
-    ///   expired.
-    /// * [`PairError::Expired`] — the device is online but its latest
-    ///   announce was not a pairing request.
-    /// * [`PairError::Busy`] — another pairing is already running.
+    /// * [`PairError::Expired`] — there is no pairing session for this
+    ///   device, the session expired, the phone reported `expired`, or the
+    ///   session was cancelled, forgotten or replaced while waiting.
+    /// * [`PairError::NoDevice`] — the device is not in the live device
+    ///   table (never announced or its announce expired).
+    /// * [`PairError::Busy`] — another blocking pairing call is already
+    ///   running, or the phone answered `pair_fail` with `reason:"busy"`.
     /// * [`PairError::Timeout`] — no reply arrived within the deadline.
     /// * [`PairError::Code`] / [`PairError::Locked`] / [`PairError::Busy`] /
     ///   [`PairError::Expired`] — mapped from the phone's `pair_fail` reason.
@@ -818,6 +1157,27 @@ impl LanService {
         if !self.shared.running.load(Ordering::SeqCst) {
             return Err(PairError::Io("lan service is stopped".to_string()));
         }
+        let phone_nonce = {
+            let mut session = lock(&self.shared.pair_session);
+            let now = Instant::now();
+            let usable = session
+                .as_ref()
+                .is_some_and(|current| current.device_id == device_id && now < current.expires_at);
+            if usable {
+                session.as_ref().map(|current| current.phone_nonce)
+            } else {
+                if session
+                    .as_ref()
+                    .is_some_and(|current| current.device_id == device_id)
+                {
+                    *session = None;
+                }
+                None
+            }
+        };
+        let Some(phone_nonce) = phone_nonce else {
+            return Err(PairError::Expired);
+        };
         let entry = self
             .shared
             .live_devices(Instant::now())
@@ -825,9 +1185,6 @@ impl LanService {
             .cloned();
         let Some(entry) = entry else {
             return Err(PairError::NoDevice);
-        };
-        let (true, Some(phone_nonce)) = (entry.pairing, entry.phone_nonce) else {
-            return Err(PairError::Expired);
         };
         let Ok(ip) = entry.ip.parse::<IpAddr>() else {
             return Err(PairError::NoDevice);
@@ -855,56 +1212,33 @@ impl LanService {
 
         {
             let mut wait = lock(&self.shared.pair_wait);
-            if wait.active {
+            if wait.kind != WaitKind::Idle {
                 return Err(PairError::Busy);
             }
-            wait.active = true;
+            wait.kind = WaitKind::Pair;
             wait.device_id = device_id.to_string();
             wait.phone_nonce = phone_nonce;
             wait.pc_nonce = pc_nonce;
             wait.reply = None;
         }
 
-        let deadline = Instant::now() + self.shared.pair_timeout;
-        let mut next_send = Instant::now();
-        let mut sends = 0u32;
-        let outcome: Result<PairReply, PairError> = loop {
-            if !self.shared.running.load(Ordering::SeqCst) {
-                let mut wait = lock(&self.shared.pair_wait);
-                wait.active = false;
-                wait.reply = None;
-                break Err(PairError::Io("lan service is stopped".to_string()));
+        let reply = match self.shared.exchange(packet.as_bytes(), target) {
+            ExchangeOutcome::Reply(reply) => reply,
+            ExchangeOutcome::Stopped => {
+                return Err(PairError::Io("lan service is stopped".to_string()))
             }
-            let now = Instant::now();
-            if sends < self.shared.max_sends && now >= next_send {
-                if let Err(error) = self.shared.socket.send_to(packet.as_bytes(), target) {
-                    let mut wait = lock(&self.shared.pair_wait);
-                    wait.active = false;
-                    wait.reply = None;
-                    break Err(PairError::Io(error.to_string()));
-                }
-                sends += 1;
-                next_send = now + self.shared.resend_interval;
-                continue;
-            }
-            let mut wait = lock(&self.shared.pair_wait);
-            if let Some(reply) = wait.reply.take() {
-                wait.active = false;
-                break Ok(reply);
-            }
-            if now >= deadline {
-                wait.active = false;
-                break Err(PairError::Timeout);
-            }
-            let wake = deadline.min(next_send);
-            let pause = wake.saturating_duration_since(now);
-            if pause > Duration::ZERO {
-                let _ = self.shared.pair_cv.wait_timeout(wait, pause);
-            }
+            ExchangeOutcome::SendError(error) => return Err(PairError::Io(error.to_string())),
+            ExchangeOutcome::Timeout => return Err(PairError::Timeout),
         };
 
-        match outcome? {
-            PairReply::Fail { reason } => Err(map_fail_reason(&reason)),
+        match reply {
+            PairReply::Fail { reason } => {
+                let mapped = map_fail_reason(&reason);
+                if matches!(mapped, PairError::Expired | PairError::Locked) {
+                    self.shared.clear_session(device_id, phone_nonce);
+                }
+                Err(mapped)
+            }
             PairReply::Ok { name, proof } => {
                 let expected = pair_ok_proof(&key, &config.pc_id, &pc_nonce, &phone_nonce);
                 let proof_ok = hex_decode(&proof).is_some_and(|bytes| {
@@ -933,22 +1267,50 @@ impl LanService {
                     touch_port: config.touch_port,
                     token: token.to_vec(),
                     paired_at: unix_now_secs(),
+                    trusted: false,
                 };
+                // Hold the session lock across check-and-save so a concurrent
+                // cancel_pairing / forget / stop cannot slip in between: a
+                // cancelled session must never end in a saved record.
+                let mut session = lock(&self.shared.pair_session);
+                let still_current = session.as_ref().is_some_and(|current| {
+                    current.device_id == device_id && current.phone_nonce == phone_nonce
+                });
+                if !still_current {
+                    return Err(PairError::Expired);
+                }
                 let store = lock(&self.shared.store);
                 store
                     .upsert(record)
                     .map_err(|error| PairError::Io(error.to_string()))?;
+                *session = None;
                 Ok(())
             }
+            PairReply::BeginOk { .. } | PairReply::BeginFail { .. } => Err(PairError::Invalid),
         }
     }
 
-    /// Forget a phone: delete its record (and token) from the store, and when
-    /// the device is currently online also unicast a `forget_request`
+    /// Mark a paired device as trusted or untrusted and persist the change.
+    ///
+    /// Returns `true` when the device was found in the store and the new
+    /// value is in effect (including when the store could not be written;
+    /// the in-memory value is updated either way). Returns `false` when no
+    /// record exists for `device_id`.
+    #[must_use]
+    pub fn set_trusted(&self, device_id: &str, trusted: bool) -> bool {
+        lock(&self.shared.store)
+            .set_trusted(device_id, trusted)
+            .unwrap_or(true)
+    }
+
+    /// Forget a phone: cancel its pending pairing session, delete its record
+    /// (and token) from the store, and when the device is currently online
+    /// also unicast a `forget_request`
     /// (`proof = HMAC(token, "dx-lan1 forget|" | hex(nonce))`, fresh random
     /// nonce) to its `ip:port`. Offline devices are only removed locally; a
     /// device that is not paired is left untouched.
     pub fn forget(&self, device_id: &str) {
+        self.shared.clear_session_for(device_id);
         let record = {
             let store = lock(&self.shared.store);
             let record = store.get(device_id);

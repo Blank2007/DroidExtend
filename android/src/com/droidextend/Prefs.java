@@ -27,10 +27,24 @@ public final class Prefs {
     public static final String TOUCH_AUTH_SECRET = "touch_auth_secret";
     /** Exit the app a few seconds after the link drops; on by default. */
     public static final String AUTO_EXIT = "auto_exit";
+    /** Which readouts the status HUD shows; see hudItems(). */
+    private static final String HUD_ITEMS_KEY = "hud_items";
+
+    /** HUD readouts, in display order: resolution/fps, bitrate, latency, encoder note. */
+    public static final int HUD_RESOLUTION = 0;
+    public static final int HUD_BITRATE = 1;
+    public static final int HUD_LATENCY = 2;
+    public static final int HUD_ENCODER = 3;
+    public static final int HUD_ITEMS = 4;
 
     public static final String ORIENT_AUTO = "auto";
     public static final String ORIENT_LANDSCAPE = "landscape";
     public static final String ORIENT_PORTRAIT = "portrait";
+
+    /** Link the cast view uses: a USB data cable, or the local wireless link. */
+    public static final String LINK_USB = "usb";
+    public static final String LINK_WIFI = "wifi";
+    private static final String LINK_MODE_KEY = "link_mode";
 
     private final SharedPreferences sp;
     private final Context ctx;
@@ -42,6 +56,40 @@ public final class Prefs {
 
     public boolean showHud() {
         return sp.getBoolean(SHOW_HUD, true);
+    }
+
+    /**
+     * One flag per HUD readout, all on by default.  Stored as a bit mask so
+     * the whole selection is one atomic preference write.
+     */
+    public boolean[] hudItems() {
+        int mask = sp.getInt(HUD_ITEMS_KEY, (1 << HUD_ITEMS) - 1);
+        boolean[] out = new boolean[HUD_ITEMS];
+        for (int i = 0; i < HUD_ITEMS; i++) {
+            out[i] = (mask & (1 << i)) != 0;
+        }
+        return out;
+    }
+
+    public void setHudItems(boolean[] items) {
+        int mask = 0;
+        if (items != null) {
+            for (int i = 0; i < HUD_ITEMS && i < items.length; i++) {
+                if (items[i]) {
+                    mask |= 1 << i;
+                }
+            }
+        }
+        sp.edit().putInt(HUD_ITEMS_KEY, mask).apply();
+    }
+
+    public void setHudItem(int index, boolean on) {
+        if (index < 0 || index >= HUD_ITEMS) {
+            return;
+        }
+        boolean[] items = hudItems();
+        items[index] = on;
+        setHudItems(items);
     }
 
     /**
@@ -130,6 +178,19 @@ public final class Prefs {
 
     public void setOrientation(String value) {
         sp.edit().putString(ORIENTATION, value).apply();
+    }
+
+    /**
+     * The transport the cast view should use.  The USB cable is the default;
+     * the wireless switch in the cast panel writes this and MainActivity
+     * rebuilds its session when the mode it is running differs from it.
+     */
+    public String linkMode() {
+        return LINK_WIFI.equals(getString(LINK_MODE_KEY, LINK_USB)) ? LINK_WIFI : LINK_USB;
+    }
+
+    public void setLinkMode(String mode) {
+        setString(LINK_MODE_KEY, LINK_WIFI.equals(mode) ? LINK_WIFI : LINK_USB);
     }
 
     /** "auto" (default) means follow the system locale. */

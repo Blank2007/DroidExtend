@@ -34,7 +34,7 @@
     <color name="accent_ink">#FF0E0F12</color>
     <color name="check_tint">#FF3FD1A5</color>
 
-    <!-- Dark palette for the phone-side interface shells (ShellUi mirrors
+    <!-- Dark palette for the phone-side pages (ShellUi mirrors
          these tokens in code).  The colours are the host window's own greys
          (rust/dx-shell/web/style.css :root) rather than Material's green-grey
          neutrals: #0E0F12 window, #17181B card, #141519 field, #ECECEC text,

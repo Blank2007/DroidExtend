@@ -456,7 +456,7 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
 .devtag.off { color: var(--faint); }
 
 /* --------------------------------------------- wireless device popup */
-.pop.wpop { width: 440px; max-width: calc(100vw - 24px); max-height: 460px; padding: 6px; }
+.pop.wpop { width: 440px; max-width: calc(100vw - 24px); max-height: min(640px, calc(100vh - 120px)); padding: 6px; }
 .whead { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; }
 .whead .wtit { font-size: 12.5px; font-weight: 600; color: var(--fg); flex: none; }
 .whead .wstat { font-size: 11px; color: var(--faint); flex: 1; min-width: 0;
@@ -484,6 +484,11 @@ html.dx-native #tb, body.native-titlebar #tb { cursor: default; }
 .wmsg { font-size: 11px; line-height: 1.55; }
 .wmsg.hint { color: var(--faint); }
 .wmsg.err { color: var(--err); }
+.wmsg.ok { color: var(--green-lt); font-weight: 600; }
+.wtrust .wmsg.ok { font-size: 12px; }
+.wpair.werr { padding: 6px 10px; }
+.wpair-row .lact { font-size: 11.5px; padding: 4px 7px; margin-left: auto; }
+.wpair-row .lact:disabled { opacity: .4; cursor: default; }
 .wfoot { display: flex; align-items: center; gap: 8px; padding: 6px 6px 2px; margin-top: 2px;
   border-top: 1px solid var(--line); }
 .wfoot .wlocal { font-size: 11.5px; color: var(--dim); flex: none; }

@@ -1,6 +1,7 @@
 package com.droidextend;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
@@ -43,14 +44,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     broadcast address, every non-loopback IPv4 interface's subnet broadcast
  *     and every manually added target (unicast),
  *   - a receiver thread that turns PC "ack" beacons into the nearby list and
- *     answers "pair_request" / "forget_request" datagrams,
- *   - the 120 s pairing-code window (LanProtocol.PairingSession) and the
- *     persistent pairing, manual-target and active-session records.
+ *     answers "pair_begin" / "pair_request" / "forget_request" datagrams,
+ *   - the 120 s pairing-code window (LanProtocol.PairingSession), opened on
+ *     demand by a PC's pair_begin, and the persistent pairing, manual-target
+ *     and active-session records.
  *
- * Callers get(Context), start() it (WirelessActivity does so on resume) and
- * register a Listener; callbacks arrive on the main thread. The socket is
- * deliberately left running when the Activity goes away so pairing replies
- * and acks keep working while the process lives. Nothing here logs: codes,
+ * Callers get(Context), start() it (the cast panel and MainActivity do so) and
+ * register a Listener; callbacks arrive on the main thread. A pair_begin opens
+ * PairActivity on the main thread to show the code. The socket is deliberately
+ * left running when an Activity goes away so pairing replies and acks keep
+ * working while the process lives. Nothing here logs: codes,
  * tokens and nonces never touch AppLog or logcat.
  *
  * The pure-Java protocol (KDF, proofs, sealing, message parsing, pairing state
@@ -404,32 +407,14 @@ public final class LanClient {
     // ------------------------------------------------------------- pairing code window
 
     /**
-     * Enter pairing mode: a fresh 6-digit code and 16-byte nonce, valid for
-     * 120 seconds. Also used by the refresh button (rotates code and nonce).
-     * Returns false when the UDP socket could not be opened (see lastError()).
+     * Dismisses the current code window immediately (the UI's cancel button).
+     * Pairing itself is always initiated by a PC's pair_begin datagram.
      */
-    public boolean startPairing() {
-        start();
-        if (!running) {
-            notifyChanged();
-            return false;
-        }
-        synchronized (pairLock) {
-            pairingSession.start();
-            lastPairOutcome = "";
-        }
-        wakeSender();
-        notifyChanged();
-        return true;
-    }
-
-    /** Leave pairing mode and burn the current code immediately. */
     public void cancelPairing() {
         synchronized (pairLock) {
             pairingSession.cancel();
             lastPairOutcome = "";
         }
-        wakeSender();
         notifyChanged();
     }
 
@@ -444,6 +429,20 @@ public final class LanClient {
     public String pairingCode() {
         synchronized (pairLock) {
             return pairingSession.formattedCode();
+        }
+    }
+
+    /** The PC that asked for the code on screen, or null when no window is live. */
+    public String pairingPcId() {
+        synchronized (pairLock) {
+            return pairingSession.pcId();
+        }
+    }
+
+    /** Display name of the PC that asked for the code, or null when no window is live. */
+    public String pairingPcName() {
+        synchronized (pairLock) {
+            return pairingSession.pcName();
         }
     }
 
@@ -463,7 +462,7 @@ public final class LanClient {
      * Result of the last pair_request answered in the current code window, for
      * the UI only: "" when nothing happened yet, "ok:&lt;name&gt;" after a
      * successful pairing, otherwise the pair_fail reason ("code", "expired",
-     * "locked", "busy"). Cleared when a new code is generated or cancelled.
+     * "locked", "busy"). Cleared when a PC opens a new window or it is cancelled.
      */
     public String lastPairOutcome() {
         return lastPairOutcome;
@@ -824,11 +823,7 @@ public final class LanClient {
         if (s == null || !running) {
             return;
         }
-        String nonce;
-        synchronized (pairLock) {
-            nonce = pairingSession.nonceHex();
-        }
-        byte[] data = LanProtocol.buildAnnounce(deviceId, deviceName, appVersion, boundPort, nonce)
+        byte[] data = LanProtocol.buildAnnounce(deviceId, deviceName, appVersion, boundPort)
                 .getBytes(StandardCharsets.UTF_8);
         // Limited broadcast: reaches every subnet the OS routes a broadcast to.
         sendTo(s, data, "255.255.255.255", boundPort);
@@ -948,6 +943,8 @@ public final class LanClient {
                 }
                 if (LanProtocol.TYPE_ACK.equals(msg.type)) {
                     handleAck(msg, src.getHostAddress());
+                } else if (LanProtocol.TYPE_PAIR_BEGIN.equals(msg.type)) {
+                    handlePairBegin(msg, src, p.getPort());
                 } else if (LanProtocol.TYPE_PAIR_REQUEST.equals(msg.type)) {
                     handlePairRequest(msg, src, p.getPort());
                 } else if (LanProtocol.TYPE_FORGET_REQUEST.equals(msg.type)) {
@@ -1011,6 +1008,52 @@ public final class LanClient {
             return msg.port;
         }
         return LanProtocol.DEFAULT_LAN_PORT;
+    }
+
+    /**
+     * A PC asks this phone to show a pairing code. The first PC to ask owns the
+     * live window; a retransmitted pair_begin from that same PC gets the same
+     * nonce back without resetting the code or starting another dialog, while
+     * any other PC is refused as "busy".
+     */
+    private void handlePairBegin(LanProtocol.Message msg, InetAddress src, int srcPort) {
+        if (msg.id == null || msg.id.isEmpty()) {
+            return;
+        }
+        String reply;
+        boolean ok;
+        boolean newWindow = false;
+        synchronized (pairLock) {
+            boolean wasActive = pairingSession.isActive();
+            String oldPcId = pairingSession.pcId();
+            ok = pairingSession.begin(msg.id, msg.name);
+            if (!ok) {
+                reply = LanProtocol.buildPairBeginFail(msg.id, LanProtocol.REASON_BUSY);
+            } else {
+                reply = LanProtocol.buildPairBeginOk(msg.id, pairingSession.nonceHex(),
+                        LanProtocol.PAIR_TTL_MS / 1000);
+                lastPairOutcome = "";
+                newWindow = !wasActive || !msg.id.equals(oldPcId);
+            }
+        }
+        sendRaw(reply, src, srcPort);
+        if (ok && newWindow) showPairActivity();
+        notifyChanged();
+    }
+
+    /** Brings the pairing dialog forward; must be called on the main thread. */
+    private void showPairActivity() {
+        main.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    Intent intent = new Intent(app, PairActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    app.startActivity(intent);
+                } catch (Throwable ignored) {
+                    // No activity to show the code: the PC simply times out.
+                }
+            }
+        });
     }
 
     private void handlePairRequest(LanProtocol.Message msg, InetAddress src, int srcPort) {

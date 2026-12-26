@@ -82,6 +82,9 @@ public class StreamClient extends Thread {
     // Stage 3 wireless only: per-pairing 32-byte token as 64 lowercase hex, sent
     // as "DXA1 <hex>\n" right after the DXH1 hello. Null for every USB session.
     private volatile String authTokenHex;
+    // True for a Wi-Fi session.  Only changes what a lost link says: there is
+    // no cable to plug back in, so the USB recovery hint would be wrong.
+    private volatile boolean wireless;
     // The fastest rate this panel can display, 0 when unknown.  Announced to
     // the host before the handshake, so it can choose the capture rate.
     private final int panelMaxHz;
@@ -145,6 +148,11 @@ public class StreamClient extends Thread {
     /** Install or clear the wireless token; anything but 64 hex digits clears it. */
     public void setAuthToken(String tokenHex) {
         this.authTokenHex = canonicalAuthToken(tokenHex);
+    }
+
+    /** Mark this client as a Wi-Fi session (affects the link-lost status text). */
+    public void setWireless(boolean on) {
+        wireless = on;
     }
 
     private static String canonicalAuthToken(String text) {
@@ -213,9 +221,13 @@ public class StreamClient extends Thread {
                         // PC..." is also the line shown before the first
                         // connection ever, so an unplugged cable looked exactly
                         // like a PC that had never been started.
-                        status(Lang.t("和电脑端的连接断了，插回数据线会自动恢复",
-                                      "Link to the PC is down -- replug the cable "
-                                      + "and it comes back"), false);
+                        if (wireless) {
+                            status(Lang.t("已断开连接", "Disconnected"), false);
+                        } else {
+                            status(Lang.t("和电脑端的连接断了，插回数据线会自动恢复",
+                                          "Link to the PC is down -- replug the cable "
+                                          + "and it comes back"), false);
+                        }
                         if (!linkLostNotified) {
                             linkLostNotified = true;
                             if (listener != null) {
@@ -317,7 +329,14 @@ public class StreamClient extends Thread {
     }
 
     private void connectAndStream(byte[] unit) throws IOException {
-        status(Lang.t("连接 ", "Connecting to ") + host + ":" + port + " …", false);
+        // A Wi-Fi link that was up keeps saying "已断开连接" while it retries:
+        // during the Activity's auto-exit grace period that is the only text on
+        // screen, and alternating it with "Connecting to ..." every 700 ms made
+        // it flash.  The first-ever connection still announces the attempt,
+        // exactly like the USB path always has.
+        if (!(wireless && everConnected)) {
+            status(Lang.t("连接 ", "Connecting to ") + host + ":" + port + " …", false);
+        }
         Socket s = new Socket();
         s.setTcpNoDelay(true);
         s.setReceiveBufferSize(1024 * 1024);
