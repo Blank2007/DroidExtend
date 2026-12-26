@@ -2836,7 +2836,16 @@ mod tests {
     fn set_version_beta_cycle_updates_prerelease_assertions() {
         let fixture = make_fixture("beta-cycle");
         let root = &fixture.root;
-        let base = read_workspace_version(root).unwrap();
+        // The checkout can itself be a prerelease (for example 3.5.0-beta);
+        // the cycle below starts from a stable X.Y.Z, so normalise the fixture
+        // first instead of assuming the checkout is stable.
+        let checkout = read_workspace_version(root).unwrap();
+        let base = checkout
+            .split_once('-')
+            .map_or(checkout.clone(), |(core, _)| core.to_string());
+        if base != checkout {
+            set_version(root, &base).unwrap();
+        }
         let base_code = crate::manifest_version_code(root).expect("fixture versionCode");
         let (major, minor, patch) = semver_parts(&base);
         let beta = format!("{base}-beta.2");

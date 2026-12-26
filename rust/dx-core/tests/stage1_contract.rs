@@ -199,7 +199,7 @@ fn corrupt_copies(dir: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn crate_metadata_identifies_stage1_version() {
-    assert_eq!(dx_core::VERSION, "3.4.0");
+    assert_eq!(dx_core::VERSION, "3.5.0-beta");
     assert_eq!(dx_core::version(), dx_core::VERSION);
     assert_eq!(dx_core::STAGE, 7);
     assert_eq!(dx_core::STAGE_NAME, "gui-app-integration");
@@ -209,8 +209,11 @@ fn crate_metadata_identifies_stage1_version() {
     assert_eq!(SCHEMA_VERSION, 1);
     let current = Version::current();
     assert_eq!(current.to_string(), dx_core::VERSION);
-    assert!(!current.is_prerelease());
-    assert_eq!(current, Version::parse("3.4.0").expect("parse current"));
+    assert!(current.is_prerelease());
+    assert_eq!(
+        current,
+        Version::parse("3.5.0-beta").expect("parse current")
+    );
 }
 
 #[test]
@@ -2308,7 +2311,7 @@ fn version_parse_accepts_release_and_prerelease_forms() {
     assert_eq!(Version::parse(" V3.0.0 ").unwrap(), release);
     let current = Version::current();
     assert_eq!(current.to_string(), dx_core::VERSION);
-    assert!(!current.is_prerelease());
+    assert!(current.is_prerelease());
     assert_eq!(Version::parse("2.4.9").unwrap().to_string(), "2.4.9");
 }
 

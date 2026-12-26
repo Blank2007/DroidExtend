@@ -39,14 +39,14 @@ The full manual is in the app under `≡ → 使用说明` (Manual).
 
 When the phone and the PC are on the same LAN (or a PC hotspot / Tailscale), you can cast without a USB cable:
 
-1. Open DroidExtend on the phone, go to "详细设置 → 无线连接" (Settings → Wireless connection) and tap "配对新电脑" (Pair a new PC) to get a 6-digit pairing code (valid for 120 seconds).
-2. On the PC home page switch "有线 / 无线" (USB / Wireless) to "无线" (Wireless) and wait for the phone to show up in the device drop-down. If broadcast does not get through (AP isolation, Tailscale, …), add the PC address shown at the bottom of that drop-down (for example `192.168.1.5:27185`) under "手动添加电脑" (Add a PC manually) on the phone.
-3. Click "配对" (Pair) on the PC device row and enter the 6-digit code from the phone. After pairing, click "连接" (Connect) — the PC starts listening and waits for the phone. The paired PC also appears on the phone, where you can tap "连接" directly.
-4. The phone's "无线连接" page can connect, disconnect and forget PCs at any time and pair additional PCs; the PC device drop-down offers the same actions.
+1. Open DroidExtend on the phone (while casting, or tap the gear in the top-right corner to open the "投屏设置" cast panel). On the PC home page switch "有线 / 无线" (USB / Wireless) to "无线" (Wireless) and wait for the phone to show up in the device drop-down. If broadcast does not get through (AP isolation, Tailscale, …), enter the PC address shown on the PC (for example `192.168.1.5:27185`) under "手动添加电脑地址" (Add a PC address manually) in the phone panel.
+2. Click "配对" (Pair) on the PC device row: the phone pops up a pairing window showing a 6-digit pairing code (valid for 120 seconds). Enter that code on the PC to finish pairing. Pairing is initiated by the PC — nothing needs to be typed on the phone.
+3. After pairing the PC asks whether to trust this device: "信任并记住" (Trust and remember) lets you click "连接" (Connect) directly from now on; "不信任并忘记" (Don't trust and forget) removes the device; "稍后再说" (Later) keeps the pairing, but the next connection needs pairing again. Clicking "连接" makes the PC listen and wait for the phone.
+4. The wireless section of the phone's cast panel can connect, disconnect and forget paired PCs and add a PC address manually at any time; the PC device drop-down offers the same connect / disconnect / forget actions. Switching between USB and wireless does not close the panel.
 
 The default ports are 27183 (video), 27184 (touch) and 27185 (discovery); they can be changed under `≡ → 设置 → 设备 → 高级：监听端口` (Settings → Devices → Advanced: listening ports) and take effect the next time casting starts or the engine restarts. The installer adds a firewall rule for `DroidExtend.Engine.exe`, and diagnostics check whether the three ports are in use. Extended-display mode needs DroidExtend to run as administrator (switching the virtual display device requires it); use mirror mode otherwise.
 
-On the phone, "详细设置 → 关于 → 检查更新" (Settings → About → Check for updates) shows and downloads new versions (the system install confirmation then takes over).
+On the phone, "投屏设置 › 更多设置 › → 关于 → 检查更新" (Cast panel → More settings → About → Check for updates) shows and downloads new versions, with the download progress shown inline in the right-hand pane (the system install confirmation then takes over). Both the phone and the PC check for a new version at startup and after every connection by default; when a newer version exists they ask first and let you decide whether to update. On the phone the check can be turned off under "设置 → 关于 → 自动检查更新" (Settings → About → Check for updates automatically).
 
 ## Announcements
 
