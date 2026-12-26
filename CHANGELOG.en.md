@@ -7439,6 +7439,14 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Build fix: `cargo xtask build apk` now clears `android/build/classes` before javac (stale .class files used to be packed into the dex by D8).
 - Not released: the version stays 3.4.0; commit and push `main` only.
 
+## 99. Release 3.5.0-beta (prerelease)
+
+- Published on 2026-12-26 21:47 with `cargo xtask auto-release 3.5.0-beta --notes dist\notes-3.5.0-beta.release.md --branch main`: tag `v3.5.0-beta` → `1af1872`, `main` pushed `eac497b..1af1872`, GitHub prerelease <https://github.com/Blank2007/DroidExtend/releases/tag/v3.5.0-beta> (4 assets; the body starts with the 3 beta warning lines; API check: prerelease=true, `releases/latest` is still v3.4.0). Sections 96–98 shipped with this version.
+- Version 3.4.0 → 3.5.0-beta (versionCode 87 → 88); `set_version` updated Cargo.toml, Cargo.lock, the iss script, AndroidManifest, version.rs and the contract tests.
+- Three test assumptions broke once the checkout version became a prerelease and were fixed before publishing: the two `assert!(!current.is_prerelease())` assertions in `rust/dx-core/tests/stage1_contract.rs` became `assert!(current.is_prerelease())`; `set_version_beta_cycle_updates_prerelease_assertions` in `rust/xtask/src/release.rs` now normalises its fixture to a stable X.Y.Z before running the beta cycle; `cargo fmt --all` re-wrapped the long lines touched by set_version.
+- Gates (inside auto-release): fmt --check, clippy -D warnings, build all (APK 236,249 B; JVM: InputQueueTest, TouchAuthTest 28/28, TouchMathTest 15/15, LanProtocolTest 171/171, UpdateThrottleTest 27/27), `cargo test --workspace --all-targets` and `cargo xtask check` all passed; the post-release API verification passed as well.
+- Artifacts (GitHub prerelease assets): `DroidExtend-Setup-3.5.0-beta.exe` 29,039,521 B `5f672c60…`; `DroidExtend.apk` 236,249 B `442f2365…`; `dx-app-3.5.0-beta.exe` 3,112,960 B `48d303f6…`; `dx-engine-3.5.0-beta.exe` 6,435,840 B `9fcdeab2…`. Summary: `dist/auto-release-3.5.0-beta.json`; release notes: `dist/notes-3.5.0-beta.release.md`.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*
