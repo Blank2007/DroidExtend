@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -43,8 +44,9 @@ import java.util.List;
  *
  * <ul>
  *   <li>a two-way switch, 有线 / 无线 (USB / Wireless), writes
- *       {@link Prefs#setLinkMode(String)}; MainActivity rebuilds its session
- *       when the mode it is running differs from the stored one;</li>
+ *       {@link Prefs#setLinkMode(String)} and sends
+ *       {@link MainActivity#ACTION_RELOAD_LINK}; the cast view underneath
+ *       rebuilds its session in place while this sheet stays open;</li>
  *   <li>with 无线 selected the same sheet shows the paired PCs (connect,
  *       disconnect, forget), the manual address list, the UDP listener state
  *       and the last pairing outcome.  Pairing itself is started on the PC:
@@ -56,9 +58,11 @@ import java.util.List;
  *       {@link SettingsActivity}, reached through the small 更多设置 link.</li>
  * </ul>
  *
- * <p>Every value shown comes from {@link Live}, {@link Prefs} or
- * {@link LanClient}; before the first statistics report the top read-out is a
- * dash skeleton instead of sample numbers.
+ * <p>The sheet draws no gear and no read-out of its own: both belong to the
+ * real HUD of the cast view right behind this translucent window.  Every value
+ * shown comes from {@link Live}, {@link Prefs} or {@link LanClient}; before the
+ * first statistics report the status card says what the link is doing without
+ * inventing any number.
  */
 public final class CastPanelActivity extends Activity {
 
@@ -76,16 +80,11 @@ public final class CastPanelActivity extends Activity {
 
     private FrameLayout root;
     private LinearLayout panel;
-    private LinearLayout leftCol;
     private LinearLayout statusCard;
     private TextView chip;
-    private TextView hudTop;
-    private TextView hudTopNote;
     private TextView stateTitle;
     private TextView statusSub;
     private TextView linkTag;
-    private TextView centerTitle;
-    private TextView centerSub;
     private GradientDrawable statusDotBg;
     private CheckBox hudCheck;
     private CheckBox fillCheck;
@@ -101,11 +100,13 @@ public final class CastPanelActivity extends Activity {
     private TextView lanStatusLine;
     private TextView pairOutcome;
 
-    private boolean panelOpen = true;
     private boolean syncing;
-    private String lastHudSig = "";
     private String lastStatusSig = "";
     private String lastModeKey = "";
+    /** Uptime of the last link-switch request, 0 when none is pending. */
+    private long switchingSince;
+    /** "usb" or "wifi": the transport the cast view is rebuilding towards. */
+    private String switchingTo = "";
     private String pairedSig = "";
     private String manualSig = "";
     private String lanSig = "";
@@ -200,61 +201,16 @@ public final class CastPanelActivity extends Activity {
         rootView.setBackgroundColor(0x73000000);
         rootView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                setPanelOpen(false);
+                // Closing the sheet leaves the overlay entirely: the cast view
+                // (MainActivity, still running underneath) is right behind it.
+                finish();
             }
         });
 
-        // Real session state in the middle of the wash: the page no longer
-        // pretends a video is playing here, it only says what the link is doing.
-        LinearLayout mid = new LinearLayout(this);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        mid.setGravity(Gravity.CENTER_HORIZONTAL);
-        // The video is visible through the overlay, so the placeholder copy
-        // that used to sit in the middle of an empty page has no place here.
-        mid.setVisibility(View.GONE);
-        centerTitle = ui.text("", 17f, ShellUi.DIM, true);
-        centerTitle.setGravity(Gravity.CENTER);
-        mid.addView(centerTitle);
-        centerSub = ui.text("", 12f, ShellUi.FAINT, false);
-        centerSub.setGravity(Gravity.CENTER);
-        centerSub.setPadding(0, ui.dp(5), 0, 0);
-        mid.addView(centerSub);
-        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        mlp.bottomMargin = ui.dp(36);
-        rootView.addView(mid, mlp);
-
-        // Top edge: the unlabelled read-out on the left, the round tune button
-        // on the right.  Over a live cast view the read-out belongs to the real
-        // HUD underneath; opened on its own this page draws the same lines.
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.TOP);
-        top.setPadding(ui.dp(20), ui.dp(10), ui.dp(10), 0);
-        leftCol = new LinearLayout(this);
-        leftCol.setOrientation(LinearLayout.VERTICAL);
-        hudTop = ui.text("", 12.5f, ShellUi.HUD_FG, false);
-        leftCol.addView(hudTop, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        hudTopNote = ui.footnote(Lang.t("正在等待投屏数据…", "Waiting for cast data…"));
-        hudTopNote.setVisibility(View.GONE);
-        LinearLayout.LayoutParams tnlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tnlp.topMargin = ui.dp(2);
-        leftCol.addView(hudTopNote, tnlp);
-        leftCol.setVisibility(View.INVISIBLE);
-        top.addView(leftCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        ImageButton gear = ui.circleIconButton(R.drawable.ic_settings, ShellUi.TEXT,
-                Lang.t("投屏设置", "Cast settings"), 44, 0x990E0F12, 0x3DFFFFFF);
-        gear.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                setPanelOpen(!panelOpen);
-            }
-        });
-        top.addView(gear);
-        rootView.addView(top, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        // Nothing else is drawn on this window.  The read-out in the top-left
+        // and the gear belong to the real HUD of the cast view underneath; an
+        // extra tune button here would sit right on top of that gear, and a
+        // centre caption would cover the very picture this sheet floats over.
 
         // ---- the compact popover ------------------------------------------
         panel = new LinearLayout(this);
@@ -284,7 +240,7 @@ public final class CastPanelActivity extends Activity {
                 Lang.t("关闭", "Close"), 36);
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                setPanelOpen(false);
+                finish();
             }
         });
         head.addView(close);
@@ -388,18 +344,12 @@ public final class CastPanelActivity extends Activity {
     private void pickWired() {
         prefs.setLinkMode(Prefs.LINK_USB);
         AppLog.i("link  连接方式 -> 有线");
-        // Any wireless session -- casting, still waiting for the PC, or
-        // already dropped -- has to be rebuilt as a USB link, so close the
-        // sheet whenever the running session is wireless (not only while
-        // frames are flowing).
-        boolean wasWirelessSession = Live.wireless && Live.active;
         applyLinkUi();
         refreshLive();
-        if (wasWirelessSession) {
-            // MainActivity.onResume() sees the stored mode differ from the
-            // session it is running and rebuilds it as a USB link.
-            finish();
-        }
+        // The sheet stays open.  MainActivity rebuilds its session as a USB
+        // link when it receives the broadcast; the panel keeps polling Live
+        // and shows the new session as soon as it reports in.
+        requestLinkReload(Prefs.LINK_USB);
     }
 
     private void pickWireless() {
@@ -411,15 +361,40 @@ public final class CastPanelActivity extends Activity {
         } catch (Throwable t) {
             AppLog.w("ui    读取已配对电脑失败", t);
         }
-        // Already have a PC remembered: closing the sheet lets MainActivity
-        // rebuild its session in wireless mode, which connects that PC again.
-        // When there is no cast view underneath (panel opened on its own) the
-        // sheet simply stays and shows the wireless block.
-        if (!Live.wireless && Live.active && active != null && active.isUsable()) {
-            finish();
-            return;
-        }
         applyLinkUi();
+        refreshLive();
+        // A PC is already remembered as the active pairing: ask MainActivity
+        // to rebuild its session in wireless mode.  Without one there is
+        // nothing to connect yet -- the sheet stays and shows the paired and
+        // manual lists so the user can pick a PC first.
+        if (active != null && active.isUsable()) {
+            requestLinkReload(Prefs.LINK_WIFI);
+        }
+    }
+
+    /**
+     * Ask the cast view underneath to rebuild its session for the transport
+     * just stored in {@link Prefs}.  MainActivity's receiver calls recreate();
+     * this sheet is a separate translucent activity on top and stays open.
+     * While the old session is gone and the new one has not reported in yet,
+     * Live reads inactive: {@link #refreshLive()} turns that into a short
+     * "switching" line instead of a disconnected one.
+     */
+    private void requestLinkReload(String mode) {
+        boolean hadSession = Live.active || Live.streaming;
+        if (hadSession) {
+            switchingSince = SystemClock.uptimeMillis();
+            switchingTo = mode;
+        }
+        try {
+            Intent reload = new Intent(MainActivity.ACTION_RELOAD_LINK);
+            reload.setPackage(getPackageName());
+            sendBroadcast(reload);
+            AppLog.i("link  请求重建投屏会话 -> " + mode);
+        } catch (Throwable t) {
+            AppLog.w("ui    发送连接方式切换广播失败", t);
+        }
+        lastStatusSig = "";
         refreshLive();
     }
 
@@ -859,10 +834,11 @@ public final class CastPanelActivity extends Activity {
         }
         try {
             lan.connect(p);
+            prefs.setLinkMode(Prefs.LINK_WIFI);
             AppLog.i("lan   用户从投屏设置连接 " + p.pcName + " (" + p.pcId + ")");
-            // MainActivity.onResume() picks the active pairing up and builds
-            // the wireless session.
-            finish();
+            // The sheet stays open: MainActivity is asked to rebuild its
+            // session and picks the active pairing up as a wireless link.
+            requestLinkReload(Prefs.LINK_WIFI);
         } catch (Throwable t) {
             AppLog.w("ui    连接已配对电脑失败", t);
             ui.toast(Lang.t("连接失败，请重试", "Could not connect -- try again"));
@@ -915,6 +891,7 @@ public final class CastPanelActivity extends Activity {
         String pcId = p.pcId;
         String name = p.pcName == null || p.pcName.trim().isEmpty() ? p.pcId : p.pcName.trim();
         boolean ok = false;
+        boolean endedSession = false;
         try {
             boolean streaming = lan.isStreaming(pcId);
             String active = lan.activePcId();
@@ -929,6 +906,7 @@ public final class CastPanelActivity extends Activity {
                 Intent stop = new Intent(LanClient.ACTION_DISCONNECT);
                 stop.setPackage(getPackageName());
                 sendBroadcast(stop);
+                endedSession = true;
             }
             ok = lan.forget(pcId);
             AppLog.i("lan   忘记电脑 " + pcId + " -> " + ok);
@@ -937,6 +915,12 @@ public final class CastPanelActivity extends Activity {
         }
         ui.toast(ok ? Lang.t("已忘记「" + name + "」", "Forgot \"" + name + "\"")
                 : Lang.t("忘记失败，请重试", "Could not forget -- try again"));
+        if (endedSession) {
+            // MainActivity closes itself on ACTION_DISCONNECT when that PC was
+            // the session; the sheet over it goes at the same time.
+            finish();
+            return;
+        }
         pairedSig = "";
         refreshWireless(true);
         refreshLive();
@@ -1050,32 +1034,6 @@ public final class CastPanelActivity extends Activity {
         return 0;
     }
 
-    // ------------------------------------------------------------------ motion
-
-    private void setPanelOpen(boolean open) {
-        if (panel == null) {
-            return;
-        }
-        if (!open) {
-            // Closing the sheet leaves the overlay entirely: the cast view
-            // (MainActivity, still streaming underneath) is right behind it.
-            finish();
-            return;
-        }
-        panelOpen = open;
-        panel.animate().cancel();
-        if (!Anim.allowed(this, prefs)) {
-            panel.setAlpha(1f);
-            panel.setTranslationY(0f);
-            return;
-        }
-        panel.setAlpha(0f);
-        panel.setTranslationY(ui.dp(12));
-        panel.animate().alpha(1f).translationY(0f)
-                .setDuration(Anim.ms(this, 180))
-                .setInterpolator(new DecelerateInterpolator()).start();
-    }
-
     // ------------------------------------------------------------------ live data
 
     /** Copy prefs into the controls after returning from another page. */
@@ -1096,7 +1054,6 @@ public final class CastPanelActivity extends Activity {
             ensureLanStarted();
             refreshWireless(true);
         }
-        lastHudSig = "";
         lastStatusSig = "";
         refreshLive();
     }
@@ -1115,80 +1072,38 @@ public final class CastPanelActivity extends Activity {
         return s.isEmpty() ? Lang.t("未连接", "Not connected") : s;
     }
 
-    private String hudSignature(boolean show, boolean[] items, boolean streaming, Stats s,
-                                String note) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(show ? '1' : '0').append('|');
-        for (int i = 0; i < Prefs.HUD_ITEMS; i++) {
-            sb.append(items != null && i < items.length && items[i] ? '1' : '0');
-        }
-        sb.append('|').append(streaming ? '1' : '0').append('|').append(note);
-        if (s != null) {
-            sb.append('|').append(s.width).append(',').append(s.height).append(',')
-                    .append(s.fps).append(',').append(s.streamFps).append(',')
-                    .append(s.screenHz).append(',').append(s.shownFps).append(',')
-                    .append(s.mbps).append(',').append(s.latencyMs);
-        } else {
-            sb.append("|null");
-        }
-        return sb.toString();
-    }
-
     /**
      * One poll of the live snapshot.  Only views whose content actually
      * changed are touched, so a 500 ms tick with unchanged numbers causes no
-     * relayout and no visible flicker.
+     * relayout and no visible flicker.  Nothing here ends the sheet: while
+     * MainActivity rebuilds for a link switch Live briefly reads inactive,
+     * and the status card says "switching" until the new session reports in.
      */
     private void refreshLive() {
         if (root == null) {
             return;
         }
-        boolean show = prefs.showHud();
-        boolean[] items = prefs.hudItems();
         boolean streaming = Live.streaming;
-        Stats raw = Live.stats;
-        Stats stats = raw == null ? null : raw.copy();
-        String note = Live.note == null ? "" : Live.note;
-        boolean any = ShellUi.anyHudItem(items);
-        boolean waiting = ShellUi.hudWaiting(show, items, streaming, stats);
-        boolean live = streaming && stats != null;
-        boolean standalone = !Live.active;
-
-        String hs = hudSignature(show, items, streaming, stats, note) + "|" + standalone;
-        if (!hs.equals(lastHudSig)) {
-            lastHudSig = hs;
-            if (standalone && show) {
-                // No cast view underneath (the panel was opened on its own):
-                // draw the same read-out here so the top edge still carries it.
-                leftCol.setVisibility(View.VISIBLE);
-                if (!any) {
-                    ui.hudPlaceholder(hudTop, "●", 12.5f);
-                    hudTop.setTextColor(live ? ShellUi.HUD_GOOD : ShellUi.FAINT);
-                } else {
-                    ui.hudSnapshot(hudTop, true, items, streaming, stats, note, 12.5f, 11f);
-                }
-                hudTopNote.setVisibility(waiting ? View.VISIBLE : View.GONE);
-            } else {
-                // Over a live cast view the real HUD (HudView in MainActivity)
-                // sits right behind this translucent sheet and already draws
-                // the read-out.  INVISIBLE (not GONE) keeps the weighted slot
-                // so the tune button stays in the top-right corner.
-                leftCol.setVisibility(View.INVISIBLE);
-            }
-        }
-
         // ---- link status ---------------------------------------------------
         boolean wireless = Live.wireless;
         boolean lost = Live.linkLost;
         // A live stream or a dropped link proves there is a session even if
         // Live.active has not been set yet (e.g. the panel was opened straight
-        // from a notification / adb while the service is casting).  Without
-        // this the headline said "投屏中" while the chip still said "未连接".
+        // from a notification / adb while the service is casting).
         boolean active = Live.active || streaming || lost;
+        // Between the old session ending and the rebuilt one reporting in,
+        // Live is briefly inactive.  That is the switch we asked for, not a
+        // disconnect: say so while the request is fresh.
+        boolean switching = !active && switchingSince > 0
+                && SystemClock.uptimeMillis() - switchingSince < 8000;
         String peer = Live.peer == null ? "" : Live.peer.trim();
-        String head = headline();
+        String head = switching ? Lang.t("正在切换…", "Switching…") : headline();
         String sub;
-        if (!active) {
+        if (switching) {
+            sub = Prefs.LINK_WIFI.equals(switchingTo)
+                    ? Lang.t("正在切换到无线连接…", "Switching to the wireless link…")
+                    : Lang.t("正在切换到 USB 连接…", "Switching to the USB link…");
+        } else if (!active) {
             sub = Lang.t("打开投屏界面开始投屏", "Open the cast view to start casting");
         } else if (peer.isEmpty()) {
             sub = Lang.t("正在等待电脑端信息…", "Waiting for the PC…");
@@ -1201,10 +1116,16 @@ public final class CastPanelActivity extends Activity {
         } else {
             sub = peer;
         }
-        String link = active ? (wireless ? "Wi‑Fi" : "USB") : "—";
-        String chipText = active ? (wireless ? "无线 · Wi‑Fi" : "有线 · USB")
-                : Lang.t("未连接", "Not connected");
-        String modeKey = !active ? "none" : (wireless ? "wifi" : "usb");
+        String link = active ? (wireless ? "Wi‑Fi" : "USB") : (switching ? "…" : "—");
+        String chipText;
+        if (active) {
+            chipText = wireless ? "无线 · Wi‑Fi" : "有线 · USB";
+        } else if (switching) {
+            chipText = Lang.t("切换中…", "Switching…");
+        } else {
+            chipText = Lang.t("未连接", "Not connected");
+        }
+        String modeKey = switching ? switchingTo : (!active ? "none" : (wireless ? "wifi" : "usb"));
         String ss = head + "|" + sub + "|" + link + "|" + chipText + "|" + streaming + "|"
                 + lost + "|" + modeKey;
         if (!ss.equals(lastStatusSig)) {
@@ -1221,9 +1142,6 @@ public final class CastPanelActivity extends Activity {
             chip.setText(chipText);
             chip.setTextColor(active ? ShellUi.ACCENT : ShellUi.DIM);
             chip.setBackground(ui.round(active ? 0x1F3FD1A5 : 0x14FFFFFF, 9f, 0));
-            centerTitle.setText(head);
-            centerTitle.setTextColor(streaming ? 0xFFC9CDD5 : ShellUi.DIM);
-            centerSub.setText(centerSubText(active, streaming, lost));
 
             if (modeChanged && Anim.allowed(this, prefs)) {
                 // USB <-> Wi-Fi changes what the panel is talking about; a short
@@ -1240,16 +1158,4 @@ public final class CastPanelActivity extends Activity {
         }
     }
 
-    private String centerSubText(boolean active, boolean streaming, boolean lost) {
-        if (streaming) {
-            return Lang.t("设置会立即生效", "Changes apply immediately");
-        }
-        if (lost) {
-            return Lang.t("回到投屏界面查看连接状态", "Go back to the cast view to check the link");
-        }
-        if (active) {
-            return Lang.t("等待电脑端开始投屏", "Waiting for the PC to start casting");
-        }
-        return Lang.t("投屏未开始", "Casting has not started");
-    }
 }

@@ -85,14 +85,5 @@
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
 
-        <!-- In-app update: check, download and hand the APK to PackageInstaller. -->
-        <activity
-            android:name="com.droidextend.UpdateActivity"
-            android:exported="false"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.DroidExtend.Material"
-            android:screenOrientation="fullUser"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density" />
-
     </application>
 </manifest>

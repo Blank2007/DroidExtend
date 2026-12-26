@@ -1138,7 +1138,7 @@ public final class AppUpdater {
      * leftover, and every DroidExtend-*.apk whose archive versionCode is not
      * greater than the running app's versionCode (also unreadable/foreign
      * files). Returns the number of files removed. Safe to call on every
-     * start (e.g. MainActivity.onCreate / UpdateActivity.onCreate); it does
+     * start (e.g. MainActivity.onCreate / UpdatePane construction); it does
      * only a few file operations and never throws.
      */
     public static int cleanupOldPackages(Context context) {

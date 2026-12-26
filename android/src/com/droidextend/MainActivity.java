@@ -52,6 +52,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 
     private static final String TAG = "DroidExtend";
 
+    /** Same-process broadcast from CastPanelActivity: the stored link mode changed. */
+    public static final String ACTION_RELOAD_LINK = "com.droidextend.action.RELOAD_LINK";
+
     /** Must match HOST_PORT in the Windows app. */
     private static final int PORT = 27183;
 
@@ -90,6 +93,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private Prefs prefs;
     private FrameLayout root;
     private boolean started;
+    /** Last streaming flag handled on the UI thread; a false -> true edge checks for updates. */
+    private boolean wasStreaming;
     /** Set in onDestroy so stream callbacks queued behind it cannot touch the next session's Live. */
     private volatile boolean ended;
     /** "PC name · ip:port" for Live.peer; "USB" on the cabled path. */
@@ -108,6 +113,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private int wirelessHostPort;
     private String wirelessToken;
     private boolean wirelessReceiverRegistered;
+    /** Separate from the wireless-only disconnect receiver: reload is registered on every transport. */
+    private boolean reloadReceiverRegistered;
     /** Video width from the last DXS handshake, 0 until known; scales scroll deltas. */
     private int videoWidth;
 
@@ -301,6 +308,16 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
             input.setSecret(touchSecret);
         }
         registerScreenReceiver();
+        // CastPanelActivity changes the stored link mode and asks this paused
+        // activity to rebuild without closing the panel. Registered for both
+        // transports; the package-scoped broadcast stays inside this app.
+        IntentFilter reloadFilter = new IntentFilter(ACTION_RELOAD_LINK);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(reloadReceiver, reloadFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(reloadReceiver, reloadFilter);
+        }
+        reloadReceiverRegistered = true;
         if (wirelessMode) {
             // Keep discovery alive while streaming (online status, forget requests).
             LanClient.get(this).start();
@@ -336,6 +353,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 + " auth=" + (touchSecret == null ? "off"
                         : "key:" + TouchAuth.fingerprint(TouchAuth.parseSecret(touchSecret)))
                 + (wirelessMode ? " wireless=lan" : ""));
+        // "自动检查更新" covers launching the app as well as connecting: launch
+        // checks are throttled (recreated activities must not query again),
+        // connection checks always run.
+        UpdatePrompt.onLaunch(this);
     }
 
     private String versionName() {
@@ -830,6 +851,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                         if (ended) {
                             return;
                         }
+                        boolean becameStreaming = streaming && !wasStreaming;
+                        wasStreaming = streaming;
                         // The screen may have been let go while the link was
                         // down (releaseWake); a picture means hold it again.
                         if (streaming) {
@@ -847,6 +870,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                         }
                         if (wirelessMode) {
                             LanClient.get(MainActivity.this).setStreaming(wirelessPcId, streaming);
+                        }
+                        if (becameStreaming) {
+                            UpdatePrompt.onConnected(MainActivity.this);
                         }
                     }
                 });
@@ -1118,6 +1144,21 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         }
     };
 
+    /** Cast panel's link selector: rebuild in place instead of closing the panel. */
+    private final BroadcastReceiver reloadReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent == null || !ACTION_RELOAD_LINK.equals(intent.getAction())
+                    || isFinishing() || isDestroyed()) {
+                return;
+            }
+            // Drop any one-shot launch extra (such as EXTRA_WIRELESS) so the new
+            // instance follows the stored link mode on the first pass and
+            // onResume's consistency check does not request a second recreate.
+            setIntent(new Intent(MainActivity.this, MainActivity.class));
+            recreate();
+        }
+    };
+
     @Override
     protected void onDestroy() {
         ended = true;
@@ -1130,6 +1171,14 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 // Already gone -- nothing to undo.
             }
             wirelessReceiverRegistered = false;
+        }
+        if (reloadReceiverRegistered) {
+            try {
+                unregisterReceiver(reloadReceiver);
+            } catch (Throwable ignored) {
+                // Already gone -- nothing to undo.
+            }
+            reloadReceiverRegistered = false;
         }
         if (screenReceiver != null) {
             try {

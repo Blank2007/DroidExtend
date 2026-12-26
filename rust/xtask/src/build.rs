@@ -68,13 +68,17 @@ const FIXED_JDK_CANDIDATES: [&str; 6] = [
     "C:\\Program Files\\Android\\Android Studio\\jbr",
 ];
 
-const JVM_SUITES: [(&str, [&str; 2]); 4] = [
+const JVM_SUITES: [(&str, [&str; 2]); 5] = [
     ("InputQueueTest", ["InputQueue.java", "InputQueueTest.java"]),
     ("TouchAuthTest", ["TouchAuth.java", "TouchAuthTest.java"]),
     ("TouchMathTest", ["TouchMath.java", "TouchMathTest.java"]),
     (
         "LanProtocolTest",
         ["LanProtocol.java", "LanProtocolTest.java"],
+    ),
+    (
+        "UpdateThrottleTest",
+        ["UpdateThrottle.java", "UpdateThrottleTest.java"],
     ),
 ];
 
@@ -1320,6 +1324,10 @@ fn build_apk(root: &Path) -> Result<(), String> {
 
     println!("\n[3/7] javac");
     let classes = build_dir.join("classes");
+    // Start from an empty directory: javac only writes the classes of the files
+    // it is given, so a deleted or renamed source would otherwise leave its old
+    // .class behind and D8 would pack it into the dex.
+    remove_dir(&classes)?;
     fs::create_dir_all(&classes)
         .map_err(|err| format!("cannot create {}: {err}", classes.display()))?;
     let mut javac_args: Vec<OsString> = vec![

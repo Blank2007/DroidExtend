@@ -1466,7 +1466,7 @@ function renderAbout(box, f) {
   abt.onclick = () => openDoc("about");
   b1.append(chkOne, log, abt);
   s1.appendChild(line("", b1));
-  s1.appendChild(line("", check("checkUpdates", f.checkUpdates, "启动时自动检查新版本")));
+  s1.appendChild(line("", check("checkUpdates", f.checkUpdates, "自动检查更新（启动时与连接时）")));
   s1.appendChild(line("", check("checkPrerelease", f.checkPrerelease, "测试版也算上")));
   box.appendChild(s1);
   // Engine process diagnostics (stage 7): state, pid/version/protocol, start

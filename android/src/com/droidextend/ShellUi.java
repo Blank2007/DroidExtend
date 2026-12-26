@@ -119,6 +119,20 @@ final class ShellUi {
         return g;
     }
 
+    /**
+     * The dark glass well behind a HUD preview: a slightly lifted charcoal top
+     * fading into near-black with a hairline edge.  It is only the preview
+     * backdrop -- the real overlay draws its read-out straight over the cast
+     * picture, and the same {@link #hudSnapshot} formats both.
+     */
+    GradientDrawable hudWindow() {
+        GradientDrawable g = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFF1A1D23, 0xFF0A0B0D});
+        g.setCornerRadius(dp(8f));
+        g.setStroke(Math.max(1, dp(1)), LINE);
+        return g;
+    }
+
     /** A rounded surface that answers a press with a ripple. */
     Drawable ripple(int fill, float radiusDp, int rippleColor) {
         return ripple(fill, radiusDp, 0, rippleColor);
@@ -275,6 +289,45 @@ final class ShellUi {
                 lp.rightMargin = dp(16);
             }
             group.addView(rb, lp);
+            buttons[i] = rb;
+        }
+        if (checked >= 0 && checked < labels.length) {
+            group.check(buttons[checked].getId());
+        }
+        group.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup g, int id) {
+                for (int i = 0; i < buttons.length; i++) {
+                    if (buttons[i].getId() == id && pick != null) {
+                        pick.onPick(i);
+                    }
+                }
+            }
+        });
+        return group;
+    }
+
+    /**
+     * The same native radio group stacked in one column: used in a narrow
+     * window where a long set of choices would not fit on a line beside its
+     * label (the four settings-button sizes on a portrait phone).
+     */
+    LinearLayout radioColumn(String[] labels, int checked, final Pick pick) {
+        final RadioGroup group = new RadioGroup(ctx);
+        group.setOrientation(RadioGroup.VERTICAL);
+        final RadioButton[] buttons = new RadioButton[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            RadioButton rb = new RadioButton(ctx);
+            rb.setId(View.generateViewId());
+            rb.setText(labels[i]);
+            rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            rb.setTextColor(TEXT);
+            rb.setButtonTintList(CONTROL_TINT);
+            rb.setGravity(Gravity.CENTER_VERTICAL);
+            rb.setMinHeight(dp(40));
+            rb.setMinimumHeight(dp(40));
+            rb.setPadding(0, 0, 0, 0);
+            group.addView(rb, new RadioGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             buttons[i] = rb;
         }
         if (checked >= 0 && checked < labels.length) {

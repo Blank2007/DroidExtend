@@ -27,6 +27,14 @@ public final class Prefs {
     public static final String TOUCH_AUTH_SECRET = "touch_auth_secret";
     /** Exit the app a few seconds after the link drops; on by default. */
     public static final String AUTO_EXIT = "auto_exit";
+    /**
+     * Check GitHub Releases for a newer version when a PC connects (and offer
+     * the update in a dialog); on by default.  The manual "check for updates"
+     * button in Settings works regardless of this switch.
+     */
+    public static final String AUTO_CHECK_UPDATE = "auto_check_update";
+    /** Default of {@link #AUTO_CHECK_UPDATE}: silent checks are opt-out. */
+    public static final boolean AUTO_CHECK_UPDATE_DEFAULT = true;
     /** Which readouts the status HUD shows; see hudItems(). */
     private static final String HUD_ITEMS_KEY = "hud_items";
 
@@ -122,6 +130,19 @@ public final class Prefs {
      */
     public boolean autoExit() {
         return sp.getBoolean(AUTO_EXIT, true);
+    }
+
+    /**
+     * Whether a new connection may ask GitHub for a newer release and prompt
+     * the user about it.  On by default; turning it off only silences the
+     * automatic check -- the manual button in "About" keeps working.
+     */
+    public boolean autoCheckUpdate() {
+        return sp.getBoolean(AUTO_CHECK_UPDATE, AUTO_CHECK_UPDATE_DEFAULT);
+    }
+
+    public void setAutoCheckUpdate(boolean v) {
+        sp.edit().putBoolean(AUTO_CHECK_UPDATE, v).apply();
     }
 
     public void set(String key, boolean value) {

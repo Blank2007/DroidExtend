@@ -7396,6 +7396,49 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Artifacts: `dist/DroidExtend.apk` 248,537 B (`f770b0de…`); `dist/dx-app-3.4.0.exe` 3,112,960 B (`2dd86bb4…`); `dist/dx-engine-3.4.0.exe` 6,429,696 B (`09f3ee6a…`); `dist/DroidExtend-Setup-3.4.0.exe` 29,048,830 B (`312befb0…`).
 - Not released: the version stays 3.4.0; commit and push `main` only.
 
+## 98. Two-pane Android settings, inline updates and version checks on connect (after 3.4.0, unreleased)
+
+2026-12-26. Per the user's feedback (m19756, m19788): switching between wired and wireless in the cast panel no longer closes the panel; the duplicate settings gear inside the panel is gone; the Android settings use a two-pane layout (categories on the left, details on the right); the open-source licences and thanks moved from a dialog into a sub-page of the right pane; the HUD preview is back; update checking no longer opens a separate page — the progress bar lives in the right pane; a new "自动检查更新" (automatically check for updates) switch; and both the PC and the phone check the version after every connection, wired or wireless, asking whether to update when a newer version exists.
+
+### 98.1 Two-pane Android settings
+
+- `SettingsActivity` was rewritten: top bar with a back arrow + "设置" (Settings) + DroidExtend; a left rail with five categories (通用 General / 状态浮窗 Status overlay / 触摸 Touch / 后台与日志 Background & logs / 关于 About; the selected one gets a 3dp ACCENT bar on the left and the SEG_ON background) and a right-pane ScrollView limited to 720dp for the details; on narrow windows (<600dp) the rail shrinks from 196dp to 144dp.
+- General: the language is now an inline radio group in the right pane (简体中文 / English, setLang + recreate) instead of a dialog; interface animations, "leave 5 s after a disconnect", the settings-button size (4 steps) and "put the button back in the top-right corner".
+- Status overlay: master switch + 4 items + a "实时预览" (live preview) card (`ui.hudWindow()` dark gradient window with `hudPreview`; `refreshHudPreview()` calls `ui.hudSnapshot(...)`, the same renderer as the real HUD). When not casting it shows sample data with the note "未在投屏，显示的是示例数据" (not casting — showing sample data); while casting it reads the real `Live.stats` / `Live.note` on a 500 ms ticker (on the phone: "2560 × 1600 · 显示 58 fps（收 60）（屏 60 Hz） / 1.29 Mbps · 21 ms / NVENC VBR Q20 · 40Mbps"). Unticking an item updates the preview at once (removing 延迟 makes "6 ms" disappear).
+- About: the `UpdatePane` is embedded in the right pane; the "自动检查更新" checkbox; "开源许可与致谢 查看 ›" opens a sub-page in the right pane ("‹ 返回关于" + the two paragraphs "界面与实现" and "致谢" with a fade-in) instead of an AlertDialog.
+- The old `UpdateActivity` and its manifest entry were deleted (four activities remain: MainActivity / SettingsActivity / CastPanelActivity / PairActivity).
+
+### 98.2 Updates inline in the right pane
+
+- New `UpdatePane.java` (`UpdatePane(Activity host)`, idempotent `view()`, `onResume()` / `onDestroy()`): current version, check button, status text, progress bar, "下载并安装" (download and install), release-notes summary and an open-release-page link; it reuses `AppUpdater.check/download/install` and their checks (SHA-256, package name, signature, PackageInstaller).
+- The download progress bar is shown inside the right pane (ProgressBar + status text) — no new page; the install result also stays there. `AppUpdater` gains `cleanupOldPackages(Context)`.
+- `SettingsActivity` routes the `page` extra (general / hud / touch / log / about) and `check_update=true` (select About and check at once) — used by `UpdatePrompt`'s "去更新" (Update).
+
+### 98.3 Automatic checks and version checks on connect
+
+- Android `Prefs` gains `auto_check_update` (default true), `autoCheckUpdate()` / `setAutoCheckUpdate(boolean)`; the About checkbox reads and writes it.
+- Android `UpdatePrompt`: `onLaunch(Activity)` is called from `MainActivity.onCreate` and limited to one check per ten minutes per process (`UpdateThrottle`, SystemClock.elapsedRealtime — recreated activities while switching the link do not query again); `onConnected(Activity)` is called on the streaming edge in `MainActivity.onStatus` (false→true) and checks on every connection (not limited by the launch throttle). A newer version → AlertDialog "发现新版本 vX / 当前版本 vY，新版本 vX 已经可以更新。" with [暂不更新] / [去更新] → "去更新" opens Settings on the About page with `check_update=true` to check immediately. No update / a failure stays silent (one AppLog line for a failure). Nothing is downloaded or installed automatically; with the switch off everything is silent while the manual "检查更新" keeps working.
+- PC (`app.rs`): after `complete_start` succeeds, `check_update_on_connect` (when `check_updates` is on and not headless: sets `upd_check_busy` and spawns the `dx-upd-connect` thread running `task_check_update`); `pump_auto_update` no longer skips while `streaming`, so a connect-time result can be offered during a session; `snapshot()`'s `update` → `app.js` `offerUpdate` dialog. `app.js` label "启动时自动检查新版本" → "自动检查更新（启动时与连接时）" (automatic update check: at launch and on connect).
+- The wired path's existing `prepare_device → prepare_apk` version check is kept; the wireless path now checks after connecting as well (`complete_start` runs `check_update_on_connect` for both link types).
+
+### 98.4 Real-device acceptance (2026-12-26 18:05–18:33, PC 172.20.76.252 ↔ Xiaomi 24091RPADC)
+
+- Two-pane settings: "更多设置 ›" in the panel → SettingsActivity with the five categories on the left and details on the right; the status-overlay page shows the sample preview and its footnote; unticking "延迟" removes "6 ms" from the preview, ticking it back restores it.
+- About page: embedded update pane + "自动检查更新" checkbox (on / off / on, confirmed by screenshot); "检查更新" shows inline "已是最新版本 / 最新发布版本为 v3.4.0，当前版本 v3.4.0 无需更新。"; "查看" opens the right-pane sub-page "开源许可与致谢" (the foreground activity is still SettingsActivity).
+- Panel de-duplication: the CastPanel only has the header "投屏设置 + chip + ✕"; the gear in the top-right corner of the screen belongs to the MainActivity behind it.
+- Switching the link keeps the panel open: 18:15 "有线" → log "link 请求重建投屏会话 -> usb" / "main 启动 v3.4.0 …" → foreground is still CastPanelActivity, the chip reads "有线 · USB" and the state "等待电脑端…"; 18:16 "无线" → back to wireless (`wireless=lan`), still CastPanelActivity.
+- Live preview while casting: 18:28 Settings → 状态浮窗 showed real numbers (2560 × 1600 · 显示 58 fps（收 60）（屏 60 Hz）, 1.29 Mbps · 21 ms, NVENC VBR Q20 · 40Mbps) and the sample footnote was gone.
+- Connect-time check: 18:18:31 PC starts a wireless session → log "正在向 GitHub 查询最新版本…" → 18:18:32 "已是最新版本 v3.4.0。"; phone 18:25:14 launch check (logcat `DroidExtendUpdate: check: current=3.4.0 newer=false latest=3.4.0`) → 18:25:57 handshake → 18:25:59 a connect-time check again (not blocked by the launch check's ten-minute throttle); the PC also logged "已是最新版本 v3.4.0。" again at 18:25:59.
+- Turning automatic checks off: untick → disconnect (PC stop; the phone leaves after 5 s) → reopen the app and connect → only "main 启动" and "handshake", no DroidExtendUpdate query line; ticking it again restores the check.
+- The PC About page shows "自动检查更新（启动时与连接时）".
+
+### 98.5 Gates and artifacts
+
+- Gates (2026-12-26): `cargo fmt --all -- --check` PASS; `cargo clippy --offline --workspace --all-targets -- -D warnings` PASS; `cargo xtask check` → PASS (57 suites; 1743 passed; 0 failed; 6 ignored); `cargo xtask build apk` (JVM: InputQueueTest, TouchAuthTest 28/28, TouchMathTest 15/15, LanProtocolTest 171/171, UpdateThrottleTest 27/27) exit 0; `cargo xtask build engine` / `build exe` / `build installer` exit 0.
+- Artifacts: `dist/DroidExtend.apk` 236,249 B (`79deb9da…`); `dist/dx-app-3.4.0.exe` 3,112,960 B (`6cd410ef…`); `dist/dx-engine-3.4.0.exe` 6,435,840 B (`964f15f2…`); `dist/DroidExtend-Setup-3.4.0.exe` 29,049,464 B (`ebe5845f…`).
+- Build fix: `cargo xtask build apk` now clears `android/build/classes` before javac (stale .class files used to be packed into the dex by D8).
+- Not released: the version stays 3.4.0; commit and push `main` only.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*

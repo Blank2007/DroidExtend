@@ -1506,8 +1506,10 @@ impl GuiBackend {
         }
     }
 
-    /// Shows an automatic update offer, at most once per version per run, and
-    /// never while streaming (the legacy host skipped the dialog then).
+    /// Shows an automatic update offer, at most once per version per run.
+    ///
+    /// Offers are also shown while a session is running: a check made when the
+    /// phone connects must reach the user, who then decides whether to update.
     fn pump_auto_update(&mut self) {
         let pending = {
             let mut g = lock_inner(&self.shared);
@@ -1516,11 +1518,7 @@ impl GuiBackend {
         let Some(pending) = pending else {
             return;
         };
-        let streaming = {
-            let g = lock_inner(&self.shared);
-            g.streaming
-        };
-        if streaming || self.settings.update_offered == pending.key {
+        if self.settings.update_offered == pending.key {
             return;
         }
         self.settings.update_offered = pending.key;
@@ -3586,6 +3584,9 @@ fn complete_start(
                 &body,
             );
             spawn_session_monitor(ctx.clone(), monitor);
+            // 每次连接建立（有线或无线）都核对一次版本：开启自动检查更新时
+            // 静默查询，有新版本由 pump_auto_update 弹给用户决定是否更新。
+            check_update_on_connect(&ctx, &settings);
         }
         Err(msg) => {
             {
@@ -4244,6 +4245,35 @@ fn probe_hint(ctx: &Ctx) -> String {
 // ----------------------------------------------------------------------------
 // worker tasks for the remaining acts
 // ----------------------------------------------------------------------------
+
+/// 连接建立后核对一次版本（自动检查更新开启且非 headless 时）。
+///
+/// 与启动时的自动检查分开：每次投屏会话真正开始都会再查一次，结果走
+/// `task_check_update(manual = false)` → `upd_auto_pending` → 前端询问。
+fn check_update_on_connect(ctx: &Ctx, settings: &Settings) {
+    if ctx.headless || !settings.check_updates {
+        return;
+    }
+    {
+        let mut g = lock_inner(&ctx.shared);
+        if g.upd_check_busy {
+            return;
+        }
+        g.upd_check_busy = true;
+    }
+    let worker = ctx.clone();
+    let shared = Arc::clone(&ctx.shared);
+    let prerelease = settings.check_prerelease;
+    let lang = ctx.lang;
+    let spawned = thread::Builder::new()
+        .name("dx-upd-connect".into())
+        .spawn(move || task_check_update(worker, shared, false, prerelease, lang));
+    if spawned.is_err() {
+        let mut g = lock_inner(&ctx.shared);
+        g.upd_check_busy = false;
+        ctx.log("err", "检查更新失败：无法启动检查线程");
+    }
+}
 
 /// Background release check: logs the outcome and either stores the manual
 /// result on the backend or queues the automatic offer for the next snapshot.
