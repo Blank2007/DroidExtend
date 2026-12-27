@@ -107,6 +107,12 @@ function renderMain(s) {
   syncSnapState(s);
   setText("ver", "v" + (s.version || ""));
   setText("stat", s.statText || "");
+  // Wireless reconnect grace: the phone's connection dropped and the engine
+  // keeps the session (and the virtual display) alive for a short while,
+  // waiting for the phone to come back. The banner is only shown then and
+  // reads the engine's statText ("…（剩余 N 秒）"); 「停止」 stays enabled.
+  const rb = $("#reconnectBanner");
+  if (rb) rb.classList.toggle("hidden", !s.reconnecting);
   renderLinkMain();
   setText("dev", devText(s));
   const note = $("#note");

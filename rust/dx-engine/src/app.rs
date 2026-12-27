@@ -44,6 +44,7 @@ use dx_display::types::{ApplyRequest, Position, VddStatus};
 use dx_display::DisplayBackend;
 use dx_input::auth::AuthMode;
 use dx_input::InjectMode;
+use dx_lan::LanService;
 use dx_media::{
     detect_ddagrab_adapters, gpu_vendor, BackendPreference, Codec, EncoderKind, MediaCapture,
     MediaConfig, MediaLog, RateControl,
@@ -88,6 +89,15 @@ pub const STOP_TIMEOUT: Duration = Duration::from_secs(10);
 pub const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
 /// Interval between adb devices refreshes in the GUI.
 pub const DEVICE_PROBE_INTERVAL: Duration = Duration::from_secs(4);
+/// How long a wireless session stays alive after the phone's connection drops
+/// without an explicit `app_gone` notice, waiting for the phone to reconnect.
+pub const WIRELESS_RECONNECT_GRACE: Duration = Duration::from_secs(30);
+/// How often the PC repeats its `connect_req` datagram while waiting for the
+/// phone to dial in. UDP is best-effort, so a lost packet must not strand the
+/// user on both sides waiting for each other.
+pub const WIRELESS_CONNECT_RESEND_INTERVAL: Duration = Duration::from_secs(1);
+/// Poll interval of the session monitor thread.
+const SESSION_MONITOR_TICK: Duration = Duration::from_millis(400);
 /// Repository URL shown in documentation dialogs.
 pub const REPO_URL: &str = "https://github.com/Blank2007/DroidExtend";
 /// Issue tracker URL shown in documentation dialogs.
@@ -475,6 +485,9 @@ struct Inner {
     wireless_wait: Option<Arc<AtomicBool>>,
     /// Display name of the paired phone in the current wireless wait/session.
     wireless_name: Option<String>,
+    /// While a wireless session waits for a dropped phone to come back: the
+    /// instant the grace period ends. `None` outside the grace period.
+    reconnect_deadline: Option<Instant>,
 }
 
 struct Shared {
@@ -543,6 +556,7 @@ impl Shared {
                 usb_devices: Vec::new(),
                 wireless_wait: None,
                 wireless_name: None,
+                reconnect_deadline: None,
             }),
             cond: Condvar::new(),
             logger: None,
@@ -2375,12 +2389,18 @@ impl GuiBackend {
         if !self.save_now() {
             return ActReply::Bool(false);
         }
+        let mut lan = None;
         let wifi = if self.settings.link == "wifi" {
             match self
                 .wireless
                 .target(&self.settings, &self.data_dir, self.headless)
             {
-                Ok(target) => Some(target),
+                Ok(target) => {
+                    // Running service (target() ensured it): used to send
+                    // `connect_req` to the phone while waiting for it to dial.
+                    lan = self.wireless.service();
+                    Some(target)
+                }
                 Err(err) => {
                     self.log(
                         "err",
@@ -2399,7 +2419,14 @@ impl GuiBackend {
         } else {
             None
         };
-        let started = begin_start(&self.shared, self.ctx(), self.settings.clone(), false, wifi);
+        let started = begin_start(
+            &self.shared,
+            self.ctx(),
+            self.settings.clone(),
+            false,
+            wifi,
+            lan,
+        );
         if !started {
             self.log(
                 "err",
@@ -2465,6 +2492,9 @@ impl GuiBackend {
             }
             g.busy = true;
             g.stat = "stopping";
+            // 「停止」 during the reconnect grace stops at once; the monitor
+            // must not keep reporting a grace period for a session being torn down.
+            g.reconnect_deadline = None;
         }
         let ctx = self.ctx();
         thread::spawn(move || {
@@ -3301,9 +3331,10 @@ fn begin_start(
     settings: Settings,
     auto: bool,
     wifi: Option<WifiTarget>,
+    lan: Option<Arc<LanService>>,
 ) -> bool {
     if let Some(target) = wifi {
-        return begin_wireless_wait(shared, ctx, settings, auto, target);
+        return begin_wireless_wait(shared, ctx, settings, auto, target, lan);
     }
     {
         let mut g = lock_inner(shared);
@@ -3331,6 +3362,7 @@ fn begin_wireless_wait(
     settings: Settings,
     auto: bool,
     target: WifiTarget,
+    lan: Option<Arc<LanService>>,
 ) -> bool {
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -3347,7 +3379,7 @@ fn begin_wireless_wait(
         g.wireless_name = Some(target.name.clone());
         g.wireless_wait = Some(Arc::clone(&cancel));
     }
-    thread::spawn(move || wireless_wait_worker(ctx, settings, auto, target, cancel));
+    thread::spawn(move || wireless_wait_worker(ctx, settings, auto, target, cancel, lan));
     true
 }
 
@@ -3408,6 +3440,7 @@ fn wireless_wait_worker(
     auto: bool,
     target: WifiTarget,
     cancel: Arc<AtomicBool>,
+    lan: Option<Arc<LanService>>,
 ) {
     let name = if target.name.is_empty() {
         target.device_id.clone()
@@ -3438,12 +3471,44 @@ fn wireless_wait_worker(
     };
     let _ = listener.set_nonblocking(true);
     let mut handshake_ok = false;
+    // The phone no longer dials in on its own: ask it to connect through the
+    // LAN service, and repeat the datagram every second while we wait, until
+    // the phone connects or the wait is cancelled / times out. The first
+    // request goes out only after the listener is bound, so the phone's dial
+    // is accepted even if it answers immediately.
+    let mut last_connect_req: Option<Instant> = None;
+    let mut connect_req_logged = false;
+    let mut connect_req_failed_logged = false;
     loop {
         if cancel.load(Ordering::SeqCst) {
             break;
         }
         if lock_inner(&ctx.shared).closing {
             break;
+        }
+        if let Some(lan) = &lan {
+            let due = last_connect_req
+                .map_or(true, |at| at.elapsed() >= WIRELESS_CONNECT_RESEND_INTERVAL);
+            if due {
+                last_connect_req = Some(Instant::now());
+                if lan.request_connect(&target.device_id) {
+                    if !connect_req_logged {
+                        connect_req_logged = true;
+                        ctx.log(
+                            "info",
+                            &format!("无线投屏：已向 {name} 发送连接请求，等待手机连接…"),
+                        );
+                    }
+                } else if !connect_req_failed_logged {
+                    connect_req_failed_logged = true;
+                    ctx.log(
+                        "info",
+                        &format!(
+                            "无线投屏：暂时无法向 {name} 发送连接请求（手机不在线或地址未知），稍后重试…"
+                        ),
+                    );
+                }
+            }
         }
         match listener.accept() {
             Ok((mut sock, addr)) => {
@@ -3538,6 +3603,7 @@ fn complete_start(
                     g.did_stream = true;
                     g.stat = "streaming";
                     g.wireless_wait = None;
+                    g.reconnect_deadline = None;
                     g.display = target.clone();
                     g.display_target = Some(target.clone());
                     g.stream_size = Some((stream_w, stream_h));
@@ -3609,86 +3675,211 @@ fn complete_start(
     }
 }
 
+/// Display name of the paired phone for log lines and notifications.
+fn phone_display_name(ctx: &Ctx, name: Option<&str>) -> String {
+    name.filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| pick(ctx.lang, "手机", "Phone"))
+        .to_string()
+}
+
+/// Stops the session from the monitor thread after the reconnect grace
+/// expired (or the phone app said goodbye). Returns `false` without doing
+/// anything when the user, a shutdown or another operation already owns the
+/// stop, so the monitor never races the user's 「停止」 or doubles the stop.
+fn monitor_stop_session(ctx: &Ctx, handle: &Arc<SessionHandle>, stat: &'static str) -> bool {
+    {
+        let mut g = lock_inner(&ctx.shared);
+        let current = g.session.as_ref().is_some_and(|s| Arc::ptr_eq(s, handle));
+        if g.closing || !current || g.busy {
+            return false;
+        }
+        g.busy = true;
+        g.stat = "stopping";
+        g.reconnect_deadline = None;
+    }
+    stop_blocking(ctx);
+    let mut g = lock_inner(&ctx.shared);
+    g.streaming = false;
+    g.busy = false;
+    g.stat = stat;
+    g.wireless_name = None;
+    g.reconnect_deadline = None;
+    true
+}
+
 /// Watches a running session and notifies about interruptions and recovery.
+///
+/// A wireless phone that drops its TCP connection without saying goodbye gets
+/// a grace period ([`WIRELESS_RECONNECT_GRACE`]): the session thread, the
+/// capture and the virtual display stay alive while the monitor keeps watching
+/// for the phone to come back. The session is stopped only when the grace
+/// expires, when the phone sends an `app_gone` notice, or when the user stops.
 fn spawn_session_monitor(ctx: Ctx, handle: Arc<SessionHandle>) {
     thread::spawn(move || {
         let mut prev = match handle.snapshot() {
             Ok(snap) => snap.state,
             Err(_) => return,
         };
+        // Highest session-event seq already inspected for phone notices.
+        let mut last_event_seq = 0u64;
         loop {
-            thread::sleep(Duration::from_millis(400));
+            thread::sleep(SESSION_MONITOR_TICK);
             {
                 let g = lock_inner(&ctx.shared);
-                let current = g
-                    .session
-                    .as_ref()
-                    .map(|s| Arc::ptr_eq(s, &handle))
-                    .unwrap_or(false);
+                let current = g.session.as_ref().is_some_and(|s| Arc::ptr_eq(s, &handle));
                 if g.closing || !current {
+                    // Stopped by the user / shutdown or replaced: the grace
+                    // belongs to this session, so drop it with the session.
+                    drop(g);
+                    let mut g = lock_inner(&ctx.shared);
+                    if g.session.is_none() {
+                        g.reconnect_deadline = None;
+                    }
                     return;
                 }
             }
             let Ok(snap) = handle.snapshot() else {
+                let mut g = lock_inner(&ctx.shared);
+                if g.session.as_ref().is_some_and(|s| Arc::ptr_eq(s, &handle)) {
+                    g.reconnect_deadline = None;
+                    if g.stat == "reconnecting" {
+                        g.stat = "streaming";
+                    }
+                }
                 return;
             };
             let state = snap.state;
+            let wireless = {
+                let g = lock_inner(&ctx.shared);
+                g.serial.as_deref().is_some_and(|s| s.starts_with("wifi:"))
+            };
+
+            // An explicit `app_gone` notice from the phone app is a real
+            // goodbye: stop at once, even if the socket drop was seen first
+            // and the session already sits in its grace period.
+            let mut app_gone = false;
+            for event in &snap.events {
+                if event.seq <= last_event_seq {
+                    continue;
+                }
+                last_event_seq = event.seq;
+                if let SessionEventKind::PhoneNotice { code, kind, .. } = &event.kind {
+                    if kind == "app_gone" || *code == dx_protocol::touch::APP_GONE {
+                        app_gone = true;
+                    }
+                }
+            }
+            if app_gone && wireless {
+                ctx.log("err", dx_protocol::touch::NOTICE_TEXT_APP_GONE);
+                let phone =
+                    phone_display_name(&ctx, lock_inner(&ctx.shared).wireless_name.as_deref());
+                let body = if ctx.lang == "en" {
+                    format!("DroidExtend was closed on {phone}; casting stopped.")
+                } else {
+                    format!("「{phone}」上的 DroidExtend 已关闭，投屏已中断。")
+                };
+                let _ = notify(
+                    &ctx,
+                    NotifyKind::Fail,
+                    pick(ctx.lang, "手机已断开连接", "Phone disconnected"),
+                    &body,
+                );
+                let _ = monitor_stop_session(&ctx, &handle, "stopped");
+                return;
+            }
+
+            // The phone came back within the grace period: cancel the grace
+            // and return to the normal streaming state. The session, capture
+            // and virtual display were never touched.
+            let mut resumed = false;
+            if state == SessionState::Streaming {
+                let mut g = lock_inner(&ctx.shared);
+                let current = g.session.as_ref().is_some_and(|s| Arc::ptr_eq(s, &handle));
+                if current && g.reconnect_deadline.take().is_some() {
+                    g.stat = "streaming";
+                    resumed = true;
+                }
+                drop(g);
+                if resumed {
+                    let phone =
+                        phone_display_name(&ctx, lock_inner(&ctx.shared).wireless_name.as_deref());
+                    ctx.log("info", &format!("无线投屏：{phone} 已重新连接。"));
+                    let _ = notify(
+                        &ctx,
+                        NotifyKind::Misc,
+                        pick(ctx.lang, "手机已重新连接", "Phone reconnected"),
+                        pick(ctx.lang, "无线投屏已恢复。", "Wireless casting resumed."),
+                    );
+                }
+            }
+
+            // Terminal states end the monitor; drop any grace label first so
+            // the UI does not keep showing "reconnecting".
+            if state != prev
+                && matches!(
+                    state,
+                    SessionState::Stopped | SessionState::Failed | SessionState::Idle
+                )
+            {
+                let mut g = lock_inner(&ctx.shared);
+                if g.session.as_ref().is_some_and(|s| Arc::ptr_eq(s, &handle))
+                    && g.reconnect_deadline.take().is_some()
+                {
+                    g.stat = "streaming";
+                }
+            }
+
             if state != prev {
-                // Wireless: the phone dropping its connection is the end of
-                // the session. Tell the user with a Windows notification, then
-                // stop the session so the phone can show "disconnected" and
-                // the PC is back to a clean ready state.
+                // Wireless drop without an `app_gone` notice: do NOT stop.
+                // Keep the session thread, the capture and the virtual display,
+                // and wait up to WIRELESS_RECONNECT_GRACE for the phone to come
+                // back. Only the grace expiry (or APP_GONE above, or the user's
+                // 「停止」) runs the stop path.
                 if state == SessionState::Listening
                     && matches!(
                         prev,
                         SessionState::Streaming | SessionState::RecoveringCapture
                     )
+                    && wireless
                 {
-                    let (wireless, name) = {
-                        let g = lock_inner(&ctx.shared);
-                        (
-                            g.serial.as_deref().is_some_and(|s| s.starts_with("wifi:")),
-                            g.wireless_name.clone(),
-                        )
-                    };
-                    if wireless {
-                        let phone = name
-                            .filter(|n| !n.trim().is_empty())
-                            .unwrap_or_else(|| pick(ctx.lang, "手机", "Phone").to_string());
-                        let body = if ctx.lang == "en" {
-                            format!("{phone} disconnected from the wireless session.")
+                    let entered = {
+                        let mut g = lock_inner(&ctx.shared);
+                        let current = g.session.as_ref().is_some_and(|s| Arc::ptr_eq(s, &handle));
+                        if g.closing || !current || g.busy || g.reconnect_deadline.is_some() {
+                            false
                         } else {
-                            format!("「{phone}」已断开无线投屏。")
-                        };
-                        let _ = notify(
+                            g.reconnect_deadline = Some(Instant::now() + WIRELESS_RECONNECT_GRACE);
+                            g.stat = "reconnecting";
+                            true
+                        }
+                    };
+                    if entered {
+                        let phone = phone_display_name(
                             &ctx,
-                            NotifyKind::Fail,
-                            pick(ctx.lang, "手机已断开连接", "Phone disconnected"),
-                            &body,
+                            lock_inner(&ctx.shared).wireless_name.as_deref(),
                         );
                         ctx.log(
                             "info",
-                            &format!("无线投屏：{phone} 已断开连接，正在停止投屏…"),
+                            &format!(
+                                "无线投屏：{phone} 已断开连接，等待重连（{} 秒）…",
+                                WIRELESS_RECONNECT_GRACE.as_secs()
+                            ),
                         );
-                        let mut g = lock_inner(&ctx.shared);
-                        let current = g
-                            .session
-                            .as_ref()
-                            .map(|s| Arc::ptr_eq(s, &handle))
-                            .unwrap_or(false);
-                        if !g.closing && current && !g.busy {
-                            g.busy = true;
-                            g.stat = "stopping";
-                            drop(g);
-                            stop_blocking(&ctx);
-                            let mut g = lock_inner(&ctx.shared);
-                            g.streaming = false;
-                            g.busy = false;
-                            g.stat = "stopped";
-                            g.wireless_name = None;
-                        }
-                        return;
+                        let _ = notify(
+                            &ctx,
+                            NotifyKind::Fail,
+                            pick(ctx.lang, "手机连接断开", "Phone disconnected"),
+                            pick(
+                                ctx.lang,
+                                "正在等待重新连接（30 秒）…",
+                                "Waiting to reconnect (30 s)...",
+                            ),
+                        );
                     }
+                    // Either the grace just started or the session is already
+                    // being stopped by the user: nothing else to announce.
+                    prev = state;
+                    continue;
                 }
                 let reason = snap
                     .events
@@ -3737,7 +3928,7 @@ fn spawn_session_monitor(ctx: Ctx, handle: Arc<SessionHandle>) {
                             &body,
                         );
                     }
-                    (SessionState::RecoveringCapture, SessionState::Streaming) => {
+                    (SessionState::RecoveringCapture, SessionState::Streaming) if !resumed => {
                         let _ = notify(
                             &ctx,
                             NotifyKind::Misc,
@@ -3764,6 +3955,36 @@ fn spawn_session_monitor(ctx: Ctx, handle: Arc<SessionHandle>) {
                     _ => {}
                 }
                 prev = state;
+            }
+            // Reconnect grace expiry: the phone did not come back in time, so
+            // run the existing stop path (notify + stop_blocking removes the
+            // virtual display). `monitor_stop_session` re-checks the session
+            // under the lock, so a user 「停止」 that already took over wins.
+            let deadline = lock_inner(&ctx.shared).reconnect_deadline;
+            if let Some(deadline) = deadline {
+                if Instant::now() >= deadline {
+                    let phone =
+                        phone_display_name(&ctx, lock_inner(&ctx.shared).wireless_name.as_deref());
+                    ctx.log(
+                        "info",
+                        &format!(
+                            "无线投屏：{phone} 等待重连超时（{} 秒），已停止投屏。",
+                            WIRELESS_RECONNECT_GRACE.as_secs()
+                        ),
+                    );
+                    let _ = notify(
+                        &ctx,
+                        NotifyKind::Fail,
+                        pick(ctx.lang, "手机未重新连接", "Phone did not reconnect"),
+                        pick(
+                            ctx.lang,
+                            "等待重新连接超时，已停止无线投屏。",
+                            "Timed out waiting for the phone to reconnect; wireless casting stopped.",
+                        ),
+                    );
+                    let _ = monitor_stop_session(&ctx, &handle, "stopped");
+                    return;
+                }
             }
             if matches!(
                 state,
@@ -4131,6 +4352,7 @@ fn stop_blocking(ctx: &Ctx) {
     refresh_driver_locked(&mut g, &status);
     g.display_target = None;
     g.stream_size = None;
+    g.reconnect_deadline = None;
 }
 
 fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u32) {
@@ -4201,7 +4423,7 @@ fn auto_stream_worker(ctx: Ctx, shared: Arc<Shared>, settings: Settings, wait: u
                 "ok",
                 &format!("开机自动投屏：手机到了（{}），开始投屏。", device.label()),
             );
-            let _ = begin_start(&shared, ctx.clone(), settings.clone(), true, None);
+            let _ = begin_start(&shared, ctx.clone(), settings.clone(), true, None, None);
             return;
         }
         if last_note.elapsed() >= Duration::from_secs(3) {
@@ -5298,6 +5520,7 @@ impl GuiBackend {
             self.settings.clone(),
             false,
             Some(target),
+            Some(service),
         );
         if started {
             ActReply::Value(json!({ "ok": true }))
@@ -5446,18 +5669,36 @@ impl HostBackend for GuiBackend {
             .as_deref()
             .filter(|_| !lock_inner(&self.shared).gpu_logged)
             .map(str::to_string);
-        let stat = {
+        let (stat, reconnect_remaining) = {
             let g = lock_inner(&self.shared);
-            g.stat
+            // Whole seconds left in the reconnect grace, rounded up so the
+            // first tick reads 30 and the last second reads 1. `None` outside
+            // the grace period.
+            let remaining = g.reconnect_deadline.map(|deadline| {
+                let left = deadline.saturating_duration_since(Instant::now());
+                let secs = u64::try_from(left.as_millis().div_ceil(1000)).unwrap_or(u64::MAX);
+                let secs = secs.clamp(1, WIRELESS_RECONNECT_GRACE.as_secs());
+                u32::try_from(secs).unwrap_or(u32::MAX)
+            });
+            (g.stat, remaining)
         };
-        let stat_text = match stat {
-            "ready" => pick(lang, "就绪", "Ready"),
-            "connecting" => pick(lang, "连接手机…", "Connecting..."),
-            "waiting" => pick(lang, "等待手机连接…", "Waiting for the phone..."),
-            "streaming" => pick(lang, "投屏中", "Streaming"),
-            "stopping" => pick(lang, "正在停止…", "Stopping..."),
-            "stopped" => pick(lang, "已停止", "Stopped"),
-            _ => "",
+        let reconnecting = reconnect_remaining.is_some();
+        let stat_text: String = match stat {
+            "ready" => pick(lang, "就绪", "Ready").to_string(),
+            "connecting" => pick(lang, "连接手机…", "Connecting...").to_string(),
+            "waiting" => pick(lang, "等待手机连接…", "Waiting for the phone...").to_string(),
+            "streaming" => pick(lang, "投屏中", "Streaming").to_string(),
+            "reconnecting" => match (reconnect_remaining, lang == "en") {
+                (Some(secs), true) => {
+                    format!("Phone disconnected, waiting to reconnect... ({secs} s left)")
+                }
+                (Some(secs), false) => format!("手机连接断开，等待重新连接…（剩余 {secs} 秒）"),
+                (None, true) => "Phone disconnected, waiting to reconnect...".to_string(),
+                (None, false) => "手机连接断开，等待重新连接…".to_string(),
+            },
+            "stopping" => pick(lang, "正在停止…", "Stopping...").to_string(),
+            "stopped" => pick(lang, "已停止", "Stopped").to_string(),
+            _ => String::new(),
         };
         let summary = self.summary();
         let form = self.form_value();
@@ -5525,6 +5766,8 @@ impl HostBackend for GuiBackend {
             "driver": g.driver,
             "streaming": g.streaming,
             "busy": g.busy,
+            "reconnecting": reconnecting,
+            "reconnectRemaining": reconnect_remaining.unwrap_or(0),
             "summary": summary,
             "form": form,
             "lang": lang,
@@ -5690,6 +5933,7 @@ impl HostBackend for GuiBackend {
             g.streaming = false;
             g.busy = false;
             g.stat = "stopped";
+            g.reconnect_deadline = None;
             (handle, serial, did_stream, live, quit_for_update, wait)
         };
         if let Some(cancel) = wait {

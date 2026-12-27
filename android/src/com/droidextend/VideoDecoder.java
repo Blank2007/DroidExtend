@@ -630,6 +630,12 @@ public class VideoDecoder {
         if (awaitKey) {
             if (!isKeyUnit(data, offset, length)) {
                 skippedUnits++;
+                // The host only encodes a keyframe when asked.  A request sent
+                // just before a flush can be answered by an IDR that the flush
+                // then throws away, so the one ask is not enough: without a
+                // fresh request the decoder would wait here for ever.  Asking
+                // again is cheap -- StreamClient limits it to four a second.
+                askKeyframe();
                 return true;        // thrown away on purpose, nothing is wrong
             }
             awaitKey = false;

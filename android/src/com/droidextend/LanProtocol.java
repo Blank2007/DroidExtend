@@ -48,7 +48,7 @@ public final class LanProtocol {
     public static final String TYPE_PAIR_FAIL = "pair_fail";
     public static final String TYPE_FORGET_REQUEST = "forget_request";
     public static final String TYPE_FORGET_OK = "forget_ok";
-    public static final String TYPE_CONNECT_REQUEST = "connect_request";
+    public static final String TYPE_CONNECT_REQUEST = "connect_req";
 
     public static final String REASON_CODE = "code";
     public static final String REASON_EXPIRED = "expired";
@@ -362,6 +362,8 @@ public final class LanProtocol {
     public static final class Message {
         public String type = "";
         public String id = "";
+        /** PC identity on connect_req (falls back to {@link #id}). */
+        public String pcId = "";
         public String name = "";
         public String ver = "";
         public String reason = "";
@@ -418,6 +420,8 @@ public final class LanProtocol {
         Message msg = new Message();
         msg.type = type;
         msg.id = str(m, "id");
+        msg.pcId = str(m, "pc_id");
+        if (msg.pcId.isEmpty()) msg.pcId = msg.id;
         msg.name = str(m, "name");
         msg.ver = str(m, "ver");
         msg.reason = str(m, "reason");

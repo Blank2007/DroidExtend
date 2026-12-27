@@ -8,6 +8,10 @@
 //! exchange follows. `announce` only advertises the phone and never carries
 //! pairing state. Nothing in this module logs its inputs, because pairing
 //! codes and tokens pass through it.
+//!
+//! Once a phone is paired, the PC can ask it to dial in with `connect_req`
+//! (unicast to the announce endpoint, like `pair_begin`). It carries the PC
+//! identity only and never any pairing state or token.
 
 use dx_core::crypto::{hex_decode, hex_encode, hmac_sha256};
 use dx_core::serde_json::{self, Map, Value};
@@ -182,6 +186,8 @@ pub(crate) struct Announce {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LanMessage {
     Announce(Announce),
+    /// `connect_req`: the PC asks the phone to start connecting to it.
+    ConnectReq(ConnectReq),
     /// `pair_begin_ok`: the phone accepted the PC's `pair_begin`.
     ///
     /// `ttl` is the phone's requested pairing-session lifetime in seconds;
@@ -212,6 +218,17 @@ pub(crate) enum LanMessage {
     /// A well-formed `lan1` message of a type this side does not handle
     /// (including `ack`, `pair_request`, `forget_request`, `forget_ok`).
     Other(String),
+}
+
+/// Decoded `connect_req` from a PC.
+///
+/// `pc_id` is the PC that wants the phone to connect. Newer senders put it in
+/// `pc_id`; `id` is accepted as a fallback for older datagrams.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ConnectReq {
+    pub(crate) pc_id: String,
+    pub(crate) name: String,
+    pub(crate) version: String,
 }
 
 /// Trim surrounding whitespace and require a non-empty string up to `max` bytes.
@@ -259,6 +276,11 @@ pub(crate) fn parse_datagram(data: &[u8]) -> Option<LanMessage> {
             let version = optional_text(object, "ver", 64).unwrap_or_default();
             Some(LanMessage::Announce(Announce { id, name, version }))
         }
+        "connect_req" => Some(LanMessage::ConnectReq(ConnectReq {
+            pc_id: text_field(object, "pc_id", 128).or_else(|| text_field(object, "id", 128))?,
+            name: optional_text(object, "name", 512).unwrap_or_default(),
+            version: optional_text(object, "ver", 64).unwrap_or_default(),
+        })),
         "pair_begin_ok" => Some(LanMessage::PairBeginOk {
             id: text_field(object, "id", 128)?,
             nonce: text_field(object, "nonce", 64)?,
@@ -318,6 +340,24 @@ pub(crate) fn build_pair_begin(pc_id: &str, pc_name: &str, version: &str) -> Str
         "dx": PROTOCOL_TAG,
         "type": "pair_begin",
         "id": pc_id,
+        "name": pc_name,
+        "ver": version,
+    });
+    value.to_string()
+}
+
+/// Build a `connect_req` datagram (PC → phone, unicast to the announce source).
+///
+/// The message only identifies the PC: `dx`, `type`, `id`, `pc_id`, `name`
+/// and `ver`. `id` and `pc_id` carry the same value; `pc_id` is the primary
+/// field. The phone is expected to answer by dialling the PC's video port
+/// with its saved token; there is no UDP reply.
+pub(crate) fn build_connect_req(pc_id: &str, pc_name: &str, version: &str) -> String {
+    let value = serde_json::json!({
+        "dx": PROTOCOL_TAG,
+        "type": "connect_req",
+        "id": pc_id,
+        "pc_id": pc_id,
         "name": pc_name,
         "ver": version,
     });

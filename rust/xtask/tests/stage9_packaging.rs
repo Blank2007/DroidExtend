@@ -464,8 +464,8 @@ mod xtask_stage11_commands {
         );
         assert_eq!(
             dependency_names(&cargo),
-            vec!["dx-core", "miniz_oxide", "serde_json"],
-            "xtask should depend only on dx-core, miniz_oxide and serde_json"
+            vec!["dx-core", "serde_json"],
+            "xtask should depend only on dx-core and serde_json"
         );
     }
 
@@ -473,15 +473,7 @@ mod xtask_stage11_commands {
     fn test_build_rs_calls_native_tools() {
         let src = read(BUILD_RS);
         let lower = src.to_lowercase();
-        for tool in [
-            "aapt2",
-            "javac",
-            "r8",
-            "d8",
-            "zipalign",
-            "apksigner",
-            "iscc",
-        ] {
+        for tool in ["javac", "gradle", "iscc"] {
             assert!(
                 lower.contains(tool),
                 "build.rs should invoke `{tool}` natively"

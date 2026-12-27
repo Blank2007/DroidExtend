@@ -161,22 +161,72 @@ pub fn ver_key(v: &str) -> ((u64, u64, u64), u8) {
     ((nums[0], nums[1], nums[2]), if pre { 0 } else { 1 })
 }
 
+/// Compare two prerelease tails (the text after the first `-`) identifier by
+/// identifier, the way semver orders them: numeric identifiers compare as
+/// numbers, numeric identifiers sort below alphanumeric ones, and a shorter
+/// list sorts below a longer one that starts with the same identifiers.
+fn cmp_prerelease(a: &str, b: &str) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let mut left = a.split('.');
+    let mut right = b.split('.');
+    loop {
+        match (left.next(), right.next()) {
+            (None, None) => return Ordering::Equal,
+            (None, Some(_)) => return Ordering::Less,
+            (Some(_), None) => return Ordering::Greater,
+            (Some(x), Some(y)) => {
+                let xn = !x.is_empty() && x.bytes().all(|c| c.is_ascii_digit());
+                let yn = !y.is_empty() && y.bytes().all(|c| c.is_ascii_digit());
+                let ord = match (xn, yn) {
+                    (true, true) => {
+                        let xs = x.trim_start_matches('0');
+                        let ys = y.trim_start_matches('0');
+                        xs.len().cmp(&ys.len()).then_with(|| xs.cmp(ys))
+                    }
+                    (true, false) => Ordering::Less,
+                    (false, true) => Ordering::Greater,
+                    (false, false) => x.cmp(y),
+                };
+                if ord != Ordering::Equal {
+                    return ord;
+                }
+            }
+        }
+    }
+}
+
+/// Total ordering of two version strings: [`ver_key`] first, then the
+/// prerelease tail (`-beta` < `-beta.1` < `-beta.2` < `-beta.10` < `-rc.1`).
+#[must_use]
+pub fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
+    let ka = ver_key(a);
+    let kb = ver_key(b);
+    if ka != kb {
+        return ka.cmp(&kb);
+    }
+    let sa = a.trim().trim_start_matches(['v', 'V']);
+    let sb = b.trim().trim_start_matches(['v', 'V']);
+    if sa == sb {
+        return std::cmp::Ordering::Equal;
+    }
+    let ta = sa.split_once('-').map_or("", |(_, tail)| tail);
+    let tb = sb.split_once('-').map_or("", |(_, tail)| tail);
+    cmp_prerelease(ta, tb)
+}
+
 /// Returns `true` when `latest` should be offered as an update over `current`.
 ///
-/// Mirrors legacy `newer`: compare [`ver_key`] first; when the keys are equal
-/// (same numeric tuple, both prereleases) two different prerelease tags count as
-/// newer in either direction so a freshly published `-beta2` replaces `-beta`.
-/// Empty `latest` (or an empty `current` that equals it) never counts as newer.
+/// Compares [`compare_versions`]: a newer numeric tuple wins, a stable release
+/// beats a prerelease with the same numbers, and prerelease tails are ordered
+/// identifier by identifier (`-beta` < `-beta.1` < `-beta.2` < `-beta.10`).
+/// Empty `latest` never counts as newer.
 #[must_use]
 pub fn newer(latest: &str, current: &str) -> bool {
-    let a = ver_key(latest);
-    let b = ver_key(current);
-    if a != b {
-        return a > b;
-    }
     let la = latest.trim().trim_start_matches(['v', 'V']);
-    let lb = current.trim().trim_start_matches(['v', 'V']);
-    !la.is_empty() && la != lb && is_pre(la) && is_pre(lb)
+    if la.is_empty() {
+        return false;
+    }
+    compare_versions(latest, current) == std::cmp::Ordering::Greater
 }
 
 // ---------------------------------------------------------------------------
@@ -584,7 +634,9 @@ fn latest_from_list(items: &[Value]) -> Option<&Value> {
         match best {
             None => best = Some(item),
             Some(selected) => {
-                if release_ver_key(item) > release_ver_key(selected) {
+                if compare_versions(&release_version(item), &release_version(selected))
+                    == std::cmp::Ordering::Greater
+                {
                     best = Some(item);
                 }
             }
@@ -593,10 +645,9 @@ fn latest_from_list(items: &[Value]) -> Option<&Value> {
     best
 }
 
-/// `ver_key(tag_name or name)` of a release object.
-fn release_ver_key(release: &Value) -> ((u64, u64, u64), u8) {
-    let tag = or_string(release.get("tag_name"), release.get("name"));
-    ver_key(&tag)
+/// `tag_name` (or `name`) of a release object.
+fn release_version(release: &Value) -> String {
+    or_string(release.get("tag_name"), release.get("name"))
 }
 
 /// First installer asset (`DroidExtend-Setup-*.exe`) of a release object.

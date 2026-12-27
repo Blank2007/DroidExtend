@@ -106,20 +106,24 @@ public final class UpdateLogicTest {
         check(!UpdateSemver.newer("3.4", "3.4.0"), "missing patch equals zero");
 
         // Prereleases: same numeric version sorts before its stable release.
-        // Among two prereleases with the same numeric core only the stable flag
-        // is compared, so any different suffix counts as newer — the rule
-        // dx-update uses, ported on purpose (see UpdateSemver docs).
+        // Among two prereleases with the same numeric core the tails compare
+        // identifier by identifier, semver style — the rule dx-update uses,
+        // ported on purpose (see UpdateSemver docs).
         check(UpdateSemver.newer("3.5.0-beta.1", "3.4.0"), "beta of next version beats current stable");
         check(!UpdateSemver.newer("3.5.0-beta.1", "3.5.0"), "beta is older than its stable");
         check(UpdateSemver.newer("3.5.0", "3.5.0-beta.2"), "stable is newer than its beta");
         check(UpdateSemver.newer("3.4.0", "3.4.0-beta.1"), "stable is newer than same-version beta");
         check(!UpdateSemver.newer("3.4.0-beta.1", "3.4.0"), "beta of current version does not trigger a downgrade");
-        check(UpdateSemver.newer("3.5.0-beta.10", "3.5.0-beta.2"), "different prerelease suffix counts as newer (1)");
-        check(UpdateSemver.newer("3.5.0-beta.2", "3.5.0-beta.10"), "different prerelease suffix counts as newer (2)");
-        check(UpdateSemver.newer("3.5.0-rc.1", "3.5.0-beta.9"), "different prerelease suffix counts as newer (rc)");
+        check(UpdateSemver.newer("3.5.0-beta.10", "3.5.0-beta.2"), "beta.10 is newer than beta.2 (numeric identifier)");
+        check(!UpdateSemver.newer("3.5.0-beta.2", "3.5.0-beta.10"), "beta.2 is older than beta.10");
+        check(UpdateSemver.newer("3.5.0-rc.1", "3.5.0-beta.9"), "rc.1 is newer than beta.9");
+        check(!UpdateSemver.newer("3.5.0-beta.9", "3.5.0-rc.1"), "beta.9 is older than rc.1");
         check(!UpdateSemver.newer("3.5.0-beta.1", "3.5.0-beta.1"), "identical prerelease is not newer");
         check(UpdateSemver.newer("3.5.0-beta.1", "3.4.0-beta.2"), "beta of next version > beta of previous");
-        check(UpdateSemver.newer("3.5.0-beta", "3.5.0-beta.0"), "suffix difference counts as newer even for beta vs beta.0");
+        check(!UpdateSemver.newer("3.5.0-beta", "3.5.0-beta.0"), "beta is older than beta.0");
+        check(UpdateSemver.newer("3.5.0-beta.0", "3.5.0-beta"), "beta.0 is newer than beta");
+        check(UpdateSemver.newer("3.5.0-beta.1", "3.5.0-beta"), "beta.1 is newer than beta");
+        check(!UpdateSemver.newer("3.5.0-beta", "3.5.0-beta.1"), "beta is not newer than beta.1");
         check(UpdateSemver.newer("3.6.0-beta.1", "3.5.0"), "beta of next minor");
         check(UpdateSemver.newer("3.5.0-1", "3.5.0-beta.1"), "non-prerelease suffix with a number counts as stable");
         eq(UpdateSemver.isPre("v3.5.0-beta.1"), true, "isPre beta");

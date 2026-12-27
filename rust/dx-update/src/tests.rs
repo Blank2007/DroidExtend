@@ -113,11 +113,20 @@ fn newer_matches_legacy_cases() {
     assert!(!newer("3.1.0", "v3.1.0"));
     assert!(newer("3.2.0", "3.1.0"));
     assert!(newer("v3.2.0", "3.1.0"));
-    // different prerelease tags on the same numeric tuple count as newer both ways
-    assert!(newer("2.4.5-beta", "2.4.5-rc1"));
+    // prerelease tails are ordered identifier by identifier (semver style)
+    assert!(!newer("2.4.5-beta", "2.4.5-rc1"));
     assert!(newer("2.4.5-rc1", "2.4.5-beta"));
     assert!(newer("3.2.0-beta2", "3.2.0-beta1"));
-    assert!(newer("3.2.0-beta1", "3.2.0-beta2"));
+    assert!(!newer("3.2.0-beta1", "3.2.0-beta2"));
+    assert!(newer("3.5.0-beta.1", "3.5.0-beta"));
+    assert!(!newer("3.5.0-beta", "3.5.0-beta.1"));
+    assert!(newer("3.5.0-beta.2", "3.5.0-beta.1"));
+    assert!(newer("3.5.0-beta.10", "3.5.0-beta.2"));
+    assert!(!newer("3.5.0-beta.2", "3.5.0-beta.10"));
+    assert!(newer("3.5.0-beta.0", "3.5.0-beta"));
+    assert!(!newer("3.5.0-beta", "3.5.0-beta.0"));
+    assert!(newer("3.5.0-rc.1", "3.5.0-beta.9"));
+    assert!(!newer("3.5.0-beta.1", "3.5.0-beta.1"));
     assert!(newer("3.2.0-rc1", "3.1.0"));
     assert!(!newer("3.1.0-beta1", "3.1.0"));
     // A stable release sorts above a prerelease with the same numeric tuple.
@@ -607,11 +616,11 @@ fn parse_prerelease_list_ignores_drafts_and_picks_highest_ver_key() {
     ]);
     let rc = parse_release_body(&list.to_string(), true, "3.1.0");
     assert!(rc.ok, "{}", rc.error);
-    // beta1 and beta2 share a ver_key tuple; the legacy strict > keeps the first one seen.
-    assert_eq!(rc.latest, "3.2.0-beta1");
+    // beta1 and beta2 share a ver_key tuple; the prerelease tail breaks the tie.
+    assert_eq!(rc.latest, "3.2.0-beta2");
     assert!(rc.pre);
     assert!(rc.newer);
-    assert_eq!(rc.notes, "b1");
+    assert_eq!(rc.notes, "b2");
     assert_eq!(rc.published, "2026-11-02");
     assert_eq!(rc.setup.expect("setup").name, "DroidExtend-Setup-3.2.0.exe");
     // Numeric ordering: 2.4.10 beats 2.4.9 even when listed first.

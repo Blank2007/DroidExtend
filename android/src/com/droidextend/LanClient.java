@@ -220,6 +220,8 @@ public final class LanClient {
     private volatile boolean running;
     private volatile int boundPort = LanProtocol.DEFAULT_LAN_PORT;
     private volatile String lastError;
+    /** PC that asked us to connect (connect_req); consumed by the UI controller. */
+    private volatile String pendingConnectPcId;
     private Thread receiverThread;
     private Thread senderThread;
     private boolean announceRequested;
@@ -642,6 +644,16 @@ public final class LanClient {
         return p == null ? null : p.pcId;
     }
 
+    /**
+     * The PC whose {@code connect_req} is waiting to be handled, or null.
+     * Taking it clears the request so a redelivered datagram can ask again.
+     */
+    public String takeConnectRequest() {
+        String id = pendingConnectPcId;
+        pendingConnectPcId = null;
+        return id;
+    }
+
     /** Clear the active target: any target when pcId is null, otherwise only if it matches. */
     public void disconnect(String pcId) {
         synchronized (storeLock) {
@@ -949,6 +961,8 @@ public final class LanClient {
                     handlePairRequest(msg, src, p.getPort());
                 } else if (LanProtocol.TYPE_FORGET_REQUEST.equals(msg.type)) {
                     handleForget(msg, src, p.getPort());
+                } else if (LanProtocol.TYPE_CONNECT_REQUEST.equals(msg.type)) {
+                    handleConnectRequest(msg);
                 }
             } catch (Throwable ignored) {
                 // A malformed or hostile datagram must never kill the receiver.
@@ -996,6 +1010,20 @@ public final class LanClient {
     }
 
     /**
+     * A paired PC asks the phone to dial in. Unknown PCs are ignored; the
+     * controller decides what to do with the request (it may already be
+     * connected to that PC).
+     */
+    private void handleConnectRequest(LanProtocol.Message msg) {
+        String pcId = msg.pcId == null ? "" : msg.pcId.trim();
+        if (pcId.isEmpty() || findPairing(pcId) == null) {
+            return;
+        }
+        pendingConnectPcId = pcId;
+        notifyChanged();
+    }
+
+    /**
      * Discovery port advertised by a PC. Rust `dx-lan` puts it in the generic
      * "port" field of ack / pair_request ({"port": lan_port, "host_port": ..,
      * "touch_port": ..}); an explicit "lan_port" wins when present.
@@ -1022,10 +1050,7 @@ public final class LanClient {
         }
         String reply;
         boolean ok;
-        boolean newWindow = false;
         synchronized (pairLock) {
-            boolean wasActive = pairingSession.isActive();
-            String oldPcId = pairingSession.pcId();
             ok = pairingSession.begin(msg.id, msg.name);
             if (!ok) {
                 reply = LanProtocol.buildPairBeginFail(msg.id, LanProtocol.REASON_BUSY);
@@ -1033,27 +1058,10 @@ public final class LanClient {
                 reply = LanProtocol.buildPairBeginOk(msg.id, pairingSession.nonceHex(),
                         LanProtocol.PAIR_TTL_MS / 1000);
                 lastPairOutcome = "";
-                newWindow = !wasActive || !msg.id.equals(oldPcId);
             }
         }
         sendRaw(reply, src, srcPort);
-        if (ok && newWindow) showPairActivity();
         notifyChanged();
-    }
-
-    /** Brings the pairing dialog forward; must be called on the main thread. */
-    private void showPairActivity() {
-        main.post(new Runnable() {
-            @Override public void run() {
-                try {
-                    Intent intent = new Intent(app, PairActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    app.startActivity(intent);
-                } catch (Throwable ignored) {
-                    // No activity to show the code: the PC simply times out.
-                }
-            }
-        });
     }
 
     private void handlePairRequest(LanProtocol.Message msg, InetAddress src, int srcPort) {

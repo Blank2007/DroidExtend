@@ -14,8 +14,9 @@ import java.util.Locale;
  *     (so "2.4" == "2.4.0" == "v2.4");
  *   - a version containing alpha/beta/rc/pre/preview/dev is a prerelease and
  *     sorts before the stable release with the same first three numbers;
- *   - when both sides are prereleases with equal numbers, a different suffix
- *     string counts as newer (3.5.0-beta.2 > 3.5.0-beta).
+ *   - when both sides are prereleases with equal numbers, their tails compare
+ *     identifier by identifier, semver style: 3.5.0-beta < 3.5.0-beta.1 <
+ *     3.5.0-beta.2 < 3.5.0-beta.10 < 3.5.0-rc.1 < 3.5.0.
  *
  * Pure Java (no Android imports) so it also runs on the build JVM.
  */
@@ -103,16 +104,90 @@ public final class UpdateSemver {
         return 0;
     }
 
+    private static boolean isNumeric(String s) {
+        if (s.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static String trimZeros(String s) {
+        int i = 0;
+        while (i < s.length() - 1 && s.charAt(i) == '0') {
+            i++;
+        }
+        return s.substring(i);
+    }
+
+    /** Compare two prerelease tails identifier by identifier (semver style). */
+    private static int comparePrerelease(String a, String b) {
+        String[] left = a.split("\\.", -1);
+        String[] right = b.split("\\.", -1);
+        int n = Math.max(left.length, right.length);
+        for (int i = 0; i < n; i++) {
+            if (i >= left.length) {
+                return -1;
+            }
+            if (i >= right.length) {
+                return 1;
+            }
+            String x = left[i];
+            String y = right[i];
+            boolean xn = isNumeric(x);
+            boolean yn = isNumeric(y);
+            int c;
+            if (xn && yn) {
+                String xs = trimZeros(x);
+                String ys = trimZeros(y);
+                c = xs.length() != ys.length()
+                        ? Integer.compare(xs.length(), ys.length())
+                        : xs.compareTo(ys);
+            } else if (xn) {
+                c = -1;
+            } else if (yn) {
+                c = 1;
+            } else {
+                c = x.compareTo(y);
+            }
+            if (c != 0) {
+                return c;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Total ordering of two version strings: numeric key first, then the
+     * prerelease tail (the text after the first '-'), semver style.
+     */
+    public static int compare(String a, String b) {
+        int c = compareKeys(verKey(a), verKey(b));
+        if (c != 0) {
+            return c;
+        }
+        String sa = stripV(a);
+        String sb = stripV(b);
+        if (sa.equals(sb)) {
+            return 0;
+        }
+        int da = sa.indexOf('-');
+        int db = sb.indexOf('-');
+        String ta = da < 0 ? "" : sa.substring(da + 1);
+        String tb = db < 0 ? "" : sb.substring(db + 1);
+        return comparePrerelease(ta, tb);
+    }
+
     /** True when {@code latest} should be offered as an update over {@code current}. */
     public static boolean newer(String latest, String current) {
-        long[] a = verKey(latest);
-        long[] b = verKey(current == null ? "" : current);
-        int c = compareKeys(a, b);
-        if (c != 0) {
-            return c > 0;
+        if (latest == null || stripV(latest).isEmpty()) {
+            return false;
         }
-        String la = stripV(latest);
-        String lb = stripV(current);
-        return !la.isEmpty() && !la.equals(lb) && isPre(la) && isPre(lb);
+        return compare(latest, current == null ? "" : current) > 0;
     }
 }

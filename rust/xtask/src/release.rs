@@ -1016,9 +1016,9 @@ pub(crate) fn stale_pin_refs(
         }
         if old_pre != new_pre {
             needles.push(format!("assert_eq!(current.pre, \"{old_pre}\")"));
-            if old_pre.is_empty() {
+            if old_pre.is_empty() && !new_pre.is_empty() {
                 needles.push("assert!(!current.is_prerelease());".to_string());
-            } else {
+            } else if !old_pre.is_empty() && new_pre.is_empty() {
                 needles.push("assert!(current.is_prerelease());".to_string());
             }
         }

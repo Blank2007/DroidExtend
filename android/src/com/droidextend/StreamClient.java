@@ -38,7 +38,13 @@ public class StreamClient extends Thread {
     // far above the normal 0-2 ms and low enough that a backlog gets caught
     // while it is still one frame deep instead of two seconds deep; firing this
     // late used to cost a visible stutter and left the delay permanently higher.
-    private static final long STALE_SKIP_US = 120000;
+    // 2026-12-28: raised from 120 ms to 400 ms.  On MIUI (HyperOS) every flush
+    // makes the system's video-fps watcher report 0 fps, which toggles the display
+    // refresh mode (setFrameRateVideoToDisplay state 0/1); that toggle itself
+    // stalls the pipeline by 150-250 ms, which tripped the old threshold again --
+    // a flush -> mode toggle -> stall -> flush loop with hundreds of keyframe
+    // requests a minute.  A single hiccup shorter than 400 ms is now ridden out.
+    private static final long STALE_SKIP_US = 400000;
     // How long to sit on one access unit while the decoder says "no room yet".
     // Waiting here is not the same as sleeping: while this thread is not reading
     // the socket, the host's write blocks and its encoder drops the frame
@@ -180,6 +186,15 @@ public class StreamClient extends Thread {
 
     public void shutdown() {
         running = false;
+        try { if (socket != null) socket.close(); } catch (IOException ignored) { }
+        interrupt();
+    }
+
+    /**
+     * The user tapped 「重新连接」: drop whatever attempt is in flight and let
+     * the loop dial again right away instead of waiting out the retry delay.
+     */
+    public void reconnectNow() {
         try { if (socket != null) socket.close(); } catch (IOException ignored) { }
         interrupt();
     }

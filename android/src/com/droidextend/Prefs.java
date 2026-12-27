@@ -19,8 +19,12 @@ public final class Prefs {
     public static final String PRIVACY = "privacy";
     /** Whether the panel may animate at all; see Anim. */
     public static final String ANIM = "anim";
-    /** Settings button size, 0..3; see HudView.GEAR_DP. */
+    /** Settings button size, 0..3. */
     public static final String GEAR_SIZE = "gear_size";
+    /** Whether the settings button stays where it was left. */
+    public static final String GEAR_LOCKED = "gear_locked";
+    /** Whether the user ever dragged the settings button away from the corner. */
+    public static final String GEAR_CUSTOM = "gear_custom";
     /** "auto" (follow the tablet) / "landscape" / "portrait". */
     public static final String ORIENTATION = "orientation";
     /** Optional 64-hex touch-auth key (ADR-011); "" means legacy behaviour. */
@@ -53,6 +57,14 @@ public final class Prefs {
     public static final String LINK_USB = "usb";
     public static final String LINK_WIFI = "wifi";
     private static final String LINK_MODE_KEY = "link_mode";
+    /** Status HUD appearance (font size, corner, custom anchor, alignment, opacity, dot). */
+    public static final String HUD_FONT = "hud_font";
+    public static final String HUD_POSITION = "hud_position";
+    public static final String HUD_X = "hud_x";
+    public static final String HUD_Y = "hud_y";
+    public static final String HUD_ALIGN = "hud_align";
+    public static final String HUD_ALPHA = "hud_alpha";
+    public static final String HUD_DOT = "hud_dot";
 
     private final SharedPreferences sp;
     private final Context ctx;
@@ -171,8 +183,76 @@ public final class Prefs {
     }
 
     public void setGearSize(int level) {
-        sp.edit().putInt(GEAR_SIZE, Math.max(0, Math.min(HudView.GEAR_DP.length - 1, level)))
-                .apply();
+        sp.edit().putInt(GEAR_SIZE, Math.max(0, Math.min(3, level))).apply();
+    }
+
+    public boolean gearLocked() {
+        return sp.getBoolean(GEAR_LOCKED, false);
+    }
+
+    public void setGearLocked(boolean v) {
+        sp.edit().putBoolean(GEAR_LOCKED, v).apply();
+    }
+
+    /** False while the button sits in the default top-right corner. */
+    public boolean gearCustom() {
+        return sp.getBoolean(GEAR_CUSTOM, false);
+    }
+
+    public void setGearCustom(boolean v) {
+        sp.edit().putBoolean(GEAR_CUSTOM, v).apply();
+    }
+
+    public float hudFont() {
+        return sp.getFloat(HUD_FONT, 12f);
+    }
+
+    public void setHudFont(float v) {
+        sp.edit().putFloat(HUD_FONT, v).apply();
+    }
+
+    public int hudPosition() {
+        return sp.getInt(HUD_POSITION, 0);
+    }
+
+    public void setHudPosition(int v) {
+        sp.edit().putInt(HUD_POSITION, v).apply();
+    }
+
+    public float hudX() {
+        return sp.getFloat(HUD_X, 0.5f);
+    }
+
+    public float hudY() {
+        return sp.getFloat(HUD_Y, 0.5f);
+    }
+
+    public void setHudAnchor(float x, float y) {
+        sp.edit().putFloat(HUD_X, x).putFloat(HUD_Y, y).apply();
+    }
+
+    public int hudAlign() {
+        return sp.getInt(HUD_ALIGN, 0);
+    }
+
+    public void setHudAlign(int v) {
+        sp.edit().putInt(HUD_ALIGN, v).apply();
+    }
+
+    public float hudAlpha() {
+        return sp.getFloat(HUD_ALPHA, 1f);
+    }
+
+    public void setHudAlpha(float v) {
+        sp.edit().putFloat(HUD_ALPHA, v).apply();
+    }
+
+    public boolean hudDot() {
+        return sp.getBoolean(HUD_DOT, true);
+    }
+
+    public void setHudDot(boolean v) {
+        sp.edit().putBoolean(HUD_DOT, v).apply();
     }
 
     /**

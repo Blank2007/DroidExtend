@@ -51,3 +51,9 @@ _runtime/
 logs/
 diagnostics/
 uninstall-cleanup.txt
+# Gradle build outputs (android/compose)
+android/compose/.gradle/
+android/compose/.kotlin/
+android/compose/build/
+android/compose/app/build/
+android/compose/local.properties

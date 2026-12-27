@@ -35,9 +35,9 @@ use dx_core::crypto::{constant_time_eq, hex_decode, hex_encode};
 use dx_core::serde_json::{self, Value};
 
 use crate::protocol::{
-    build_ack, build_forget_request, build_pair_begin, build_pair_request, derive_session_key,
-    forget_proof, pair_ok_proof, pair_request_proof, parse_datagram, parse_nonce_hex, seal_token,
-    token_keystream, LanMessage, NONCE_LEN,
+    build_ack, build_connect_req, build_forget_request, build_pair_begin, build_pair_request,
+    derive_session_key, forget_proof, pair_ok_proof, pair_request_proof, parse_datagram,
+    parse_nonce_hex, seal_token, token_keystream, LanMessage, NONCE_LEN,
 };
 use crate::random::{random_array, random_hex};
 use crate::store::{unix_now_secs, PairedDevice, PairingStore};
@@ -614,7 +614,9 @@ impl Shared {
                     self.pair_cv.notify_all();
                 }
             }
-            LanMessage::Other(_) => {}
+            // `connect_req` is sent by the PC to a phone; a PC that receives
+            // one ignores it like any other message it does not handle.
+            LanMessage::ConnectReq(_) | LanMessage::Other(_) => {}
         }
     }
 
@@ -1115,6 +1117,42 @@ impl LanService {
     /// [`PairError::Expired`] instead of saving a record.
     pub fn cancel_pairing(&self, device_id: &str) {
         self.shared.clear_session_for(device_id);
+    }
+
+    /// Ask a nearby phone to start connecting to this PC (`connect_req`).
+    ///
+    /// Unicasts one `connect_req` datagram to the phone's announce endpoint
+    /// (the same `ip:port` that receives `pair_begin`). Delivery is
+    /// best-effort UDP: `true` means the datagram was handed to the socket,
+    /// not that the phone received or accepted it, so callers that need
+    /// reliability repeat the call. Returns `false` when the service is not
+    /// running, `device_id` is not in the live device table (unknown, offline
+    /// or not announced within [`DEVICE_TTL`]), or the send failed. A leading
+    /// `wifi:` prefix on `device_id` is ignored. Pairing state is untouched.
+    #[must_use]
+    pub fn request_connect(&self, device_id: &str) -> bool {
+        if !self.shared.running.load(Ordering::SeqCst) {
+            return false;
+        }
+        let device_id = device_id.strip_prefix("wifi:").unwrap_or(device_id);
+        let entry = self
+            .shared
+            .live_devices(Instant::now())
+            .get(device_id)
+            .cloned();
+        let Some(entry) = entry else {
+            return false;
+        };
+        let Ok(ip) = entry.ip.parse::<IpAddr>() else {
+            return false;
+        };
+        let target = SocketAddr::new(ip, entry.port);
+        let config = lock(&self.shared.config).clone();
+        let packet = build_connect_req(&config.pc_id, &config.pc_name, &config.version);
+        self.shared
+            .socket
+            .send_to(packet.as_bytes(), target)
+            .is_ok()
     }
 
     /// Complete pairing with an online phone, using the six-digit code the

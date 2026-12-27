@@ -16,9 +16,9 @@ use dx_core::crypto::{constant_time_eq, hex_decode, hex_encode};
 use dx_core::serde_json::{self, Value};
 
 use crate::protocol::{
-    build_ack, build_pair_begin, derive_root_key, derive_session_key, forget_proof, pair_ok_proof,
-    pair_request_proof, parse_datagram, seal_token, stretch_key, token_keystream, unseal_token,
-    Announce, LanMessage, MAX_DATAGRAM,
+    build_ack, build_connect_req, build_pair_begin, derive_root_key, derive_session_key,
+    forget_proof, pair_ok_proof, pair_request_proof, parse_datagram, seal_token, stretch_key,
+    token_keystream, unseal_token, Announce, ConnectReq, LanMessage, MAX_DATAGRAM,
 };
 use crate::random::{fill_random, random_array, random_hex};
 use crate::service::{
@@ -431,6 +431,47 @@ fn datagram_framing_and_parsing() {
         parse_datagram(build_pair_begin(TEST_PC_ID, "DeskPC", "3.4.0").as_bytes()),
         Some(LanMessage::Other(kind)) if kind == "pair_begin"
     ));
+
+    // PC -> phone `connect_req`: roundtrip of the datagram the PC sends.
+    let connect_text = build_connect_req(TEST_PC_ID, "DeskPC", "3.5.0");
+    assert!(connect_text.len() <= MAX_DATAGRAM);
+    let connect: Value = serde_json::from_str(&connect_text).expect("connect_req JSON");
+    assert_eq!(connect["dx"], "lan1");
+    assert_eq!(connect["type"], "connect_req");
+    assert_eq!(connect["id"], TEST_PC_ID);
+    assert_eq!(connect["pc_id"], TEST_PC_ID);
+    assert_eq!(connect["name"], "DeskPC");
+    assert_eq!(connect["ver"], "3.5.0");
+    assert!(connect.get("nonce").is_none() && connect.get("proof").is_none());
+    assert_eq!(
+        parse_datagram(connect_text.as_bytes()),
+        Some(LanMessage::ConnectReq(ConnectReq {
+            pc_id: TEST_PC_ID.to_string(),
+            name: "DeskPC".to_string(),
+            version: "3.5.0".to_string(),
+        }))
+    );
+    // `pc_id` wins over `id`; `id` is the fallback for older datagrams.
+    assert_eq!(
+        parse_datagram(br#"{"dx":"lan1","type":"connect_req","id":"legacy","pc_id":"primary"}"#),
+        Some(LanMessage::ConnectReq(ConnectReq {
+            pc_id: "primary".to_string(),
+            name: String::new(),
+            version: String::new(),
+        }))
+    );
+    assert_eq!(
+        parse_datagram(br#"{"dx":"lan1","type":"connect_req","id":"legacy"}"#),
+        Some(LanMessage::ConnectReq(ConnectReq {
+            pc_id: "legacy".to_string(),
+            name: String::new(),
+            version: String::new(),
+        }))
+    );
+    // A connect request without any PC identity is malformed, never a pairing reply.
+    assert!(parse_datagram(br#"{"dx":"lan1","type":"connect_req"}"#).is_none());
+    assert!(parse_datagram(br#"{"dx":"lan1","type":"connect_req","pc_id":"  "}"#).is_none());
+    assert!(parse_datagram(br#"{"dx":"lan1","type":"connect_req","pc_id":7}"#).is_none());
 
     // Phone -> PC `pair_begin_ok` with and without `ttl`.
     let ok = parse_datagram(pair_begin_ok_json(TEST_PC_ID, &"ab".repeat(16), Some(90)).as_bytes())
@@ -2558,4 +2599,45 @@ fn ips_are_unique_ipv4_and_never_loopback() {
     for ip in &again {
         assert!(ips.contains(ip), "second call returned a new address {ip}");
     }
+}
+
+#[test]
+fn request_connect_unicasts_to_the_live_device_only() {
+    let (_dir, service) = start_service("connect-req");
+    let pc = phone_addr(service.local_addr().expect("local addr").port());
+    let sim = PhoneSim::new();
+
+    // Unknown and not-yet-announced devices: false and nothing on the wire.
+    assert!(!service.request_connect(TEST_PHONE_ID));
+    assert!(!service.request_connect("wifi:unknown"));
+    assert!(!service.request_connect(""));
+    assert!(sim.try_recv(Duration::from_millis(120)).is_none());
+
+    // A plain announce makes the phone's source endpoint the live one.
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+
+    assert!(service.request_connect(TEST_PHONE_ID));
+    let request = sim.recv_until(Duration::from_secs(2), "connect_req");
+    assert_eq!(request["dx"], "lan1");
+    assert_eq!(request["type"], "connect_req");
+    assert_eq!(request["id"], TEST_PC_ID);
+    assert_eq!(request["pc_id"], TEST_PC_ID);
+    assert_eq!(request["name"], "DeskPC");
+    assert_eq!(request["ver"], "3.4.0");
+    assert!(request.get("token").is_none() && request.get("proof").is_none());
+
+    // A second call is sent again (the engine repeats it once per second) and
+    // the `wifi:` device serial form addresses the same phone.
+    assert!(service.request_connect(&format!("wifi:{TEST_PHONE_ID}")));
+    let again = sim.recv_until(Duration::from_secs(2), "connect_req");
+    assert_eq!(again["pc_id"], TEST_PC_ID);
+
+    // Another phone's id is not nearby: nothing is sent to this socket.
+    assert!(!service.request_connect(OTHER_PHONE_ID));
+    assert!(sim.try_recv(Duration::from_millis(120)).is_none());
+
+    // A stopped service never sends.
+    service.stop();
+    assert!(!service.request_connect(TEST_PHONE_ID));
 }

@@ -1,9 +1,9 @@
 //! Native build pipeline (stage 11).
 //!
-//! Builds the Android APK (aapt2, javac, D8, zipalign, apksigner), the Windows
-//! executable (cargo build --release) and the Inno Setup installer without any
-//! Python dependency. The dry-run plan lists inputs, programs and steps
-//! without touching the filesystem.
+//! Builds the Android APK (Gradle: Kotlin + Compose, signed with the project
+//! keystore), the Windows executable (cargo build --release) and the Inno
+//! Setup installer without any Python dependency. The dry-run plan lists
+//! inputs, programs and steps without touching the filesystem.
 
 use std::env;
 use std::ffi::OsString;
@@ -13,23 +13,10 @@ use std::process::Command;
 use std::time::Instant;
 
 const ANDROID_PACKAGE: &str = "com.droidextend";
-const BUILD_TOOLS_DIR: &str = "tools/sdk/build-tools/34.0.0";
-const ANDROID_JAR_PATH: &str = "tools/sdk/platforms/android-34/android.jar";
-const R8_JAR_PATH: &str = "tools/sdk/build-tools/r8-9.5.23.jar";
 const APK_OUTPUT: &str = "dist/DroidExtend.apk";
 const INSTALLER_SCRIPT: &str = "tools/installer/DroidExtend.iss";
 
-const APK_STAGES: [&str; 9] = [
-    "jvm-tests",
-    "aapt2-compile",
-    "aapt2-link",
-    "javac",
-    "d8",
-    "package-dex",
-    "zipalign",
-    "apksigner-sign",
-    "apksigner-verify",
-];
+const APK_STAGES: [&str; 3] = ["jvm-tests", "gradle-assemble-release", "copy-apk"];
 
 const UI_INPUTS: [&str; 8] = [
     "rust/xtask/src/build.rs",
@@ -68,17 +55,13 @@ const FIXED_JDK_CANDIDATES: [&str; 6] = [
     "C:\\Program Files\\Android\\Android Studio\\jbr",
 ];
 
-const JVM_SUITES: [(&str, [&str; 2]); 5] = [
+const JVM_SUITES: [(&str, [&str; 2]); 4] = [
     ("InputQueueTest", ["InputQueue.java", "InputQueueTest.java"]),
     ("TouchAuthTest", ["TouchAuth.java", "TouchAuthTest.java"]),
     ("TouchMathTest", ["TouchMath.java", "TouchMathTest.java"]),
     (
         "LanProtocolTest",
         ["LanProtocol.java", "LanProtocolTest.java"],
-    ),
-    (
-        "UpdateThrottleTest",
-        ["UpdateThrottle.java", "UpdateThrottleTest.java"],
     ),
 ];
 
@@ -154,14 +137,15 @@ fn apk_inputs(root: &Path, keystore: &Path) -> Vec<String> {
         "android/src".to_string(),
         "android/res".to_string(),
         "android/test".to_string(),
+        "android/compose/settings.gradle.kts".to_string(),
+        "android/compose/build.gradle.kts".to_string(),
+        "android/compose/gradle.properties".to_string(),
+        "android/compose/app/build.gradle.kts".to_string(),
+        "android/compose/app/proguard-rules.pro".to_string(),
+        "android/compose/app/src/main/java".to_string(),
+        "android/compose/app/src/main/res".to_string(),
         keystore_display,
         "rust/xtask/src/build.rs".to_string(),
-        format!("{BUILD_TOOLS_DIR}/aapt2.exe"),
-        format!("{BUILD_TOOLS_DIR}/zipalign.exe"),
-        format!("{BUILD_TOOLS_DIR}/apksigner.bat"),
-        format!("{BUILD_TOOLS_DIR}/d8.bat"),
-        R8_JAR_PATH.to_string(),
-        ANDROID_JAR_PATH.to_string(),
     ]
 }
 
@@ -198,13 +182,7 @@ fn installer_inputs(version: &str) -> Vec<String> {
 fn build_step(root: &Path, target: &str) -> Option<BuildStep> {
     match target {
         "apk" => {
-            let (program, available) = match find_jdk() {
-                Ok(jdk) => match java_tool(&jdk, "javac") {
-                    Ok(javac) => (crate::path_for_report(root, &javac), true),
-                    Err(_) => ("javac".to_string(), false),
-                },
-                Err(_) => ("javac".to_string(), false),
-            };
+            let (program, available) = resolve_gradle(root);
             let keystore = keystore_path(root);
             Some(BuildStep {
                 target: "apk",
@@ -212,7 +190,7 @@ fn build_step(root: &Path, target: &str) -> Option<BuildStep> {
                 program_available: available,
                 args: strings(&APK_STAGES),
                 inputs: apk_inputs(root, &keystore),
-                note: "native Android build: JVM tests, aapt2 compile/link, javac, D8 (R8 9.5.23 jar or d8.bat fallback), ZIP classes*.dex, zipalign, apksigner -> dist/DroidExtend.apk",
+                note: "Android build: JVM tests, Gradle :app:assembleRelease (Kotlin + Compose, R8, release signing) -> dist/DroidExtend.apk",
             })
         }
         "ui" | "exe" => {
@@ -691,14 +669,6 @@ fn keystore_path(root: &Path) -> PathBuf {
     }
 }
 
-fn keystore_password() -> String {
-    non_empty_env("DX_KS_PASS").unwrap_or_else(|| "droidextend".to_string())
-}
-
-fn keystore_alias() -> String {
-    non_empty_env("DX_KS_ALIAS").unwrap_or_else(|| "droidextend".to_string())
-}
-
 fn non_empty_env(name: &str) -> Option<String> {
     env::var_os(name)
         .filter(|value| !value.is_empty())
@@ -870,323 +840,6 @@ fn remove_file(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn collect_files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    if !dir.is_dir() {
-        return Ok(());
-    }
-    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
-        .map_err(|err| format!("cannot read {}: {err}", dir.display()))?
-        .flatten()
-        .map(|entry| entry.path())
-        .collect();
-    entries.sort();
-    for path in entries {
-        if path.is_dir() {
-            collect_files(&path, extension, out)?;
-        } else if path.extension().and_then(|ext| ext.to_str()) == Some(extension) {
-            out.push(path);
-        }
-    }
-    Ok(())
-}
-
-fn count_files(dir: &Path) -> usize {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return 0;
-    };
-    let mut count = 0;
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            count += count_files(&path);
-        } else {
-            count += 1;
-        }
-    }
-    count
-}
-
-// ---------------------------------------------------------------------------
-// Minimal ZIP reader/writer (CRC32 + stored/deflate) used to merge classes*.dex
-// ---------------------------------------------------------------------------
-
-struct ZipEntry {
-    raw_name: Vec<u8>,
-    method: u16,
-    flags: u16,
-    mod_time: u16,
-    mod_date: u16,
-    crc32: u32,
-    uncompressed_size: u32,
-    compressed_size: u32,
-    data: Vec<u8>,
-}
-
-impl ZipEntry {
-    fn name(&self) -> String {
-        String::from_utf8_lossy(&self.raw_name).into_owned()
-    }
-
-    fn is_classes_dex(&self) -> bool {
-        let name = self.name();
-        name.starts_with("classes") && name.ends_with(".dex")
-    }
-
-    #[cfg(test)]
-    fn bytes(&self) -> Result<Vec<u8>, String> {
-        match self.method {
-            0 => Ok(self.data.clone()),
-            8 => {
-                let out = miniz_oxide::inflate::decompress_to_vec(&self.data).map_err(|err| {
-                    format!("cannot inflate ZIP entry '{}': {err:?}", self.name())
-                })?;
-                if out.len() != self.uncompressed_size as usize {
-                    return Err(format!("ZIP entry '{}' size mismatch", self.name()));
-                }
-                Ok(out)
-            }
-            other => Err(format!(
-                "unsupported ZIP compression method {other} for '{}'",
-                self.name()
-            )),
-        }
-    }
-}
-
-fn crc32(data: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    for &byte in data {
-        crc ^= u32::from(byte);
-        for _ in 0..8 {
-            let mask = (crc & 1).wrapping_neg();
-            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
-        }
-    }
-    !crc
-}
-
-fn read_u16(data: &[u8], offset: usize) -> Result<u16, String> {
-    let bytes = data
-        .get(offset..offset + 2)
-        .ok_or_else(|| "truncated ZIP archive".to_string())?;
-    Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
-}
-
-fn read_u32(data: &[u8], offset: usize) -> Result<u32, String> {
-    let bytes = data
-        .get(offset..offset + 4)
-        .ok_or_else(|| "truncated ZIP archive".to_string())?;
-    Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
-}
-
-fn has_signature(data: &[u8], offset: usize, signature: [u8; 4]) -> bool {
-    data.get(offset..offset + 4) == Some(signature.as_slice())
-}
-
-fn read_zip(data: &[u8]) -> Result<Vec<ZipEntry>, String> {
-    if data.len() < 22 {
-        return Err("not a ZIP archive: too short".to_string());
-    }
-    let min_eocd = data.len().saturating_sub(22 + usize::from(u16::MAX));
-    let mut eocd: Option<usize> = None;
-    let mut pos = data.len() - 22;
-    loop {
-        if has_signature(data, pos, [0x50, 0x4b, 0x05, 0x06]) {
-            let comment_len = usize::from(read_u16(data, pos + 20)?);
-            if pos + 22 + comment_len == data.len() {
-                eocd = Some(pos);
-                break;
-            }
-        }
-        if pos == min_eocd {
-            break;
-        }
-        pos -= 1;
-    }
-    let eocd =
-        eocd.ok_or_else(|| "not a ZIP archive: end of central directory not found".to_string())?;
-    let total_entries = usize::from(read_u16(data, eocd + 10)?);
-    let cd_size = read_u32(data, eocd + 12)? as usize;
-    let cd_offset = read_u32(data, eocd + 16)? as usize;
-    if total_entries == 0xFFFF || cd_offset == 0xFFFF_FFFF || cd_size == 0xFFFF_FFFF {
-        return Err("ZIP64 archives are not supported".to_string());
-    }
-    let Some(cd_end) = cd_offset.checked_add(cd_size) else {
-        return Err("not a ZIP archive: central directory out of bounds".to_string());
-    };
-    if cd_end > data.len() {
-        return Err("not a ZIP archive: central directory out of bounds".to_string());
-    }
-    let mut entries = Vec::with_capacity(total_entries);
-    let mut pos = cd_offset;
-    for _ in 0..total_entries {
-        if !has_signature(data, pos, [0x50, 0x4b, 0x01, 0x02]) {
-            return Err("not a ZIP archive: bad central directory signature".to_string());
-        }
-        let flags = read_u16(data, pos + 8)?;
-        let method = read_u16(data, pos + 10)?;
-        let mod_time = read_u16(data, pos + 12)?;
-        let mod_date = read_u16(data, pos + 14)?;
-        let crc = read_u32(data, pos + 16)?;
-        let compressed_size = read_u32(data, pos + 20)?;
-        let uncompressed_size = read_u32(data, pos + 24)?;
-        let name_len = usize::from(read_u16(data, pos + 28)?);
-        let extra_len = usize::from(read_u16(data, pos + 30)?);
-        let comment_len = usize::from(read_u16(data, pos + 32)?);
-        let local_offset = read_u32(data, pos + 42)? as usize;
-        if compressed_size == 0xFFFF_FFFF
-            || uncompressed_size == 0xFFFF_FFFF
-            || local_offset == 0xFFFF_FFFF
-        {
-            return Err("ZIP64 archives are not supported".to_string());
-        }
-        let name_start = pos + 46;
-        let name_end = name_start
-            .checked_add(name_len)
-            .ok_or_else(|| "truncated ZIP archive".to_string())?;
-        let raw_name = data
-            .get(name_start..name_end)
-            .ok_or_else(|| "truncated ZIP archive".to_string())?
-            .to_vec();
-        if !has_signature(data, local_offset, [0x50, 0x4b, 0x03, 0x04]) {
-            return Err("not a ZIP archive: bad local header signature".to_string());
-        }
-        let local_name_len = usize::from(read_u16(data, local_offset + 26)?);
-        let local_extra_len = usize::from(read_u16(data, local_offset + 28)?);
-        let data_start = local_offset + 30 + local_name_len + local_extra_len;
-        let data_end = data_start
-            .checked_add(compressed_size as usize)
-            .ok_or_else(|| "truncated ZIP archive".to_string())?;
-        let payload = data
-            .get(data_start..data_end)
-            .ok_or_else(|| "truncated ZIP archive".to_string())?
-            .to_vec();
-        entries.push(ZipEntry {
-            raw_name,
-            method,
-            flags,
-            mod_time,
-            mod_date,
-            crc32: crc,
-            uncompressed_size,
-            compressed_size,
-            data: payload,
-        });
-        pos = name_end
-            .checked_add(extra_len)
-            .and_then(|value| value.checked_add(comment_len))
-            .ok_or_else(|| "truncated ZIP archive".to_string())?;
-    }
-    Ok(entries)
-}
-
-fn write_zip(entries: &[ZipEntry]) -> Result<Vec<u8>, String> {
-    if entries.len() > usize::from(u16::MAX) {
-        return Err("too many ZIP entries".to_string());
-    }
-    let mut out: Vec<u8> = Vec::new();
-    let mut offsets: Vec<u32> = Vec::with_capacity(entries.len());
-    for entry in entries {
-        let offset =
-            u32::try_from(out.len()).map_err(|_| "ZIP archive is too large".to_string())?;
-        let name_len = u16::try_from(entry.raw_name.len())
-            .map_err(|_| format!("ZIP entry name too long: {}", entry.name()))?;
-        let csize = u32::try_from(entry.data.len())
-            .map_err(|_| format!("ZIP entry too large: {}", entry.name()))?;
-        if csize != entry.compressed_size {
-            return Err(format!(
-                "ZIP entry compressed size mismatch: {}",
-                entry.name()
-            ));
-        }
-        if entry.method == 0 && csize != entry.uncompressed_size {
-            return Err(format!("stored ZIP entry size mismatch: {}", entry.name()));
-        }
-        out.extend_from_slice(&[0x50, 0x4b, 0x03, 0x04]);
-        out.extend_from_slice(&20u16.to_le_bytes());
-        out.extend_from_slice(&entry.flags.to_le_bytes());
-        out.extend_from_slice(&entry.method.to_le_bytes());
-        out.extend_from_slice(&entry.mod_time.to_le_bytes());
-        out.extend_from_slice(&entry.mod_date.to_le_bytes());
-        out.extend_from_slice(&entry.crc32.to_le_bytes());
-        out.extend_from_slice(&csize.to_le_bytes());
-        out.extend_from_slice(&entry.uncompressed_size.to_le_bytes());
-        out.extend_from_slice(&name_len.to_le_bytes());
-        out.extend_from_slice(&0u16.to_le_bytes());
-        out.extend_from_slice(&entry.raw_name);
-        out.extend_from_slice(&entry.data);
-        offsets.push(offset);
-    }
-    let cd_offset = u32::try_from(out.len()).map_err(|_| "ZIP archive is too large".to_string())?;
-    for (entry, offset) in entries.iter().zip(offsets.iter()) {
-        let name_len = u16::try_from(entry.raw_name.len())
-            .map_err(|_| format!("ZIP entry name too long: {}", entry.name()))?;
-        let csize = u32::try_from(entry.data.len())
-            .map_err(|_| format!("ZIP entry too large: {}", entry.name()))?;
-        out.extend_from_slice(&[0x50, 0x4b, 0x01, 0x02]);
-        out.extend_from_slice(&20u16.to_le_bytes());
-        out.extend_from_slice(&20u16.to_le_bytes());
-        out.extend_from_slice(&entry.flags.to_le_bytes());
-        out.extend_from_slice(&entry.method.to_le_bytes());
-        out.extend_from_slice(&entry.mod_time.to_le_bytes());
-        out.extend_from_slice(&entry.mod_date.to_le_bytes());
-        out.extend_from_slice(&entry.crc32.to_le_bytes());
-        out.extend_from_slice(&csize.to_le_bytes());
-        out.extend_from_slice(&entry.uncompressed_size.to_le_bytes());
-        out.extend_from_slice(&name_len.to_le_bytes());
-        out.extend_from_slice(&0u16.to_le_bytes());
-        out.extend_from_slice(&0u16.to_le_bytes());
-        out.extend_from_slice(&0u16.to_le_bytes());
-        out.extend_from_slice(&0u16.to_le_bytes());
-        out.extend_from_slice(&0u32.to_le_bytes());
-        out.extend_from_slice(&offset.to_le_bytes());
-        out.extend_from_slice(&entry.raw_name);
-    }
-    let cd_size = u32::try_from(out.len() - cd_offset as usize)
-        .map_err(|_| "ZIP archive is too large".to_string())?;
-    let count = entries.len() as u16;
-    out.extend_from_slice(&[0x50, 0x4b, 0x05, 0x06]);
-    out.extend_from_slice(&0u16.to_le_bytes());
-    out.extend_from_slice(&0u16.to_le_bytes());
-    out.extend_from_slice(&count.to_le_bytes());
-    out.extend_from_slice(&count.to_le_bytes());
-    out.extend_from_slice(&cd_size.to_le_bytes());
-    out.extend_from_slice(&cd_offset.to_le_bytes());
-    out.extend_from_slice(&0u16.to_le_bytes());
-    Ok(out)
-}
-
-fn package_apk(base_apk: &[u8], dexes: &[(String, Vec<u8>)]) -> Result<Vec<u8>, String> {
-    let base_entries = read_zip(base_apk)?;
-    let mut entries: Vec<ZipEntry> = Vec::new();
-    for entry in base_entries {
-        if entry.is_classes_dex() {
-            continue;
-        }
-        let flags = entry.flags & 0x0800;
-        entries.push(ZipEntry { flags, ..entry });
-    }
-    for (name, bytes) in dexes {
-        let compressed = miniz_oxide::deflate::compress_to_vec(bytes, 6);
-        let size = u32::try_from(bytes.len())
-            .map_err(|_| format!("{name} is too large for a ZIP entry"))?;
-        let csize = u32::try_from(compressed.len())
-            .map_err(|_| format!("{name} is too large for a ZIP entry"))?;
-        entries.push(ZipEntry {
-            raw_name: name.as_bytes().to_vec(),
-            method: 8,
-            flags: 0x0800,
-            mod_time: 0,
-            mod_date: 0x0021,
-            crc32: crc32(bytes),
-            uncompressed_size: size,
-            compressed_size: csize,
-            data: compressed,
-        });
-    }
-    write_zip(&entries)
-}
-
 // ---------------------------------------------------------------------------
 // APK build
 // ---------------------------------------------------------------------------
@@ -1235,6 +888,23 @@ fn run_jvm_tests(
     Ok(())
 }
 
+fn resolve_gradle(root: &Path) -> (String, bool) {
+    if let Some(text) = non_empty_env("DX_GRADLE") {
+        let available = Path::new(&text).is_file() || find_program(&text).is_some();
+        return (text, available);
+    }
+    let wrapper = root.join("android").join("compose").join("gradlew.bat");
+    if wrapper.is_file() {
+        return (wrapper.to_string_lossy().into_owned(), true);
+    }
+    for name in ["gradle.bat", "gradle"] {
+        if let Some(found) = find_program(name) {
+            return (found.to_string_lossy().into_owned(), true);
+        }
+    }
+    ("gradle.bat".to_string(), false)
+}
+
 fn build_apk(root: &Path) -> Result<(), String> {
     let started = Instant::now();
     let jdk = find_jdk()?;
@@ -1242,223 +912,69 @@ fn build_apk(root: &Path) -> Result<(), String> {
     let java = java_tool(&jdk, "java")?;
     let android_dir = root.join("android");
     let build_dir = android_dir.join("build");
-    let dist = root.join("dist");
     fs::create_dir_all(&build_dir)
         .map_err(|err| format!("cannot create {}: {err}", build_dir.display()))?;
-    fs::create_dir_all(&dist).map_err(|err| format!("cannot create {}: {err}", dist.display()))?;
+    fs::create_dir_all(root.join("dist")).map_err(|err| format!("cannot create dist: {err}"))?;
 
-    let build_tools = root.join(BUILD_TOOLS_DIR);
-    let android_jar = root.join(ANDROID_JAR_PATH);
-    let r8_jar = root.join(R8_JAR_PATH);
-    let aapt2 = build_tools.join("aapt2.exe");
-    let zipalign = build_tools.join("zipalign.exe");
-    let apksigner = build_tools.join("apksigner.bat");
-    let d8_bat = build_tools.join("d8.bat");
-
-    println!("\n[0/7] jvm tests");
+    println!("\n[0/2] jvm tests");
     run_jvm_tests(root, &android_dir, &build_dir, &jdk, &javac, &java)?;
 
-    let mut srcs: Vec<PathBuf> = Vec::new();
-    collect_files(&android_dir.join("src"), "java", &mut srcs)?;
-    srcs.sort();
-    println!("source files: {}", srcs.len());
-
-    println!("\n[1/7] aapt2 compile");
-    let res_dir = android_dir.join("res");
-    let res_zip = build_dir.join("res.zip");
-    let mut res_args: Vec<OsString> = Vec::new();
-    if res_dir.is_dir() {
-        remove_file(&res_zip)?;
-        let args = vec![
-            os("compile"),
-            os("--dir"),
-            os_path(&res_dir),
-            os("-o"),
-            os_path(&res_zip),
-        ];
-        run_capture(root, &aapt2, &args, Some(&jdk))?;
-        res_args.push(os_path(&res_zip));
-        let count = count_files(&res_dir);
-        let size = fs::metadata(&res_zip).map(|meta| meta.len()).unwrap_or(0);
-        println!(
-            "    compiled {count} resource files -> {:.1} KB",
-            size as f64 / 1024.0
-        );
-    } else {
-        println!("    no res/ directory, building without resources");
-    }
-
-    println!("\n[2/7] aapt2 link");
-    let base_apk = build_dir.join("base.apk");
-    let gen_dir = build_dir.join("gen");
-    remove_dir(&gen_dir)?;
-    fs::create_dir_all(&gen_dir)
-        .map_err(|err| format!("cannot create {}: {err}", gen_dir.display()))?;
-    let mut link_args: Vec<OsString> = vec![
-        os("link"),
-        os("-o"),
-        os_path(&base_apk),
-        os("-I"),
-        os_path(&android_jar),
-        os("--manifest"),
-        os_path(&android_dir.join("AndroidManifest.xml")),
-        os("--min-sdk-version"),
-        os("21"),
-        os("--target-sdk-version"),
-        os("34"),
-        os("--java"),
-        os_path(&gen_dir),
-        os("--no-version-vectors"),
-    ];
-    link_args.extend(res_args);
-    run_capture(root, &aapt2, &link_args, Some(&jdk))?;
-    let mut generated: Vec<PathBuf> = Vec::new();
-    collect_files(&gen_dir, "java", &mut generated)?;
-    generated.sort();
-    let r_java_count = generated
-        .iter()
-        .filter(|path| path.file_name() == Some(std::ffi::OsStr::new("R.java")))
-        .count();
-    srcs.extend(generated);
-    println!("    generated {r_java_count} R.java");
-
-    println!("\n[3/7] javac");
-    let classes = build_dir.join("classes");
-    // Start from an empty directory: javac only writes the classes of the files
-    // it is given, so a deleted or renamed source would otherwise leave its old
-    // .class behind and D8 would pack it into the dex.
-    remove_dir(&classes)?;
-    fs::create_dir_all(&classes)
-        .map_err(|err| format!("cannot create {}: {err}", classes.display()))?;
-    let mut javac_args: Vec<OsString> = vec![
-        os("-encoding"),
-        os("UTF-8"),
-        os("-nowarn"),
-        os("-source"),
-        os("8"),
-        os("-target"),
-        os("8"),
-        os("-bootclasspath"),
-        os_path(&android_jar),
-        os("-d"),
-        os_path(&classes),
-    ];
-    javac_args.extend(srcs.iter().map(|path| os_path(path)));
-    run_capture(root, &javac, &javac_args, Some(&jdk))?;
-
-    println!("\n[4/7] d8 (R8 9.5.23)");
-    let mut classfiles: Vec<PathBuf> = Vec::new();
-    collect_files(&classes, "class", &mut classfiles)?;
-    classfiles.sort();
-    if classfiles.is_empty() {
-        return Err("no .class files were produced by javac".to_string());
-    }
-    let dex_dir = build_dir.join("dex");
-    remove_dir(&dex_dir)?;
-    fs::create_dir_all(&dex_dir)
-        .map_err(|err| format!("cannot create {}: {err}", dex_dir.display()))?;
-    let mut d8_tail: Vec<OsString> = vec![
-        os("--release"),
-        os("--min-api"),
-        os("21"),
-        os("--lib"),
-        os_path(&android_jar),
-        os("--output"),
-        os_path(&dex_dir),
-    ];
-    d8_tail.extend(classfiles.iter().map(|path| os_path(path)));
-    if r8_jar.is_file() {
-        let mut args: Vec<OsString> =
-            vec![os("-cp"), os_path(&r8_jar), os("com.android.tools.r8.D8")];
-        args.extend(d8_tail);
-        run_capture(root, &java, &args, Some(&jdk))?;
-    } else {
-        run_capture(root, &d8_bat, &d8_tail, Some(&jdk))?;
-    }
-
-    println!("\n[5/7] packaging classes.dex");
-    let unsigned = build_dir.join("unsigned.apk");
-    remove_file(&unsigned)?;
-    let base_bytes =
-        fs::read(&base_apk).map_err(|err| format!("cannot read {}: {err}", base_apk.display()))?;
-    let mut dex_names: Vec<String> = Vec::new();
-    if let Ok(entries) = fs::read_dir(&dex_dir) {
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if name.ends_with(".dex") {
-                dex_names.push(name);
-            }
-        }
-    }
-    dex_names.sort();
-    if dex_names.is_empty() {
+    println!("\n[1/2] gradle :app:assembleRelease");
+    let (gradle, available) = resolve_gradle(root);
+    if !available {
         return Err(format!(
-            "D8 produced no .dex files in {}",
-            dex_dir.display()
+            "Gradle not found: {gradle} (install Gradle 9.x, add android/compose/gradlew.bat, or set DX_GRADLE)"
         ));
     }
-    let mut dexes: Vec<(String, Vec<u8>)> = Vec::new();
-    for name in &dex_names {
-        let path = dex_dir.join(name);
-        let bytes =
-            fs::read(&path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
-        dexes.push((name.clone(), bytes));
-    }
-    let packaged = package_apk(&base_bytes, &dexes)?;
-    fs::write(&unsigned, &packaged)
-        .map_err(|err| format!("cannot write {}: {err}", unsigned.display()))?;
-    println!(
-        "    dex files: {}  ->  {:.1} KB",
-        dex_names.join(","),
-        packaged.len() as f64 / 1024.0
-    );
-
-    println!("\n[6/7] zipalign");
-    let aligned = build_dir.join("aligned.apk");
-    remove_file(&aligned)?;
-    let align_args = vec![
-        os("-f"),
+    let compose = android_dir.join("compose");
+    let sdk = root.join("tools").join("sdk");
+    let args: Vec<OsString> = vec![
         os("-p"),
-        os("4"),
-        os_path(&unsigned),
-        os_path(&aligned),
+        os_path(&compose),
+        os(":app:assembleRelease"),
+        os("--console=plain"),
+        os("--no-daemon"),
     ];
-    run_capture(root, &zipalign, &align_args, Some(&jdk))?;
-
-    println!("\n[7/7] sign");
-    let keystore = keystore_path(root);
-    if !keystore.is_file() {
-        return Err(keystore_guard_message(&keystore));
+    println!("{}", describe_command(Path::new(&gradle), &args));
+    let mut command = command_for(Path::new(&gradle), &args);
+    command.current_dir(root);
+    command.env("JAVA_HOME", &jdk);
+    command.env("ANDROID_HOME", &sdk);
+    command.env("ANDROID_SDK_ROOT", &sdk);
+    command.env("DX_KEYSTORE", keystore_path(root));
+    let status = command
+        .status()
+        .map_err(|err| format!("failed to run {gradle}: {err}"))?;
+    if !status.success() {
+        return Err(format!(
+            "FAILED ({}): {gradle} :app:assembleRelease",
+            status.code().unwrap_or(1)
+        ));
     }
-    let password = keystore_password();
-    let alias = keystore_alias();
+
+    println!("\n[2/2] copy apk -> {APK_OUTPUT}");
+    let built = compose
+        .join("app")
+        .join("build")
+        .join("outputs")
+        .join("apk")
+        .join("release")
+        .join("app-release.apk");
+    if !built.is_file() {
+        return Err(format!(
+            "Gradle finished but {} is missing",
+            built.display()
+        ));
+    }
     let out = root.join(APK_OUTPUT);
     remove_file(&out)?;
-    let sign_args = vec![
-        os("sign"),
-        os("--ks"),
-        os_path(&keystore),
-        os("--ks-pass"),
-        OsString::from(format!("pass:{password}")),
-        os("--key-pass"),
-        OsString::from(format!("pass:{password}")),
-        os("--ks-key-alias"),
-        OsString::from(alias),
-        os("--v1-signing-enabled"),
-        os("true"),
-        os("--v2-signing-enabled"),
-        os("true"),
-        os("--min-sdk-version"),
-        os("21"),
-        os("--out"),
-        os_path(&out),
-        os_path(&aligned),
-    ];
-    run_capture(root, &apksigner, &sign_args, Some(&jdk))?;
-    println!("\n    verify:");
-    let verify_args = vec![os("verify"), os("--print-certs"), os("-v"), os_path(&out)];
-    let verify = run_capture(root, &apksigner, &verify_args, Some(&jdk))?;
-    println!("{verify}");
+    fs::copy(&built, &out).map_err(|err| {
+        format!(
+            "cannot copy {} to {}: {err}",
+            built.display(),
+            out.display()
+        )
+    })?;
     let bytes = fs::read(&out).map_err(|err| format!("cannot read {}: {err}", out.display()))?;
     println!(
         "\nAPK -> {}  ({:.2} MB, {:.1}s total)",
@@ -1647,97 +1163,6 @@ mod tests {
     }
 
     #[test]
-    fn crc32_matches_standard_vector() {
-        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
-        assert_eq!(crc32(b""), 0);
-        assert_eq!(crc32(b"hello"), 0x3610_A686);
-    }
-
-    fn zip_entry(name: &str, data: &[u8], method: u16) -> ZipEntry {
-        let stored = match method {
-            0 => data.to_vec(),
-            8 => miniz_oxide::deflate::compress_to_vec(data, 6),
-            _ => data.to_vec(),
-        };
-        ZipEntry {
-            raw_name: name.as_bytes().to_vec(),
-            method,
-            flags: 0,
-            mod_time: 0,
-            mod_date: 0x0021,
-            crc32: crc32(data),
-            uncompressed_size: data.len() as u32,
-            compressed_size: stored.len() as u32,
-            data: stored,
-        }
-    }
-
-    #[test]
-    fn zip_roundtrip_and_package_apk() {
-        let base_entries = vec![
-            zip_entry("AndroidManifest.xml", b"<manifest/>", 8),
-            zip_entry("resources.arsc", b"arsc-bytes", 0),
-            zip_entry("classes.dex", b"stale-dex", 8),
-            zip_entry("res/raw/keep.bin", b"keep-me", 0),
-        ];
-        let base = write_zip(&base_entries).expect("write base zip");
-        let parsed = read_zip(&base).expect("read base zip");
-        assert_eq!(parsed.len(), 4);
-        assert_eq!(parsed[0].name(), "AndroidManifest.xml");
-        assert_eq!(parsed[0].method, 8);
-        assert_eq!(parsed[0].bytes().expect("inflate"), b"<manifest/>".to_vec());
-        assert_eq!(parsed[1].method, 0);
-        assert_eq!(parsed[1].bytes().expect("stored"), b"arsc-bytes".to_vec());
-        assert_eq!(parsed[2].bytes().expect("inflate"), b"stale-dex".to_vec());
-
-        let fresh = b"fresh-dex".repeat(50);
-        let packaged = package_apk(
-            &base,
-            &[
-                ("classes.dex".to_string(), fresh.clone()),
-                ("classes2.dex".to_string(), b"second-dex".to_vec()),
-            ],
-        )
-        .expect("package apk");
-        let entries = read_zip(&packaged).expect("read packaged apk");
-        let names: Vec<String> = entries.iter().map(ZipEntry::name).collect();
-        assert_eq!(
-            names,
-            vec![
-                "AndroidManifest.xml",
-                "resources.arsc",
-                "res/raw/keep.bin",
-                "classes.dex",
-                "classes2.dex"
-            ]
-        );
-        assert_eq!(
-            entries[0].bytes().expect("inflate"),
-            b"<manifest/>".to_vec()
-        );
-        assert_eq!(entries[0].method, 8);
-        assert_eq!(entries[1].method, 0);
-        assert_eq!(entries[1].bytes().expect("stored"), b"arsc-bytes".to_vec());
-        assert_eq!(entries[3].bytes().expect("inflate"), fresh);
-        assert_eq!(entries[3].method, 8);
-        assert_eq!(entries[3].flags, 0x0800);
-        assert_eq!(entries[3].crc32, crc32(&fresh));
-        assert_eq!(entries[4].bytes().expect("inflate"), b"second-dex".to_vec());
-    }
-
-    #[test]
-    fn zip_rejects_invalid_and_unsupported_entries() {
-        assert!(read_zip(&[]).is_err());
-        assert!(read_zip(b"not a zip at all, definitely not an archive").is_err());
-        assert!(package_apk(b"garbage", &[]).is_err());
-        let entry = zip_entry("weird.bin", b"abc", 99);
-        let bytes = write_zip(&[entry]).expect("write zip");
-        let parsed = read_zip(&bytes).expect("read zip");
-        let err = parsed[0].bytes().expect_err("unsupported method");
-        assert!(err.contains("unsupported ZIP compression method 99"));
-    }
-
-    #[test]
     fn build_steps_describe_native_pipeline() {
         let root = fixture_root("steps");
         let apk_steps = build_steps(&root, "apk").expect("apk steps");
@@ -1753,12 +1178,13 @@ mod tests {
             "android/res",
             "android/test",
             "rust/xtask/src/build.rs",
-            "tools/sdk/build-tools/34.0.0/aapt2.exe",
-            "tools/sdk/build-tools/34.0.0/zipalign.exe",
-            "tools/sdk/build-tools/34.0.0/apksigner.bat",
-            "tools/sdk/build-tools/34.0.0/d8.bat",
-            "tools/sdk/build-tools/r8-9.5.23.jar",
-            "tools/sdk/platforms/android-34/android.jar",
+            "android/compose/settings.gradle.kts",
+            "android/compose/build.gradle.kts",
+            "android/compose/gradle.properties",
+            "android/compose/app/build.gradle.kts",
+            "android/compose/app/proguard-rules.pro",
+            "android/compose/app/src/main/java",
+            "android/compose/app/src/main/res",
         ] {
             assert!(
                 apk.inputs.iter().any(|input| input == expected),
@@ -1953,16 +1379,17 @@ mod tests {
     fn create_apk_inputs(root: &Path) {
         for rel in [
             "android/AndroidManifest.xml",
-            "android/src/com/droidextend/MainActivity.java",
+            "android/src/com/droidextend/LanProtocol.java",
             "android/res/values/strings.xml",
             "android/test/InputQueueTest.java",
             "rust/xtask/src/build.rs",
-            "tools/sdk/build-tools/34.0.0/aapt2.exe",
-            "tools/sdk/build-tools/34.0.0/zipalign.exe",
-            "tools/sdk/build-tools/34.0.0/apksigner.bat",
-            "tools/sdk/build-tools/34.0.0/d8.bat",
-            "tools/sdk/build-tools/r8-9.5.23.jar",
-            "tools/sdk/platforms/android-34/android.jar",
+            "android/compose/settings.gradle.kts",
+            "android/compose/build.gradle.kts",
+            "android/compose/gradle.properties",
+            "android/compose/app/build.gradle.kts",
+            "android/compose/app/proguard-rules.pro",
+            "android/compose/app/src/main/java/com/droidextend/MainActivity.kt",
+            "android/compose/app/src/main/res/values/themes.xml",
         ] {
             touch(root, rel);
         }
