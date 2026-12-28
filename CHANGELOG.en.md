@@ -7458,6 +7458,16 @@ Stage 5 of the dual-process split: the UI process (`DroidExtend.exe`) now drives
 - Real-device check (2026-12-28, Xiaomi 24091RPADC ↔ PC over wireless): the Compose main screen with real video, the status HUD (live readings; position/alignment/font size/opacity/dot adjustable), the cast panel, the five settings categories and the licences subpage, the pairing dialog (6-digit code and countdown), the About page update card and the Auto check for updates switch; PC-initiated connect (connect_req) connects a phone that is idle; after a drop the PC keeps the virtual display for 30 seconds with a reconnect countdown and the phone shows the 连接断开了 (Connection lost) card with 重新连接 (Reconnect) / 断开 (Disconnect) buttons — a reconnect resumes casting and the timeout ends the session and removes the virtual display; 断开 on the phone ends the session at once.
 - Gates (2026-12-28): `cargo fmt --all -- --check`, `cargo clippy --offline --workspace --all-targets -- -D warnings`, `cargo xtask check` and `cargo xtask build all` all passed. Artifacts: `dist/DroidExtend.apk` 1,491,423 B (`376806dc…`); `dist/dx-app-3.5.0-beta.1.exe` 3,114,496 B (`ee252547…`); `dist/dx-engine-3.5.0-beta.1.exe` 6,480,896 B (`a4de226d…`); `dist/DroidExtend-Setup-3.5.0-beta.1.exe` 30,133,372 B (`53235920…`).
 
+## 101. CI fix: the Android job now builds with Gradle (2026-12-28)
+
+- Symptom: CI was red on all three 3.5.0-beta.1 commits (c25cf7f, 90fd13b, 3c78e3e). The `guards` job passed; the `android` job failed at "Compile (aapt2 generates R.java, then javac on every source file)" with `android/AndroidManifest.xml: error: <manifest> must have a 'package' attribute.` After the Android side moved to Gradle / Kotlin / Compose the manifest no longer carries `package` (Gradle's `namespace` provides it), and the old aapt2 + javac pipeline cannot compile Compose / AndroidX AAR dependencies anyway.
+- Fix (the `android` job in `.github/workflows/ci.yml`):
+  - JDK 17 → 21 (the local Gradle 9.9.4 + AGP 9.5.3 build already ran on 21).
+  - The two SDK packages are now `build-tools_r37_windows.zip` (→ `build-tools/37.0.0`) and `platform-37.1_r01.zip` (→ `platforms/android-37.1`), matching `compileSdk 37` (minor 1) / `buildToolsVersion 37.0.0` in `android/compose/app/build.gradle.kts`. The platform zip ships no `package.xml` (sdkmanager normally writes it), so the job writes the same descriptor the SDK ships — AGP reads it to identify the platform.
+  - The aapt2 / javac compile step is replaced by: download Gradle 9.9.4 and run `:app:assembleDebug --no-daemon` in `android/compose` (AGP generates the debug signature). Signing, R8 and packaging stay with `cargo xtask build apk`. The three plain-JVM test steps (InputQueue, TouchAuth + TouchMath, LanProtocol) are unchanged.
+  - The "no hard-coded dev machine paths" guard now scans `*.kt` and `*.kts` as well, skipping the `build`, `.gradle` and `.kotlin` output directories.
+- Verification: after commit `e8704ec` was pushed to main, CI run <https://github.com/Blank2007/DroidExtend/actions/runs/52233020034> finished green — both `guards` and `android` succeeded (SDK download, Gradle build and all three JVM test steps passed). The 3.5.0-beta.1 release commit was not touched.
+
 ---
 
 *This log was written by an AI coding agent. Every line of this project was written by it as well.*
