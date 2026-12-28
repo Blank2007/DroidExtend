@@ -189,6 +189,12 @@ fn send_bytes(stream: &mut TcpStream, bytes: &[u8]) {
     stream.write_all(bytes).expect("write");
 }
 
+/// Write without asserting success: the server closes the connection as soon as
+/// it rejects a record, so follow-up writes may race with that close.
+fn try_send_bytes(stream: &mut TcpStream, bytes: &[u8]) {
+    let _ = stream.write_all(bytes);
+}
+
 fn send_record(stream: &mut TcpStream, record: TouchRecord) {
     send_bytes(stream, &record.encode());
 }
@@ -397,9 +403,9 @@ fn strict_auth_handshake_and_rate_limit() {
     let proof = auth::proof(&secret, nonce);
     let responses = auth::response_records(&proof);
     send_bytes(&mut out_of_order, &responses[1]);
-    send_bytes(&mut out_of_order, &responses[0]);
-    send_bytes(&mut out_of_order, &responses[2]);
-    send_bytes(&mut out_of_order, &responses[3]);
+    try_send_bytes(&mut out_of_order, &responses[0]);
+    try_send_bytes(&mut out_of_order, &responses[2]);
+    try_send_bytes(&mut out_of_order, &responses[3]);
     assert_closed(&mut out_of_order);
     srv.wait_log(&format!("触摸认证失败: {ooo_addr}"));
     let logs = srv.wait_log(AUTH_PAUSE_LOG);

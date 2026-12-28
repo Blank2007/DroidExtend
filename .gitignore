@@ -11,6 +11,7 @@ _internal/
 DroidExtend.exe
 dist/
 android/build/
+target/
 tools/pybuild/
 *.spec
 # The signing key must never be published: anyone holding it can ship an
