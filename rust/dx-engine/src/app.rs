@@ -6012,19 +6012,22 @@ impl HostBackend for GuiBackend {
                     }
                 }
             }
-            if let Some(serial) = serial.as_deref() {
-                if let Ok(adb) = Adb::new(AdbConfig::from_root(&self.root)) {
-                    let cancel = CancelToken::new();
-                    let mut removed = false;
+            if let Ok(adb) = Adb::new(AdbConfig::from_root(&self.root)) {
+                let cancel = CancelToken::new();
+                let mut removed = false;
+                if let Some(serial) = serial.as_deref() {
                     for mapping in dx_device::reverse::DEFAULT_REVERSE_MAPPINGS {
                         if adb.reverse_remove(serial, mapping.remote, &cancel).is_ok() {
                             removed = true;
                         }
                     }
-                    let killed = adb.kill_server(&cancel).is_ok();
-                    if removed || killed {
-                        self.log("info", "已撤掉 adb 端口转发并关掉 adb 服务。");
-                    }
+                }
+                // 没有 USB 会话时也要关掉 adb 服务器：它会在后台存活一小时，占着
+                // tools\platform-tools\adb.exe，安装更新时安装器的重启管理器要等
+                // 它退出，直到超时（“正在关闭应用程序”卡约 30 秒）。
+                let killed = adb.kill_server(&cancel).is_ok();
+                if removed || killed {
+                    self.log("info", "已撤掉 adb 端口转发并关掉 adb 服务。");
                 }
             }
         }

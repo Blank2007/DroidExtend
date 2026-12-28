@@ -90,12 +90,13 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 AllowNoIcons=yes
-; Left off on purpose: the restart manager closes applications by sending them
-; WM_CLOSE, and this program's close button only hides it to the tray (that is
-; what tray_on_close means), so the dialog would come back every time asking
-; about a file that "cannot" be replaced.  The [Code] section at the bottom kills
-; the image outright instead, on upgrade and on uninstall.
-CloseApplications=force
+; CloseApplications=no: PrepareToInstall already stops DroidExtend.exe,
+; DroidExtend.Engine.exe and the background adb server.  With "force" Setup
+; still ran the Restart Manager pass afterwards: the adb server has no window
+; to receive WM_CLOSE and holds tools\platform-tools\adb.exe, so every in-app
+; update sat about 30 seconds on "正在关闭应用程序" (Closing applications)
+; until the Restart Manager timed out.  No Restart Manager pass, no wait.
+CloseApplications=no
 RestartApplications=no
 ; "auto" shows the picker when the system language is not one of ours, which is
 ; exactly the case we want it in: an English Windows gets an English installer
@@ -463,6 +464,11 @@ var
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DroidExtend.Engine.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // 后台 adb 服务器占着 tools\platform-tools\adb.exe（没有窗口、不会响应关闭
+  // 请求）；先让它自己退出，再用 taskkill 兜底，否则这些文件替换不了。
+  if FileExists(ExpandConstant('{app}\tools\platform-tools\adb.exe')) then
+    Exec(ExpandConstant('{app}\tools\platform-tools\adb.exe'), 'kill-server', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM adb.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   // Stage 10: New Inno Setup installs do NOT run the old uninstaller on
   // upgrade; UninstallLogMode=overwrite discards the old 2.4.9 undo log (and
   // its catch-all deletes), and [InstallDelete] removes the old _internal
