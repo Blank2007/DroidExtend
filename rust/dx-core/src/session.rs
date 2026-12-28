@@ -383,20 +383,15 @@ mod tests {
 
     #[test]
     fn hook_window_forwards_end_session() {
-        #[link(name = "user32")]
-        extern "system" {
-            fn FindWindowW(class: *const u16, title: *const u16) -> isize;
-        }
         let _guard = HOOK_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let (hook, rx) = SessionHook::spawn().expect("session hook");
-        let class = wide(HOOK_WINDOW_CLASS);
-        // SAFETY: class is a valid NUL-terminated wide string.
-        let hwnd = unsafe { FindWindowW(class.as_ptr(), ptr::null()) };
+        // Use our own hook window, not just the first window of that class:
+        // another DroidExtend instance (possibly elevated) may own one too.
+        let hwnd = hook.hwnd();
         assert_ne!(hwnd, 0, "session hook window must exist");
-        // SAFETY: hwnd is the live hook window owned by this process.
-        assert_ne!(unsafe { PostMessageW(hwnd, WM_ENDSESSION, 1, 0) }, 0);
+        assert!(post_message(hwnd, WM_ENDSESSION, 1, 0));
         let event = rx
             .recv_timeout(std::time::Duration::from_secs(3))
             .expect("session event");

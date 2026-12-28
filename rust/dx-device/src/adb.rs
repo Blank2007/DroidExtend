@@ -383,6 +383,29 @@ impl Adb {
         )
     }
 
+    /// Launch `component` with string extras (`--es key value`), same 25s timeout.
+    pub fn start_app_with_extras(
+        &self,
+        serial: &str,
+        component: &str,
+        extras: &[(&str, &str)],
+        cancel: &CancelToken,
+    ) -> Result<AdbOutput> {
+        let mut args = vec![
+            OsString::from("shell"),
+            OsString::from("am"),
+            OsString::from("start"),
+            OsString::from("-n"),
+            OsString::from(component),
+        ];
+        for (key, value) in extras {
+            args.push(OsString::from("--es"));
+            args.push(OsString::from(key));
+            args.push(OsString::from(value));
+        }
+        self.run(serial, args, START_APP_TIMEOUT, cancel)
+    }
+
     /// Associated form of [`parse_adb_version`].
     #[must_use]
     pub fn parse_version(text: &str) -> String {
@@ -531,6 +554,13 @@ mod tests {
             .expect("force_stop");
         adb.start_app("SER", "com.droidextend/.MainActivity", &cancel)
             .expect("start_app");
+        adb.start_app_with_extras(
+            "SER",
+            "com.droidextend/.MainActivity",
+            &[("dd_link", "usb")],
+            &cancel,
+        )
+        .expect("start_app_with_extras");
         let expected: Vec<(Vec<&str>, u64)> = vec![
             (vec!["start-server"], 25_000),
             (vec!["kill-server"], 10_000),
@@ -564,6 +594,21 @@ mod tests {
                     "start",
                     "-n",
                     "com.droidextend/.MainActivity",
+                ],
+                25_000,
+            ),
+            (
+                vec![
+                    "-s",
+                    "SER",
+                    "shell",
+                    "am",
+                    "start",
+                    "-n",
+                    "com.droidextend/.MainActivity",
+                    "--es",
+                    "dd_link",
+                    "usb",
                 ],
                 25_000,
             ),

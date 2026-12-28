@@ -32,6 +32,11 @@ use crate::{DEFAULT_COMPONENT, DEFAULT_PACKAGE, HOST_PORT, INPUT_PORT};
 
 /// Pause between force-stopping and starting the phone app.
 const LAUNCH_DELAY: Duration = Duration::from_millis(300);
+/// Extra passed to `am start` (plus [`LINK_REQUEST_USB`]) so the phone knows
+/// this launch is a USB connection request.
+pub const LINK_REQUEST_EXTRA: &str = "dd_link";
+/// Value of [`LINK_REQUEST_EXTRA`] for a USB launch.
+pub const LINK_REQUEST_USB: &str = "usb";
 /// Polling interval used while waiting out [`LAUNCH_DELAY`] so cancellation is
 /// observed quickly.
 const CANCEL_POLL: Duration = Duration::from_millis(15);
@@ -220,8 +225,15 @@ pub fn prepare_device(
             return Err(cancelled_failure());
         }
 
+        // USB 启动时带上 dd_link=usb：手机如果当前是无线模式，会弹卡片问用户
+        // 是否切换到有线，而不是默默改掉所选连接方式。
         let start = adb
-            .start_app(serial, &options.component, cancel)
+            .start_app_with_extras(
+                serial,
+                &options.component,
+                &[(LINK_REQUEST_EXTRA, LINK_REQUEST_USB)],
+                cancel,
+            )
             .map_err(|err| transport_failure(TransportStage::Launch, err))?;
         let start_code = start.code;
         let start_output = start.text;

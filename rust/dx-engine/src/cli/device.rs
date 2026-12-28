@@ -2576,7 +2576,10 @@ mod tests {
                     "am",
                     "start",
                     "-n",
-                    "com.droidextend/.MainActivity"
+                    "com.droidextend/.MainActivity",
+                    "--es",
+                    "dd_link",
+                    "usb"
                 ]),
             ]
         );
@@ -2678,7 +2681,10 @@ mod tests {
                     "am",
                     "start",
                     "-n",
-                    "com.example.app/.MainActivity"
+                    "com.example.app/.MainActivity",
+                    "--es",
+                    "dd_link",
+                    "usb"
                 ]),
             ]
         );

@@ -1,4 +1,4 @@
-﻿package com.droidextend
+package com.droidextend
 
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
@@ -132,6 +132,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         lan.addListener(lanListener)
         lan.start()
         refreshLan()
+        handleLinkIntent(activity.intent)
 
         AppLog.i(
             "main  启动 v${state.appVersion} link=${state.linkMode.label} fill=${state.fillScreen} " +
@@ -152,6 +153,20 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
 
     fun onPause() {
         if (activity.isFinishing) stopSession()
+    }
+
+    /** singleTask：电脑用 `am start --es dd_link usb` 再次拉起时走这里。 */
+    fun onNewIntent(intent: Intent?) {
+        handleLinkIntent(intent)
+    }
+
+    /** 电脑在 USB 启动流程里带的「请用有线连接」请求；无线方向走 LAN 的 connect_req。 */
+    private fun handleLinkIntent(intent: Intent?) {
+        val req = intent?.getStringExtra(EXTRA_LINK_REQUEST) ?: return
+        if (req == LINK_REQUEST_USB) {
+            AppLog.i("link  电脑通过 USB 请求连接，当前 ${state.linkMode.label}")
+            promptLinkSwitch(LinkMode.Usb, "", "")
+        }
     }
 
     fun onDestroy() {
@@ -565,6 +580,9 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         state.linkMode = mode
         prefs.setLinkMode(if (mode == LinkMode.Wifi) Prefs.LINK_WIFI else Prefs.LINK_USB)
         AppLog.i("link  连接方式 -> ${mode.label}")
+        if (state.linkPrompt?.target == mode) state.linkPrompt = null
+        declinedKey = null
+        lastRequestKey = null
         restartSession()
     }
 
@@ -599,6 +617,9 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     // ---------------------------------------------------------------- 无线 / 配对
 
     private var lastPairActive = false
+    private var lastRequestKey: String? = null
+    private var lastRequestAt = 0L
+    private var declinedKey: String? = null
 
     fun refreshLan() {
         state.pairedList = lan.paired()
@@ -638,17 +659,62 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         }
     }
 
-    /** 电脑端点了「连接」：把它设为当前电脑，切到无线并重建会话。 */
+    /** 电脑端点了「连接」：模式相同就直接连，不同就先在手机上问一句。 */
     private fun onConnectRequest(pcId: String) {
-        val paired = lan.paired().firstOrNull { it.pcId == pcId } ?: return
+        val paired = lan.paired().firstOrNull { it.pcId == pcId }
+        if (paired == null) {
+            AppLog.i("lan  收到未配对电脑的连接请求：$pcId")
+            return
+        }
         if (state.streaming && sessionPcId == pcId) return
+        if (state.linkMode != LinkMode.Wifi) {
+            promptLinkSwitch(LinkMode.Wifi, paired.pcName ?: "", pcId)
+            return
+        }
         AppLog.i("lan  收到 ${paired.pcName} 的连接请求")
-        val switching = state.linkMode != LinkMode.Wifi
-        state.linkMode = LinkMode.Wifi
-        prefs.setLinkMode(Prefs.LINK_WIFI)
         lan.connect(paired)
-        if (switching) AppLog.i("link  连接方式 -> 无线")
         restartSession()
+    }
+
+    /**
+     * 电脑请求的模式和手机当前的不一样：不默默切换，弹卡片问用户。
+     * 同一波请求（电脑端每秒重发一次 connect_req）在用户点了「保持」之后不再重复弹；
+     * 请求断掉几秒后再来，算新的一次请求。
+     */
+    private fun promptLinkSwitch(target: LinkMode, pcName: String, pcId: String) {
+        if (state.linkMode == target) return
+        val key = target.name + "|" + pcId
+        val now = SystemClock.uptimeMillis()
+        val sameBurst = key == lastRequestKey && now - lastRequestAt <= REQUEST_BURST_MS
+        lastRequestKey = key
+        lastRequestAt = now
+        if (sameBurst && declinedKey == key) return
+        if (!sameBurst) declinedKey = null
+        if (state.linkPrompt != null) return
+        state.linkPrompt = LinkPrompt(target, pcName.ifBlank { "电脑" }, pcId)
+        AppLog.i("link  电脑请求${target.label}连接，当前${state.linkMode.label}，等待用户确认")
+    }
+
+    /** 用户在确认卡片上点了「切换到…」。 */
+    fun confirmLinkSwitch() {
+        val p = state.linkPrompt ?: return
+        state.linkPrompt = null
+        declinedKey = null
+        lastRequestKey = null
+        AppLog.i("link  用户确认切换到${p.target.label}")
+        if (p.target == LinkMode.Wifi) {
+            val paired = state.pairedList.firstOrNull { it.pcId == p.pcId }
+            if (paired != null) lan.connect(paired)
+        }
+        setLinkMode(p.target)
+    }
+
+    /** 用户在确认卡片上点了「保持…」：这次请求不再追问。 */
+    fun dismissLinkPrompt() {
+        val p = state.linkPrompt ?: return
+        state.linkPrompt = null
+        declinedKey = p.key
+        AppLog.i("link  用户选择保持${state.linkMode.label}")
     }
 
     fun cancelPairing() {
@@ -1130,6 +1196,11 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     companion object {
         const val PORT = 27183
         const val EXTRA_TOUCH_SECRET = "touch_secret"
+
+        /** 电脑端 USB 启动时 `am start` 带的 extra：请手机切到有线。 */
+        const val EXTRA_LINK_REQUEST = "dd_link"
+        const val LINK_REQUEST_USB = "usb"
+        private const val REQUEST_BURST_MS = 3000L
         private const val AUTO_EXIT_DELAY_MS = 5000L
         private const val GRACE_SECONDS = 30
         private const val TAP_MS = 300L

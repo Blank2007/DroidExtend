@@ -12,6 +12,11 @@ enum class LinkMode(val label: String) { Usb("有线"), Wifi("无线") }
 
 enum class CastState { Streaming, Waiting, Disconnected, Reconnecting }
 
+/** 电脑请求的连接方式和手机当前的不一样：等用户确认是否切换。 */
+class LinkPrompt(val target: LinkMode, val pcName: String, val pcId: String) {
+    val key: String get() = target.name + "|" + pcId
+}
+
 enum class SettingsTab(val label: String) {
     General("通用"),
     Hud("状态浮窗"),
@@ -97,6 +102,9 @@ class DxState {
     var fillScreen by mutableStateOf(true)
     var orientation by mutableIntStateOf(0) // 0 自动, 1 横屏, 2 竖屏
     var portrait by mutableStateOf(false)
+
+    /** 非空表示正在询问用户要不要切换连接方式。 */
+    var linkPrompt by mutableStateOf<LinkPrompt?>(null)
 
     // 无线
     var pairedList by mutableStateOf<List<LanClient.Paired>>(emptyList())

@@ -3827,7 +3827,18 @@ fn prepare_full_flow_order_events_and_launch() {
     );
     expect_args(
         &calls[8],
-        &["-s", "SER", "shell", "am", "start", "-n", DEFAULT_COMPONENT],
+        &[
+            "-s",
+            "SER",
+            "shell",
+            "am",
+            "start",
+            "-n",
+            DEFAULT_COMPONENT,
+            "--es",
+            "dd_link",
+            "usb",
+        ],
     );
     let commands = fake.calls();
     assert_eq!(commands[7].timeout, Duration::from_secs(20));
@@ -3865,7 +3876,18 @@ fn prepare_launch_delay_cancel_and_disable() {
     );
     assert_eq!(
         calls[5].0,
-        vec!["-s", "SER", "shell", "am", "start", "-n", DEFAULT_COMPONENT]
+        vec![
+            "-s",
+            "SER",
+            "shell",
+            "am",
+            "start",
+            "-n",
+            DEFAULT_COMPONENT,
+            "--es",
+            "dd_link",
+            "usb"
+        ]
     );
     let delay = calls[5].1.saturating_duration_since(calls[4].1);
     assert!(

@@ -1,5 +1,6 @@
 package com.droidextend
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -52,6 +53,12 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         controller.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        controller.onNewIntent(intent)
     }
 
     override fun onDestroy() {
@@ -108,6 +115,11 @@ fun DxApp(state: DxState, controller: DxController) {
                 enter = fadeIn(enter) + scaleIn(enter, initialScale = 0.94f),
                 exit = fadeOut(exit) + scaleOut(exit, targetScale = 0.97f),
             ) { SettingsWindow(state, controller) }
+            AnimatedVisibility(
+                visible = state.linkPrompt != null,
+                enter = fadeIn(enter) + scaleIn(enter, initialScale = 0.92f),
+                exit = fadeOut(exit) + scaleOut(exit, targetScale = 0.96f),
+            ) { LinkSwitchDialog(state, controller) }
         }
     }
 }
