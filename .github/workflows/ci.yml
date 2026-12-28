@@ -33,7 +33,8 @@ jobs:
           # 只检查会被打包或会被别人跑的代码；tools/tmp 是丢弃型调试脚本，排除在外。 / Only checks code that gets packaged or that other people run; tools/tmp holds throwaway debug scripts and is excluded.
           $patterns = @('D:\dsh projects', 'D:\workbuddy', 'D:\DroidExtend', 'C:\Users\15530')
           $files = @()
-          $files += Get-ChildItem android -Recurse -File -Include *.java,*.xml
+          $files += Get-ChildItem android -Recurse -File -Include *.java,*.kt,*.kts,*.xml |
+                    Where-Object { $_.FullName -notmatch '\\(build|\.gradle|\.kotlin)\\' }
           $files += Get-ChildItem tools -Recurse -File -Include *.ps1,*.psm1,*.cs,*.json,*.bat |
                     Where-Object { $_.FullName -notmatch '\\tmp\\' }
           $bad = 0
@@ -78,20 +79,22 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: 下载 Android SDK 的两个包 / Download the two Android SDK packages
         shell: pwsh
         run: |
           # 不装 150 MB 的 cmdline-tools，也不用 sdkmanager：dl.google.com 直接提供 / No 150 MB cmdline-tools and no sdkmanager: dl.google.com serves
           # 这两个 zip，解压出来就是一个正常的 ANDROID_HOME 子目录，还省掉许可证交互。 / these two zips directly; unzipped they are ordinary ANDROID_HOME subdirectories, and the licence prompts are skipped too.
-          # 这两个 URL 与 tools/sdk_manifest.json 里记录的完全一致。 / These two URLs are identical to the ones recorded in tools/sdk_manifest.json.
+          # 安卓端换成 Compose 后要的是 platform 37.1 与 build-tools 37.0.0，
+          # 与 android/compose 里的 compileSdk / buildToolsVersion 对应。 / The Compose app compiles against platform 37.1 and build-tools 37.0.0,
+          # matching compileSdk / buildToolsVersion in android/compose.
           $sdk = Join-Path $env:RUNNER_TEMP 'android-sdk'
           $pkgs = @(
-            @{ url = 'https://dl.google.com/android/repository/build-tools_r34-windows.zip'
-               dest = Join-Path $sdk 'build-tools\34.0.0' },
-            @{ url = 'https://dl.google.com/android/repository/platform-34-ext7_r03.zip'
-               dest = Join-Path $sdk 'platforms\android-34' }
+            @{ url = 'https://dl.google.com/android/repository/build-tools_r37_windows.zip'
+               dest = Join-Path $sdk 'build-tools\37.0.0' },
+            @{ url = 'https://dl.google.com/android/repository/platform-37.1_r01.zip'
+               dest = Join-Path $sdk 'platforms\android-37.1' }
           )
           foreach ($p in $pkgs) {
             $zip = Join-Path $env:RUNNER_TEMP (Split-Path $p.url -Leaf)
@@ -105,50 +108,43 @@ jobs:
             Move-Item $inner.FullName $p.dest
             Write-Host "  $($inner.Name) -> $($p.dest)"
           }
+          # 平台 zip 里没有 package.xml（通常由 sdkmanager 写入），AGP 靠它识别平台版本，
+          # 所以照 SDK 自带的描述补一份。 / The platform zip has no package.xml (sdkmanager normally
+          # writes it) and AGP reads it to identify the platform, so write the same descriptor the SDK ships.
+          $pkgXml = @'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?><ns2:repository xmlns:ns2="http://schemas.android.com/repository/android/common/02" xmlns:ns3="http://schemas.android.com/repository/android/common/01" xmlns:ns4="http://schemas.android.com/repository/android/generic/01" xmlns:ns5="http://schemas.android.com/repository/android/generic/02" xmlns:ns6="http://schemas.android.com/sdk/android/repo/repository2/04" xmlns:ns7="http://schemas.android.com/sdk/android/repo/repository2/01" xmlns:ns8="http://schemas.android.com/sdk/android/repo/repository2/02" xmlns:ns9="http://schemas.android.com/sdk/android/repo/repository2/03" xmlns:ns10="http://schemas.android.com/sdk/android/repo/addon2/01" xmlns:ns11="http://schemas.android.com/sdk/android/repo/addon2/02" xmlns:ns12="http://schemas.android.com/sdk/android/repo/addon2/03" xmlns:ns13="http://schemas.android.com/sdk/android/repo/addon2/04" xmlns:ns14="http://schemas.android.com/sdk/android/repo/sys-img2/05" xmlns:ns15="http://schemas.android.com/sdk/android/repo/sys-img2/04" xmlns:ns16="http://schemas.android.com/sdk/android/repo/sys-img2/03" xmlns:ns17="http://schemas.android.com/sdk/android/repo/sys-img2/02" xmlns:ns18="http://schemas.android.com/sdk/android/repo/sys-img2/01"><license id="license-23259ACE" type="text"/><localPackage path="platforms;android-37.1" obsolete="false"><type-details xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns6:platformDetailsType"><api-level>37.1</api-level><extension-level>23</extension-level><base-extension>true</base-extension><layoutlib api="15"/></type-details><revision><major>1</major></revision><display-name>Android SDK Platform 37.1</display-name><uses-license ref="license-23259ACE"/><dependencies><dependency path="tools"><min-revision><major>22</major></min-revision></dependency></dependencies></localPackage></ns2:repository>
+          '@
+          Set-Content -Path (Join-Path $sdk 'platforms\android-37.1\package.xml') -Value $pkgXml -Encoding utf8
           "ANDROID_HOME=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "ANDROID_SDK_ROOT=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: 编译（aapt2 生成 R.java，再 javac 全部源码） / Compile (aapt2 generates R.java, then javac on every source file)
+      - name: 用 Gradle 编译安卓端（Kotlin + Compose） / Build the Android app with Gradle (Kotlin + Compose)
         shell: pwsh
         run: |
-          # 这里刻意不跑 `cargo xtask build apk`：它会去拿仓库里没有的 tools/sdk， / `cargo xtask build apk` is deliberately not run here: it wants tools/sdk, which is not in the repo,
-          # 以及一个不进仓库的 r8 jar。CI 要证明的只是 "源码能编译"， / plus an r8 jar that is not committed. All CI has to prove is that "the sources compile",
-          # 所以只做 aapt2 + javac，d8 / 签名 / zipalign 留给发布流程。 / so only aapt2 + javac run here; d8 / signing / zipalign are left to the release flow.
-          # 参数与 `cargo xtask build apk` 的 [1/7]~[3/7] 保持一致，特别是 / The flags match steps [1/7]~[3/7] of `cargo xtask build apk`, in particular
-          # -bootclasspath：平台类必须来自 android.jar，不是 JDK 自带的。 / -bootclasspath: platform classes must come from android.jar, not from the JDK's own.
-          $root = $PWD
-          $sdk = $env:ANDROID_HOME
-          if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
-          $bt  = Join-Path $sdk 'build-tools\34.0.0'
-          $jar = Join-Path $sdk 'platforms\android-34\android.jar'
-          $work = Join-Path $root 'android\build'
-          $gen = Join-Path $work 'ci_gen'
-          $cls = Join-Path $work 'ci_classes'
-          $res = Join-Path $work 'ci_res.zip'
-          Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force -Path $gen, $cls | Out-Null
-
-          & (Join-Path $bt 'aapt2.exe') compile --dir (Join-Path $root 'android\res') -o $res
-          if ($LASTEXITCODE -ne 0) { throw "aapt2 compile 失败 (aapt2 compile failed)" }
-
-          & (Join-Path $bt 'aapt2.exe') link -o (Join-Path $work 'ci_base.apk') `
-              -I $jar --manifest (Join-Path $root 'android\AndroidManifest.xml') `
-              --min-sdk-version 21 --target-sdk-version 34 --java $gen --no-version-vectors $res
-          if ($LASTEXITCODE -ne 0) { throw "aapt2 link 失败 (aapt2 link failed)" }
-
-          $src = @(Get-ChildItem android/src -Recurse -File -Include *.java | ForEach-Object { $_.FullName })
-          $rjava = @(Get-ChildItem $gen -Recurse -File -Include R.java | ForEach-Object { $_.FullName })
-          # English: the line below reports the number of java source files, then the number of generated R.java files.
-          Write-Host "java 源文件 $($src.Count) 个，生成的 R.java $($rjava.Count) 个"
-          if ($src.Count -eq 0) { throw "android/src 下没有 java 文件 (no java files under android/src)" }
-          if ($rjava.Count -eq 0) { throw "aapt2 没有生成 R.java (aapt2 did not generate R.java)" }
-
-          & javac -encoding UTF-8 -nowarn -source 8 -target 8 -bootclasspath $jar `
-              -d $cls @($src + $rjava)
-          if ($LASTEXITCODE -ne 0) { throw "javac 编译失败 (javac compilation failed)" }
-          $n = @(Get-ChildItem $cls -Recurse -File -Include *.class).Count
-          # English: the line below reports that every java file on the Android side compiled, and how many .class files were produced.
-          Write-Host "安卓端 $($src.Count) 个 java 文件全部编译通过，产出 $n 个 .class。"
+          # 安卓端已经是 Gradle 工程（android/compose，Kotlin + Jetpack Compose）；以前那条
+          # aapt2 + javac 的流水线只能编旧的 Java 界面，清单去掉 package 属性后就编不动了。
+          # CI 只证明“源码能编译”：跑 :app:assembleDebug（debug 签名由 AGP 自动生成），
+          # 签名、R8、打包仍由 `cargo xtask build apk` 完成。 / The Android side is now a Gradle
+          # project (android/compose, Kotlin + Jetpack Compose); the old aapt2 + javac pipeline only
+          # knew the former Java UI. CI just proves the sources compile with :app:assembleDebug;
+          # signing, R8 and packaging stay with `cargo xtask build apk`.
+          $gradleDir = Join-Path $env:RUNNER_TEMP 'gradle-9.9.4'
+          if (-not (Test-Path $gradleDir)) {
+            $zip = Join-Path $env:RUNNER_TEMP 'gradle-9.9.4-bin.zip'
+            Write-Host 'downloading Gradle 9.9.4'
+            Invoke-WebRequest -Uri 'https://services.gradle.org/distributions/gradle-9.9.4-bin.zip' -OutFile $zip -UseBasicParsing
+            Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP -Force
+          }
+          $gradle = Join-Path $gradleDir 'bin\gradle.bat'
+          Push-Location 'android\compose'
+          try {
+            & $gradle :app:assembleDebug --no-daemon --console=plain
+            if ($LASTEXITCODE -ne 0) { throw "Gradle 构建失败 (Gradle build failed)" }
+          } finally { Pop-Location }
+          $apk = 'android\compose\app\build\outputs\apk\debug\app-debug.apk'
+          if (-not (Test-Path $apk)) { throw "没有产出 app-debug.apk (no app-debug.apk produced)" }
+          $size = (Get-Item $apk).Length
+          Write-Host "安卓端 Gradle 构建通过，app-debug.apk $size 字节。"
 
       - name: 触摸队列的行为测试 / Touch queue behaviour tests (plain JVM)
         shell: pwsh
