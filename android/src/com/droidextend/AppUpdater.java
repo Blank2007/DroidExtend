@@ -222,12 +222,22 @@ public final class AppUpdater {
      * The callback is posted to the main thread even for immediate failures.
      */
     public static void check(Context context, final CheckCallback callback) {
+        check(context, true, callback);
+    }
+
+    /**
+     * Update check with an explicit prerelease preference. When
+     * {@code includePrereleases} is false, beta releases are ignored (like the
+     * PC's "测试版也算上" switch).
+     */
+    public static void check(Context context, final boolean includePrereleases,
+            final CheckCallback callback) {
         final Context app = appCtx(context);
         final String version = currentVersionName(app);
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
-                final UpdateResult result = fetchCheck(app, version);
+                final UpdateResult result = fetchCheck(app, version, includePrereleases);
                 if (result.ok) {
                     markChecked(app);
                 }
@@ -278,7 +288,7 @@ public final class AppUpdater {
         return app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private static UpdateResult fetchCheck(Context app, String version) {
+    private static UpdateResult fetchCheck(Context app, String version, boolean includePrereleases) {
         HttpURLConnection conn = null;
         try {
             conn = openGet(API_RELEASES_URL, "application/vnd.github+json", userAgent(app),
@@ -288,11 +298,12 @@ public final class AppUpdater {
                 return UpdateResult.failure(httpError(conn, code));
             }
             String body = readAll(conn.getInputStream(), MAX_API_BYTES);
-            UpdateResult result = UpdateParser.parseReleases(body, version);
+            UpdateResult result = UpdateParser.parseReleases(body, version, includePrereleases);
             if (result.ok) {
                 Log.i(TAG, "check: current=" + version + " newer=" + result.newer
-                        + " latest=" + result.info.version
-                        + " sha256=" + (result.info.sha256.isEmpty() ? "<none>" : "present"));
+                        + " latest=" + (result.info == null ? "<none>" : result.info.version)
+                        + " prerelease=" + includePrereleases
+                        + " sha256=" + (result.info == null || result.info.sha256.isEmpty() ? "<none>" : "present"));
             } else {
                 Log.w(TAG, "check: current=" + version + " failed: " + result.error);
             }

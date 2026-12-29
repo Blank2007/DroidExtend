@@ -120,6 +120,16 @@ fun DxApp(state: DxState, controller: DxController) {
                 enter = fadeIn(enter) + scaleIn(enter, initialScale = 0.92f),
                 exit = fadeOut(exit) + scaleOut(exit, targetScale = 0.96f),
             ) { LinkSwitchDialog(state, controller) }
+            AnimatedVisibility(
+                visible = state.updatePrompt != null,
+                enter = fadeIn(enter) + scaleIn(enter, initialScale = 0.92f),
+                exit = fadeOut(exit) + scaleOut(exit, targetScale = 0.96f),
+            ) { UpdateDialog(state, controller) }
+            AnimatedVisibility(
+                visible = state.privacyPrompt,
+                enter = fadeIn(enter),
+                exit = fadeOut(exit),
+            ) { PrivacyDialog(controller) }
         }
     }
 }

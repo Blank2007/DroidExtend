@@ -4561,8 +4561,13 @@ fn task_check_update(
         "ok",
         &format!("发现新版本 v{latest}{tag}（当前 v{cur}）：{}", update.url),
     );
-    let info = update.to_json();
+    let mut info = update.to_json();
     if manual {
+        // A manual check always gets its own answer: the stamp tells the page
+        // this is a fresh result and not the offer already shown this run.
+        if let Some(obj) = info.as_object_mut() {
+            obj.insert("at".to_string(), json!(now_unix_ms() as f64 / 1000.0));
+        }
         let mut g = lock_inner(&shared);
         g.update = info;
         return;

@@ -39,6 +39,9 @@ public final class Prefs {
     public static final String AUTO_CHECK_UPDATE = "auto_check_update";
     /** Default of {@link #AUTO_CHECK_UPDATE}: silent checks are opt-out. */
     public static final boolean AUTO_CHECK_UPDATE_DEFAULT = true;
+    /** Include prereleases (beta) in update checks; off by default like the PC. */
+    public static final String CHECK_PRERELEASE = "check_prerelease";
+    public static final boolean CHECK_PRERELEASE_DEFAULT = false;
     /** Which readouts the status HUD shows; see hudItems(). */
     private static final String HUD_ITEMS_KEY = "hud_items";
 
@@ -155,6 +158,15 @@ public final class Prefs {
 
     public void setAutoCheckUpdate(boolean v) {
         sp.edit().putBoolean(AUTO_CHECK_UPDATE, v).apply();
+    }
+
+    /** Whether update checks also consider prereleases (beta); off by default. */
+    public boolean checkPrerelease() {
+        return sp.getBoolean(CHECK_PRERELEASE, CHECK_PRERELEASE_DEFAULT);
+    }
+
+    public void setCheckPrerelease(boolean v) {
+        sp.edit().putBoolean(CHECK_PRERELEASE, v).apply();
     }
 
     public void set(String key, boolean value) {

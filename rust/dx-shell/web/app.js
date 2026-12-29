@@ -2189,13 +2189,19 @@ function toast(text) {
   toast._t = setTimeout(() => t.classList.add("hidden"), 4600);
 }
 
-/* A newer release exists: the Tk build popped a box, so does this one. Once per
-   version per run -- the log keeps the rest of the story. */
+/* A newer release exists: the Tk build popped a box, so does this one. The
+   background check offers a version once per run; a manual check stamps its
+   answer with `at`, so its result always pops -- even for a version that was
+   already offered and dismissed. */
 let updSeen = "";
+let updSeenAt = 0;
 function offerUpdate(u) {
-  if (!u || !u.latest || u.latest === updSeen) return;
+  if (!u || !u.latest) return;
+  const at = u.at || 0;
+  if (u.latest === updSeen && at <= updSeenAt) return;
   if (!document.getElementById("btnStart")) return;
   updSeen = u.latest;
+  updSeenAt = at;
   const wrap = el("div", "modal");
   const box = el("div", "box big");
   box.appendChild(el("div", "ttl", "有新版本 v" + u.latest + (u.pre ? "（测试版）" : "")));

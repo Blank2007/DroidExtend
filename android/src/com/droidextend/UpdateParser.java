@@ -24,9 +24,21 @@ public final class UpdateParser {
 
     /**
      * Pick the highest non-draft release that ships an APK asset and compare
-     * it with {@code currentVersion} (the running versionName).
+     * it with {@code currentVersion} (the running versionName), prereleases
+     * included.
      */
     public static UpdateResult parseReleases(String json, String currentVersion) {
+        return parseReleases(json, currentVersion, true);
+    }
+
+    /**
+     * Like {@link #parseReleases(String, String)}, but {@code includePrereleases}
+     * decides whether beta releases take part. With it off, a list that only
+     * holds prereleases means "nothing to offer" (ok, not newer, no info)
+     * instead of a failure.
+     */
+    public static UpdateResult parseReleases(String json, String currentVersion,
+            boolean includePrereleases) {
         if (json == null || json.trim().isEmpty()) {
             return UpdateResult.failure(Lang.t(
                     "更新服务器返回了空响应，请稍后重试。",
@@ -61,6 +73,7 @@ public final class UpdateParser {
         }
         UpdateInfo best = null;
         long[] bestKey = null;
+        boolean skippedPrerelease = false;
         for (int i = 0; i < releases.length(); i++) {
             JSONObject release = releases.optJSONObject(i);
             if (release == null) {
@@ -70,6 +83,10 @@ public final class UpdateParser {
             if (info == null) {
                 continue;
             }
+            if (!includePrereleases && info.prerelease) {
+                skippedPrerelease = true;
+                continue;
+            }
             long[] key = UpdateSemver.verKey(info.version);
             if (best == null || UpdateSemver.compareKeys(key, bestKey) > 0) {
                 best = info;
@@ -77,6 +94,9 @@ public final class UpdateParser {
             }
         }
         if (best == null) {
+            if (skippedPrerelease) {
+                return UpdateResult.ok(false, null);
+            }
             return UpdateResult.failure(Lang.t(
                     "没有找到可用的安卓安装包（发布中没有 DroidExtend*.apk）。",
                     "No Android package is available: the releases don't contain a DroidExtend*.apk asset."));

@@ -682,6 +682,14 @@ private fun AboutPane(state: DxState, controller: DxController) {
             )
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
+            DxSwitchRow("测试版也算上", null, state.checkPrerelease) { controller.setCheckPrerelease(it) }
+            Text(
+                "打开后，检查更新时也会看 GitHub 上的测试版（beta）；关闭时只提供正式版。",
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            HorizontalDivider(Modifier.padding(vertical = 6.dp))
             Row(
                 Modifier.fillMaxWidth().clickable { state.licencesOpen = true }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -756,6 +764,21 @@ private fun UpdateCard(state: DxState, controller: DxController) {
                     state.updateMessage,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.updatePhase == 5) cs.error else cs.onSurfaceVariant,
+                )
+            }
+            if (state.updatePhase == 5) {
+                Spacer(Modifier.height(10.dp))
+                DxButton("去浏览器下载", icon = Icons.Outlined.Download) { controller.openReleasesPage() }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "也可以在浏览器打开 GitHub 发布页查看：",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                )
+                Text(
+                    UpdateInfo.DEFAULT_RELEASES_PAGE,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.primary,
                 )
             }
         }

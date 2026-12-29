@@ -1,6 +1,5 @@
 package com.droidextend
 
-import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -60,7 +59,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     private var lastLaunchCheck = 0L
     private var pendingInfo: UpdateInfo? = null
     private var updateBusy = false
-    private var updateDialog: AlertDialog? = null
+    private var updatePromptedVersion = ""
     private var updateWaitingPermission = false
     private var downloadedFile: File? = null
 
@@ -181,8 +180,8 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         stopSession()
         lan.removeListener(lanListener)
         if (activity.isFinishing) lan.stop()
-        updateDialog?.dismiss()
-        updateDialog = null
+        state.updatePrompt = null
+        state.privacyPrompt = false
     }
 
     fun onConfigurationChanged() {
@@ -221,6 +220,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         state.touchSecret = canonicalSecret(prefs.touchSecret()) ?: ""
         state.logToFile = prefs.logging()
         state.autoCheckUpdate = prefs.autoCheckUpdate()
+        state.checkPrerelease = prefs.checkPrerelease()
         state.linkMode = if (prefs.linkMode() == Prefs.LINK_WIFI) LinkMode.Wifi else LinkMode.Usb
         state.orientation = when (prefs.orientation()) {
             "landscape" -> 1
@@ -404,6 +404,11 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         prefs.setAutoCheckUpdate(on)
     }
 
+    fun setCheckPrerelease(on: Boolean) {
+        state.checkPrerelease = on
+        prefs.setCheckPrerelease(on)
+    }
+
     private fun maybeCheckUpdateOnLaunch() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastLaunchCheck < LAUNCH_CHECK_INTERVAL_MS) return
@@ -426,7 +431,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
             state.updateMessage = ""
         }
         AppLog.i("update  检查更新（${if (manual) "手动" else "自动"}）")
-        AppUpdater.check(app) { result ->
+        AppUpdater.check(app, state.checkPrerelease) { result ->
             updateBusy = false
             if (result == null) return@check
             if (!result.ok) {
@@ -472,13 +477,18 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
 
     private fun showUpdatePrompt(info: UpdateInfo) {
         if (activity.isFinishing || activity.isDestroyed) return
-        updateDialog?.dismiss()
-        updateDialog = AlertDialog.Builder(activity)
-            .setTitle("发现新版本 v${info.version}")
-            .setMessage("当前版本 v${state.appVersion}，新版本 v${info.version} 已经可以更新。")
-            .setNegativeButton("暂不更新", null)
-            .setPositiveButton("去更新") { _, _ -> openUpdatePanel() }
-            .show()
+        if (updatePromptedVersion == info.version) return
+        updatePromptedVersion = info.version
+        state.updatePrompt = info
+    }
+
+    fun dismissUpdatePrompt() {
+        state.updatePrompt = null
+    }
+
+    fun acceptUpdatePrompt() {
+        state.updatePrompt = null
+        openUpdatePanel()
     }
 
     private fun openUpdatePanel() {
@@ -565,7 +575,15 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     }
 
     fun openReleasePage() {
-        val url = pendingInfo?.htmlUrl ?: UpdateInfo.DEFAULT_RELEASES_PAGE
+        openUrl(pendingInfo?.htmlUrl ?: UpdateInfo.DEFAULT_RELEASES_PAGE)
+    }
+
+    /** 检查或下载失败时的兜底：直接打开 GitHub 发布列表，让用户手动下载。 */
+    fun openReleasesPage() {
+        openUrl(UpdateInfo.DEFAULT_RELEASES_PAGE)
+    }
+
+    private fun openUrl(url: String) {
         try {
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
@@ -992,22 +1010,22 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     private fun askPrivacy() {
         if (privacyAsking || activity.isFinishing) return
         privacyAsking = true
-        AlertDialog.Builder(activity)
-            .setTitle(Terms.title())
-            .setMessage(Terms.body())
-            .setCancelable(false)
-            .setPositiveButton(Terms.agree()) { _, _ ->
-                prefs.setPrivacy(Terms.VERSION)
-                privacyAsking = false
-                AppLog.i("已接受使用条款与隐私说明 v${Terms.VERSION}")
-                startSessionIfPossible()
-            }
-            .setNegativeButton(Terms.decline()) { _, _ ->
-                privacyAsking = false
-                AppLog.i("没有同意使用条款，退出。")
-                activity.finish()
-            }
-            .show()
+        state.privacyPrompt = true
+    }
+
+    fun acceptPrivacy() {
+        prefs.setPrivacy(Terms.VERSION)
+        privacyAsking = false
+        state.privacyPrompt = false
+        AppLog.i("已接受使用条款与隐私说明 v${Terms.VERSION}")
+        startSessionIfPossible()
+    }
+
+    fun declinePrivacy() {
+        privacyAsking = false
+        state.privacyPrompt = false
+        AppLog.i("没有同意使用条款，退出。")
+        activity.finish()
     }
 
     private fun ensureAwake() {

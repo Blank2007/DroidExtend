@@ -76,6 +76,7 @@ class DxState {
 
     // 关于
     var autoCheckUpdate by mutableStateOf(true)
+    var checkPrerelease by mutableStateOf(false) // 「测试版也算上」
 
     // 更新
     var updatePhase by mutableIntStateOf(0) // 0 空闲, 1 检查中, 2 发现新版本, 3 下载中, 4 已下载, 5 错误
@@ -85,6 +86,10 @@ class DxState {
     var updateNotes by mutableStateOf("")
     var updateMeta by mutableStateOf("")
     var updateMessage by mutableStateOf("")
+    /** 非空表示正在弹「发现新版本」提示（自动检查的结果）。 */
+    var updatePrompt by mutableStateOf<UpdateInfo?>(null)
+    /** 正在弹使用条款与隐私说明。 */
+    var privacyPrompt by mutableStateOf(false)
 
     // 连接
     var linkMode by mutableStateOf(LinkMode.Usb)

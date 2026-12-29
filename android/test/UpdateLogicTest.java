@@ -202,6 +202,23 @@ public final class UpdateLogicTest {
         eq(i.publishedAt, "2026-12-20T09:30:00Z", "publishedAt");
         eq(i.htmlUrl, "https://github.com/Blank2007/DroidExtend/releases/tag/v3.5.0-beta.1", "html url");
 
+        // includePrereleases=false (the default "测试版也算上" off): betas are skipped.
+        UpdateResult stableOff = UpdateParser.parseReleases("[" + stable + "," + beta + "]", "3.4.0", false);
+        check(stableOff.ok, "prereleases off still parses");
+        check(!stableOff.newer, "beta not offered when prereleases are off");
+        eq(stableOff.info.version, "3.4.0", "stable picked when prereleases are off");
+        UpdateResult stableOffOld = UpdateParser.parseReleases("[" + stable + "," + beta + "]", "3.3.0", false);
+        check(stableOffOld.ok && stableOffOld.newer, "older stable still sees the new stable with prereleases off");
+        eq(stableOffOld.info.version, "3.4.0", "beta is not the answer with prereleases off");
+        UpdateResult betaOn = UpdateParser.parseReleases("[" + stable + "," + beta + "]", "3.4.0", true);
+        check(betaOn.ok && betaOn.newer, "includePrereleases=true offers the beta");
+        eq(betaOn.info.version, "3.5.0-beta.1", "beta picked when prereleases are on");
+        UpdateResult onlyBetaOff = UpdateParser.parseReleases("[" + beta + "]", "3.4.0", false);
+        check(onlyBetaOff.ok && !onlyBetaOff.newer && onlyBetaOff.info == null,
+                "only prereleases + off → nothing to offer, not a failure");
+        UpdateResult betaCurrentOff = UpdateParser.parseReleases("[" + stable + "," + beta + "]", "3.5.0-beta.1", false);
+        check(betaCurrentOff.ok && !betaCurrentOff.newer, "running a beta with prereleases off → no offer");
+
         // Already running the latest prerelease → nothing newer.
         UpdateResult same = UpdateParser.parseReleases("[" + beta + "," + stable + "]", "3.5.0-beta.1");
         check(same.ok, "same version parses");
@@ -293,6 +310,11 @@ public final class UpdateLogicTest {
         UpdateInfo f = UpdateParser.parseReleases("[" + flagged + "]", "3.4.0").info;
         eq(f.prerelease, true, "prerelease flag kept even for stable-looking tag");
         eq(f.version, "3.6.0", "version from tag when name differs");
+        UpdateResult flaggedOff = UpdateParser.parseReleases("[" + stable + "," + flagged + "]", "3.4.0", false);
+        check(flaggedOff.ok && !flaggedOff.newer, "API prerelease flag honoured with prereleases off");
+        eq(flaggedOff.info.version, "3.4.0", "flagged release skipped when prereleases are off");
+        UpdateResult flaggedOn = UpdateParser.parseReleases("[" + stable + "," + flagged + "]", "3.4.0", true);
+        check(flaggedOn.ok && flaggedOn.newer, "API prerelease flag offered when prereleases are on");
 
         // Failure shapes never throw.
         UpdateResult bad = UpdateParser.parseReleases("{not json", "3.4.0");
