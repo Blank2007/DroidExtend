@@ -947,6 +947,9 @@ impl Worker {
             _ => None,
         };
         // The handshake succeeded: publish the boot data and the first snapshot.
+        // Query the job accounting before publishing `Connected` so a snapshot
+        // read the moment the state flips already carries the engine stats.
+        let stats = self.job.as_ref().and_then(JobAccounting::query);
         if let Ok(mut cache) = self.shared.cache.lock() {
             cache.dark = boot.dark;
             cache.close_action = CloseAction::parse(&boot.close_action);
@@ -968,7 +971,7 @@ impl Worker {
             cache.version = boot.version.clone();
             cache.started_at_ms = boot.started_at_ms;
             cache.protocol = format!("{}.{}", PROTOCOL_VERSION.major, PROTOCOL_VERSION.minor);
-            cache.stats = None;
+            cache.stats = stats;
         }
         self.client = Some(client);
         self.had_connection = true;
@@ -977,9 +980,12 @@ impl Worker {
         self.shutdown_sent = false;
         self.backoff = RECONNECT_MIN;
         self.next_snapshot = Instant::now() + SNAPSHOT_INTERVAL;
-        self.next_stats = Instant::now();
+        self.next_stats = if stats.is_some() {
+            Instant::now() + STATS_INTERVAL
+        } else {
+            Instant::now()
+        };
         self.refresh_due = false;
-        self.refresh_stats_if_due();
         if let Some(tx) = self.boot_tx.take() {
             let _ = tx.send(());
         }
