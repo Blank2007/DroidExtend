@@ -594,7 +594,7 @@ private fun LogPane(state: DxState, controller: DxController) {
             if (state.logToFile) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "日志文件：\n${AppLog.path()}",
+                    "日志文件：\n${AppLog.path()}\n\n只保留最近 512 KB，写满后自动丢弃最旧的内容。",
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
                 )
@@ -615,6 +615,13 @@ private fun LogViewer(state: DxState, controller: DxController) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    // 停在这一页时每秒读一次新写入的日志；离开这一页协程就结束。
+    LaunchedEffect(Unit) {
+        while (true) {
+            controller.refreshLog()
+            delay(1000)
+        }
+    }
     DxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("日志", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -638,7 +645,12 @@ private fun LogViewer(state: DxState, controller: DxController) {
                 .padding(12.dp),
         ) {
             if (state.logLines.isEmpty()) {
-                Text("日志已清空", color = Color(0xFF8B98A9), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (!state.logToFile) "文件日志未开启。打开上面的「把日志写到文件」后，新的日志会写到这里。"
+                    else "暂无日志。日志已清空，或还没有新的事件写入。",
+                    color = Color(0xFF8B98A9),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             } else {
                 Column {
                     state.logLines.forEach { line ->
@@ -654,7 +666,15 @@ private fun LogViewer(state: DxState, controller: DxController) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text("共 ${state.logLines.size} 行", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        Text(
+            if (!state.logToFile && state.logLines.isNotEmpty()) {
+                "文件日志已关闭 · 显示的是之前写入的内容 · 共 ${state.logLines.size} 行"
+            } else {
+                "共 ${state.logLines.size} 行 · 只显示最近 400 行 · 日志文件上限 512 KB"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
+        )
     }
 }
 

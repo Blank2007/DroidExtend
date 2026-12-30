@@ -240,43 +240,96 @@ fun HudReadout(
     val shadowColor = Color.Black.copy(alpha = 0.8f * a)
     val mainFont = state.hudFontSize * fontScale
     val subFont = mainFont * 0.875f
+    // 三行共用一个行高：副行不再按自己的小字号打 1.6 倍，行距更均匀也更松。
+    val lineHeight = mainFont * HUD_LINE_HEIGHT
     val mainStyle = TextStyle(
         fontSize = mainFont.sp,
-        lineHeight = (mainFont * 1.6f).sp,
+        lineHeight = lineHeight.sp,
         fontWeight = FontWeight.Medium,
         shadow = Shadow(shadowColor, Offset(1.5f, 1.5f), 2f),
     )
     val subStyle = mainStyle.copy(
         fontWeight = FontWeight.Normal,
         fontSize = subFont.sp,
-        lineHeight = (subFont * 1.6f).sp,
     )
     val textAlign = when (align) {
         1 -> TextAlign.Center
         2 -> TextAlign.End
         else -> TextAlign.Start
     }
+    val lines = ArrayList<HudText>(3)
+    if (state.hudRes) lines.add(HudText(hudLine1(stats), true))
+    val rates = hudRateLine(stats, state)
+    if (rates.isNotEmpty()) lines.add(HudText(rates, !state.hudRes))
+    if (state.hudEncoder && note.isNotEmpty()) lines.add(HudText(note, false))
+    val dotColorValue = dotColor(stats)
+    val dotSize = 6.8.dp * scale
+    val dotGap = 6.dp * scale
+
     if (align == 1) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             if (state.hudDot) {
                 Box(
                     Modifier
-                        .padding(bottom = 5.dp * scale)
-                        .size(6.8.dp * scale)
+                        .padding(bottom = 6.dp * scale)
+                        .size(dotSize)
                         .clip(CircleShape)
-                        .background(dotColor(stats).copy(alpha = a)),
+                        .background(dotColorValue.copy(alpha = a)),
                 )
             }
-            HudLines(state, mainStyle, subStyle, mainColor, dimColor, textAlign, stats, note)
+            lines.forEach { line ->
+                Text(
+                    line.text,
+                    color = if (line.primary) mainColor else dimColor,
+                    style = if (line.primary) mainStyle else subStyle,
+                    textAlign = textAlign,
+                )
+            }
         }
     } else {
-        Row(modifier, verticalAlignment = Alignment.Top) {
-            if (state.hudDot && align == 0) HudDot(scale, a, dotColor(stats), Modifier.padding(top = 4.dp * scale, end = 6.dp * scale))
-            HudLines(state, mainStyle, subStyle, mainColor, dimColor, textAlign, stats, note)
-            if (state.hudDot && align == 2) HudDot(scale, a, dotColor(stats), Modifier.padding(top = 4.dp * scale, start = 6.dp * scale))
+        val dotLeft = align == 0
+        val indent = if (state.hudDot) dotSize + dotGap else 0.dp
+        Column(modifier, horizontalAlignment = if (dotLeft) Alignment.Start else Alignment.End) {
+            lines.forEachIndexed { index, line ->
+                if (index == 0) {
+                    // 圆点和第一行在同一个 Row 里按文字的实际行高居中，字号调大调小都不会跑偏。
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (state.hudDot && dotLeft) {
+                            HudDot(scale, a, dotColorValue, Modifier.padding(end = dotGap))
+                        }
+                        Text(
+                            line.text,
+                            color = if (line.primary) mainColor else dimColor,
+                            style = if (line.primary) mainStyle else subStyle,
+                            textAlign = textAlign,
+                        )
+                        if (state.hudDot && !dotLeft) {
+                            HudDot(scale, a, dotColorValue, Modifier.padding(start = dotGap))
+                        }
+                    }
+                } else {
+                    // 副行与第一行文字本身对齐（而不是与包含圆点的整行对齐），左/右对齐都不被圆点带偏。
+                    Text(
+                        line.text,
+                        color = if (line.primary) mainColor else dimColor,
+                        style = if (line.primary) mainStyle else subStyle,
+                        textAlign = textAlign,
+                        modifier = Modifier.padding(
+                            start = if (dotLeft) indent else 0.dp,
+                            end = if (dotLeft) 0.dp else indent,
+                        ),
+                    )
+                }
+            }
         }
     }
 }
+
+/** 状态浮窗里的一行：主行亮而粗，副行小一号、淡一点。 */
+private class HudText(val text: String, val primary: Boolean)
+
+/** 状态浮窗的行高（主字号的倍数）：三行上下节奏一致，不再挤在一起。 */
+private const val HUD_LINE_HEIGHT = 1.9f
 
 private fun dotColor(stats: Stats): Color {
     val ms = stats.latencyMs
@@ -318,41 +371,6 @@ internal fun hudRateLine(stats: Stats, state: DxState): String {
         s += String.format(Locale.US, "%.0f ms", stats.latencyMs)
     }
     return s
-}
-
-@Composable
-private fun HudLines(
-    state: DxState,
-    mainStyle: TextStyle,
-    subStyle: TextStyle,
-    mainColor: Color,
-    dimColor: Color,
-    textAlign: TextAlign,
-    stats: Stats = state.stats,
-    note: String = state.note,
-) {
-    val columnAlign = when (textAlign) {
-        TextAlign.Center -> Alignment.CenterHorizontally
-        TextAlign.End -> Alignment.End
-        else -> Alignment.Start
-    }
-    Column(horizontalAlignment = columnAlign) {
-        if (state.hudRes) {
-            Text(hudLine1(stats), color = mainColor, style = mainStyle, textAlign = textAlign)
-        }
-        val rates = hudRateLine(stats, state)
-        if (rates.isNotEmpty()) {
-            Text(
-                rates,
-                color = if (state.hudRes) dimColor else mainColor,
-                style = if (state.hudRes) subStyle else mainStyle,
-                textAlign = textAlign,
-            )
-        }
-        if (state.hudEncoder && note.isNotEmpty()) {
-            Text(note, color = dimColor, style = subStyle, textAlign = textAlign)
-        }
-    }
 }
 
 @Composable

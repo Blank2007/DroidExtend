@@ -101,6 +101,8 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     fun onCreate() {
         AppLog.init(activity)
         AppLog.setEnabled(prefs.logging())
+        // 启动时清掉以前下载过、已经用不上的更新安装包（比当前版本新的会留着）。
+        Thread({ AppUpdater.cleanupOldPackages(app) }, "dx-update-cleanup").start()
         state.appVersion = AppUpdater.currentVersionName(activity) ?: ""
         loadPrefs()
 
@@ -360,11 +362,14 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         state.logToFile = on
         prefs.set(Prefs.LOGGING, on)
         AppLog.setEnabled(on)
+        // 开关自己也会写一行标记；等它落盘再读，界面才不会落后一拍。
+        AppLog.flush()
         refreshLog()
     }
 
     fun clearLog() {
         AppLog.clear()
+        AppLog.flush()
         refreshLog()
     }
 
@@ -376,7 +381,8 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
         } catch (_: Exception) {
             emptyList()
         }
-        state.logLines = lines
+        // 日志页每秒都会刷新一次；内容没变就别去动状态，免得白白重组界面。
+        if (lines != state.logLines) state.logLines = lines
     }
 
     fun openAutostart() {

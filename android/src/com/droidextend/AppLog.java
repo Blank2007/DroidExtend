@@ -4,12 +4,15 @@ import android.content.Context;
 import android.util.Log;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileWriter;
+import java.io.RandomAccessFile;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Logging that the user can switch off.
@@ -29,6 +32,9 @@ public final class AppLog {
 
     private static final String TAG = "DroidExtend";
     private static final String NAME = "DroidExtend.log";
+    /** 文件超过这个大小就丢掉最旧的一半：留在手机上的日志不该无限长。 */
+    private static final long MAX_BYTES = 512L * 1024L;
+    private static final long KEEP_BYTES = 256L * 1024L;
     private static final SimpleDateFormat STAMP =
             new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US);
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
@@ -55,11 +61,9 @@ public final class AppLog {
             return;
         }
         enabled = on;
-        if (on) {
-            write("=== logging enabled ===");
-        } else {
-            write("=== logging disabled ===");
-        }
+        // 开关这两行必须无条件落盘：关掉开关时 enabled 已经变成 false，
+        // 再走 write() 就被挡在门外，「已关闭」的标记永远写不进去。
+        append(on ? "=== logging enabled ===" : "=== logging disabled ===");
     }
 
     public static boolean enabled() {
@@ -86,6 +90,17 @@ public final class AppLog {
         });
     }
 
+    /** 等待已经排队的写入落盘。切开关或清空之后要马上重读文件时调用。 */
+    public static void flush() {
+        try {
+            IO.submit(new Runnable() {
+                public void run() {
+                }
+            }).get(2, TimeUnit.SECONDS);
+        } catch (Exception ignored) {
+        }
+    }
+
     public static void i(String msg) {
         Log.i(TAG, msg);
         write(msg);
@@ -105,6 +120,10 @@ public final class AppLog {
         if (!enabled) {
             return;
         }
+        append(msg);
+    }
+
+    private static void append(final String msg) {
         final File f = file;
         if (f == null) {
             return;
@@ -126,7 +145,78 @@ public final class AppLog {
                         }
                     }
                 }
+                trimIfNeeded(f);
             }
         });
+    }
+
+    /**
+     * 文件长过 [MAX_BYTES] 后只留后面约 [KEEP_BYTES]，从换行处切开，免得留下半行。
+     * 只在 IO 线程里调用，此时没有别的写入者。读写失败一律吞掉，
+     * 日志文件的问题不能影响投屏。
+     */
+    private static void trimIfNeeded(File f) {
+        try {
+            long len = f.length();
+            if (len <= MAX_BYTES) {
+                return;
+            }
+            long start = Math.max(0L, len - KEEP_BYTES);
+            byte[] tail;
+            RandomAccessFile in = new RandomAccessFile(f, "r");
+            try {
+                if (start > 0) {
+                    in.seek(start - 1);
+                    if (in.read() != '\n') {
+                        while (true) {
+                            int b = in.read();
+                            if (b == -1 || b == '\n') {
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    in.seek(0);
+                }
+                long from = in.getFilePointer();
+                int n = (int) (in.length() - from);
+                if (n <= 0) {
+                    // 尾部一个换行都没有（比如文件里是一整行超长文本）：退回到 start 硬切，
+                    // 至少还能把文件缩回来，而不是白跑一趟什么都不做。
+                    from = start;
+                    in.seek(from);
+                    n = (int) (in.length() - from);
+                }
+                if (n <= 0) {
+                    return;
+                }
+                tail = new byte[n];
+                in.readFully(tail);
+            } finally {
+                in.close();
+            }
+            byte[] head = (STAMP.format(new Date()) + "  === 日志超过 512 KB，已自动丢弃最旧的内容 ===\n")
+                    .getBytes("UTF-8");
+            File tmp = new File(f.getParentFile(), NAME + ".tmp");
+            FileOutputStream out = new FileOutputStream(tmp, false);
+            try {
+                out.write(head);
+                out.write(tail);
+            } finally {
+                out.close();
+            }
+            if (!tmp.renameTo(f)) {
+                // 个别文件系统不允许覆盖式改名：退回直接重写原文件。
+                FileOutputStream fb = new FileOutputStream(f, false);
+                try {
+                    fb.write(head);
+                    fb.write(tail);
+                } finally {
+                    fb.close();
+                }
+                tmp.delete();
+            }
+        } catch (Exception ignored) {
+        }
     }
 }
