@@ -768,6 +768,21 @@ pub(crate) fn set_version(root: &Path, raw_target: &str) -> Result<SetVersionOut
             Some(1),
             rel,
         )?;
+        // Keep the prerelease assertion in sync when moving between a beta and
+        // a stable version (3.5.0-beta.4 -> 3.5.0 used to leave this stale).
+        let new_pre = target.split_once('-').map_or("", |(_, pre)| pre);
+        let (stale, fresh) = if new_pre.is_empty() {
+            (
+                "assert!(current.is_prerelease());",
+                "assert!(!current.is_prerelease());",
+            )
+        } else {
+            (
+                "assert!(!current.is_prerelease());",
+                "assert!(current.is_prerelease());",
+            )
+        };
+        new_text = new_text.replace(stale, fresh);
         if new_text != original {
             fs::write(&path, new_text.as_bytes())
                 .map_err(|err| format!("cannot write {rel}: {err}"))?;

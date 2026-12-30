@@ -153,6 +153,65 @@ their own yet**, plus the one being published. If 1.6.4 was released, then the
 already written down and linked from the v1.6.4 page. (Getting this wrong once
 produced a 24 k-character body that repeated six already-published sections.)
 
+### Release notes (更新日志规范)
+
+User rules from the 3.5.0 release (m27506, m27515, m27574): release notes are
+short, use Markdown properly, and say what was **fixed / improved relative to the
+previous release**.
+
+* **Compare against the right baseline.** A stable release compares with the last
+  stable release (`releases/latest` at that moment, e.g. 3.5.0 vs 3.4.0). A beta
+  compares with the previous beta of the same line. Check the old tag before
+  writing a bullet (`git show v3.4.0:...`, `git diff v3.4.0..HEAD`): a bug that
+  was introduced and fixed inside the same beta cycle (wireless-reconnect black
+  screen, HUD fps on a 120 Hz screen, …) must **not** appear as a "Fix" — a
+  3.4.0 user never had it. Omit beta-internal regressions entirely.
+* **Structure** (Chinese and English halves in the same order):
+
+  ```markdown
+  # DroidExtend <version> 正式版
+
+  <one-sentence summary of the release>
+
+  ## 新增
+  - **<feature>**：<what it does and how to use it, in user-visible terms>
+
+  ## 优化
+  - <what became better>
+
+  ## 修复
+  - <what was wrong, and what happens now>
+
+  **版本**：<version> / versionCode <n>。<one line about upgrading>
+
+  ---
+
+  # DroidExtend <version> — <English title>
+
+  <summary>
+
+  ## New
+  ...
+  ## Improvements
+  ...
+  ## Fixes
+  ...
+  ```
+
+  A beta body keeps the three ⚠️ warning lines from the beta rule above instead
+  of the stable header. Use `##` section headings without numbers, one bullet per
+  change with a **bold lead-in label**, and inline code only for literal input
+  values, paths or keys (e.g. `192.168.1.5:27185`). Put `---` between the Chinese
+  and English halves. Do not hand-write the checksum table (`### 校验`) —
+  `xtask release` appends it.
+* **Keep it short and user-facing.** No internal function names, file lists, test
+  counts or engineering section in the release body — those belong in
+  `开发日志.md` / `CHANGELOG.en.md`. Write "安装更新不再卡在「正在关闭应用程序」
+  约 30 秒", not "Inno Setup CloseApplications=force". Aim at roughly the size of
+  the 3.5.0 notes (about 4 KB per language), not the 25 KB of the first beta note.
+* **Where it lives.** `dist\notes-<version>.release.md` (untracked) is the merged
+  body: Chinese, `---`, English. Keep both halves in sync line by line.
+
 ## Two things that will waste your afternoon
 
 **1. Do not run an executable or an installer from inside the workspace.** The

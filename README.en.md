@@ -24,7 +24,7 @@ Windows 10 / 11 (x64); Android 5.0 or later.
 
 ## Download and install
 
-Download `DroidExtend-Setup-3.4.0.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases/latest) and run it. It installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default and reuses the previous install location when an older version is found.
+Download `DroidExtend-Setup-3.5.0.exe` from [Releases](https://github.com/Blank2007/DroidExtend/releases/latest) and run it. It installs to `%LOCALAPPDATA%\Programs\DroidExtend` by default and reuses the previous install location when an older version is found.
 
 ## Usage
 
@@ -41,8 +41,9 @@ When the phone and the PC are on the same LAN (or a PC hotspot / Tailscale), you
 
 1. Open DroidExtend on the phone (while casting, or tap the gear in the top-right corner to open the "投屏设置" cast panel). On the PC home page switch "有线 / 无线" (USB / Wireless) to "无线" (Wireless) and wait for the phone to show up in the device drop-down. If broadcast does not get through (AP isolation, Tailscale, …), enter the PC address shown on the PC (for example `192.168.1.5:27185`) under "手动添加电脑地址" (Add a PC address manually) in the phone panel.
 2. Click "配对" (Pair) on the PC device row: the phone pops up a pairing window showing a 6-digit pairing code (valid for 120 seconds). Enter that code on the PC to finish pairing. Pairing is initiated by the PC — nothing needs to be typed on the phone.
-3. After pairing the PC asks whether to trust this device: "信任并记住" (Trust and remember) lets you click "连接" (Connect) directly from now on; "不信任并忘记" (Don't trust and forget) removes the device; "稍后再说" (Later) keeps the pairing, but the next connection needs pairing again. Clicking "连接" makes the PC listen and wait for the phone.
-4. The wireless section of the phone's cast panel can connect, disconnect and forget paired PCs and add a PC address manually at any time; the PC device drop-down offers the same connect / disconnect / forget actions. Switching between USB and wireless does not close the panel.
+3. After pairing the PC asks whether to trust this device: "信任并记住" (Trust and remember) lets you click "连接" (Connect) directly from now on; "不信任并忘记" (Don't trust and forget) removes the device; "稍后再说" (Later) keeps the pairing, but the next connection needs pairing again. Clicking "连接" (Connect) or "开始投屏" (Start casting) makes the PC listen and send a connect request to the phone, which connects automatically.
+4. Wireless connections are initiated by the PC. If the connection type the PC asks for (wireless, or USB when starting over USB) differs from the one selected on the phone, the phone first shows a confirmation card where you choose "切换" (Switch) or "保持当前" (Keep current) — the selected type is never changed silently. The phone's cast panel can disconnect / forget paired PCs and add a PC address manually; the PC device drop-down offers the same connect / disconnect / forget actions. Switching between USB and wireless does not close the panel.
+5. When the wireless connection drops temporarily, the PC keeps the display and waits 30 seconds for a reconnect (showing the remaining seconds), while the phone shows a "连接断开了" (Connection lost) card with "重新连接" (Reconnect) and "断开" (Disconnect) buttons and retries automatically. Reconnecting within 30 seconds resumes casting; only the timeout or "停止" (Stop) ends the session and removes the virtual display.
 
 The default ports are 27183 (video), 27184 (touch) and 27185 (discovery); they can be changed under `≡ → 设置 → 设备 → 高级：监听端口` (Settings → Devices → Advanced: listening ports) and take effect the next time casting starts or the engine restarts. The installer adds a firewall rule for `DroidExtend.Engine.exe`, and diagnostics check whether the three ports are in use. Extended-display mode needs DroidExtend to run as administrator (switching the virtual display device requires it); use mirror mode otherwise.
 

@@ -1,11 +1,11 @@
-DroidExtend manual   v3.4.0
+DroidExtend manual   v3.5.0
 
-DroidExtend turns an Android phone into a second display for Windows over a single USB cable.
+DroidExtend turns an Android phone into a second display for Windows over a single USB cable or the same local network (Wi‑Fi).
 The default is extended display (an extra screen); mirror mode (the phone shows the PC desktop) is also supported.
 
 1. Requirements
 - Windows 10 / 11 (x64)
-- Android 5.0 or later with USB debugging
+- Android 5.0 or later; USB needs USB debugging enabled, wireless does not
 - The UI is rendered with the system WebView2
 
 2. Prepare the phone
@@ -14,7 +14,7 @@ The default is extended display (an extra screen); mirror mode (the phone shows 
 3. Connect the phone to the PC with a USB cable and allow this computer to debug it.
 
 3. First use
-1. Run DroidExtend-Setup-3.3.1.exe (installs to %LOCALAPPDATA%\Programs\DroidExtend by default).
+1. Run DroidExtend-Setup-3.5.0.exe (installs to %LOCALAPPDATA%\Programs\DroidExtend by default).
 2. Open DroidExtend and click "Yes" on the UAC prompt at startup.
 3. Click ≡ in the title bar, go to "设置 → 设备" (Settings → Devices) and click "安装 / 修复驱动" (Install / repair) to install the virtual display driver.
 4. Under "设置 → 画面" (Settings → Picture) choose the display mode (extended / mirror), resolution and frame rate.
@@ -24,6 +24,8 @@ The default is extended display (an extra screen); mirror mode (the phone shows 
 - In extended mode the phone is an extra Windows screen: drag windows onto it and use the mouse and keyboard; touch on the phone controls the PC.
 - In mirror mode the phone shows the PC desktop.
 - Click "■ 停止" (Stop) to end casting; unplugging the USB cable also stops it.
+- Wireless: put the phone and the PC on the same local network, switch the connection type on the PC to 无线 (Wireless), click 配对 (Pair) on the phone's row, enter the 6-digit code shown on the phone and choose 信任并记住 (Trust and remember); after that just click 连接 (Connect) or 开始投屏 (Start casting). If the router blocks broadcasts, add the PC address (default port 27185) manually under 投屏设置 (Cast settings) on the phone.
+- If the wireless link drops momentarily the PC waits 30 seconds; when the phone shows 连接断开了 (Connection lost), click 重新连接 (Reconnect).
 - Picture, encoding, device and start-up options live in the settings page opened by ≡.
 
 5. Troubleshooting
