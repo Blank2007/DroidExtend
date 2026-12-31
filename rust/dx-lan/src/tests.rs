@@ -15,6 +15,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use dx_core::crypto::{constant_time_eq, hex_decode, hex_encode};
 use dx_core::serde_json::{self, Value};
 
+use crate::dpapi;
 use crate::protocol::{
     build_ack, build_connect_req, build_pair_begin, derive_root_key, derive_session_key,
     forget_proof, pair_ok_proof, pair_request_proof, parse_datagram, seal_token, stretch_key,
@@ -28,6 +29,7 @@ use crate::service::{
     PAIR_SESSION_TTL_MIN_SECS, PAIR_TIMEOUT, RECV_TIMEOUT,
 };
 use crate::store::{PairedDevice, PairingStore, WIRELESS_FILE_NAME};
+use crate::PROTECTED_TOKEN_PREFIX;
 
 /// Fixed PC identifier used by the loopback tests.
 const TEST_PC_ID: &str = "0123456789abcdef0123456789abcdef";
@@ -660,7 +662,16 @@ fn store_roundtrip_atomic_save_and_corrupt_recovery() {
     assert_eq!(first["port"], 27185);
     assert_eq!(first["host_port"], 27183);
     assert_eq!(first["touch_port"], 27184);
-    assert_eq!(first["token"], hex_encode(&token_a));
+    // The token on disk is a DPAPI blob, never the plain token hex.
+    let stored_token = first["token"].as_str().expect("token text");
+    assert!(
+        stored_token.starts_with(PROTECTED_TOKEN_PREFIX),
+        "stored token must be DPAPI-protected"
+    );
+    assert!(
+        !stored_token.contains(&hex_encode(&token_a)),
+        "wireless.json must not contain the plain token"
+    );
     assert_eq!(first["paired_at"], 1_700_000_000u64);
     assert_eq!(first["trusted"], true);
 
@@ -1268,7 +1279,17 @@ fn begin_pairing_and_pair_full_exchange_saves_untrusted_record() {
     assert!(!on_disk.trusted);
     let document: Value = serde_json::from_slice(&fs::read(&path).expect("read")).expect("json");
     assert_eq!(document["devices"][0]["trusted"], false);
-    assert_eq!(document["devices"][0]["token"], hex_encode(&outcome.token));
+    let stored_token = document["devices"][0]["token"]
+        .as_str()
+        .expect("token text");
+    assert!(
+        stored_token.starts_with(PROTECTED_TOKEN_PREFIX),
+        "a freshly paired token must be stored DPAPI-protected"
+    );
+    assert!(
+        !stored_token.contains(&hex_encode(&outcome.token)),
+        "wireless.json must not contain the plain token"
+    );
 }
 
 #[test]
@@ -2919,4 +2940,96 @@ fn request_connect_unicasts_to_the_live_device_only() {
     // A stopped service never sends.
     service.stop();
     assert!(!service.request_connect(TEST_PHONE_ID));
+}
+
+#[test]
+fn dpapi_roundtrip_rejects_tampering_and_empty_input() {
+    let token = [0x5a_u8; 32];
+    let blob = dpapi::protect(&token).expect("protect");
+    assert_ne!(blob, token);
+    assert!(blob.len() > 32);
+    assert!(!blob.windows(32).any(|window| window == token));
+    assert_eq!(dpapi::unprotect(&blob).expect("unprotect"), token);
+
+    let mut tampered = blob.clone();
+    let last = tampered.len() - 1;
+    tampered[last] ^= 0x01;
+    assert!(
+        dpapi::unprotect(&tampered).is_err(),
+        "a flipped bit must fail DPAPI's integrity check"
+    );
+    let mut truncated = blob.clone();
+    truncated.truncate(truncated.len() / 2);
+    assert!(dpapi::unprotect(&truncated).is_err());
+    assert!(dpapi::protect(&[]).is_err());
+    assert!(dpapi::unprotect(&[]).is_err());
+}
+
+#[test]
+fn legacy_plaintext_tokens_are_migrated_to_dpapi_on_open() {
+    let dir = TempDir::new("dpapi-migrate");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let token: Vec<u8> = (0u8..32).collect();
+    let document = serde_json::json!({
+        "pc_id": "feedface",
+        "devices": [{
+            "id": "legacy-phone",
+            "name": "Legacy Phone",
+            "ip": "192.168.1.30",
+            "port": 27185,
+            "host_port": 27183,
+            "touch_port": 27184,
+            "token": hex_encode(&token),
+            "paired_at": 1_700_000_000u64,
+            "trusted": true,
+        }],
+    });
+    fs::write(&path, serde_json::to_vec(&document).expect("serialize"))
+        .expect("write legacy store");
+
+    let store = PairingStore::open(&path);
+    assert_eq!(store.token_for("legacy-phone"), Some(token.clone()));
+    let after = fs::read_to_string(&path).expect("read migrated store");
+    assert!(
+        !after.contains(&hex_encode(&token)),
+        "opening a legacy store must replace the plaintext token"
+    );
+    let migrated: Value = serde_json::from_str(&after).expect("migrated JSON");
+    assert!(migrated["devices"][0]["token"]
+        .as_str()
+        .expect("token text")
+        .starts_with(PROTECTED_TOKEN_PREFIX));
+    let reloaded = PairingStore::open(&path);
+    assert_eq!(reloaded.token_for("legacy-phone"), Some(token));
+    assert_eq!(reloaded.pc_id().as_deref(), Some("feedface"));
+}
+
+#[test]
+fn undecryptable_token_is_skipped_without_touching_other_devices() {
+    let dir = TempDir::new("dpapi-corrupt");
+    let path = dir.join(WIRELESS_FILE_NAME);
+    let store = PairingStore::open(&path);
+    let good = sample_device("good-phone", "Good", vec![1u8; 32]);
+    let other = sample_device("other-phone", "Other", vec![2u8; 32]);
+    store.upsert(good).expect("upsert good");
+    store.upsert(other.clone()).expect("upsert other");
+
+    // Flip one hex digit in the middle of the first device's DPAPI blob.
+    let mut doc: Value = serde_json::from_slice(&fs::read(&path).expect("read")).expect("json");
+    let text = doc["devices"][0]["token"]
+        .as_str()
+        .expect("token text")
+        .to_string();
+    let mut chars: Vec<char> = text.chars().collect();
+    let index = chars.len() / 2;
+    chars[index] = if chars[index] == '0' { '1' } else { '0' };
+    doc["devices"][0]["token"] = Value::String(chars.into_iter().collect());
+    fs::write(&path, serde_json::to_vec(&doc).expect("serialize")).expect("write tampered");
+
+    let reopened = PairingStore::open(&path);
+    assert_eq!(
+        reopened.devices(),
+        vec![other],
+        "only the undecryptable record is skipped"
+    );
 }

@@ -3407,23 +3407,33 @@ fn finish_wireless_wait(ctx: &Ctx, stat: &'static str) {
     g.stat = stat;
 }
 
-/// Checks the phone's opening lines (`DXH1 <hz>\n` + `DXA1 <hex token>\n`)
+/// Result of sniffing the phone's opening lines at the accept gate.
+enum WirelessHello {
+    /// A v2 encrypted handshake (`DXH2 <hz>` + `DXA2 <nonce>`): the real
+    /// challenge/proof validation happens in the session's stream server.
+    V2,
+    /// A pre-3.6 phone that still sends `DXH1` + the token in clear text.
+    Legacy,
+    Invalid,
+}
+
+/// Checks the phone's opening lines (`DXH2 <hz>\n` + `DXA2 <nonce>\n`)
 /// without consuming them: the bytes stay in the socket for the session's
-/// stream server, which re-validates the same connection it was handed over
-/// (see `ServerConfig::preaccepted`). The token comparison is constant time;
-/// anything malformed is rejected.
-fn wireless_handshake_ok(sock: &std::net::TcpStream, token: &[u8]) -> bool {
+/// stream server, which performs the complete v2 handshake on the same
+/// connection it was handed over (see `ServerConfig::preaccepted`). Anything
+/// malformed — and any legacy `DXH1` hello — is rejected here.
+fn wireless_handshake_ok(sock: &std::net::TcpStream) -> WirelessHello {
     let mut buf = [0u8; 256];
     let deadline = Instant::now() + Duration::from_millis(1500);
     let total = loop {
         match sock.peek(&mut buf) {
-            Ok(0) => return false,
+            Ok(0) => return WirelessHello::Invalid,
             Ok(n) => {
                 if buf[..n].iter().filter(|b| **b == b'\n').count() >= 2 {
                     break n;
                 }
                 if n == buf.len() {
-                    return false;
+                    return WirelessHello::Invalid;
                 }
             }
             Err(err)
@@ -3431,32 +3441,29 @@ fn wireless_handshake_ok(sock: &std::net::TcpStream, token: &[u8]) -> bool {
                     err.kind(),
                     std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
                 ) => {}
-            Err(_) => return false,
+            Err(_) => return WirelessHello::Invalid,
         }
         if Instant::now() >= deadline {
-            return false;
+            return WirelessHello::Invalid;
         }
         thread::sleep(Duration::from_millis(5));
     };
     let text = String::from_utf8_lossy(&buf[..total]);
     let mut lines = text.lines();
     let Some(first) = lines.next() else {
-        return false;
+        return WirelessHello::Invalid;
     };
-    if !first.starts_with("DXH1 ") {
-        return false;
-    }
     let Some(second) = lines.next() else {
-        return false;
+        return WirelessHello::Invalid;
     };
     let second = second.trim_end_matches('\r');
-    let Some(hex) = second.strip_prefix("DXA1 ") else {
-        return false;
-    };
-    let Some(got) = dx_core::crypto::hex_decode(hex.trim()) else {
-        return false;
-    };
-    dx_core::crypto::constant_time_eq(&got, token)
+    if first.starts_with("DXH1 ") && second.starts_with("DXA1 ") {
+        return WirelessHello::Legacy;
+    }
+    if first.starts_with("DXH2 ") && second.starts_with("DXA2 ") {
+        return WirelessHello::V2;
+    }
+    WirelessHello::Invalid
 }
 
 fn wireless_wait_worker(
@@ -3557,7 +3564,8 @@ fn wireless_wait_worker(
                 let _ = sock.set_nonblocking(false);
                 let _ = sock.set_read_timeout(Some(Duration::from_millis(1500)));
                 let _ = sock.set_write_timeout(Some(Duration::from_millis(500)));
-                if wireless_handshake_ok(&sock, &target.token) {
+                let hello = wireless_handshake_ok(&sock);
+                if matches!(hello, WirelessHello::V2) {
                     // Keep this connection for the session: the hello lines
                     // were only peeked at, so the stream server can read them
                     // again and answer on the same socket. Previously this
@@ -3570,10 +3578,19 @@ fn wireless_wait_worker(
                     break;
                 }
                 drop(sock);
-                ctx.log(
-                    "info",
-                    &format!("无线投屏：拒绝了一个未通过配对的连接（{}）", addr.ip()),
-                );
+                match hello {
+                    WirelessHello::Legacy => ctx.log(
+                        "info",
+                        &format!(
+                            "无线投屏：{} 的手机端仍是旧版无线协议，已拒绝；请把手机端 App 更新到最新版后重试。",
+                            addr.ip()
+                        ),
+                    ),
+                    _ => ctx.log(
+                        "info",
+                        &format!("无线投屏：拒绝了一个未通过配对的连接（{}）", addr.ip()),
+                    ),
+                }
             }
             Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(40));

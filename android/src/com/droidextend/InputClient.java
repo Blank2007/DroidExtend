@@ -109,6 +109,13 @@ public class InputClient {
     /** A socket still connecting/handshaking, so stop() can abort it. Guarded by lock. */
     private Socket connecting;
     private OutputStream out;
+    /**
+     * Touch v2 stream cipher (c2s) once the challenge/response handshake has
+     * succeeded; null on a legacy connection with no challenge (plaintext).
+     * Guarded by lock, installed together with out, and only applied by the
+     * single worker thread.
+     */
+    private ChaCha20 cipher;
     private volatile boolean running;
     private Thread worker;
 
@@ -198,12 +205,14 @@ public class InputClient {
         out = null;
         socket = null;
         connecting = null;
+        cipher = null;
     }
 
     /** Result of one connect+handshake attempt. */
     private static final class Attempt {
         Socket socket;
         OutputStream out;
+        ChaCha20 cipher;
         boolean rejected;
     }
 
@@ -242,6 +251,7 @@ public class InputClient {
                     if (attempt.socket != null) {
                         socket = attempt.socket;
                         out = attempt.out;
+                        cipher = attempt.cipher;
                         backoffMs = 0;
                         retryAt = 0;
                         lock.notifyAll();
@@ -263,6 +273,7 @@ public class InputClient {
                 continue;
             }
             byte[] batch = null;
+            ChaCha20 batchCipher = null;
             int records = 0;
             synchronized (lock) {
                 if (socket != current) {
@@ -289,10 +300,16 @@ public class InputClient {
                 }
                 records = batch.length / InputQueue.SIZE;
                 sink = out;
+                batchCipher = cipher;
             }
             // write outside the lock: the UI thread must never wait on the wire
             long t0 = System.nanoTime();
             try {
+                // v2: every 9-byte record from here on is c2s ciphertext; the
+                // cipher is continuous across batches. Legacy (null) stays plain.
+                if (batchCipher != null) {
+                    batchCipher.apply(batch, 0, batch.length);
+                }
                 sink.write(batch);
                 sink.flush();
             } catch (IOException e) {
@@ -344,7 +361,7 @@ public class InputClient {
             if (key != null) {
                 byte[] secretBytes = TouchAuth.parseSecret(key);
                 if (secretBytes != null) {
-                    if (!handshake(s, os, secretBytes)) {
+                    if (!handshake(s, os, secretBytes, attempt)) {
                         attempt.rejected = true;
                         closeSocketQuietly(s);
                         return attempt;
@@ -382,7 +399,8 @@ public class InputClient {
      * host that sent no challenge). Returns false when the host closed the
      * connection or sent something that is not a challenge.
      */
-    private boolean handshake(Socket s, OutputStream os, byte[] secretBytes) throws IOException {
+    private boolean handshake(Socket s, OutputStream os, byte[] secretBytes, Attempt attempt)
+            throws IOException {
         InputStream in = s.getInputStream();
         byte[] challenge = new byte[TouchAuth.RECORD_SIZE];
         int got = 0;
@@ -447,6 +465,11 @@ public class InputClient {
                 s.setSoTimeout(0);
             } catch (IOException ignored) { }
         }
+        // Derive the touch stream cipher from the same 4 challenge bytes
+        // (already little-endian, matching Rust's nonce.to_le_bytes()). The
+        // 36 response bytes above stay plaintext; every touch record from here
+        // on is encrypted with this continuous c2s stream.
+        attempt.cipher = SecureStream.touchCipher(secretBytes, nonce);
         Log.i(TAG, "input auth accepted");
         return true;
     }

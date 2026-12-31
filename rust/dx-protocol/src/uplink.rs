@@ -182,15 +182,25 @@ pub fn parse_hello_line(line: &str) -> HelloParse {
 /// malformed values yield [`HelloParse::Invalid`]; infinite values yield
 /// [`HelloParse::Overflow`].
 pub fn parse_hello_bytes(buf: &[u8]) -> HelloParse {
+    parse_hello_with_magic(buf, HELLO_MAGIC.as_bytes())
+}
+
+/// Parses the first line of a v2 wireless hello buffer (`DXH2 <hz>`).
+/// The refresh-rate rules are identical to [`parse_hello_bytes`].
+pub fn parse_hello_v2_bytes(buf: &[u8]) -> HelloParse {
+    parse_hello_with_magic(buf, crate::secure::HELLO_V2_MAGIC.as_bytes())
+}
+
+fn parse_hello_with_magic(buf: &[u8], magic: &[u8]) -> HelloParse {
     let first_line = match buf.iter().position(|&byte| byte == b'\n') {
         Some(position) => &buf[..position],
         None => buf,
     };
     let line = trim_ascii_bytes(first_line);
-    if !line.starts_with(HELLO_MAGIC.as_bytes()) {
+    if !line.starts_with(magic) {
         return HelloParse::Invalid;
     }
-    let rest = trim_ascii_bytes(&line[HELLO_MAGIC.len()..]);
+    let rest = trim_ascii_bytes(&line[magic.len()..]);
     let rest = if rest.is_empty() {
         b"0".as_slice()
     } else {

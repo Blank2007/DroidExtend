@@ -55,13 +55,30 @@ const FIXED_JDK_CANDIDATES: [&str; 6] = [
     "C:\\Program Files\\Android\\Android Studio\\jbr",
 ];
 
-const JVM_SUITES: [(&str, [&str; 2]); 4] = [
-    ("InputQueueTest", ["InputQueue.java", "InputQueueTest.java"]),
-    ("TouchAuthTest", ["TouchAuth.java", "TouchAuthTest.java"]),
-    ("TouchMathTest", ["TouchMath.java", "TouchMathTest.java"]),
+const JVM_SUITES: &[(&str, &[&str])] = &[
+    (
+        "InputQueueTest",
+        &["InputQueue.java", "InputQueueTest.java"],
+    ),
+    ("TouchAuthTest", &["TouchAuth.java", "TouchAuthTest.java"]),
+    ("TouchMathTest", &["TouchMath.java", "TouchMathTest.java"]),
     (
         "LanProtocolTest",
-        ["LanProtocol.java", "LanProtocolTest.java"],
+        &["LanProtocol.java", "LanProtocolTest.java"],
+    ),
+    (
+        "SecureStreamTest",
+        &[
+            "ChaCha20.java",
+            "SecureStream.java",
+            "DecryptInputStream.java",
+            "TouchAuth.java",
+            "SecureStreamTest.java",
+        ],
+    ),
+    (
+        "PairingVaultTest",
+        &["PairingVaultCodec.java", "PairingVaultTest.java"],
     ),
 ];
 
@@ -857,9 +874,9 @@ fn run_jvm_tests(
     fs::create_dir_all(&out).map_err(|err| format!("cannot create {}: {err}", out.display()))?;
     let src_dir = android_dir.join("src").join("com").join("droidextend");
     let test_dir = android_dir.join("test");
-    for (name, files) in JVM_SUITES {
+    for &(name, files) in JVM_SUITES {
         let mut srcs: Vec<OsString> = Vec::new();
-        for file in files {
+        for &file in files {
             let base = if file.ends_with("Test.java") {
                 &test_dir
             } else {

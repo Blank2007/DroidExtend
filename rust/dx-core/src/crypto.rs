@@ -253,6 +253,142 @@ fn hex_nibble(byte: u8) -> Option<u8> {
     }
 }
 
+/// ChaCha quarter round (RFC 8439 §2.1) applied to four indexes of `state`.
+fn chacha_quarter_round(state: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize) {
+    state[a] = state[a].wrapping_add(state[b]);
+    state[d] ^= state[a];
+    state[d] = state[d].rotate_left(16);
+    state[c] = state[c].wrapping_add(state[d]);
+    state[b] ^= state[c];
+    state[b] = state[b].rotate_left(12);
+    state[a] = state[a].wrapping_add(state[b]);
+    state[d] ^= state[a];
+    state[d] = state[d].rotate_left(8);
+    state[c] = state[c].wrapping_add(state[d]);
+    state[b] ^= state[c];
+    state[b] = state[b].rotate_left(7);
+}
+
+/// ChaCha20 block function (RFC 8439 §2.3) with a 32-bit counter and a
+/// 96-bit nonce.
+///
+/// The 32-byte key and the 12-byte nonce are read as little-endian 32-bit
+/// words; the 64-byte output is serialized the same way.
+#[must_use]
+pub fn chacha20_block(key: &[u8; 32], counter: u32, nonce: &[u8; 12]) -> [u8; 64] {
+    let mut initial = [0u32; 16];
+    initial[0] = 0x6170_7865;
+    initial[1] = 0x3320_646e;
+    initial[2] = 0x7962_2d32;
+    initial[3] = 0x6b20_6574;
+    for (slot, chunk) in initial[4..12].iter_mut().zip(key.chunks_exact(4)) {
+        *slot = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    }
+    initial[12] = counter;
+    for (slot, chunk) in initial[13..16].iter_mut().zip(nonce.chunks_exact(4)) {
+        *slot = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    }
+    let mut state = initial;
+    for _ in 0..10 {
+        chacha_quarter_round(&mut state, 0, 4, 8, 12);
+        chacha_quarter_round(&mut state, 1, 5, 9, 13);
+        chacha_quarter_round(&mut state, 2, 6, 10, 14);
+        chacha_quarter_round(&mut state, 3, 7, 11, 15);
+        chacha_quarter_round(&mut state, 0, 5, 10, 15);
+        chacha_quarter_round(&mut state, 1, 6, 11, 12);
+        chacha_quarter_round(&mut state, 2, 7, 8, 13);
+        chacha_quarter_round(&mut state, 3, 4, 9, 14);
+    }
+    let mut out = [0u8; 64];
+    for (index, word) in state.iter().enumerate() {
+        let sum = word.wrapping_add(initial[index]).to_le_bytes();
+        out[index * 4..index * 4 + 4].copy_from_slice(&sum);
+    }
+    out
+}
+
+/// Continuous ChaCha20 keystream (RFC 8439 §2.4) with one key and nonce.
+///
+/// The first block uses counter 0; every following 64-byte block increments
+/// the counter by one. `apply` may be called with arbitrary chunk sizes and
+/// keeps the unused tail of the current block, so a byte stream can be split
+/// at any boundary (TCP reads/writes) without changing the keystream.
+pub struct ChaCha20 {
+    key: [u8; 32],
+    nonce: [u8; 12],
+    next_counter: u32,
+    block: [u8; 64],
+    /// Bytes of `block` already consumed; `64` means a new block is needed.
+    used: usize,
+}
+
+impl std::fmt::Debug for ChaCha20 {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("ChaCha20 { <redacted> }")
+    }
+}
+
+impl ChaCha20 {
+    /// Keystream with an all-zero nonce (the DroidExtend stream protocol uses
+    /// a fresh key per direction instead of a nonce).
+    #[must_use]
+    pub fn new(key: [u8; 32]) -> Self {
+        Self::with_nonce(key, [0u8; 12])
+    }
+
+    /// Keystream with an explicit 96-bit nonce, starting at counter 0.
+    #[must_use]
+    pub fn with_nonce(key: [u8; 32], nonce: [u8; 12]) -> Self {
+        Self {
+            key,
+            nonce,
+            next_counter: 0,
+            block: [0u8; 64],
+            used: 64,
+        }
+    }
+
+    /// XOR the next keystream bytes into `data` (encryption and decryption are
+    /// the same operation).
+    pub fn apply(&mut self, data: &mut [u8]) {
+        let mut offset = 0usize;
+        while offset < data.len() {
+            if self.used >= 64 {
+                self.block = chacha20_block(&self.key, self.next_counter, &self.nonce);
+                self.next_counter = self.next_counter.wrapping_add(1);
+                self.used = 0;
+            }
+            let take = (64 - self.used).min(data.len() - offset);
+            for index in 0..take {
+                data[offset + index] ^= self.block[self.used + index];
+            }
+            self.used += take;
+            offset += take;
+        }
+    }
+
+    /// Return a copy of `data` XORed with the next keystream bytes.
+    #[must_use]
+    pub fn xor(&mut self, data: &[u8]) -> Vec<u8> {
+        let mut out = data.to_vec();
+        self.apply(&mut out);
+        out
+    }
+}
+
+/// Derive a purpose-bound 32-byte key from `key`, a domain-separation `label`
+/// and the handshake `context` (nonces, nonce and proof) with HMAC-SHA256.
+///
+/// The label must be a constant, unique string per purpose; `context` is the
+/// concatenation of the public handshake values both sides already know.
+#[must_use]
+pub fn derive_key(key: &[u8], label: &[u8], context: &[u8]) -> [u8; 32] {
+    let mut data = Vec::with_capacity(label.len() + context.len());
+    data.extend_from_slice(label);
+    data.extend_from_slice(context);
+    hmac_sha256(key, &data)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,5 +461,105 @@ mod tests {
         assert!(hex_decode("zz").is_none());
         assert!(hex_decode("00 11").is_none());
         assert!(hex_decode("0x00").is_none());
+    }
+
+    #[test]
+    fn chacha20_block_matches_rfc8439_section_2_3_2() {
+        let mut key = [0u8; 32];
+        for (index, byte) in key.iter_mut().enumerate() {
+            *byte = index as u8;
+        }
+        let nonce = [
+            0x00, 0x00, 0x00, 0x09, 0x00, 0x00, 0x00, 0x4a, 0x00, 0x00, 0x00, 0x00,
+        ];
+        let block = chacha20_block(&key, 1, &nonce);
+        assert_eq!(
+            hex_encode(&block),
+            concat!(
+                "10f1e7e4d13b5915500fdd1fa32071c4",
+                "c7d1f4c733c068030422aa9ac3d46c4e",
+                "d2826446079faa0914c2d705d98b02a2",
+                "b5129cd1de164eb9cbd083e8a2503c4e"
+            )
+        );
+    }
+
+    #[test]
+    fn chacha20_encryption_matches_rfc8439_section_2_4_2() {
+        let mut key = [0u8; 32];
+        for (index, byte) in key.iter_mut().enumerate() {
+            *byte = index as u8;
+        }
+        let nonce = [
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4a, 0x00, 0x00, 0x00, 0x00,
+        ];
+        let plaintext = b"Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.";
+        // The RFC vector starts at counter 1; our stream starts at 0, so feed
+        // one discarded block first and then the real keystream.
+        let mut cipher = ChaCha20::with_nonce(key, nonce);
+        let mut skipped = [0u8; 64];
+        cipher.apply(&mut skipped);
+        let mut data = plaintext.to_vec();
+        cipher.apply(&mut data);
+        assert_eq!(
+            hex_encode(&data),
+            concat!(
+                "6e2e359a2568f98041ba0728dd0d6981",
+                "e97e7aec1d4360c20a27afccfd9fae0b",
+                "f91b65c5524733ab8f593dabcd62b357",
+                "1639d624e65152ab8f530c359f0861d8",
+                "07ca0dbf500d6a6156a38e088a22b65e",
+                "52bc514d16ccf806818ce91ab7793736",
+                "5af90bbf74a35be6b40b8eedf2785e42",
+                "874d"
+            )
+        );
+    }
+
+    #[test]
+    fn chacha20_stream_survives_arbitrary_chunk_boundaries() {
+        let key = [7u8; 32];
+        let mut whole = vec![0u8; 300];
+        let mut one_shot = ChaCha20::new(key);
+        one_shot.apply(&mut whole);
+        let mut piecewise = vec![0u8; 300];
+        let mut cipher = ChaCha20::new(key);
+        for (offset, chunk) in [
+            (0usize, 1usize),
+            (1, 63),
+            (64, 64),
+            (128, 3),
+            (131, 100),
+            (231, 69),
+        ] {
+            cipher.apply(&mut piecewise[offset..offset + chunk]);
+        }
+        assert_eq!(whole, piecewise);
+        assert_ne!(whole, vec![0u8; 300]);
+        // A fresh keystream with the same key decrypts the chunked output.
+        let mut decrypt = ChaCha20::new(key);
+        decrypt.apply(&mut piecewise);
+        assert_eq!(piecewise, vec![0u8; 300]);
+        // xor() returns a fresh ciphertext and advances the same stream.
+        let mut a = ChaCha20::new(key);
+        let mut b = ChaCha20::new(key);
+        let left = a.xor(b"hello");
+        let right = b.xor(b"hello");
+        assert_eq!(left, right);
+        let mut fresh = ChaCha20::new(key);
+        assert_eq!(fresh.xor(&left), b"hello");
+    }
+
+    #[test]
+    fn derive_key_binds_label_and_context() {
+        let key = [3u8; 32];
+        let first = derive_key(&key, b"label-a", b"context");
+        let same = derive_key(&key, b"label-a", b"context");
+        let other_label = derive_key(&key, b"label-b", b"context");
+        let other_context = derive_key(&key, b"label-a", b"contexu");
+        assert_eq!(first, same);
+        assert_ne!(first, other_label);
+        assert_ne!(first, other_context);
+        assert_eq!(first, hmac_sha256(&key, b"label-acontext"));
     }
 }

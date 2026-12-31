@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -53,8 +54,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * register a Listener; callbacks arrive on the main thread. A pair_begin opens
  * PairActivity on the main thread to show the code. The socket is deliberately
  * left running when an Activity goes away so pairing replies and acks keep
- * working while the process lives. Nothing here logs: codes,
- * tokens and nonces never touch AppLog or logcat.
+ * working while the process lives. Codes, tokens and nonces never touch AppLog
+ * or logcat; only token-free warning messages (for example a pairing entry
+ * whose token cannot be decrypted) are logged.
  *
  * 安全策略（issue #9 第一批审查）：未认证的 UDP 报文只能触发受限行为——
  *   - ack 只写入内存用于在线/附近显示，不改写已保存配对记录的 IP/端口；
@@ -84,6 +86,7 @@ public final class LanClient {
     private static final long PAIR_BEGIN_MIN_INTERVAL_MS = 10000;
     private static final int ANNOUNCE_INTERVAL_MS = 1500;
     private static final String SP_NAME = "droidextend_wireless";
+    private static final String TAG = "DroidExtend";
     private static final String KEY_DEVICE_ID = "device_id";
     private static final String KEY_PAIRINGS = "pairings";
     private static final String KEY_MANUAL = "manual_targets";
@@ -743,6 +746,7 @@ public final class LanClient {
         if (raw == null || raw.isEmpty()) {
             return out;
         }
+        boolean hasLegacyPlaintext = false;
         try {
             JSONArray arr = new JSONArray(raw);
             for (int i = 0; i < arr.length(); i++) {
@@ -751,9 +755,28 @@ public final class LanClient {
                     continue;
                 }
                 String pcId = o.optString("pcId", "");
-                String token = o.optString("token", "");
+                String stored = o.optString("token", "");
                 String ip = o.optString("ip", "");
-                if (pcId.isEmpty() || ip.isEmpty() || !isLowerHex(token, 64)) {
+                boolean legacy = PairingVaultCodec.isLegacyPlaintextToken(stored);
+                if (legacy) {
+                    hasLegacyPlaintext = true;
+                }
+                if (pcId.isEmpty() || ip.isEmpty()) {
+                    continue;
+                }
+                String token;
+                if (legacy) {
+                    // 旧版明文令牌。
+                    token = stored;
+                } else if (PairingVaultCodec.isEncryptedToken(stored)) {
+                    token = PairingVault.decryptToken(stored);
+                    if (!PairingVaultCodec.isLegacyPlaintextToken(token)) {
+                        // 坏密文/换机后密钥失效：跳过该条，其它条目不受影响。
+                        Log.w(TAG, "pairings: skipped entry " + i + ": token decryption failed");
+                        continue;
+                    }
+                } else {
+                    Log.w(TAG, "pairings: skipped entry " + i + ": invalid token format");
                     continue;
                 }
                 String name = o.optString("pcName", pcId);
@@ -765,8 +788,53 @@ public final class LanClient {
                 int lp = clampPort(o.optInt("lanPort", LanProtocol.DEFAULT_LAN_PORT), LanProtocol.DEFAULT_LAN_PORT);
                 out.add(new Paired(pcId, name, ip, token, hp, tp, lp, false, false));
             }
+            if (hasLegacyPlaintext) {
+                // 发现旧明文：整份列表回写一次密文；失败时存储里的旧数据保持不变。
+                if (!migrateLegacyPairingsLocked(arr)) {
+                    Log.w(TAG, "pairings: legacy token migration failed; keeping existing data");
+                }
+            }
         } catch (Throwable ignored) { }
         return out;
+    }
+
+    /**
+     * 把原始 JSON 数组里仍是旧明文的 token 原地替换为 enc:v1:... 并 commit。
+     * Caller must hold storeLock. 只有全部 token 加密成功且写入成功才返回 true；
+     * 任何一步失败都不写入，存储里原来的明文记录保持原样（迁移失败不能丢配对）。
+     */
+    private boolean migrateLegacyPairingsLocked(JSONArray arr) {
+        try {
+            boolean changed = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) {
+                    continue;
+                }
+                String token = o.optString("token", "");
+                if (!PairingVaultCodec.isLegacyPlaintextToken(token)) {
+                    continue;
+                }
+                String sealed = PairingVault.encryptToken(token);
+                if (sealed == null) {
+                    Log.w(TAG, "pairings: migration aborted, token encryption failed");
+                    return false;
+                }
+                o.put("token", sealed);
+                changed = true;
+            }
+            if (!changed) {
+                return true;
+            }
+            boolean committed = sp.edit().putString(KEY_PAIRINGS, arr.toString()).commit();
+            if (!committed) {
+                Log.w(TAG, "pairings: migration commit failed");
+            }
+            return committed;
+        } catch (Throwable e) {
+            Log.w(TAG, "pairings: migration failed: " + e.getClass().getSimpleName());
+            return false;
+        }
     }
 
     private static int clampPort(int p, int fallback) {
@@ -778,6 +846,12 @@ public final class LanClient {
         try {
             JSONArray arr = new JSONArray();
             for (Paired p : list) {
+                // 先加密；任何一条失败就整体放弃写入，绝不把明文 token 落盘。
+                String sealed = PairingVault.encryptToken(p.tokenHex);
+                if (sealed == null) {
+                    Log.w(TAG, "pairings: refusing to save, token encryption failed");
+                    return false;
+                }
                 JSONObject o = new JSONObject();
                 o.put("pcId", p.pcId);
                 o.put("pcName", p.pcName);
@@ -785,11 +859,12 @@ public final class LanClient {
                 o.put("hostPort", p.hostPort);
                 o.put("touchPort", p.touchPort);
                 o.put("lanPort", p.lanPort);
-                o.put("token", p.tokenHex);
+                o.put("token", sealed);
                 arr.put(o);
             }
             return sp.edit().putString(KEY_PAIRINGS, arr.toString()).commit();
         } catch (Throwable e) {
+            Log.w(TAG, "pairings: save failed: " + e.getClass().getSimpleName());
             return false;
         }
     }

@@ -17,6 +17,7 @@
 //!
 //! where `proof = HMAC-SHA256(key = secret, msg = AUTH_MSG_PREFIX || nonce_le)[..16]`.
 
+use dx_core::crypto::ChaCha20;
 use dx_protocol::touch::TouchRecord;
 
 pub use crate::types::AuthMode;
@@ -36,6 +37,10 @@ pub const AUTH_PROOF_LEN: usize = 16;
 pub const AUTH_RESPONSE_RECORDS: usize = 4;
 /// Domain-separation prefix mixed into the HMAC message.
 pub const AUTH_MSG_PREFIX: &[u8] = b"DroidExtend touch auth v1";
+/// Domain-separation label for the post-proof touch record key.
+pub const TOUCH_KEY_LABEL: &[u8] = b"DXv2 touch c2s key";
+/// Domain-separation label for the post-proof touch stream nonce.
+pub const TOUCH_NONCE_LABEL: &[u8] = b"DXv2 touch c2s nonce";
 
 const SHA256_K: [u32; 64] = [
     0x428a_2f98,
@@ -296,6 +301,19 @@ pub fn parse_response(record: &[u8; 9]) -> Option<(usize, u16, u32)> {
     Some((offset as usize, rec.x, rec.z))
 }
 
+/// ChaCha20 stream the phone applies to every 9-byte touch record once the
+/// four proof records have been accepted. The PC removes it in the same
+/// order with `server.rs`'s connection cipher.
+#[must_use]
+pub fn touch_cipher(secret: &[u8], challenge_nonce: u32) -> ChaCha20 {
+    let nonce_le = challenge_nonce.to_le_bytes();
+    let key = hmac_sha256(secret, &[TOUCH_KEY_LABEL, &nonce_le[..]].concat());
+    let derived = hmac_sha256(secret, &[TOUCH_NONCE_LABEL, &nonce_le[..]].concat());
+    let mut nonce = [0u8; dx_protocol::secure::CIPHER_NONCE_LEN];
+    nonce.copy_from_slice(&derived[..dx_protocol::secure::CIPHER_NONCE_LEN]);
+    ChaCha20::with_nonce(key, nonce)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,6 +479,46 @@ mod tests {
         assert!(constant_time_eq(b"abc", b"abc"));
         assert!(!constant_time_eq(b"abc", b"abd"));
         assert!(!constant_time_eq(b"abc", b"ab"));
+    }
+
+    #[test]
+    fn touch_cipher_is_a_continuous_roundtrip_stream() {
+        let secret = [7u8; 32];
+        let nonce = 0x1122_3344u32;
+        let plain = TouchRecord::new(1, 10, 20, 0).encode();
+
+        let mut tx = touch_cipher(&secret, nonce);
+        let mut ciphertext = plain;
+        tx.apply(&mut ciphertext);
+        assert_ne!(ciphertext, plain);
+
+        // The PC decrypts each 9-byte record as it arrives; two records in one
+        // chunk and two separate chunks must both round-trip.
+        let mut whole = touch_cipher(&secret, nonce);
+        let mut pair = [0u8; 18];
+        pair[..9].copy_from_slice(&ciphertext);
+        pair[9..].copy_from_slice(&ciphertext);
+        whole.apply(&mut pair);
+        assert_eq!(&pair[..9], &plain);
+        assert_ne!(&pair[9..], &plain);
+
+        let mut split = touch_cipher(&secret, nonce);
+        let mut first = ciphertext;
+        let mut second = ciphertext;
+        split.apply(&mut first);
+        split.apply(&mut second);
+        assert_eq!(first, plain);
+        assert_eq!(&second, &pair[9..]);
+
+        // A different challenge nonce or secret derives a different stream.
+        let mut other_nonce = touch_cipher(&secret, nonce ^ 1);
+        let mut bytes = plain;
+        other_nonce.apply(&mut bytes);
+        assert_ne!(bytes, ciphertext);
+        let mut other_secret = touch_cipher(&[8u8; 32], nonce);
+        let mut bytes = plain;
+        other_secret.apply(&mut bytes);
+        assert_ne!(bytes, ciphertext);
     }
 
     #[test]

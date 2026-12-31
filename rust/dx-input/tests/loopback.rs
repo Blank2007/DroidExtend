@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use dx_core::crypto::ChaCha20;
 use dx_input::{
     auth, recording_injector, AuthMode, InjectMode, InjectRecord, LogSink, NoticeKind, PhoneNotice,
     ScreenRect, TouchConfig, TouchServer, TouchServerStats, AUTH_ACTION,
@@ -199,6 +200,13 @@ fn send_record(stream: &mut TcpStream, record: TouchRecord) {
     send_bytes(stream, &record.encode());
 }
 
+/// Records after the four proof records travel ChaCha20-encrypted.
+fn send_secure_record(stream: &mut TcpStream, cipher: &mut ChaCha20, record: TouchRecord) {
+    let mut bytes = record.encode();
+    cipher.apply(&mut bytes);
+    send_bytes(stream, &bytes);
+}
+
 fn read_challenge(stream: &mut TcpStream) -> u32 {
     let mut buf = [0u8; 9];
     stream.read_exact(&mut buf).expect("read challenge");
@@ -355,9 +363,14 @@ fn strict_auth_handshake_and_rate_limit() {
     });
     // 1. An authenticated client works end to end.
     let mut good = srv.connect();
-    authenticate(&mut good, &secret);
-    send_record(&mut good, TouchRecord::new(DOWN, 10, 10, 0));
-    send_record(&mut good, TouchRecord::new(UP, 20, 20, 0));
+    let good_nonce = authenticate(&mut good, &secret);
+    let mut good_cipher = auth::touch_cipher(&secret, good_nonce);
+    send_secure_record(
+        &mut good,
+        &mut good_cipher,
+        TouchRecord::new(DOWN, 10, 10, 0),
+    );
+    send_secure_record(&mut good, &mut good_cipher, TouchRecord::new(UP, 20, 20, 0));
     let records = srv.wait_records(4);
     let flags: Vec<u32> = records.iter().map(|r| r.flags).collect();
     assert_eq!(flags, vec![MOVE_FLAGS, LEFTDOWN, MOVE_FLAGS, LEFTUP]);
@@ -446,8 +459,13 @@ fn strict_auth_handshake_and_rate_limit() {
     // 6. After the cooldown a fresh client gets a challenge and can authenticate.
     std::thread::sleep(Duration::from_millis(800));
     let mut recovered = srv.connect();
-    authenticate(&mut recovered, &secret);
-    send_record(&mut recovered, TouchRecord::new(DOWN, 40, 40, 0));
+    let recovered_nonce = authenticate(&mut recovered, &secret);
+    let mut recovered_cipher = auth::touch_cipher(&secret, recovered_nonce);
+    send_secure_record(
+        &mut recovered,
+        &mut recovered_cipher,
+        TouchRecord::new(DOWN, 40, 40, 0),
+    );
     wait_for(Duration::from_secs(2), "second authenticated", || {
         srv.stats().authenticated_clients == 2
     });

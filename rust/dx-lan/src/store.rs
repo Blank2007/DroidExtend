@@ -7,7 +7,12 @@
 //! treated as an empty store.
 //!
 //! Tokens are secrets: [`PairedDevice`]'s `Debug` implementation redacts
-//! them and this module never logs a token.
+//! them and this module never logs a token. On disk the token is sealed with
+//! Windows DPAPI in the current user's scope (see [`crate::dpapi`]); only the
+//! opaque `dpapi:v1:<hex>` blob is written. `wireless.json` files from older
+//! versions still load (plain hex or a byte array); the next write turns
+//! their tokens into protected blobs. A protection failure is reported as an
+//! error and never falls back to plaintext.
 
 use std::fmt;
 use std::fs::{self, OpenOptions};
@@ -21,6 +26,7 @@ use dx_core::crypto::{hex_decode, hex_encode};
 use dx_core::paths::PathResolver;
 use dx_core::serde_json::{self, Map, Value};
 
+use crate::dpapi;
 use crate::service::{DEFAULT_HOST_PORT, DEFAULT_TOUCH_PORT};
 
 /// File name of the pairing store inside the user data directory.
@@ -145,7 +151,21 @@ impl PairingStore {
     pub fn open(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
         let state = match fs::read(&path) {
-            Ok(bytes) => parse_state(&bytes),
+            Ok(bytes) => {
+                let (state, legacy_tokens) = parse_state(&bytes);
+                if legacy_tokens {
+                    // Older files hold the token as plain lowercase hex. Seal
+                    // it with DPAPI right away instead of waiting for the next
+                    // unrelated write. On failure the old file stays exactly
+                    // as it was (never rewrite it with plaintext).
+                    if let Err(error) = persist(&path, &state) {
+                        eprintln!(
+                            "dx-lan: could not protect the stored pairing tokens with DPAPI: {error}"
+                        );
+                    }
+                }
+                state
+            }
             Err(_) => StoreState::default(),
         };
         Self {
@@ -379,30 +399,31 @@ pub(crate) fn unix_now_secs() -> u64 {
 }
 
 /// Serialize the state into the `wireless.json` document.
-fn state_to_json(state: &StoreState) -> Value {
-    let devices: Vec<Value> = state
-        .devices
-        .iter()
-        .map(|device| {
-            let token_hex = hex_encode(&device.token);
-            serde_json::json!({
-                "id": device.id,
-                "name": device.name,
-                "ip": device.ip,
-                "last_ip": device.ip,
-                "port": device.port,
-                "host_port": device.host_port,
-                "touch_port": device.touch_port,
-                "token": token_hex,
-                "paired_at": device.paired_at,
-                "trusted": device.trusted,
-            })
-        })
-        .collect();
-    serde_json::json!({
+///
+/// Every token is sealed with DPAPI first; a failure to protect is returned
+/// as an error so the caller never writes a plain token.
+fn state_to_json(state: &StoreState) -> io::Result<Value> {
+    let mut devices: Vec<Value> = Vec::with_capacity(state.devices.len());
+    for device in &state.devices {
+        let sealed = dpapi::protect(&device.token)?;
+        let token_text = format!("{}{}", dpapi::TOKEN_PREFIX, hex_encode(&sealed));
+        devices.push(serde_json::json!({
+            "id": device.id,
+            "name": device.name,
+            "ip": device.ip,
+            "last_ip": device.ip,
+            "port": device.port,
+            "host_port": device.host_port,
+            "touch_port": device.touch_port,
+            "token": token_text,
+            "paired_at": device.paired_at,
+            "trusted": device.trusted,
+        }));
+    }
+    Ok(serde_json::json!({
         "pc_id": state.pc_id.clone().unwrap_or_default(),
         "devices": devices,
-    })
+    }))
 }
 
 /// Read an integer field that must fit a `u16`.
@@ -410,10 +431,39 @@ fn u16_field(object: &Map<String, Value>, key: &str) -> Option<u16> {
     u16::try_from(object.get(key)?.as_u64()?).ok()
 }
 
-/// Decode a token stored either as lowercase hex text or as a JSON byte array.
-fn parse_token(value: &Value) -> Option<Vec<u8>> {
+/// Decode a token read from `wireless.json`.
+///
+/// Accepts the DPAPI-protected form (`dpapi:v1:<hex>`), legacy lowercase hex
+/// text and a JSON byte array. The boolean is `true` for a protected token
+/// and `false` for the two legacy plaintext encodings (which the store then
+/// re-writes protected).
+fn parse_token(value: &Value) -> Option<(Vec<u8>, bool)> {
     let bytes = match value {
-        Value::String(text) => hex_decode(text.trim())?,
+        Value::String(text) => {
+            let text = text.trim();
+            if let Some(encoded) = text.strip_prefix(dpapi::TOKEN_PREFIX) {
+                let Some(blob) = hex_decode(encoded) else {
+                    eprintln!("dx-lan: a stored pairing token has an invalid dpapi blob");
+                    return None;
+                };
+                match dpapi::unprotect(&blob) {
+                    Ok(plain) if plain.len() == TOKEN_BYTES => return Some((plain, true)),
+                    Ok(_) => {
+                        eprintln!(
+                            "dx-lan: a stored pairing token decrypted to an unexpected length"
+                        );
+                        return None;
+                    }
+                    Err(error) => {
+                        eprintln!(
+                            "dx-lan: could not decrypt a stored pairing token with DPAPI ({error}); that device must pair again"
+                        );
+                        return None;
+                    }
+                }
+            }
+            hex_decode(text)?
+        }
         Value::Array(items) => {
             let mut out = Vec::with_capacity(items.len());
             for item in items {
@@ -424,17 +474,21 @@ fn parse_token(value: &Value) -> Option<Vec<u8>> {
         }
         _ => return None,
     };
-    (bytes.len() == TOKEN_BYTES).then_some(bytes)
+    (bytes.len() == TOKEN_BYTES).then_some((bytes, false))
 }
 
 /// Parse a `wireless.json` document; anything unreadable yields an empty state.
-fn parse_state(bytes: &[u8]) -> StoreState {
+///
+/// The boolean reports whether any record still carried a legacy plaintext
+/// token, which asks the caller to re-save the document protected.
+fn parse_state(bytes: &[u8]) -> (StoreState, bool) {
     let Ok(value) = serde_json::from_slice::<Value>(bytes) else {
-        return StoreState::default();
+        return (StoreState::default(), false);
     };
     let Some(root) = value.as_object() else {
-        return StoreState::default();
+        return (StoreState::default(), false);
     };
+    let mut legacy_tokens = false;
     let pc_id = root
         .get("pc_id")
         .and_then(Value::as_str)
@@ -456,9 +510,10 @@ fn parse_state(bytes: &[u8]) -> StoreState {
             else {
                 continue;
             };
-            let Some(token) = object.get("token").and_then(parse_token) else {
+            let Some((token, protected)) = object.get("token").and_then(parse_token) else {
                 continue;
             };
+            legacy_tokens |= !protected;
             let name = object
                 .get("name")
                 .and_then(Value::as_str)
@@ -506,7 +561,7 @@ fn parse_state(bytes: &[u8]) -> StoreState {
             }
         }
     }
-    StoreState { pc_id, devices }
+    (StoreState { pc_id, devices }, legacy_tokens)
 }
 
 /// Write `state` to `path` atomically: unique temporary file in the same
@@ -517,7 +572,7 @@ fn persist(path: &Path, state: &StoreState) -> io::Result<()> {
             fs::create_dir_all(parent)?;
         }
     }
-    let document = state_to_json(state);
+    let document = state_to_json(state)?;
     let mut bytes = serde_json::to_vec_pretty(&document)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
     bytes.push(b'\n');

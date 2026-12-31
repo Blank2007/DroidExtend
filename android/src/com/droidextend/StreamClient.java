@@ -15,6 +15,9 @@ public class StreamClient extends Thread {
 
     private static final String TAG = "DroidExtend";
     private static final int MAX_UNIT = 8 * 1024 * 1024;
+    // How long to wait for the host's DXC2 nonce line during the wireless v2
+    // handshake before giving up and letting the retry loop dial again.
+    private static final int SECURE_HANDSHAKE_TIMEOUT_MS = 5000;
     // If more than this is sitting in the socket we are behind, and every byte
     // in there is added latency.  768 KB was ~2 s of delay at 3 Mbps; 384 KB
     // is still generous for a momentary burst but caps the wait at a level
@@ -103,6 +106,13 @@ public class StreamClient extends Thread {
     private volatile boolean running = true;
     private Socket socket;
     private OutputStream control;
+    // Protocol v2 (wireless with token): uplink bytes are encrypted with the
+    // c2s ChaCha20 stream before they reach the socket. Guarded by upLock
+    // together with control so the handshake's facing line and later up()
+    // lines share one keystream in exact wire order. While uplinkEncrypted is
+    // false the legacy plaintext path is used (USB, no token).
+    private boolean uplinkEncrypted;
+    private ChaCha20 outgoingCipher;
     // The decoder reports from its own thread while the pump thread sends its
     // statistics; both write the same OutputStream, so they take turns.
     private final Object upLock = new Object();
@@ -283,9 +293,15 @@ public class StreamClient extends Thread {
     }
 
     private void closeQuietly() {
+        // Close the socket first: that unblocks any up() writer holding
+        // upLock on a dead peer, so taking upLock below cannot deadlock.
         try { if (socket != null) socket.close(); } catch (IOException ignored) { }
         socket = null;
-        control = null;
+        synchronized (upLock) {
+            control = null;
+            uplinkEncrypted = false;
+            outgoingCipher = null;
+        }
     }
 
     /**
@@ -329,11 +345,24 @@ public class StreamClient extends Thread {
     }
 
     private void up(String line) {
-        OutputStream os = control;
-        if (os == null) {
-            return;
-        }
         synchronized (upLock) {
+            OutputStream os = control;
+            if (os == null) {
+                return;
+            }
+            if (uplinkEncrypted) {
+                ChaCha20 cipher = outgoingCipher;
+                if (cipher == null) {
+                    return;
+                }
+                try {
+                    os.write(SecureStream.encryptLine(cipher, line));
+                    os.flush();
+                } catch (Throwable ignored) {
+                    // The socket may be gone; the stream itself will notice.
+                }
+                return;
+            }
             try {
                 os.write((line + "\n").getBytes("UTF-8"));
                 os.flush();
@@ -357,7 +386,8 @@ public class StreamClient extends Thread {
         s.setReceiveBufferSize(1024 * 1024);
         s.connect(new InetSocketAddress(host, port), 3000);
         socket = s;
-        control = s.getOutputStream();
+        OutputStream os = s.getOutputStream();
+        InputStream raw = s.getInputStream();
         // Tell the host what this panel can actually show, *before* it starts
         // encoding.  It used to encode at whatever fps the user picked -- 144
         // into this 120 Hz panel -- and nothing upstream knew the difference:
@@ -369,30 +399,81 @@ public class StreamClient extends Thread {
         // The line travels in the direction no 1.6.x host ever read, so an old
         // PC just ignores it; a host that does read it picks the rate before
         // ffmpeg starts.  Nothing is sent when the rate is unknown.
-        // Stage 3 wireless: the host's authenticated listener requires the
-        // DXH1 hello line first even when the panel rate is unknown, then the
-        // token on its own line. No token configured -> no DXA1 line and the
-        // USB traffic is byte-for-byte what it was before.
+        // Wireless v2: DXH2 carries the rate and DXA2 a client nonce, then the
+        // host answers with DXC2 and everything after the proof is encrypted
+        // (see SecureStream / rust/dx-protocol/src/secure.rs). No token
+        // configured (USB) keeps the legacy DXH1 + DXA1 + plaintext path
+        // byte-for-byte as it was before.
         String token = authTokenHex;
-        byte[] hello = (panelMaxHz > 0 || token != null)
-                ? ("DXH1 " + (panelMaxHz > 0 ? panelMaxHz : 0) + "\n").getBytes("UTF-8") : null;
+        int hz = panelMaxHz > 0 ? panelMaxHz : 0;
         // A separate line, not another word on the hello: a 1.8.5 host parses
         // the hello with a plain float() and would drop the whole line -- and
         // the refresh rate with it -- if a second number appeared after it.
         // Unknown lines are ignored by every version.
-        byte[] facing = ("DXP1 " + (portrait ? 1 : 0) + "\n").getBytes("UTF-8");
-        if (hello != null) {
-            control.write(hello);
-            control.flush();
+        String facingLine = "DXP1 " + (portrait ? 1 : 0);
+        byte[] facing = (facingLine + "\n").getBytes("UTF-8");
+        byte[] helloV1 = null;
+        DataInputStream in;
+        SecureStream.Session secure = null;
+        if (token == null) {
+            // Legacy v1 (USB): unchanged behaviour. Publish the stream before
+            // the first hello so up() can write plaintext lines as before.
+            synchronized (upLock) {
+                control = os;
+                uplinkEncrypted = false;
+                outgoingCipher = null;
+            }
+            if (panelMaxHz > 0) {
+                helloV1 = ("DXH1 " + hz + "\n").getBytes("UTF-8");
+                os.write(helloV1);
+                os.flush();
+            }
+            os.write(facing);
+            os.flush();
+            in = new DataInputStream(raw);
+        } else {
+            // Protocol v2. Do not publish control until the session keys are
+            // derived: any up() call made while the handshake is in flight is
+            // dropped, never written as plaintext onto the encrypted channel.
+            synchronized (upLock) {
+                control = null;
+                uplinkEncrypted = false;
+                outgoingCipher = null;
+            }
+            byte[] tokenBytes = TouchAuth.parseSecret(token);
+            if (tokenBytes == null || tokenBytes.length != SecureStream.TOKEN_LEN) {
+                throw new IOException("v2 handshake: configured auth token is not 64 hex digits");
+            }
+            byte[] cn = SecureStream.randomNonce();
+            os.write(SecureStream.clientHelloLine(hz).getBytes("UTF-8"));
+            os.write(SecureStream.clientNonceLine(cn).getBytes("UTF-8"));
+            os.flush();
+            String serverLine;
+            s.setSoTimeout(SECURE_HANDSHAKE_TIMEOUT_MS);
+            try {
+                serverLine = SecureStream.readLine(raw, SecureStream.MAX_LINE_BYTES);
+            } catch (java.net.SocketTimeoutException timeout) {
+                throw new IOException("v2 handshake: timed out waiting for DXC2 server nonce", timeout);
+            } catch (IOException e) {
+                throw new IOException("v2 handshake: failed to read DXC2 server nonce: "
+                        + e.getMessage(), e);
+            } finally {
+                s.setSoTimeout(0);
+            }
+            byte[] sn;
+            try {
+                sn = SecureStream.parseServerNonceLine(serverLine);
+            } catch (IllegalArgumentException e) {
+                throw new IOException("v2 handshake: " + e.getMessage());
+            }
+            os.write(SecureStream.clientProofLine(tokenBytes, cn, sn).getBytes("UTF-8"));
+            os.flush();
+            secure = SecureStream.session(tokenBytes, cn, sn);
+            // From here on every byte from the host is s2c ciphertext: the
+            // DXS3 header, the note, and each frame's len/stamp/payload.
+            in = new DataInputStream(new DecryptInputStream(raw, secure.incoming));
+            Log.i(TAG, "v2 handshake sent; channel encrypted");
         }
-        if (token != null) {
-            control.write(("DXA1 " + token + "\n").getBytes("UTF-8"));
-            control.flush();
-        }
-        control.write(facing);
-        control.flush();
-        InputStream raw = s.getInputStream();
-        DataInputStream in = new DataInputStream(raw);
 
         byte[] magic = new byte[4];
         in.readFully(magic);
@@ -417,19 +498,33 @@ public class StreamClient extends Thread {
         // crossed the cable instantly (<1 ms over adb reverse) and use it to
         // line them up.  Everything after this measures capture -> display.
         clockSkewUs = SystemClock.elapsedRealtimeNanos() / 1000 - hostNowUs;
-        // Send the panel rate a second time, now that the handshake is through.
-        // The first copy can arrive late -- measured: the first connect after
-        // adb reverse was set up took ~1 s to show up, long after the PC's 0.8 s
-        // read window -- and a host that missed it keeps a background listener
-        // waiting for exactly this line (server.StreamServer._hello_watch), so
-        // the second copy lets it restart the encoder at the right rate instead
-        // of running at the wrong one for the whole session.
-        if (hello != null) {
-            control.write(hello);
-            control.flush();
+        if (secure == null) {
+            // Send the panel rate a second time, now that the handshake is through.
+            // The first copy can arrive late -- measured: the first connect after
+            // adb reverse was set up took ~1 s to show up, long after the PC's 0.8 s
+            // read window -- and a host that missed it keeps a background listener
+            // waiting for exactly this line (server.StreamServer._hello_watch), so
+            // the second copy lets it restart the encoder at the right rate instead
+            // of running at the wrong one for the whole session.
+            if (helloV1 != null) {
+                os.write(helloV1);
+                os.flush();
+            }
+            os.write(facing);
+            os.flush();
+        } else {
+            // v2: the host already has hz from DXH2 and the session is bound to
+            // this handshake, so never resend hello. Only facing goes out,
+            // encrypted with c2s, under upLock so it stays in wire order with
+            // any up() line that follows.
+            synchronized (upLock) {
+                control = os;
+                outgoingCipher = secure.outgoing;
+                uplinkEncrypted = true;
+                os.write(SecureStream.encryptLine(secure.outgoing, facingLine));
+                os.flush();
+            }
         }
-        control.write(facing);
-        control.flush();
         decoder.setClockSkew(clockSkewUs);
         // The note names the encoder ("NVENC HEVC", "x265", "AMF HEVC", ...), so
         // it is also how the phone learns which MIME type to decode.  H.264 is

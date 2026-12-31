@@ -28,13 +28,15 @@
 //!   connection it clears the connection, so [`StreamServer::connected`]
 //!   immediately turns `false` (old `_read_uplink` left `self.conn` set).
 //!
-//! Wireless authentication: when [`ServerConfig::auth_token`] is `Some`, the
-//! `DXH1` hello line must be followed by `DXA1 <64 lowercase hex token>\n`
-//! (trailing `\r` tolerated, at most 128 bytes including LF) before anything
-//! else happens. The token is compared in constant time, failures are logged
-//! without the token or the line contents, and a source IP that fails 5 times
-//! within 5 seconds is refused for 10 seconds. With `auth_token = None` the
-//! legacy USB handshake is byte-for-byte unchanged.
+//! Wireless authentication (v2, see `dx_protocol::secure`): when
+//! [`ServerConfig::auth_token`] is `Some`, the phone opens with
+//! `DXH2 <hz>\n` + `DXA2 <client nonce>\n`, the server answers with
+//! `DXC2 <server nonce>\n`, checks `DXP2 <HMAC proof>\n` in constant time and
+//! from then on encrypts both directions with ChaCha20. Legacy `DXH1` +
+//! `DXA1` clients are rejected with a hint to update the phone app. Failures
+//! are logged without the token or the line contents, and a source IP that
+//! fails 5 times within 5 seconds is refused for 10 seconds. With
+//! `auth_token = None` the USB handshake is byte-for-byte unchanged.
 //!
 //! Platform note: stable `std` on Windows exposes neither `SO_SNDBUF` nor
 //! `SO_REUSEADDR`, and this workspace forbids `unsafe` and new dependencies.
@@ -55,13 +57,16 @@ use std::time::{Duration, Instant};
 use dx_core::clock::Clock;
 use dx_core::{DxError, Result as DxResult};
 use dx_protocol::frame::encode_frame_header;
+use dx_protocol::secure::{
+    parse_client_nonce_line, parse_proof_line, server_nonce_line, session_cipher,
+    verify_client_proof, SessionCipher, HANDSHAKE_LINE_MAX, NONCE_LEN,
+};
 use dx_protocol::uplink::{
-    hello_late_log_line, hello_log_line, parse_hello_bytes, phone_log_line, portrait_log_line,
-    HelloParse, UplinkEvent, UplinkReader, UplinkStats,
+    hello_late_log_line, hello_log_line, parse_hello_bytes, parse_hello_v2_bytes, phone_log_line,
+    portrait_log_line, HelloParse, UplinkEvent, UplinkReader, UplinkStats,
 };
 use dx_protocol::video::VideoHeader;
 use dx_protocol::FRAME_HEADER_SIZE;
-use dx_protocol::{AUTH_LINE_MAX, AUTH_MAGIC, AUTH_TOKEN_LEN};
 use dx_protocol::{HELLO_LATE_MS, HELLO_MAX, HELLO_TIMEOUT_MS, MAX_UNIT, UPLINK_POLL_MS};
 
 use crate::AccessUnit;
@@ -81,7 +86,8 @@ const UPLINK_SLEEP_SLICE: Duration = Duration::from_millis(5);
 const WRITE_SLEEP_SLICE: Duration = Duration::from_millis(5);
 /// Total time `stop` waits for its threads before detaching the stragglers.
 const STOP_JOIN_BUDGET: Duration = Duration::from_millis(800);
-/// Total time allowed to read the `DXA1` line after the hello line.
+/// Total time allowed for the whole wireless v2 handshake (both nonce lines
+/// and the proof round trip).
 const AUTH_TIMEOUT: Duration = Duration::from_millis(1500);
 /// Sliding window for counting video authentication failures per source IP.
 const AUTH_FAILURE_WINDOW_MS: u64 = 5_000;
@@ -99,9 +105,9 @@ pub struct ServerConfig {
     pub bind: IpAddr,
     /// Optional 32-byte shared token for wireless sessions.
     ///
-    /// `None` keeps the legacy USB handshake (no second line). `Some(token)`
-    /// requires the client to send `DXA1 <64 lowercase hex token>\n` directly
-    /// after the `DXH1` hello line before the video handshake proceeds.
+    /// `None` keeps the USB handshake (no nonce exchange, plaintext stream).
+    /// `Some(token)` runs the v2 handshake (`DXH2` + `DXA2`, server `DXC2`,
+    /// client `DXP2` proof) and encrypts both directions afterwards.
     pub auth_token: Option<Vec<u8>>,
     /// A connection the wireless wait worker already accepted and checked
     /// with `peek` (the hello bytes are still unread in the socket).
@@ -239,6 +245,8 @@ impl Conn {
 struct Writer {
     stream: TcpStream,
     handshake_done: bool,
+    /// v2 无线会话的发送方向加密器；USB 会话和 v2 握手前的头保持 None。
+    cipher: Option<SessionCipher>,
 }
 
 struct Inner {
@@ -556,12 +564,16 @@ impl StreamServer {
             }
             let header = encode_frame_header(len as u32, unit.stamp_us);
             let started = Instant::now();
-            let result = write_parts(
-                &self.shared,
-                conn.id,
-                &mut writer.stream,
-                &[&header, &unit.data],
-            );
+            let result = {
+                let writer_ref = &mut *writer;
+                write_parts(
+                    &self.shared,
+                    conn.id,
+                    &mut writer_ref.stream,
+                    &[&header, &unit.data],
+                    writer_ref.cipher.as_mut(),
+                )
+            };
             let elapsed = started.elapsed();
             let elapsed_ms = elapsed.as_secs_f64() * 1000.0;
             let send_us = u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX);
@@ -764,25 +776,27 @@ fn push_uplink_handle(shared: &ServerShared, handle: JoinHandle<()>) {
     handles.push(handle);
 }
 
-/// Reads the optional initial `DXH1` hello line, mirroring old `_read_hello`.
+/// Reads the initial hello line (`DXH1` for USB, `DXH2` for wireless v2).
 ///
-/// Returns `(hz, leftover)`. On timeout or a socket error the buffer is returned
-/// unparsed with `hz == 0` (old code returned `(0, buf)` without parsing a
-/// partial line); parsing only happens after an LF, 32 bytes, or EOF.
-fn read_hello(stream: &mut TcpStream, config: &ServerConfig, stop: &AtomicBool) -> (u32, Vec<u8>) {
+/// Returns the raw buffer (the first line plus any bytes the phone already
+/// pipelined behind it). On timeout or a socket error the buffer is returned
+/// unparsed; the caller's parser then yields `hz == 0` (unchanged legacy
+/// behaviour). Parsing only happens after an LF, after [`HELLO_MAX`] bytes or
+/// on EOF.
+fn read_hello(stream: &mut TcpStream, config: &ServerConfig, stop: &AtomicBool) -> Vec<u8> {
     let mut buf: Vec<u8> = Vec::with_capacity(HELLO_MAX);
     let timeout = config.hello_timeout.max(Duration::from_millis(1));
     let mut idle = Duration::ZERO;
     loop {
         if stop.load(Ordering::SeqCst) {
-            return (0, buf);
+            return buf;
         }
         if buf.len() >= HELLO_MAX || buf.contains(&b'\n') {
             break;
         }
         let remaining = timeout.saturating_sub(idle);
         if remaining.is_zero() {
-            return (0, buf);
+            return buf;
         }
         let mut chunk = [0u8; HELLO_MAX];
         let want = HELLO_MAX - buf.len();
@@ -801,17 +815,13 @@ fn read_hello(stream: &mut TcpStream, config: &ServerConfig, stop: &AtomicBool) 
                 thread::sleep(slice);
                 idle = idle.saturating_add(before.elapsed());
                 if idle >= timeout {
-                    return (0, buf);
+                    return buf;
                 }
             }
-            Err(_) => return (0, buf),
+            Err(_) => return buf,
         }
     }
-    let hz = match parse_hello_bytes(&buf) {
-        HelloParse::Hz(hz) => hz,
-        HelloParse::Invalid | HelloParse::Overflow => 0,
-    };
-    (hz, buf)
+    buf
 }
 
 /// Writes all `parts` on a non-blocking socket with `send_wait` slices and a
@@ -826,17 +836,30 @@ fn write_parts(
     conn_id: u64,
     stream: &mut TcpStream,
     parts: &[&[u8]],
+    mut cipher: Option<&mut SessionCipher>,
 ) -> Result<(), WriteFail> {
     let wait = effective_send_wait(&shared.config);
     let stall = shared.config.send_stall;
     let mut waited = Duration::ZERO;
     for part in parts {
+        // 加密方向：整段先加密，再按已确认写出的字节推进偏移。ChaCha20 的
+        // 密钥流只在这段真正被写出时才前进；写失败时连接即将被丢弃，
+        // 不存在需要回退流位置的情况。
+        let mut encrypted = Vec::new();
+        let bytes: &[u8] = match cipher.as_deref_mut() {
+            Some(cipher) => {
+                encrypted.extend_from_slice(part);
+                cipher.apply_outgoing(&mut encrypted);
+                &encrypted
+            }
+            None => part,
+        };
         let mut offset = 0usize;
-        while offset < part.len() {
+        while offset < bytes.len() {
             if shared.stop.load(Ordering::SeqCst) || !shared.is_current(conn_id) {
                 return Err(WriteFail::Abandoned);
             }
-            match stream.write(&part[offset..]) {
+            match stream.write(&bytes[offset..]) {
                 Ok(0) => {
                     return Err(WriteFail::Io(io::Error::new(
                         io::ErrorKind::WriteZero,
@@ -963,21 +986,25 @@ impl AuthRateLimiter {
     }
 }
 
-/// Reason a video connection was rejected by the wireless `DXA1` gate.
+/// Reason a wireless video connection was rejected by the v2 handshake.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AuthReject {
-    /// `auth_token` is configured but the first hello line was not LF-terminated.
+    /// `auth_token` is configured but the opening `DXH2` line was not LF-terminated.
     MissingHello,
-    /// The peer closed the connection before a complete `DXA1` line arrived.
+    /// The peer closed the connection in the middle of the handshake.
     Closed,
-    /// No complete `DXA1` line arrived within [`AUTH_TIMEOUT`].
+    /// The handshake did not finish within [`AUTH_TIMEOUT`].
     Timeout,
-    /// The `DXA1` line (including its LF) exceeded [`AUTH_LINE_MAX`] bytes.
+    /// One handshake line (including its LF) exceeded [`HANDSHAKE_LINE_MAX`] bytes.
     TooLong,
-    /// The line was not `DXA1 ` followed by exactly 64 lowercase hex characters.
+    /// A line was not the expected `DXH2` / `DXA2` / `DXP2` form with lowercase hex.
     Malformed,
-    /// The decoded token did not match the configured token.
+    /// The `DXP2` proof did not match the token and both nonces.
     Mismatch,
+    /// The peer still speaks the retired `DXH1` + `DXA1` wireless protocol.
+    LegacyClient,
+    /// The system random source failed while generating the server nonce.
+    Random,
 }
 
 impl AuthReject {
@@ -985,164 +1012,199 @@ impl AuthReject {
     fn log_line(self, ip: IpAddr) -> String {
         match self {
             Self::MissingHello => {
-                format!("视频鉴权失败: {ip} 未发送按行结束的 DXH1 首行，已关闭连接")
+                format!("视频鉴权失败: {ip} 未发送按行结束的 DXH2 首行，已关闭连接")
             }
             Self::Closed => {
-                format!("视频鉴权失败: {ip} 在 DXA1 鉴权行结束前关闭了连接")
+                format!("视频鉴权失败: {ip} 在握手完成前关闭了连接")
             }
             Self::Timeout => {
-                format!("视频鉴权失败: {ip} 未在 1.5 秒内发送完整的 DXA1 鉴权行，已关闭连接")
+                format!("视频鉴权失败: {ip} 未在 1.5 秒内完成加密握手，已关闭连接")
             }
             Self::TooLong => {
-                format!("视频鉴权失败: {ip} 的 DXA1 鉴权行超过 128 字节，已关闭连接")
+                format!("视频鉴权失败: {ip} 的握手行超过 {HANDSHAKE_LINE_MAX} 字节，已关闭连接")
             }
             Self::Malformed => {
-                format!("视频鉴权失败: {ip} 的 DXA1 鉴权行格式无效，已关闭连接")
+                format!("视频鉴权失败: {ip} 的握手行格式无效，已关闭连接")
             }
             Self::Mismatch => {
-                format!("视频鉴权失败: {ip} 的 DXA1 令牌不匹配，已关闭连接")
+                format!("视频鉴权失败: {ip} 的配对证明不匹配，已关闭连接")
+            }
+            Self::LegacyClient => {
+                format!("视频鉴权失败: {ip} 仍在使用旧版无线协议（DXH1），请把手机端 App 更新到最新版本")
+            }
+            Self::Random => {
+                format!("视频鉴权失败: {ip} 无法生成安全随机数，已关闭连接")
             }
         }
     }
 }
 
-/// Decodes one lowercase hex nibble (`0-9`, `a-f` only; uppercase is rejected).
-fn lower_hex_nibble(byte: u8) -> Option<u8> {
-    match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10),
-        _ => None,
-    }
+/// Successful v2 wireless handshake: the negotiated rate and both ciphers.
+struct SecureHandshake {
+    hz: u32,
+    cipher_out: SessionCipher,
+    cipher_in: SessionCipher,
+    /// Bytes the phone pipelined after the `DXP2` line. They are already
+    /// encrypted and get decrypted with `cipher_in` before the uplink reader
+    /// sees them.
+    leftover: Vec<u8>,
 }
 
-/// Decodes exactly 64 lowercase hex characters into a 32-byte token.
-fn decode_lower_hex_token(hex: &[u8]) -> Option<[u8; AUTH_TOKEN_LEN]> {
-    if hex.len() != AUTH_TOKEN_LEN * 2 {
-        return None;
+/// Reads one LF-terminated handshake line no longer than
+/// [`HANDSHAKE_LINE_MAX`] bytes (including LF), starting with the bytes that
+/// were already received in `first`. Returns the line text (without LF; a
+/// trailing CR is kept for the line parsers to tolerate) and the bytes
+/// following the LF.
+fn read_secure_line(
+    stream: &mut TcpStream,
+    first: &[u8],
+    deadline: Instant,
+    stop: &AtomicBool,
+) -> Result<(String, Vec<u8>), AuthReject> {
+    let mut line: Vec<u8> = Vec::with_capacity(HANDSHAKE_LINE_MAX);
+    let mut rest: Vec<u8> = Vec::new();
+    if let Some(position) = first.iter().position(|&byte| byte == b'\n') {
+        if position >= HANDSHAKE_LINE_MAX {
+            return Err(AuthReject::TooLong);
+        }
+        line.extend_from_slice(&first[..position]);
+        rest.extend_from_slice(&first[position + 1..]);
+        return Ok((String::from_utf8_lossy(&line).into_owned(), rest));
     }
-    let mut token = [0u8; AUTH_TOKEN_LEN];
-    for (index, pair) in hex.chunks_exact(2).enumerate() {
-        let high = lower_hex_nibble(pair[0])?;
-        let low = lower_hex_nibble(pair[1])?;
-        token[index] = (high << 4) | low;
+    if first.len() >= HANDSHAKE_LINE_MAX {
+        return Err(AuthReject::TooLong);
     }
-    Some(token)
+    line.extend_from_slice(first);
+    loop {
+        if stop.load(Ordering::SeqCst) {
+            return Err(AuthReject::Closed);
+        }
+        if Instant::now() >= deadline {
+            return Err(AuthReject::Timeout);
+        }
+        let room = HANDSHAKE_LINE_MAX - line.len();
+        let mut chunk = [0u8; HANDSHAKE_LINE_MAX];
+        match stream.read(&mut chunk[..room]) {
+            Ok(0) => return Err(AuthReject::Closed),
+            Ok(count) => {
+                let data = &chunk[..count];
+                if let Some(position) = data.iter().position(|&byte| byte == b'\n') {
+                    if line.len() + position >= HANDSHAKE_LINE_MAX {
+                        return Err(AuthReject::TooLong);
+                    }
+                    line.extend_from_slice(&data[..position]);
+                    rest.extend_from_slice(&data[position + 1..]);
+                    break;
+                }
+                line.extend_from_slice(data);
+                if line.len() >= HANDSHAKE_LINE_MAX {
+                    return Err(AuthReject::TooLong);
+                }
+            }
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                let left = deadline.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Err(AuthReject::Timeout);
+                }
+                let slice = left.min(HELLO_SLEEP_SLICE).max(Duration::from_millis(1));
+                thread::sleep(slice);
+            }
+            Err(_) => return Err(AuthReject::Closed),
+        }
+    }
+    Ok((String::from_utf8_lossy(&line).into_owned(), rest))
 }
 
-/// Constant-time equality for equal-length byte slices.
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    if left.len() != right.len() {
-        return false;
-    }
-    let mut difference = 0u8;
-    for (a, b) in left.iter().zip(right) {
-        difference |= a ^ b;
-    }
-    difference == 0
-}
-
-/// Checks one `DXA1` line (bytes before the terminating LF, optional trailing
-/// CR) against `expected`. The rejection never carries the line contents.
-fn verify_auth_line(line: &[u8], expected: &[u8]) -> Result<(), AuthReject> {
-    let line = line.strip_suffix(b"\r").unwrap_or(line);
-    let Some(hex) = line
-        .strip_prefix(AUTH_MAGIC.as_bytes())
-        .and_then(|rest| rest.strip_prefix(b" "))
-    else {
-        return Err(AuthReject::Malformed);
-    };
-    let token = decode_lower_hex_token(hex).ok_or(AuthReject::Malformed)?;
-    // Both lengths are public protocol facts (32 bytes, 64 hex characters);
-    // only the token contents are secret and those are compared in constant time.
-    if expected.len() != token.len() || !constant_time_eq(&token, expected) {
-        return Err(AuthReject::Mismatch);
+/// Writes the plaintext `DXC2` challenge on the non-blocking socket with the
+/// same explicit deadline as the reads.
+fn write_secure_line(
+    stream: &mut TcpStream,
+    bytes: &[u8],
+    deadline: Instant,
+    stop: &AtomicBool,
+) -> Result<(), AuthReject> {
+    let mut offset = 0usize;
+    while offset < bytes.len() {
+        if stop.load(Ordering::SeqCst) {
+            return Err(AuthReject::Closed);
+        }
+        if Instant::now() >= deadline {
+            return Err(AuthReject::Timeout);
+        }
+        match stream.write(&bytes[offset..]) {
+            Ok(0) => return Err(AuthReject::Closed),
+            Ok(count) => offset += count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                let left = deadline.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Err(AuthReject::Timeout);
+                }
+                let slice = left.min(HELLO_SLEEP_SLICE).max(Duration::from_millis(1));
+                thread::sleep(slice);
+            }
+            Err(_) => return Err(AuthReject::Closed),
+        }
     }
     Ok(())
 }
 
-/// Reads and verifies the `DXA1` line that must directly follow the `DXH1`
-/// hello line when [`ServerConfig::auth_token`] is set.
+/// Runs the v2 wireless handshake (`DXH2`/`DXA2` → `DXC2` → `DXP2`) on
+/// `stream`. `hello_buf` is the raw buffer returned by [`read_hello`], whose
+/// bytes after the first LF may already hold the client nonce line (or even
+/// the proof). Nothing is spoken before the client nonce is well-formed.
 ///
-/// `hello_buf` is the raw buffer returned by [`read_hello`]; bytes after the
-/// first LF may already hold part or all of the auth line and even uplink
-/// data, so those bytes are consumed before touching the socket. On success
-/// the bytes following the auth line's LF are returned for
-/// [`UplinkReader::with_leftover`], so pipelined uplink lines are never lost.
-fn read_auth_line(
+/// On success the proof has been checked against `token`; the returned
+/// ciphers continue from the very next byte in each direction.
+fn secure_handshake(
     stream: &mut TcpStream,
     hello_buf: &[u8],
-    expected: &[u8],
+    token: &[u8],
     stop: &AtomicBool,
-) -> Result<Vec<u8>, AuthReject> {
+) -> Result<SecureHandshake, AuthReject> {
     let Some(first_lf) = hello_buf.iter().position(|&byte| byte == b'\n') else {
         return Err(AuthReject::MissingHello);
     };
-    let leftover = &hello_buf[first_lf + 1..];
-    let mut line: Vec<u8> = Vec::with_capacity(AUTH_LINE_MAX);
-    let mut remaining: Vec<u8> = Vec::new();
-    let mut complete = false;
-    match leftover.iter().position(|&byte| byte == b'\n') {
-        Some(position) => {
-            // `position` bytes before LF: the line including LF must fit in 128.
-            if position >= AUTH_LINE_MAX {
-                return Err(AuthReject::TooLong);
-            }
-            line.extend_from_slice(&leftover[..position]);
-            remaining.extend_from_slice(&leftover[position + 1..]);
-            complete = true;
+    let first = String::from_utf8_lossy(&hello_buf[..first_lf]);
+    let hz = match parse_hello_v2_bytes(first.as_bytes()) {
+        HelloParse::Hz(hz) => hz,
+        _ => {
+            return Err(if first.starts_with("DXH1") {
+                AuthReject::LegacyClient
+            } else {
+                AuthReject::Malformed
+            })
         }
-        None => {
-            if leftover.len() >= AUTH_LINE_MAX {
-                return Err(AuthReject::TooLong);
-            }
-            line.extend_from_slice(leftover);
-        }
-    }
-    if !complete {
-        let deadline = Instant::now() + AUTH_TIMEOUT;
-        loop {
-            if stop.load(Ordering::SeqCst) {
-                return Err(AuthReject::Closed);
-            }
-            if Instant::now() >= deadline {
-                return Err(AuthReject::Timeout);
-            }
-            let room = AUTH_LINE_MAX - line.len();
-            let mut chunk = [0u8; AUTH_LINE_MAX];
-            match stream.read(&mut chunk[..room]) {
-                Ok(0) => return Err(AuthReject::Closed),
-                Ok(count) => {
-                    let data = &chunk[..count];
-                    if let Some(position) = data.iter().position(|&byte| byte == b'\n') {
-                        if line.len() + position >= AUTH_LINE_MAX {
-                            return Err(AuthReject::TooLong);
-                        }
-                        line.extend_from_slice(&data[..position]);
-                        remaining.extend_from_slice(&data[position + 1..]);
-                        break;
-                    }
-                    line.extend_from_slice(data);
-                    if line.len() >= AUTH_LINE_MAX {
-                        return Err(AuthReject::TooLong);
-                    }
-                }
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    let left = deadline.saturating_duration_since(Instant::now());
-                    if left.is_zero() {
-                        return Err(AuthReject::Timeout);
-                    }
-                    let slice = left.min(HELLO_SLEEP_SLICE).max(Duration::from_millis(1));
-                    thread::sleep(slice);
-                }
-                Err(_) => return Err(AuthReject::Closed),
-            }
-        }
-    }
-    verify_auth_line(&line, expected)?;
-    Ok(remaining)
-}
+    };
+    let deadline = Instant::now() + AUTH_TIMEOUT;
 
+    let (client_line, rest) = read_secure_line(stream, &hello_buf[first_lf + 1..], deadline, stop)?;
+    let client_nonce = parse_client_nonce_line(&client_line).ok_or(AuthReject::Malformed)?;
+
+    let mut server_nonce = [0u8; NONCE_LEN];
+    if !dx_core::random::fill_bytes(&mut server_nonce) {
+        return Err(AuthReject::Random);
+    }
+    let challenge = server_nonce_line(&server_nonce);
+    write_secure_line(stream, challenge.as_bytes(), deadline, stop)?;
+
+    let (proof_text, leftover) = read_secure_line(stream, &rest, deadline, stop)?;
+    let proof = parse_proof_line(&proof_text).ok_or(AuthReject::Malformed)?;
+    if !verify_client_proof(token, &client_nonce, &server_nonce, &proof) {
+        return Err(AuthReject::Mismatch);
+    }
+
+    let mut cipher_in = session_cipher(token, &client_nonce, &server_nonce);
+    let mut leftover = leftover;
+    cipher_in.apply_incoming(&mut leftover);
+    Ok(SecureHandshake {
+        hz,
+        cipher_out: session_cipher(token, &client_nonce, &server_nonce),
+        cipher_in,
+        leftover,
+    })
+}
 fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: SocketAddr) {
     if shared.stop.load(Ordering::SeqCst) {
         let _ = stream.shutdown(Shutdown::Both);
@@ -1172,17 +1234,23 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
     }
     let _ = stream.set_nodelay(true);
 
-    // Read and check the hello (and, for wireless, the `DXA1` line) before
-    // replacing any previous connection: a rejected peer must not kick a
-    // legitimate phone off the stream and must not touch session state.
-    let (hz, hello_buf) = read_hello(&mut stream, &shared.config, &shared.stop);
+    // Read and check the hello (and, for wireless, run the complete v2
+    // handshake) before replacing any previous connection: a rejected peer
+    // must not kick a legitimate phone off the stream and must not touch
+    // session state.
+    let hello_buf = read_hello(&mut stream, &shared.config, &shared.stop);
     if shared.stop.load(Ordering::SeqCst) {
         let _ = stream.shutdown(Shutdown::Both);
         return;
     }
-    let hello_left = match shared.config.auth_token.as_deref() {
-        Some(expected) => match read_auth_line(&mut stream, &hello_buf, expected, &shared.stop) {
-            Ok(remaining) => remaining,
+    let (hz, hello_left, cipher_out, cipher_in) = match shared.config.auth_token.as_deref() {
+        Some(token) => match secure_handshake(&mut stream, &hello_buf, token, &shared.stop) {
+            Ok(handshake) => (
+                handshake.hz,
+                handshake.leftover,
+                Some(handshake.cipher_out),
+                Some(handshake.cipher_in),
+            ),
             Err(reject) => {
                 let _ = stream.shutdown(Shutdown::Both);
                 if shared.stop.load(Ordering::SeqCst) {
@@ -1204,7 +1272,13 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
                 return;
             }
         },
-        None => hello_buf,
+        None => {
+            let hz = match parse_hello_bytes(&hello_buf) {
+                HelloParse::Hz(hz) => hz,
+                HelloParse::Invalid | HelloParse::Overflow => 0,
+            };
+            (hz, hello_buf, None, None)
+        }
     };
     if hz > 0 {
         (shared.callbacks.log)(&hello_log_line(hz));
@@ -1251,6 +1325,7 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
             writer: Mutex::new(Writer {
                 stream: writer_stream,
                 handshake_done: false,
+                cipher: cipher_out,
             }),
             ctrl: ctrl_stream,
         });
@@ -1274,7 +1349,7 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
     let reader = UplinkReader::with_leftover(hz, &hello_left);
     let uplink_result = thread::Builder::new()
         .name(format!("dx-uplink-{}", conn.id))
-        .spawn(move || uplink_loop(uplink_shared, uplink_conn_id, stream, reader));
+        .spawn(move || uplink_loop(uplink_shared, uplink_conn_id, stream, reader, cipher_in));
     match uplink_result {
         Ok(handle) => push_uplink_handle(shared, handle),
         Err(error) => {
@@ -1297,7 +1372,14 @@ fn handle_connection(shared: &Arc<ServerShared>, mut stream: TcpStream, addr: So
     let bytes = header.encode();
     let write_result = {
         let mut writer = lock_inner(&conn.writer);
-        let result = write_parts(shared, conn.id, &mut writer.stream, &[&bytes]);
+        let writer_ref = &mut *writer;
+        let result = write_parts(
+            shared,
+            conn.id,
+            &mut writer_ref.stream,
+            &[&bytes],
+            writer_ref.cipher.as_mut(),
+        );
         if result.is_ok() {
             writer.handshake_done = true;
         }
@@ -1341,6 +1423,7 @@ fn uplink_loop(
     conn_id: u64,
     mut stream: TcpStream,
     mut reader: UplinkReader,
+    mut cipher: Option<SessionCipher>,
 ) {
     let mut idle_since = Instant::now();
     let mut buf = [0u8; 1024];
@@ -1369,8 +1452,13 @@ fn uplink_loop(
             Ok(0) => break,
             Ok(n) => {
                 idle_since = Instant::now();
+                let mut plain = [0u8; 1024];
+                plain[..n].copy_from_slice(&buf[..n]);
+                if let Some(cipher) = cipher.as_mut() {
+                    cipher.apply_incoming(&mut plain[..n]);
+                }
                 let now_ms = shared.clock.now_monotonic_ms();
-                let events = reader.feed(&buf[..n], now_ms);
+                let events = reader.feed(&plain[..n], now_ms);
                 let mut keep_going = true;
                 for event in events {
                     if !shared.apply_event(conn_id, event, now_ms) {
@@ -1399,6 +1487,7 @@ fn uplink_loop(
 #[cfg(test)]
 mod auth_tests {
     use super::*;
+    use dx_protocol::AUTH_TOKEN_LEN;
     use std::net::Ipv4Addr;
 
     fn token(seed: u8) -> Vec<u8> {
@@ -1430,75 +1519,6 @@ mod auth_tests {
     }
 
     #[test]
-    fn verify_auth_line_accepts_exact_lowercase_line() {
-        let expected = token(5);
-        let line = format!("DXA1 {}", hex_lower(&expected));
-        assert_eq!(verify_auth_line(line.as_bytes(), &expected), Ok(()));
-        let with_cr = format!("{line}\r");
-        assert_eq!(verify_auth_line(with_cr.as_bytes(), &expected), Ok(()));
-    }
-
-    #[test]
-    fn verify_auth_line_rejects_malformed_lines() {
-        let expected = token(9);
-        let hex = hex_lower(&expected);
-        let cases = [
-            String::new(),
-            hex.clone(),
-            format!("DXA1{hex}"),
-            format!("DXA2 {hex}"),
-            format!("dxa1 {hex}"),
-            format!("DXA1  {hex}"),
-            format!("DXA1 {}", &hex[..63]),
-            format!("DXA1 {hex}0"),
-            format!("DXA1  {}", &hex[..62]),
-            format!("DXA1 g{}", &hex[1..]),
-            format!("DXA1 {hex} extra"),
-            format!("DXA1 {}", "A".repeat(64)),
-            format!("DXA1 {}", hex.to_uppercase()),
-            format!("DXA1{hex} "),
-            format!("DXA1\t{hex}"),
-        ];
-        for line in cases {
-            assert_eq!(
-                verify_auth_line(line.as_bytes(), &expected),
-                Err(AuthReject::Malformed),
-                "case: {line:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn verify_auth_line_rejects_wrong_token() {
-        let expected = token(1);
-        let wrong = token(2);
-        let line = format!("DXA1 {}", hex_lower(&wrong));
-        assert_eq!(
-            verify_auth_line(line.as_bytes(), &expected),
-            Err(AuthReject::Mismatch)
-        );
-        // A token that differs only in the final byte and only in one bit is rejected.
-        let mut near = expected.clone();
-        let last = near.len() - 1;
-        near[last] ^= 1;
-        let line = format!("DXA1 {}", hex_lower(&near));
-        assert_eq!(
-            verify_auth_line(line.as_bytes(), &expected),
-            Err(AuthReject::Mismatch)
-        );
-        // A configured token that is not exactly 32 bytes can never match.
-        let line = format!("DXA1 {}", hex_lower(&expected));
-        assert_eq!(
-            verify_auth_line(line.as_bytes(), &expected[..31]),
-            Err(AuthReject::Mismatch)
-        );
-        assert_eq!(
-            verify_auth_line(line.as_bytes(), &[]),
-            Err(AuthReject::Mismatch)
-        );
-    }
-
-    #[test]
     fn reject_log_lines_never_contain_token_material() {
         let expected = token(7);
         let wrong = token(8);
@@ -1511,6 +1531,8 @@ mod auth_tests {
             AuthReject::TooLong,
             AuthReject::Malformed,
             AuthReject::Mismatch,
+            AuthReject::LegacyClient,
+            AuthReject::Random,
         ];
         for reject in rejects {
             let line = reject.log_line(ip(20));

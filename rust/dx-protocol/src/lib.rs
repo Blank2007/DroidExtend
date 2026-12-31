@@ -9,6 +9,7 @@
 pub mod clock;
 pub mod error;
 pub mod frame;
+pub mod secure;
 pub mod touch;
 pub mod uplink;
 pub mod video;

@@ -38,6 +38,7 @@
 
 #![deny(missing_docs)]
 
+mod dpapi;
 pub mod protocol;
 mod random;
 mod service;
@@ -46,6 +47,7 @@ mod store;
 #[cfg(test)]
 mod tests;
 
+pub use dpapi::TOKEN_PREFIX as PROTECTED_TOKEN_PREFIX;
 pub use service::{
     LanConfig, LanDevice, LanService, PairError, DEFAULT_DISCOVERY_PORT, DEFAULT_HOST_PORT,
     DEFAULT_TOUCH_PORT, DEVICE_TTL, PAIR_MAX_SENDS, PAIR_RESEND_INTERVAL, PAIR_SESSION_TTL,

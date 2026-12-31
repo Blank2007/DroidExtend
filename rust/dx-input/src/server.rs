@@ -32,6 +32,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use dx_core::crypto::ChaCha20;
 use dx_core::{DxError, Result};
 use dx_protocol::touch::{
     ScreenRect, TouchProcessor, TouchRecord, TouchSink, RECV_SIZE, RECV_TIMEOUT_S,
@@ -80,10 +81,16 @@ enum AuthPhase {
 
 struct ConnAuth {
     phase: AuthPhase,
+    /// Challenge nonce this connection was issued; input for the touch stream key.
+    nonce: Option<u32>,
 }
 
 impl ConnAuth {
-    fn new(mode: AuthMode, expected: Option<[u8; auth::AUTH_PROOF_LEN]>) -> Self {
+    fn new(
+        mode: AuthMode,
+        expected: Option<[u8; auth::AUTH_PROOF_LEN]>,
+        nonce: Option<u32>,
+    ) -> Self {
         let phase = match (mode, expected) {
             (AuthMode::Off, _) => AuthPhase::NotRequired,
             (_, Some(expected)) => AuthPhase::Pending {
@@ -93,7 +100,7 @@ impl ConnAuth {
             },
             (_, None) => AuthPhase::Legacy,
         };
-        Self { phase }
+        Self { phase, nonce }
     }
 
     fn is_allowed(&self) -> bool {
@@ -116,6 +123,8 @@ struct ActiveConn {
     shutdown: TcpStream,
     auth: ConnAuth,
     pending: Vec<u8>,
+    /// Set once the proof is verified: all later records are ChaCha20 ciphertext.
+    touch_cipher: Option<ChaCha20>,
 }
 
 struct Outputs {
@@ -364,6 +373,7 @@ impl Worker {
             self.log_line(TOUCH_DISCONNECTED_LOG);
         }
         let mut challenge_record = None;
+        let mut challenge_nonce = None;
         let expected = if self.auth != AuthMode::Off {
             let mut nonce = 0u32;
             for _ in 0..16 {
@@ -381,6 +391,7 @@ impl Worker {
             }
             self.used_nonces.insert(nonce);
             challenge_record = Some(auth::challenge_record(nonce));
+            challenge_nonce = Some(nonce);
             Some(auth::proof(&self.secret, nonce))
         } else {
             None
@@ -389,8 +400,9 @@ impl Worker {
             id: conn_id,
             addr: addr.clone(),
             shutdown,
-            auth: ConnAuth::new(self.auth, expected),
+            auth: ConnAuth::new(self.auth, expected, challenge_nonce),
             pending: Vec::new(),
+            touch_cipher: None,
         });
         self.log_line(&format!("{CONNECTED_PREFIX}{addr}"));
         let outputs = self.take_outputs();
@@ -415,6 +427,7 @@ impl Worker {
             .map(|conn| conn.addr.clone())
             .unwrap_or_default();
         let legacy_mode = self.auth;
+        let secret = self.secret.clone();
         {
             let Worker {
                 active,
@@ -427,11 +440,18 @@ impl Worker {
             };
             conn.pending.extend_from_slice(data);
             while conn.pending.len() >= 9 {
-                let raw: [u8; 9] = match conn.pending[..9].try_into() {
+                let mut raw: [u8; 9] = match conn.pending[..9].try_into() {
                     Ok(raw) => raw,
                     Err(_) => break,
                 };
                 conn.pending.drain(..9);
+                if let Some(cipher) = conn.touch_cipher.as_mut() {
+                    cipher.apply(&mut raw);
+                    if let Ok(record) = TouchRecord::decode(&raw) {
+                        normal.push(record);
+                    }
+                    continue;
+                }
                 let record = match TouchRecord::decode(&raw) {
                     Ok(record) => record,
                     Err(_) => continue,
@@ -441,6 +461,9 @@ impl Worker {
                         AuthStep::Ignored => continue,
                         AuthStep::Authenticated => {
                             authenticated = true;
+                            if let Some(nonce) = conn.auth.nonce {
+                                conn.touch_cipher = Some(auth::touch_cipher(&secret, nonce));
+                            }
                             continue;
                         }
                         AuthStep::Failed => {

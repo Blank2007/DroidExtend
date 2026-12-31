@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use dx_core::crypto::ChaCha20;
 use dx_input::{
     auth, AuthMode, InjectMode, InjectRecord, LogSink, PhoneNotice, ScreenRect, TouchConfig,
     TouchServer, TouchServerStats,
@@ -155,6 +156,13 @@ fn send_record(stream: &mut TcpStream, record: TouchRecord) {
     stream.write_all(&record.encode()).expect("write record");
 }
 
+/// Records after the four proof records travel ChaCha20-encrypted.
+fn send_secure_record(stream: &mut TcpStream, cipher: &mut ChaCha20, record: TouchRecord) {
+    let mut bytes = record.encode();
+    cipher.apply(&mut bytes);
+    stream.write_all(&bytes).expect("write record");
+}
+
 fn read_challenge(stream: &mut TcpStream) -> u32 {
     let mut buf = [0u8; 9];
     stream.read_exact(&mut buf).expect("read challenge");
@@ -283,9 +291,14 @@ fn strict_auth_with_shared_secret_succeeds_for_right_secret_and_rejects_wrong_on
     //    (HMAC-SHA256(secret, "DroidExtend touch auth v1" || nonce_le)[..16])
     //    followed by ordinary touch records.
     let mut good = srv.connect();
-    let _nonce = authenticate(&mut good, &token);
-    send_record(&mut good, TouchRecord::new(DOWN, 10, 10, 0));
-    send_record(&mut good, TouchRecord::new(UP, 20, 20, 0));
+    let nonce = authenticate(&mut good, &token);
+    let mut good_cipher = auth::touch_cipher(&token, nonce);
+    send_secure_record(
+        &mut good,
+        &mut good_cipher,
+        TouchRecord::new(DOWN, 10, 10, 0),
+    );
+    send_secure_record(&mut good, &mut good_cipher, TouchRecord::new(UP, 20, 20, 0));
     let records = srv.wait_records(4);
     let flags: Vec<u32> = records.iter().map(|record| record.flags).collect();
     assert_eq!(flags, vec![MOVE_FLAGS, LEFTDOWN, MOVE_FLAGS, LEFTUP]);
@@ -344,9 +357,18 @@ fn strict_auth_with_shared_secret_succeeds_for_right_secret_and_rejects_wrong_on
     //    (dx-input keeps a single active connection; accepting the rejected
     //    peer already took over and closed the first one, as in USB mode.)
     let mut second_good = srv.connect();
-    let _nonce = authenticate(&mut second_good, &token);
-    send_record(&mut second_good, TouchRecord::new(DOWN, 30, 30, 0));
-    send_record(&mut second_good, TouchRecord::new(UP, 40, 40, 0));
+    let second_nonce = authenticate(&mut second_good, &token);
+    let mut second_cipher = auth::touch_cipher(&token, second_nonce);
+    send_secure_record(
+        &mut second_good,
+        &mut second_cipher,
+        TouchRecord::new(DOWN, 30, 30, 0),
+    );
+    send_secure_record(
+        &mut second_good,
+        &mut second_cipher,
+        TouchRecord::new(UP, 40, 40, 0),
+    );
     let records = srv.wait_records(8);
     let flags: Vec<u32> = records[4..8].iter().map(|record| record.flags).collect();
     assert_eq!(flags, vec![MOVE_FLAGS, LEFTDOWN, MOVE_FLAGS, LEFTUP]);

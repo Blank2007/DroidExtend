@@ -25,6 +25,7 @@ pub mod job;
 pub mod log;
 pub mod notify;
 pub mod paths;
+pub mod random;
 #[cfg(windows)]
 pub mod session;
 pub mod settings;
