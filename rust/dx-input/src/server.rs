@@ -23,7 +23,7 @@
 //! commands over an `mpsc` channel; the worker replies on per-command
 //! `sync_channel`s for synchronous queries (`stats`, `release`, `accept`).
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
@@ -226,6 +226,10 @@ struct Worker {
     legacy_clients: u64,
     legacy_logged: bool,
     authenticated_clients: u64,
+    /// Challenge nonces already handed out. A nonce must never be issued twice:
+    /// an old challenge/response pair captured on the wire would otherwise
+    /// become a valid proof for a later connection (issue #9).
+    used_nonces: HashSet<u32>,
     failures: VecDeque<Instant>,
     cooldown_until: Option<Instant>,
 }
@@ -251,6 +255,7 @@ impl Worker {
             legacy_clients: 0,
             legacy_logged: false,
             authenticated_clients: 0,
+            used_nonces: HashSet::new(),
             failures: VecDeque::new(),
             cooldown_until: None,
         }
@@ -360,12 +365,21 @@ impl Worker {
         }
         let mut challenge_record = None;
         let expected = if self.auth != AuthMode::Off {
-            let mut raw = [0u8; 4];
-            let bytes = win32::random_bytes(4);
-            if bytes.len() >= 4 {
-                raw.copy_from_slice(&bytes[..4]);
+            let mut nonce = 0u32;
+            for _ in 0..16 {
+                let bytes = win32::random_bytes(4);
+                if bytes.len() < 4 {
+                    continue;
+                }
+                nonce = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                if !self.used_nonces.contains(&nonce) {
+                    break;
+                }
             }
-            let nonce = u32::from_le_bytes(raw);
+            while self.used_nonces.contains(&nonce) {
+                nonce = nonce.wrapping_add(1);
+            }
+            self.used_nonces.insert(nonce);
             challenge_record = Some(auth::challenge_record(nonce));
             Some(auth::proof(&self.secret, nonce))
         } else {

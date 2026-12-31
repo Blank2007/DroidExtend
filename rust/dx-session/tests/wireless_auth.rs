@@ -5,7 +5,7 @@
 //! `FixedClock`, so the 10 s block expiry is tested without sleeping.
 
 use std::io::{self, Read, Write};
-use std::net::{Shutdown, TcpStream};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -646,4 +646,87 @@ fn uplink_bytes_after_auth_line_are_not_lost() {
         harness.keyframe_count()
     );
     harness.assert_no_secret_in_logs(&[&token_hex]);
+}
+
+/// The wireless wait worker accepts the phone's first connection, peeks at the
+/// `DXH1`/`DXA1` lines to authenticate it, and hands the same socket to the
+/// session's `StreamServer`. The phone must get its header on that very
+/// connection without dialling again (issue #9).
+#[test]
+fn preaccepted_connection_is_served_without_reconnecting() {
+    let token = CORRECT.to_vec();
+    let token_hex = hex_lower(&token);
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind wait listener");
+    let port = listener.local_addr().expect("listener addr").port();
+    let mut phone = TcpStream::connect(("127.0.0.1", port)).expect("phone connect");
+    phone.set_nodelay(true).expect("nodelay");
+    phone
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("phone read timeout");
+    let (server_side, _) = listener.accept().expect("accept phone");
+    drop(listener);
+    send(
+        &mut phone,
+        format!("DXH1 120\nDXA1 {token_hex}\n").as_bytes(),
+    );
+
+    // What the wait worker does: look at the opening lines without consuming.
+    server_side
+        .set_read_timeout(Some(Duration::from_millis(1500)))
+        .expect("server read timeout");
+    let mut seen = [0u8; 256];
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        match server_side.peek(&mut seen) {
+            Ok(n) if seen[..n].iter().filter(|b| **b == b'\n').count() >= 2 => break,
+            Ok(_) => {}
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) => {}
+            Err(error) => panic!("peek failed: {error}"),
+        }
+        assert!(Instant::now() < deadline, "handshake lines never arrived");
+    }
+
+    let logs = Arc::new(Mutex::new(Vec::new()));
+    let connected = Arc::new(Mutex::new(Vec::new()));
+    let connected_cb = Arc::clone(&connected);
+    let mut config = auth_config(Some(token));
+    config.port = port;
+    config.bind = "127.0.0.1".parse().expect("loopback ip");
+    config.preaccepted = Some(Arc::new(server_side));
+    let clock = Arc::new(FixedClock::with_monotonic(0, 1_000));
+    let server = StreamServer::start(
+        config,
+        ServerCallbacks {
+            header: header_fn(default_header()),
+            on_connected: Arc::new(move |info| {
+                connected_cb.lock().expect("connected lock").push(info);
+            }),
+            on_keyframe_request: Arc::new(|| {}),
+            log: log_sink(&logs),
+        },
+        Arc::clone(&clock) as Arc<dyn Clock>,
+    )
+    .expect("start server");
+
+    // No second connection is made: the header arrives on the original socket.
+    let (magic, width, height, fps) = read_header(&mut phone);
+    assert_eq!(&magic, b"DXS3");
+    assert_eq!((width, height, fps), (1280, 720, 30));
+    assert!(wait_until(
+        || connected.lock().expect("connected lock").len() == 1,
+        Duration::from_secs(2)
+    ));
+    assert_eq!(server.stats().clients, 1);
+    assert!(server.connected());
+    assert!(logs
+        .lock()
+        .expect("logs lock")
+        .iter()
+        .any(|line| line.contains("手机已连接")));
+    server.stop();
 }

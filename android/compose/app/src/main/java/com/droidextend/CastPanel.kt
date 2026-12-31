@@ -162,6 +162,23 @@ fun CastPanel(state: DxState, controller: DxController) {
             dismissButton = { TextButton(onClick = { forgetTarget = null }) { Text("取消") } },
         )
     }
+
+    state.linkSwitchAsk?.let { target ->
+        val name = if (target == LinkMode.Usb) "有线" else "无线"
+        AlertDialog(
+            onDismissRequest = { controller.cancelLinkSwitchAsk() },
+            title = { Text("切换到${name}连接？") },
+            text = {
+                Text("正在投屏。切换后会断开当前画面，并按${name}重新等待电脑端连接。")
+            },
+            confirmButton = {
+                TextButton(onClick = { controller.confirmLinkSwitchAsk() }) { Text("切换") }
+            },
+            dismissButton = {
+                TextButton(onClick = { controller.cancelLinkSwitchAsk() }) { Text("取消") }
+            },
+        )
+    }
 }
 
 private fun linkLabel(state: DxState): String = when (state.castState) {

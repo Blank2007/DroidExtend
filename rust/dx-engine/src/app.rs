@@ -61,7 +61,8 @@ use dx_session::LogSink;
 
 use crate::cli::tools;
 use crate::wireless::{
-    info_json, pair_error_text, usb_device_json, wifi_device_json, WifiTarget, WirelessState,
+    info_json, is_device_trusted, pair_error_text, usb_device_json, wifi_device_json, WifiTarget,
+    WirelessState, UNTRUSTED_DEVICE,
 };
 
 /// Application release date shown next to the version in the page footer,
@@ -96,6 +97,10 @@ pub const WIRELESS_RECONNECT_GRACE: Duration = Duration::from_secs(30);
 /// phone to dial in. UDP is best-effort, so a lost packet must not strand the
 /// user on both sides waiting for each other.
 pub const WIRELESS_CONNECT_RESEND_INTERVAL: Duration = Duration::from_secs(1);
+/// How long the engine waits for the phone to dial in after the user asked to
+/// start a wireless session. A phone that is off or unreachable must not keep
+/// the app in the waiting state until the user presses Stop by hand.
+pub const WIRELESS_WAIT_TIMEOUT: Duration = Duration::from_secs(60);
 /// Poll interval of the session monitor thread.
 const SESSION_MONITOR_TICK: Duration = Duration::from_millis(400);
 /// Repository URL shown in documentation dialogs.
@@ -2402,17 +2407,24 @@ impl GuiBackend {
                     Some(target)
                 }
                 Err(err) => {
-                    self.log(
-                        "err",
-                        &format!(
+                    let text = if err == UNTRUSTED_DEVICE {
+                        pick(
+                            self.lang,
+                            "无线投屏无法开始：这台手机还没有被信任。请在设备列表里点「连接」，按提示选择「信任并记住」。",
+                            "Wireless streaming cannot start: this phone is not trusted yet. Click Connect in the device list and choose Trust.",
+                        )
+                        .to_string()
+                    } else {
+                        format!(
                             "{}: {err}",
                             pick(
                                 self.lang,
                                 "无线投屏无法开始",
                                 "Wireless streaming cannot start"
                             )
-                        ),
-                    );
+                        )
+                    };
+                    self.log("err", &text);
                     return ActReply::Bool(false);
                 }
             }
@@ -3395,25 +3407,38 @@ fn finish_wireless_wait(ctx: &Ctx, stat: &'static str) {
     g.stat = stat;
 }
 
-/// Checks the phone's opening lines (`DXH1 <hz>\n` + `DXA1 <hex token>\n`).
-/// The token comparison is constant time; anything malformed is rejected.
-fn wireless_handshake_ok(sock: &mut std::net::TcpStream, token: &[u8]) -> bool {
-    use std::io::Read;
-    let mut buf: Vec<u8> = Vec::with_capacity(160);
-    let mut chunk = [0u8; 64];
-    loop {
-        if buf.len() > 256 {
+/// Checks the phone's opening lines (`DXH1 <hz>\n` + `DXA1 <hex token>\n`)
+/// without consuming them: the bytes stay in the socket for the session's
+/// stream server, which re-validates the same connection it was handed over
+/// (see `ServerConfig::preaccepted`). The token comparison is constant time;
+/// anything malformed is rejected.
+fn wireless_handshake_ok(sock: &std::net::TcpStream, token: &[u8]) -> bool {
+    let mut buf = [0u8; 256];
+    let deadline = Instant::now() + Duration::from_millis(1500);
+    let total = loop {
+        match sock.peek(&mut buf) {
+            Ok(0) => return false,
+            Ok(n) => {
+                if buf[..n].iter().filter(|b| **b == b'\n').count() >= 2 {
+                    break n;
+                }
+                if n == buf.len() {
+                    return false;
+                }
+            }
+            Err(err)
+                if matches!(
+                    err.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) => {}
+            Err(_) => return false,
+        }
+        if Instant::now() >= deadline {
             return false;
         }
-        match sock.read(&mut chunk) {
-            Ok(0) | Err(_) => return false,
-            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-        }
-        if buf.iter().filter(|b| **b == b'\n').count() >= 2 {
-            break;
-        }
-    }
-    let text = String::from_utf8_lossy(&buf);
+        thread::sleep(Duration::from_millis(5));
+    };
+    let text = String::from_utf8_lossy(&buf[..total]);
     let mut lines = text.lines();
     let Some(first) = lines.next() else {
         return false;
@@ -3470,7 +3495,7 @@ fn wireless_wait_worker(
         }
     };
     let _ = listener.set_nonblocking(true);
-    let mut handshake_ok = false;
+    let mut accepted: Option<std::net::TcpStream> = None;
     // The phone no longer dials in on its own: ask it to connect through the
     // LAN service, and repeat the datagram every second while we wait, until
     // the phone connects or the wait is cancelled / times out. The first
@@ -3479,12 +3504,29 @@ fn wireless_wait_worker(
     let mut last_connect_req: Option<Instant> = None;
     let mut connect_req_logged = false;
     let mut connect_req_failed_logged = false;
+    let wait_started = Instant::now();
     loop {
         if cancel.load(Ordering::SeqCst) {
             break;
         }
         if lock_inner(&ctx.shared).closing {
             break;
+        }
+        if wait_started.elapsed() >= WIRELESS_WAIT_TIMEOUT {
+            let msg = if ctx.lang == "en" {
+                format!(
+                    "timed out waiting for {name} to connect after {} seconds. Make sure the phone is on the same network with DroidExtend open, then try again.",
+                    WIRELESS_WAIT_TIMEOUT.as_secs()
+                )
+            } else {
+                format!(
+                    "等待 {name} 连接超时（{} 秒内没有收到通过校验的连接）。请确认手机与电脑在同一网络并已打开 DroidExtend，然后再试。",
+                    WIRELESS_WAIT_TIMEOUT.as_secs()
+                )
+            };
+            ctx.log("err", &msg);
+            complete_start(ctx, settings, auto, Err(msg));
+            return;
         }
         if let Some(lan) = &lan {
             let due = last_connect_req
@@ -3511,17 +3553,20 @@ fn wireless_wait_worker(
             }
         }
         match listener.accept() {
-            Ok((mut sock, addr)) => {
+            Ok((sock, addr)) => {
                 let _ = sock.set_nonblocking(false);
                 let _ = sock.set_read_timeout(Some(Duration::from_millis(1500)));
                 let _ = sock.set_write_timeout(Some(Duration::from_millis(500)));
-                if wireless_handshake_ok(&mut sock, &target.token) {
-                    handshake_ok = true;
-                    // Closing this connection is what tells the phone to try
-                    // again: the real session listener opens the same port a
-                    // moment later (Windows allows rebinding past TIME_WAIT)
-                    // and accepts the retry with the same token.
-                    drop(sock);
+                if wireless_handshake_ok(&sock, &target.token) {
+                    // Keep this connection for the session: the hello lines
+                    // were only peeked at, so the stream server can read them
+                    // again and answer on the same socket. Previously this
+                    // socket was closed and the phone had to dial again after
+                    // the session listener was up — losing the phone's own
+                    // connect/reconnect state for a moment (issue #9).
+                    let _ = sock.set_read_timeout(None);
+                    let _ = sock.set_write_timeout(None);
+                    accepted = Some(sock);
                     break;
                 }
                 drop(sock);
@@ -3545,10 +3590,15 @@ fn wireless_wait_worker(
         }
     }
     drop(listener);
-    if !handshake_ok || cancel.load(Ordering::SeqCst) || lock_inner(&ctx.shared).closing {
+    if cancel.load(Ordering::SeqCst) || lock_inner(&ctx.shared).closing {
+        drop(accepted);
         finish_wireless_wait(&ctx, "stopped");
         return;
     }
+    let Some(sock) = accepted else {
+        finish_wireless_wait(&ctx, "stopped");
+        return;
+    };
     ctx.log(
         "info",
         pick(
@@ -3557,7 +3607,7 @@ fn wireless_wait_worker(
             "Phone authenticated; preparing the wireless session...",
         ),
     );
-    let built = build_wireless_session(&ctx, &settings, &target);
+    let built = build_wireless_session(&ctx, &settings, &target, sock);
     if cancel.load(Ordering::SeqCst) || lock_inner(&ctx.shared).closing {
         if let Ok((handle, _, _, _, _)) = built {
             let _ = handle.stop(STOP_TIMEOUT);
@@ -4175,6 +4225,7 @@ fn build_wireless_session(
     ctx: &Ctx,
     settings: &Settings,
     target: &WifiTarget,
+    preaccepted: std::net::TcpStream,
 ) -> Result<(Arc<SessionHandle>, String, String, u32, u32), String> {
     let name = if target.name.is_empty() {
         target.device_id.as_str()
@@ -4270,6 +4321,7 @@ fn build_wireless_session(
             port: settings.host_port,
             bind: std::net::Ipv4Addr::UNSPECIFIED.into(),
             auth_token: Some(target.token.clone()),
+            preaccepted: Some(Arc::new(preaccepted)),
             ..ServerConfig::default()
         },
         width: stream_w,
@@ -5496,6 +5548,13 @@ impl GuiBackend {
             return self.wifi_fail(
                 "这台手机还没有配对，请先点「配对」向手机发送请求。",
                 "This phone is not paired yet. Click \"Pair\" to send a pairing request to the phone first.",
+                None,
+            );
+        }
+        if !is_device_trusted(&service.devices(), &id) {
+            return self.wifi_fail(
+                "这台手机还没有被信任。请先在设备列表里选择「信任并记住」，再连接。",
+                "This phone is not trusted yet. Choose \"Trust and remember\" in the device list first.",
                 None,
             );
         }

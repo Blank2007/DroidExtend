@@ -51,6 +51,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     private var sessionPcId: String? = null
     private var linkLost = false
     private var reconnectLeft = 0
+    private var reconnectTimedOut = false
     private var autoExitScheduled = false
     private var privacyAsking = false
     private var viewWidth = 0
@@ -76,7 +77,11 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
             reconnectLeft -= 1
             state.reconnectSeconds = reconnectLeft
             if (reconnectLeft <= 0) {
-                AppLog.i("net  等待重连超时")
+                AppLog.i("net  等待重连超时，停止重试")
+                // 宽限期已经结束：停掉还在后台反复重试的 StreamClient，
+                // 界面保持「已断开连接」，按设置决定是否自动退出。
+                reconnectTimedOut = true
+                stopSession()
                 refreshCastState()
                 scheduleAutoExit()
             } else {
@@ -601,6 +606,29 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
 
     fun setLinkMode(mode: LinkMode) {
         if (state.linkMode == mode) return
+        if (state.streaming) {
+            // 当前画面还在：切换会先断开它，所以先说清楚，由用户确认后再切。
+            state.linkSwitchAsk = mode
+            AppLog.i("link  正在投屏，等待用户确认是否切换到${mode.label}")
+            return
+        }
+        applyLinkMode(mode)
+    }
+
+    /** 用户在「切换会断开当前投屏」的确认框里点了「切换」。 */
+    fun confirmLinkSwitchAsk() {
+        val mode = state.linkSwitchAsk ?: return
+        state.linkSwitchAsk = null
+        AppLog.i("link  用户确认断开当前投屏并切换到${mode.label}")
+        applyLinkMode(mode)
+    }
+
+    fun cancelLinkSwitchAsk() {
+        state.linkSwitchAsk = null
+    }
+
+    private fun applyLinkMode(mode: LinkMode) {
+        if (state.linkMode == mode) return
         state.linkMode = mode
         prefs.setLinkMode(if (mode == LinkMode.Wifi) Prefs.LINK_WIFI else Prefs.LINK_USB)
         AppLog.i("link  连接方式 -> ${mode.label}")
@@ -730,7 +758,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
             val paired = state.pairedList.firstOrNull { it.pcId == p.pcId }
             if (paired != null) lan.connect(paired)
         }
-        setLinkMode(p.target)
+        applyLinkMode(p.target)
     }
 
     /** 用户在确认卡片上点了「保持…」：这次请求不再追问。 */
@@ -811,7 +839,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
     }
 
     private fun startSessionIfPossible() {
-        if (started || ended || !surfaceReady) return
+        if (started || ended || !surfaceReady || reconnectTimedOut) return
         if (Terms.needsAccept(prefs.privacy())) {
             askPrivacy()
             return
@@ -963,7 +991,9 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
 
     fun reconnectNow() {
         AppLog.i("net  用户点了重新连接")
-        client?.reconnectNow()
+        reconnectTimedOut = false
+        val c = client
+        if (c == null) startSessionIfPossible() else c.reconnectNow()
     }
 
     /** 用户在界面上点了「断开」：结束会话并退出。 */
@@ -980,6 +1010,7 @@ class DxController(private val activity: ComponentActivity, val state: DxState) 
 
     private fun restartSession() {
         stopSession()
+        reconnectTimedOut = false
         state.streaming = false
         state.linkLost = false
         linkLost = false

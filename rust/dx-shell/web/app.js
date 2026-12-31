@@ -665,7 +665,7 @@ function openDevicePop(anchor) {
    The devices themselves are always snap.devices filtered to link "wifi". */
 function wifiUi() {
   if (!S.wifi) {
-    S.wifi = { pairId: null, pairStage: "", pairCode: "", pairErr: "", pairing: false, busy: {}, scanning: false, forgetId: null };
+  S.wifi = { pairId: null, pairStage: "", pairCode: "", pairErr: "", pairing: false, busy: {}, scanning: false, forgetId: null, trustConnect: null };
   }
   return S.wifi;
 }
@@ -694,7 +694,7 @@ function wifiSig() {
     !!d.paired, !!d.trusted, wifiOnline(d), !!d.connected]);
   const w = (S.snap && S.snap.wireless) || {};
   const ips = Array.isArray(w.ips) ? w.ips.map(String) : [];
-  return JSON.stringify([S.deviceId, st.pairId || "", st.pairStage || "", devs, ips, w.port == null ? "" : String(w.port)]);
+  return JSON.stringify([S.deviceId, st.pairId || "", st.pairStage || "", st.trustConnect || "", devs, ips, w.port == null ? "" : String(w.port)]);
 }
 function redrawWifiPop(pop, anchor) {
   if (S.pop === anchor && pop && !pop.classList.contains("hidden") && S.link === "wifi") renderWifiPop(pop, anchor);
@@ -733,7 +733,7 @@ async function wifiScan(st, pop, anchor) {
 async function wifiPairBegin(d, st, pop, anchor) {
   if (st.busy[d.id]) return;
   st.busy[d.id] = "pairing";
-  st.pairId = d.id; st.pairStage = "begin"; st.pairCode = ""; st.pairErr = "";
+  st.pairId = d.id; st.pairStage = "begin"; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null;
   st.forgetId = null;
   redrawWifiPop(pop, anchor);
   const r = await actCall("wirelessPairBegin", { device_id: wifiDeviceId(d) });
@@ -753,7 +753,7 @@ async function wifiPairBegin(d, st, pop, anchor) {
   }
   if (S.pop !== anchor || pop.classList.contains("hidden") || S.link !== "wifi") {
     // 请求还在路上时弹层被关掉：手机已经弹出配对码窗口，同样收回会话。
-    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null;
     actCall("wirelessPairCancel", { device_id: wifiDeviceId(d) });
     return;
   }
@@ -764,7 +764,7 @@ async function wifiPairBegin(d, st, pop, anchor) {
 async function wifiPairCancel(d, st, pop, anchor) {
   if (st.pairing) return;
   const wasCode = st.pairId === d.id && st.pairStage === "code";
-  st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+  st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null;
   redrawWifiPop(pop, anchor);
   if (wasCode) await actCall("wirelessPairCancel", { device_id: wifiDeviceId(d) });
 }
@@ -788,7 +788,7 @@ async function wifiPairSubmit(d, st, pop, anchor) {
     return;
   }
   // 配对成功：快照稍后会把手机变成「已配对（未信任）」，先就地询问是否信任。
-  st.pairStage = "trust"; st.pairCode = ""; st.pairErr = "";
+  st.pairStage = "trust"; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null;
   redrawWifiPop(pop, anchor);
   await pump();
   redrawWifiPop(pop, anchor);
@@ -818,13 +818,14 @@ async function wifiDeviceAct(act, key, d, st, pop, anchor) {
    手机，下次连接需要重新配对）。两种结果都以随后的快照为准。 */
 async function wifiTrustAct(trusted, d, st, pop, anchor) {
   if (st.busy[d.id]) return;
+  const forConnect = st.trustConnect === d.id;
   st.busy[d.id] = trusted ? "trust" : "untrust";
   redrawWifiPop(pop, anchor);
   const payload = { device_id: wifiDeviceId(d) };
   if (trusted) payload.trusted = true;
   const r = await actCall(trusted ? "wirelessTrust" : "wirelessForget", payload);
   delete st.busy[d.id];
-  if (r.ok) { st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; }
+  if (r.ok) { st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null; }
   await pump();
   redrawWifiPop(pop, anchor);
   if (!r.ok) {
@@ -832,6 +833,8 @@ async function wifiTrustAct(trusted, d, st, pop, anchor) {
     return;
   }
   toast((trusted ? "已信任：" : "已忘记：") + devName(d));
+  // 「连接」时被要求先信任：信任成功后直接接着连接这台手机。
+  if (trusted && forConnect) await wifiDeviceAct("wirelessConnect", "connect", d, st, pop, anchor);
 }
 async function wifiCopy(text) {
   if (!text) return;
@@ -866,7 +869,7 @@ function renderWifiPop(pop, anchor) {
   if (st.pairId) {
     const cur = devices.find((d) => d.id === st.pairId);
     if (!cur || (cur.paired && st.pairStage !== "trust")) {
-      st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+      st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null;
     }
   }
   pop.classList.add("wpop");
@@ -920,7 +923,16 @@ function renderWifiPop(pop, anchor) {
       }, !online || pairOpen);
     } else {
       if (d.connected) addBtn("断开", "disconnect", () => wifiDeviceAct("wirelessDisconnect", "disconnect", d, st, pop, anchor));
-      else if (online) addBtn("连接", "connect", () => wifiDeviceAct("wirelessConnect", "connect", d, st, pop, anchor));
+      else if (online) addBtn("连接", "connect", () => {
+        if (!d.trusted) {
+          // 已配对但未信任：不做无线连接，先就地询问是否信任（#9）。
+          st.pairId = d.id; st.pairStage = "trust"; st.pairCode = ""; st.pairErr = "";
+          st.trustConnect = d.id; st.forgetId = null;
+          renderWifiPop(pop, anchor);
+          return;
+        }
+        wifiDeviceAct("wirelessConnect", "connect", d, st, pop, anchor);
+      });
       addBtn("忘记", "forget", () => {
         if (st.pairId === d.id) { st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; }
         st.forgetId = st.forgetId === d.id ? null : d.id;
@@ -1006,9 +1018,14 @@ function wifiPairBox(d, st, pop, anchor) {
    不信任 → 忘记这台手机；「稍后再说」只是收起卡片（记录保留为已配对）。 */
 function wifiTrustBox(d, st, pop, anchor) {
   const busy = !!st.busy[d.id];
+  const forConnect = st.trustConnect === d.id;
   const box = el("div", "wpair wtrust");
-  box.appendChild(el("div", "wmsg ok", "已与“" + devName(d) + "”配对成功。要信任这台设备吗？"));
-  box.appendChild(el("div", "wmsg hint", "信任后，以后直接点「连接」就能连上，不用再输入配对码；不信任则会忘记这台设备，下次连接需要重新配对。"));
+  box.appendChild(el("div", "wmsg ok", forConnect
+    ? "“" + devName(d) + "”已配对，但还没有被信任。要信任这台设备吗？"
+    : "已与“" + devName(d) + "”配对成功。要信任这台设备吗？"));
+  box.appendChild(el("div", "wmsg hint", forConnect
+    ? "信任并记住之后会直接开始连接这台手机；不信任则会忘记这台设备，下次连接需要重新配对。"
+    : "信任后，以后直接点「连接」就能连上，不用再输入配对码；不信任则会忘记这台设备，下次连接需要重新配对。"));
   const row = el("div", "wpair-row");
   const yes = el("button", "btn primary sm", st.busy[d.id] === "trust" ? "处理中…" : "信任并记住");
   yes.disabled = busy;
@@ -1023,7 +1040,7 @@ function wifiTrustBox(d, st, pop, anchor) {
   later.onclick = (e) => {
     e.stopPropagation();
     if (busy) return;
-    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = "";
+    st.pairId = null; st.pairStage = ""; st.pairCode = ""; st.pairErr = ""; st.trustConnect = null;
     renderWifiPop(pop, anchor);
   };
   row.appendChild(later);

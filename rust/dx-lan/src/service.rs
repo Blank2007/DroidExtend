@@ -294,6 +294,9 @@ struct PairWait {
     device_id: String,
     phone_nonce: [u8; NONCE_LEN],
     pc_nonce: [u8; NONCE_LEN],
+    /// 本次单播请求的目标地址，用于核对响应来源，避免局域网中其他主机
+    /// 抢先回复 `pair_begin_ok` / `pair_begin_fail` 或伪造 `pair_ok` / `pair_fail`。
+    target: Option<SocketAddr>,
     reply: Option<PairReply>,
 }
 
@@ -304,6 +307,7 @@ impl Default for PairWait {
             device_id: String::new(),
             phone_nonce: [0u8; NONCE_LEN],
             pc_nonce: [0u8; NONCE_LEN],
+            target: None,
             reply: None,
         }
     }
@@ -316,6 +320,7 @@ impl PairWait {
         self.device_id.clear();
         self.phone_nonce = [0u8; NONCE_LEN];
         self.pc_nonce = [0u8; NONCE_LEN];
+        self.target = None;
         self.reply = None;
     }
 }
@@ -519,7 +524,13 @@ impl Shared {
                 };
                 let matched = {
                     let mut wait = lock(&self.pair_wait);
-                    if wait.kind != WaitKind::Begin || wait.reply.is_some() {
+                    // 只接受本次单播目标（同一 ip:port）的回复：同一台手机用
+                    // 其 announce 端口回复，其他主机不知道目标端口，仅核对
+                    // pc_id 会让局域网内的抢答覆盖正确 nonce 导致配对失败。
+                    if wait.kind != WaitKind::Begin
+                        || wait.reply.is_some()
+                        || wait.target != Some(source)
+                    {
                         false
                     } else {
                         wait.reply = Some(PairReply::BeginOk {
@@ -539,7 +550,11 @@ impl Shared {
                 }
                 let matched = {
                     let mut wait = lock(&self.pair_wait);
-                    if wait.kind != WaitKind::Begin || wait.reply.is_some() {
+                    // 与 `pair_begin_ok` 相同：只接受本次单播目标发回的失败原因。
+                    if wait.kind != WaitKind::Begin
+                        || wait.reply.is_some()
+                        || wait.target != Some(source)
+                    {
                         false
                     } else {
                         wait.reply = Some(PairReply::BeginFail { reason });
@@ -567,8 +582,11 @@ impl Shared {
                     let mut wait = lock(&self.pair_wait);
                     // First matching reply wins; later datagrams cannot
                     // overwrite a reply that has not been collected yet.
+                    // 手机可能从同一 IP 的另一个端口回复，因此只核对来源 IP；
+                    // 这能阻止局域网中其他主机伪造 pair_ok。
                     if wait.kind != WaitKind::Pair
                         || wait.reply.is_some()
+                        || !wait.target.is_some_and(|target| target.ip() == source.ip())
                         || wait.device_id != id
                         || wait.pc_nonce != pc_nonce
                         || wait.phone_nonce != phone_nonce
@@ -598,8 +616,10 @@ impl Shared {
                 let matched = {
                     let mut wait = lock(&self.pair_wait);
                     // See the `pair_ok` branch: first matching reply wins.
+                    // 同样只接受来自本次目标 IP 的 pair_fail。
                     if wait.kind != WaitKind::Pair
                         || wait.reply.is_some()
+                        || !wait.target.is_some_and(|target| target.ip() == source.ip())
                         || wait.device_id != id
                         || wait.pc_nonce != pc_nonce
                         || wait.phone_nonce != phone_nonce
@@ -1082,6 +1102,7 @@ impl LanService {
             wait.device_id = device_id.to_string();
             wait.phone_nonce = [0u8; NONCE_LEN];
             wait.pc_nonce = [0u8; NONCE_LEN];
+            wait.target = Some(target);
             wait.reply = None;
         }
         match self.shared.exchange(packet.as_bytes(), target) {
@@ -1257,6 +1278,7 @@ impl LanService {
             wait.device_id = device_id.to_string();
             wait.phone_nonce = phone_nonce;
             wait.pc_nonce = pc_nonce;
+            wait.target = Some(target);
             wait.reply = None;
         }
 

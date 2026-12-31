@@ -19,6 +19,22 @@ use dx_lan::{LanConfig, LanDevice, LanService, PairError, PairingStore, WIRELESS
 /// How long to wait before retrying a failed service start (e.g. port in use).
 const RETRY_INTERVAL: Duration = Duration::from_secs(5);
 
+/// Error returned by [`WirelessState::target`] when the selected phone is
+/// paired but the user has not trusted it yet. Callers translate this into a
+/// localized message; the UI normally asks for trust before calling in.
+pub const UNTRUSTED_DEVICE: &str = "the selected wireless device is not trusted";
+
+/// True when `devices` holds a paired and trusted record for `id`.
+///
+/// A record created by pairing starts out untrusted; only an explicit
+/// "trust and remember" makes it usable for streaming.
+#[must_use]
+pub fn is_device_trusted(devices: &[LanDevice], id: &str) -> bool {
+    devices
+        .iter()
+        .any(|device| device.id == id && device.paired && device.trusted)
+}
+
 /// Credentials needed to open a wireless session for one selected phone.
 #[derive(Debug, Clone)]
 pub struct WifiTarget {
@@ -187,6 +203,12 @@ impl WirelessState {
         let Some(id) = chosen else {
             return Err("no paired wireless device is selected".to_string());
         };
+        // A paired record is only usable after the user trusts the phone. The
+        // single-purpose check here covers every path that starts a wireless
+        // session (list "connect", the main Start button, shortcuts).
+        if !is_device_trusted(&devices, &id) {
+            return Err(UNTRUSTED_DEVICE.to_string());
+        }
         let Some(token) = service.token_for(&id) else {
             return Err("the selected wireless device has no pairing token".to_string());
         };
@@ -397,6 +419,27 @@ mod tests {
         assert_eq!(usb["meta"], "USB · abc123");
         let fallback = usb_device_json("abc123", "");
         assert_eq!(fallback["name"], "abc123");
+    }
+
+    #[test]
+    fn only_paired_and_trusted_devices_are_usable() {
+        assert!(is_device_trusted(
+            &[device(true, true, true)],
+            &"a".repeat(32)
+        ));
+        assert!(!is_device_trusted(
+            &[device(true, false, true)],
+            &"a".repeat(32)
+        ));
+        assert!(!is_device_trusted(
+            &[device(false, true, true)],
+            &"a".repeat(32)
+        ));
+        assert!(!is_device_trusted(&[], &"a".repeat(32)));
+        assert!(!is_device_trusted(
+            &[device(true, true, true)],
+            &"b".repeat(32)
+        ));
     }
 
     #[test]

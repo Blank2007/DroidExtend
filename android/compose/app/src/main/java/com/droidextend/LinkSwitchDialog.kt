@@ -66,7 +66,8 @@ fun LinkSwitchDialog(state: DxState, controller: DxController) {
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "${who}通过 $via 等待投屏，但这台手机当前使用的是${currentName}连接。" +
-                        "要切换到${targetName}并连接吗？",
+                        "要切换到${targetName}并连接吗？" +
+                        (if (state.streaming) "切换会断开当前正在进行的投屏。" else ""),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant,
                 )

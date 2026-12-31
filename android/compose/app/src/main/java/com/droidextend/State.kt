@@ -111,6 +111,9 @@ class DxState {
     /** 非空表示正在询问用户要不要切换连接方式。 */
     var linkPrompt by mutableStateOf<LinkPrompt?>(null)
 
+    /** 正在投屏时用户点了另一种连接方式：非空表示等用户确认（切换会断开当前画面）。 */
+    var linkSwitchAsk by mutableStateOf<LinkMode?>(null)
+
     // 无线
     var pairedList by mutableStateOf<List<LanClient.Paired>>(emptyList())
     var manualList by mutableStateOf<List<LanClient.Manual>>(emptyList())

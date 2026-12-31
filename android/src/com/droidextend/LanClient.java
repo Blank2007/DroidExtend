@@ -56,6 +56,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * working while the process lives. Nothing here logs: codes,
  * tokens and nonces never touch AppLog or logcat.
  *
+ * 安全策略（issue #9 第一批审查）：未认证的 UDP 报文只能触发受限行为——
+ *   - ack 只写入内存用于在线/附近显示，不改写已保存配对记录的 IP/端口；
+ *     已配对 PC 换了地址或端口需要重新配对，或在手机上手动添加目标；
+ *   - connect_req 只接受来源 IP 等于已配对 ip、且源端口等于已保存 LAN 端口
+ *     （lanPort 在 1..65535 时）的请求；
+ *   - pair_begin 必须最近（ACK_TTL_MS 内）见过来自同一 IP、同一 pcId 的 ack
+ *     才可能打开配对窗口；用户刚取消的 PC 在 PAIR_CANCEL_COOLDOWN_MS 内被
+ *     静默忽略；新窗口全局至少间隔 PAIR_BEGIN_MIN_INTERVAL_MS（同一 PC 活跃
+ *     窗口的重传仍幂等回同一个 nonce）。
+ *
  * The pure-Java protocol (KDF, proofs, sealing, message parsing, pairing state
  * machine) lives in LanProtocol.java and is covered by android/test.
  */
@@ -68,6 +78,10 @@ public final class LanClient {
 
     /** A PC that has not sent an ack for this long is removed from the nearby list. */
     public static final long ACK_TTL_MS = 5000;
+    /** 用户取消配对后，同一 PC 在此冷却时间内再次 pair_begin 会被静默忽略。 */
+    private static final long PAIR_CANCEL_COOLDOWN_MS = 20000;
+    /** 全局“新配对窗口”最小开启间隔；同一 PC 活跃窗口内的重传不受此限。 */
+    private static final long PAIR_BEGIN_MIN_INTERVAL_MS = 10000;
     private static final int ANNOUNCE_INTERVAL_MS = 1500;
     private static final String SP_NAME = "droidextend_wireless";
     private static final String KEY_DEVICE_ID = "device_id";
@@ -206,6 +220,12 @@ public final class LanClient {
     private final String deviceName;
     private final String appVersion;
     private final LanProtocol.PairingSession pairingSession;
+    // 配对防滥用状态：仅在 pairLock 内读写。
+    /** 用户在手机上取消配对的那个 PC；在 pairCooldownUntil 之前其 pair_begin 被静默忽略。 */
+    private String pairCooldownPcId;
+    private long pairCooldownUntil;
+    /** 上一次真正打开新配对窗口的时刻；-1 表示尚未打开过。 */
+    private long lastPairWindowOpenedAt = -1;
     /**
      * Outcome of the last pair_request the phone answered inside the current
      * code window: "" (nothing yet), "ok:&lt;pc name&gt;" or one of the
@@ -411,11 +431,18 @@ public final class LanClient {
     /**
      * Dismisses the current code window immediately (the UI's cancel button).
      * Pairing itself is always initiated by a PC's pair_begin datagram.
+     * 取消后原 PC 在 PAIR_CANCEL_COOLDOWN_MS 内再次 pair_begin 会被静默忽略，
+     * 避免用户刚点取消就又被同一台 PC 弹窗。
      */
     public void cancelPairing() {
         synchronized (pairLock) {
+            String cancelledPcId = pairingSession.pcId();
             pairingSession.cancel();
             lastPairOutcome = "";
+            if (cancelledPcId != null && !cancelledPcId.isEmpty()) {
+                pairCooldownPcId = cancelledPcId;
+                pairCooldownUntil = SystemClock.elapsedRealtime() + PAIR_CANCEL_COOLDOWN_MS;
+            }
         }
         notifyChanged();
     }
@@ -870,7 +897,7 @@ public final class LanClient {
            // unicast still routes between them. So in addition to the
            // broadcasts above, send the same announce straight to:
            //   1. every manually added target (IP or IP:port);
-           //   2. every paired PC's last known address (and discovery port);
+           //   2. every paired PC's stored pairing address (and discovery port);
            //   3. every PC whose ack we heard within the last few seconds.
            // The PC answers whichever announce arrives with a unicast ack back
            // to its source, so the ordinary ack handling below discovers it.
@@ -962,7 +989,7 @@ public final class LanClient {
                 } else if (LanProtocol.TYPE_FORGET_REQUEST.equals(msg.type)) {
                     handleForget(msg, src, p.getPort());
                 } else if (LanProtocol.TYPE_CONNECT_REQUEST.equals(msg.type)) {
-                    handleConnectRequest(msg);
+                    handleConnectRequest(msg, src, p.getPort());
                 }
             } catch (Throwable ignored) {
                 // A malformed or hostile datagram must never kill the receiver.
@@ -989,23 +1016,9 @@ public final class LanClient {
             acksByIp.put(ip, a);
             pruneAcksLocked(now);
         }
-        // Follow the PC when its LAN address or ports changed since pairing.
-        Paired known = findPairing(a.id);
-        if (known != null && (!known.ip.equals(ip) || known.hostPort != a.hostPort
-                || known.touchPort != a.touchPort || known.lanPort != a.lanPort)) {
-            synchronized (storeLock) {
-                List<Paired> list = loadPairingsLocked();
-                for (int i = 0; i < list.size(); i++) {
-                    Paired p = list.get(i);
-                    if (p.pcId.equals(a.id)) {
-                        list.set(i, new Paired(p.pcId, p.pcName, ip, p.tokenHex, a.hostPort, a.touchPort,
-                                a.lanPort, true, false));
-                        break;
-                    }
-                }
-                savePairingsLocked(list);
-            }
-        }
+        // 未认证的 ack 只用于在线/附近显示，不能改写已保存配对记录的 ip/端口：
+        // 否则任何主机都能借 ack.id 把手机引到自己的地址并骗走明文令牌。
+        // 已配对 PC 的地址或端口变了，需要重新配对或在手机上手动添加目标。
         notifyChanged();
     }
 
@@ -1013,10 +1026,23 @@ public final class LanClient {
      * A paired PC asks the phone to dial in. Unknown PCs are ignored; the
      * controller decides what to do with the request (it may already be
      * connected to that PC).
+     * 未认证的 connect_req 只接受已配对地址和已保存 LAN 端口发来的：来源 IP 必须
+     * 等于 paired.ip，paired.lanPort 在 1..65535 时源端口必须等于 paired.lanPort；
+     * 否则静默忽略。
      */
-    private void handleConnectRequest(LanProtocol.Message msg) {
+    private void handleConnectRequest(LanProtocol.Message msg, InetAddress src, int srcPort) {
         String pcId = msg.pcId == null ? "" : msg.pcId.trim();
-        if (pcId.isEmpty() || findPairing(pcId) == null) {
+        if (pcId.isEmpty()) {
+            return;
+        }
+        Paired paired = findPairing(pcId);
+        if (paired == null) {
+            return;
+        }
+        if (!src.getHostAddress().equals(paired.ip)) {
+            return;
+        }
+        if (paired.lanPort >= 1 && paired.lanPort <= 65535 && srcPort != paired.lanPort) {
             return;
         }
         pendingConnectPcId = pcId;
@@ -1043,21 +1069,53 @@ public final class LanClient {
      * live window; a retransmitted pair_begin from that same PC gets the same
      * nonce back without resetting the code or starting another dialog, while
      * any other PC is refused as "busy".
+     * 未认证的 pair_begin 只有在最近（ACK_TTL_MS 内）收到过同一 IP、同一 id 的 ack
+     * 时才可能打开窗口，否则静默忽略（不回 pair_begin_ok 也不回 pair_begin_fail）。
+     * 用户刚在手机上取消的 PC 在 PAIR_CANCEL_COOLDOWN_MS 内同样被静默忽略；新窗口
+     * 的开启全局至少间隔 PAIR_BEGIN_MIN_INTERVAL_MS，间隔不足时回 pair_begin_fail
+     * (busy)，但同一 PC 活跃窗口的重传不受限，仍幂等回同一个 nonce。
      */
     private void handlePairBegin(LanProtocol.Message msg, InetAddress src, int srcPort) {
         if (msg.id == null || msg.id.isEmpty()) {
             return;
         }
+        String srcIp = src.getHostAddress();
+        // 门控 a)：必须最近见过来自同一 IP、同一 id 的 ack，否则静默忽略。
+        synchronized (stateLock) {
+            Ack a = acks.get(msg.id);
+            if (a == null || a.ip == null || !a.ip.equals(srcIp)
+                    || SystemClock.elapsedRealtime() - a.lastSeen > ACK_TTL_MS) {
+                return;
+            }
+        }
         String reply;
         boolean ok;
         synchronized (pairLock) {
-            ok = pairingSession.begin(msg.id, msg.name);
-            if (!ok) {
+            long now = SystemClock.elapsedRealtime();
+            // 门控 b)：用户刚取消的 PC 在冷却期内不能重新弹配对窗。
+            if (pairCooldownPcId != null && now >= pairCooldownUntil) {
+                pairCooldownPcId = null;
+            }
+            if (msg.id.equals(pairCooldownPcId) && now < pairCooldownUntil) {
+                return;
+            }
+            boolean sameActive = pairingSession.isActive() && msg.id.equals(pairingSession.pcId());
+            // 门控 c)：全局新窗口限流；同一 PC 的活跃窗口重传仍走幂等 begin。
+            if (!sameActive && lastPairWindowOpenedAt >= 0
+                    && now - lastPairWindowOpenedAt < PAIR_BEGIN_MIN_INTERVAL_MS) {
                 reply = LanProtocol.buildPairBeginFail(msg.id, LanProtocol.REASON_BUSY);
             } else {
-                reply = LanProtocol.buildPairBeginOk(msg.id, pairingSession.nonceHex(),
-                        LanProtocol.PAIR_TTL_MS / 1000);
-                lastPairOutcome = "";
+                ok = pairingSession.begin(msg.id, msg.name);
+                if (!ok) {
+                    reply = LanProtocol.buildPairBeginFail(msg.id, LanProtocol.REASON_BUSY);
+                } else {
+                    if (!sameActive) {
+                        lastPairWindowOpenedAt = now;
+                    }
+                    reply = LanProtocol.buildPairBeginOk(msg.id, pairingSession.nonceHex(),
+                            LanProtocol.PAIR_TTL_MS / 1000);
+                    lastPairOutcome = "";
+                }
             }
         }
         sendRaw(reply, src, srcPort);

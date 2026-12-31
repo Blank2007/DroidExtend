@@ -103,6 +103,12 @@ pub struct ServerConfig {
     /// requires the client to send `DXA1 <64 lowercase hex token>\n` directly
     /// after the `DXH1` hello line before the video handshake proceeds.
     pub auth_token: Option<Vec<u8>>,
+    /// A connection the wireless wait worker already accepted and checked
+    /// with `peek` (the hello bytes are still unread in the socket).
+    ///
+    /// When present, [`StreamServer::start`] serves this connection first
+    /// instead of waiting for the phone to reconnect.
+    pub preaccepted: Option<Arc<TcpStream>>,
     /// Requested `SO_SNDBUF` in bytes (kept for parity; not applied by `std`).
     pub sndbuf: usize,
     /// Maximum wait for the optional initial `DXH1` hello line.
@@ -125,6 +131,7 @@ impl Default for ServerConfig {
             port: crate::HOST_PORT,
             bind: IpAddr::V4(Ipv4Addr::LOCALHOST),
             auth_token: None,
+            preaccepted: None,
             sndbuf: 256 * 1024,
             hello_timeout: Duration::from_millis(HELLO_TIMEOUT_MS),
             hello_late: Duration::from_millis(HELLO_LATE_MS),
@@ -401,7 +408,7 @@ impl StreamServer {
     /// assigns the listen log to the session layer, and the Python accept-thread
     /// exit line is not part of the stage 3 log contract.
     pub fn start(
-        config: ServerConfig,
+        mut config: ServerConfig,
         callbacks: ServerCallbacks,
         clock: Arc<dyn Clock>,
     ) -> DxResult<Self> {
@@ -414,6 +421,15 @@ impl StreamServer {
         listener
             .set_nonblocking(true)
             .map_err(|error| DxError::io("设置监听端口非阻塞失败", error))?;
+        // A connection accepted by the wireless wait worker keeps its hello
+        // lines unread (it only peeked at them). Hand that socket to the
+        // accept loop as the first client so the phone does not have to drop
+        // and reconnect while the session is being built.
+        let preaccepted = config.preaccepted.take().and_then(|stream| {
+            let addr = stream.peer_addr().ok()?;
+            let stream = stream.try_clone().ok()?;
+            Some((stream, addr))
+        });
         let shared = Arc::new(ServerShared {
             config,
             callbacks,
@@ -429,7 +445,7 @@ impl StreamServer {
         let accept_shared = Arc::clone(&shared);
         let handle = thread::Builder::new()
             .name("dx-accept".to_string())
-            .spawn(move || accept_loop(accept_shared, listener))
+            .spawn(move || accept_loop(accept_shared, listener, preaccepted))
             .map_err(|error| DxError::io("启动监听线程失败", error))?;
         Ok(Self {
             shared,
@@ -699,7 +715,14 @@ fn join_until(handle: JoinHandle<()>, deadline: Instant) -> bool {
     true
 }
 
-fn accept_loop(shared: Arc<ServerShared>, listener: TcpListener) {
+fn accept_loop(
+    shared: Arc<ServerShared>,
+    listener: TcpListener,
+    preaccepted: Option<(TcpStream, SocketAddr)>,
+) {
+    if let Some((stream, addr)) = preaccepted {
+        handle_connection(&shared, stream, addr);
+    }
     loop {
         if shared.stop.load(Ordering::SeqCst) {
             break;

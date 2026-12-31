@@ -630,6 +630,11 @@ public final class AppUpdater {
         if (!isAllowedAssetUrl(info.apkUrl)) {
             throw new UnsafeUrlException("asset");
         }
+        if (!isSha256Hex(info.sha256)) {
+            throw new UpdateException(Lang.t(
+                    "发布信息缺少有效的 SHA-256 校验值，无法验证安装包，已中止下载。",
+                    "The release doesn't include a valid SHA-256 checksum, so the package can't be verified; download aborted."));
+        }
         if (info.apkSize <= 0L) {
             throw new UpdateException(Lang.t("发布信息缺少安装包大小，无法校验，已中止下载。",
                     "The release doesn't list the package size, so the download can't be verified; aborted."));
@@ -645,6 +650,11 @@ public final class AppUpdater {
         // Coming back after granting the install permission must not re-download.
         if (target.isFile() && target.length() == info.apkSize) {
             String existingProblem = verifyPackage(app, target, info);
+            if (existingProblem == null && !info.sha256.equalsIgnoreCase(sha256OfFile(target))) {
+                existingProblem = Lang.t(
+                        "缓存安装包的 SHA-256 校验值与发布校验值不一致，已删除。",
+                        "The cached package's SHA-256 doesn't match the published checksum; it was deleted.");
+            }
             if (existingProblem == null) {
                 if (sink != null) {
                     sink.onProgress(100, info.apkSize, info.apkSize);
@@ -724,15 +734,11 @@ public final class AppUpdater {
                         "The download is incomplete: got " + total + " bytes, expected " + info.apkSize
                                 + " bytes. Please try again."));
             }
-            if (!info.sha256.isEmpty()) {
-                String actual = hex(digest.digest());
-                if (!info.sha256.equalsIgnoreCase(actual)) {
-                    throw new UpdateException(Lang.t(
-                            "SHA-256 校验失败：下载的安装包与发布校验值不一致，已删除。",
-                            "SHA-256 verification failed: the downloaded package doesn't match the published checksum; it was deleted."));
-                }
-            } else {
-                Log.w(TAG, "download: release " + info.version + " has no SHA-256 metadata; relying on size, archive and signer checks");
+            String actual = hex(digest.digest());
+            if (!info.sha256.equalsIgnoreCase(actual)) {
+                throw new UpdateException(Lang.t(
+                        "SHA-256 校验失败：下载的安装包与发布校验值不一致，已删除。",
+                        "SHA-256 verification failed: the downloaded package doesn't match the published checksum; it was deleted."));
             }
             String archiveProblem = verifyPackage(app, part, info);
             if (archiveProblem != null) {
@@ -749,7 +755,7 @@ public final class AppUpdater {
                 sink.onProgress(100, total, info.apkSize);
             }
             Log.i(TAG, "download: saved " + target.getName() + " (" + total + " bytes, sha256 "
-                    + (info.sha256.isEmpty() ? "not in metadata" : "verified") + ")");
+                    + "verified)");
             return target;
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new UpdateException(Lang.t("当前系统不支持 SHA-256 校验，无法安全更新。",
@@ -777,6 +783,36 @@ public final class AppUpdater {
             return hostAllowed(new URL(url), ASSET_HOSTS);
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    /** A SHA-256 checksum is only usable when it is exactly 64 hex characters. */
+    private static boolean isSha256Hex(String s) {
+        return s != null && s.matches("[0-9a-fA-F]{64}");
+    }
+
+    /** SHA-256 of a whole file; used when a cached package is reused without a fresh download. */
+    private static String sha256OfFile(File file) throws IOException {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            java.io.InputStream in = new java.io.FileInputStream(file);
+            try {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    md.update(buf, 0, n);
+                }
+            } finally {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                    // Reading the cached file failed; the caller reports the I/O error.
+                }
+            }
+            return hex(md.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new UpdateException(Lang.t("当前系统不支持 SHA-256 校验，无法安全更新。",
+                    "This system doesn't provide SHA-256 verification, so updating safely isn't possible."));
         }
     }
 

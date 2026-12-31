@@ -1845,6 +1845,285 @@ fn begin_pairing_ignores_wrong_id_or_bad_nonce_and_maps_fail() {
     }
 }
 
+/// A `pair_begin_ok` / `pair_begin_fail` from another source (wrong port or
+/// wrong IP) must be ignored, while the real announce endpoint is accepted.
+#[test]
+fn begin_reply_from_wrong_source_is_ignored_and_right_source_accepted() {
+    let dir = TempDir::new("begin-source");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(1_000),
+        resend_interval: Duration::from_millis(150),
+        max_sends: 3,
+        ..Timing::default()
+    };
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    let target = phone_addr(sim.port());
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+
+    let real_nonce = [0x11u8; 16];
+    let attacker_nonce = [0x22u8; 16];
+    let wrong_port = phone_addr(sim.port().wrapping_add(1));
+    let wrong_ip = SocketAddr::from(([192, 0, 2, 10], sim.port()));
+    let attacker_ok = pair_begin_ok_json(TEST_PC_ID, &hex_encode(&attacker_nonce), Some(60));
+    let attacker_fail = pair_begin_fail_json(TEST_PC_ID, "busy");
+    let real_ok = pair_begin_ok_json(TEST_PC_ID, &hex_encode(&real_nonce), Some(60));
+
+    let worker = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.begin_pairing(TEST_PHONE_ID))
+    };
+    // 收到 pair_begin 说明 WaitKind::Begin 已建立且目标地址已记录。
+    let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+    let now = Instant::now();
+    service
+        .shared
+        .handle_datagram(attacker_ok.as_bytes(), wrong_port, now);
+    service
+        .shared
+        .handle_datagram(attacker_fail.as_bytes(), wrong_port, now);
+    service
+        .shared
+        .handle_datagram(attacker_ok.as_bytes(), wrong_ip, now);
+    thread::sleep(Duration::from_millis(60));
+    assert!(
+        pending_session(&service).is_none(),
+        "wrong-source replies must be ignored"
+    );
+    assert!(
+        !worker.is_finished(),
+        "begin_pairing must still be waiting after wrong-source replies"
+    );
+    // 正确来源（announce 的 ip:port）仍被接受。
+    service
+        .shared
+        .handle_datagram(real_ok.as_bytes(), target, Instant::now());
+    assert_eq!(worker.join().expect("begin worker"), Ok(()));
+    let (device_id, nonce, _) = pending_session(&service).expect("session stored");
+    assert_eq!(device_id, TEST_PHONE_ID);
+    assert_eq!(nonce, real_nonce);
+}
+
+/// When only wrong-source `pair_begin_ok` / `pair_begin_fail` arrive, the
+/// call times out and stores no session.
+#[test]
+fn begin_reply_from_wrong_source_alone_times_out() {
+    let dir = TempDir::new("begin-source-timeout");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(260),
+        resend_interval: Duration::from_millis(70),
+        max_sends: 3,
+        ..Timing::default()
+    };
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+
+    let attacker_ok = pair_begin_ok_json(TEST_PC_ID, &"ab".repeat(16), Some(60));
+    let attacker_fail = pair_begin_fail_json(TEST_PC_ID, "busy");
+    let wrong_port = phone_addr(sim.port().wrapping_add(1));
+    let wrong_ip = SocketAddr::from(([192, 0, 2, 10], sim.port()));
+
+    let worker = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.begin_pairing(TEST_PHONE_ID))
+    };
+    let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+    let now = Instant::now();
+    service
+        .shared
+        .handle_datagram(attacker_ok.as_bytes(), wrong_port, now);
+    service
+        .shared
+        .handle_datagram(attacker_ok.as_bytes(), wrong_ip, now);
+    service
+        .shared
+        .handle_datagram(attacker_fail.as_bytes(), wrong_port, now);
+    assert_eq!(
+        worker.join().expect("begin worker"),
+        Err(PairError::Timeout)
+    );
+    assert!(pending_session(&service).is_none(), "no session stored");
+}
+
+/// `pair_ok` / `pair_fail` with a valid proof/nonce but from another IP must
+/// be ignored until the request times out.
+#[test]
+fn pair_reply_from_wrong_ip_is_ignored_until_timeout() {
+    let dir = TempDir::new("pair-wrong-ip");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(320),
+        resend_interval: Duration::from_millis(70),
+        max_sends: 3,
+        ..Timing::default()
+    };
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+
+    let phone_nonce: [u8; 16] = [0x33u8; 16];
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let begin_worker = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.begin_pairing(TEST_PHONE_ID))
+    };
+    let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+    sim.send_to(
+        pc,
+        &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+    );
+    assert_eq!(begin_worker.join().expect("begin worker"), Ok(()));
+
+    let pair_worker = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
+    };
+    let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+    let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+    let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+        .expect("pc_nonce hex")
+        .try_into()
+        .expect("16-byte pc_nonce");
+    let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+    let proof = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
+    let ok = serde_json::json!({
+        "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Evil",
+        "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "proof": proof,
+    })
+    .to_string();
+    let fail = serde_json::json!({
+        "dx": "lan1", "type": "pair_fail", "id": TEST_PHONE_ID,
+        "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "reason": "code",
+    })
+    .to_string();
+    let wrong_ip = SocketAddr::from(([192, 0, 2, 10], sim.port()));
+    let now = Instant::now();
+    service.shared.handle_datagram(ok.as_bytes(), wrong_ip, now);
+    service
+        .shared
+        .handle_datagram(fail.as_bytes(), wrong_ip, now);
+    assert_eq!(
+        pair_worker.join().expect("pair worker"),
+        Err(PairError::Timeout)
+    );
+    assert_eq!(service.token_for(TEST_PHONE_ID), None);
+    assert!(pending_session(&service).is_some(), "session is kept");
+}
+
+/// Wrong-IP replies (even with a matching nonce) are ignored, while a reply
+/// from the right IP but another source port is still accepted.
+#[test]
+fn pair_reply_from_wrong_ip_is_ignored_and_right_ip_accepted() {
+    let dir = TempDir::new("pair-wrong-ip-then-right");
+    let port = free_port();
+    let timing = Timing {
+        pair_timeout: Duration::from_millis(1_000),
+        resend_interval: Duration::from_millis(150),
+        max_sends: 3,
+        ..Timing::default()
+    };
+    let service = Arc::new(
+        LanService::start_inner(
+            test_config(port),
+            PairingStore::open(dir.join(WIRELESS_FILE_NAME)),
+            timing,
+        )
+        .expect("start service"),
+    );
+    let pc = phone_addr(port);
+    let sim = PhoneSim::new();
+    sim.send_to(pc, &announce_json(TEST_PHONE_ID, "Pixel 9"));
+    sim.recv_until(Duration::from_secs(2), "ack");
+
+    let phone_nonce: [u8; 16] = [0x44u8; 16];
+    let phone_nonce_hex = hex_encode(&phone_nonce);
+    let begin_worker = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.begin_pairing(TEST_PHONE_ID))
+    };
+    let _begin = sim.recv_until(Duration::from_secs(3), "pair_begin");
+    sim.send_to(
+        pc,
+        &pair_begin_ok_json(TEST_PC_ID, &phone_nonce_hex, Some(60)),
+    );
+    assert_eq!(begin_worker.join().expect("begin worker"), Ok(()));
+
+    let pair_worker = {
+        let service = Arc::clone(&service);
+        thread::spawn(move || service.pair(TEST_PHONE_ID, TEST_CODE))
+    };
+    let request = sim.recv_until(Duration::from_secs(3), "pair_request");
+    let pc_nonce_hex = request["pc_nonce"].as_str().expect("pc_nonce").to_string();
+    let pc_nonce: [u8; 16] = hex_decode(&pc_nonce_hex)
+        .expect("pc_nonce hex")
+        .try_into()
+        .expect("16-byte pc_nonce");
+    let key = derive_session_key(TEST_CODE, &phone_nonce, &pc_nonce);
+    let proof = hex_encode(&pair_ok_proof(&key, TEST_PC_ID, &pc_nonce, &phone_nonce));
+    let wrong_ip_fail = serde_json::json!({
+        "dx": "lan1", "type": "pair_fail", "id": TEST_PHONE_ID,
+        "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "reason": "code",
+    })
+    .to_string();
+    let wrong_ip_bad_ok = serde_json::json!({
+        "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Evil",
+        "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex,
+        "proof": "00".repeat(32),
+    })
+    .to_string();
+    let right_ip_ok = serde_json::json!({
+        "dx": "lan1", "type": "pair_ok", "id": TEST_PHONE_ID, "name": "Pixel 9",
+        "pc_nonce": pc_nonce_hex, "phone_nonce": phone_nonce_hex, "proof": proof,
+    })
+    .to_string();
+    let wrong_ip = SocketAddr::from(([192, 0, 2, 10], sim.port()));
+    let right_ip_other_port = phone_addr(sim.port().wrapping_add(1));
+    let now = Instant::now();
+    service
+        .shared
+        .handle_datagram(wrong_ip_fail.as_bytes(), wrong_ip, now);
+    service
+        .shared
+        .handle_datagram(wrong_ip_bad_ok.as_bytes(), wrong_ip, now);
+    service
+        .shared
+        .handle_datagram(right_ip_ok.as_bytes(), right_ip_other_port, Instant::now());
+    assert_eq!(pair_worker.join().expect("pair worker"), Ok(()));
+    let token = service.token_for(TEST_PHONE_ID).expect("saved token");
+    assert_eq!(token.len(), 32);
+    assert!(pending_session(&service).is_none(), "session consumed");
+}
+
 #[test]
 fn begin_pairing_busy_for_other_device_and_allowed_for_same_device() {
     let dir = TempDir::new("begin-busy");
