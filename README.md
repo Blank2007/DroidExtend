@@ -36,7 +36,7 @@ Windows 10 / 11（x64）；Android 5.0 及以上。
 完整说明见应用内 `≡ → 使用说明`。
 
 ## 无线连接（Wi‑Fi）
-感谢 @E1021 提供的方案
+感谢 [@E1021](https://github.com/E1021) 提供的方案 （详见[issue#7](https://github.com/Blank2007/DroidExtend/issues/7)）
 
 手机和电脑在同一局域网（或电脑热点、Tailscale）时，也可以不用 USB 数据线投屏：
 
