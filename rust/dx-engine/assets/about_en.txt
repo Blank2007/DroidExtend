@@ -1,5 +1,5 @@
 DroidExtend — Android Extended Screen
-Version v3.5.0  (2026-12-31)
+Version v3.5.1  (2027-01-01)
 
 Turn an Android phone into a second display for Windows over a single USB cable or the same local network (Wi‑Fi).
 The default is extended display (an extra screen you can drag windows onto and use with the mouse); mirror mode (the phone shows the PC desktop) is also supported.

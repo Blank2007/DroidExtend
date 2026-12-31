@@ -1,8 +1,8 @@
-# DroidExtend Rust workspace (v3.5.0)
+# DroidExtend Rust workspace (v3.5.1)
 
 <p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
-The Windows host (`dx-app`), Android client and build/release tooling for DroidExtend, currently **3.5.0** (2026-12-31).
+The Windows host (`dx-app`), Android client and build/release tooling for DroidExtend, currently **3.5.1** (2027-01-01).
 
 - Version source: `[workspace.package].version` in `Cargo.toml`; `dx-core::VERSION` is compiled from it and `cargo xtask verify-version` checks every other version literal.
 - Toolchain: Rust 1.100.1 (`rust-toolchain.toml`, `x86_64-pc-windows-msvc`).
